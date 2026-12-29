@@ -93,7 +93,8 @@ Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ─�
                                    └───────────────────── siguiente nivel ◄────────────────┘
 ```
 
-- **Caer no borra la partida.** Se repite el nivel con las mismas mejoras y el mismo mapa. Salir al título sí la termina.
+- **Caer no borra la partida.** Se repite el nivel con las mismas mejoras y el mismo mapa.
+- **La partida se guarda sola** al empezar cada nivel y al ganarlo. Desde el título se continúa por ahí, aunque se cierre el navegador: el nivel empieza de nuevo y, si ya estaba ganado, se elige la mejora (salen las mismas). Solo la borra terminar el nivel 15 o empezar otra.
 - **Cada partida tiene su semilla**, así que los pueblos cambian de una partida a otra. La primera partida de un jugador usa siempre la misma, elegida porque presenta bien las mecánicas.
 - **Nota por tiempo** (S, A, B o C). El margen crece con el nivel: para la S, 45 s en el 1 y 77 s en el 15.
 
@@ -276,11 +277,13 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 | Objeto            | C                 | Y               | Objeto         |
 | Finta             | Espacio           | A               | Finta          |
 | Tiempo lento      | Q o botón central | LB              | Lento          |
-| Agacharse         | Mayús             | LT              | (plan)         |
+| Agacharse         | Mayús             | LT              | Agachar        |
 | Repetir           | R                 | Select          | Menú           |
-| Pausa, sonido     | Esc, M            | (plan)          | Botón          |
+| Pausa, sonido     | Esc, M            | Start           | Botón          |
 
 - **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
+- **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
+- **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
 - **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. **(plan)** Teclas configurables y conos con trama para daltonismo.
@@ -383,20 +386,21 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 | Partículas | 1800 como máximo, más 160 trozos                                                           |
 | Descarga   | Unos 0,26 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta |
 
-El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1.
+El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
 ## 18. Datos guardados
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                    |
-| -------- | -------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor y aspecto |
-| `mudo`   | Sonido quitado                               |
-| `rec-N`  | Mejor tiempo del nivel N                     |
-| `max`    | Nivel más alto alcanzado                     |
-| `sabe`   | Consejos ya aprendidos                       |
-| `jugado` | Si ya ha jugado alguna vez                   |
+| Clave    | Contenido                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen, ayuda al apuntar, temblor y aspecto                                                 |
+| `mudo`   | Sonido quitado                                                                               |
+| `rec-N`  | Mejor tiempo del nivel N                                                                     |
+| `max`    | Nivel más alto alcanzado                                                                     |
+| `sabe`   | Consejos ya aprendidos                                                                       |
+| `jugado` | Si ya ha jugado alguna vez                                                                   |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos y mejoras por elegir. Se revisa al leerla |
 
 ## 19. Pruebas y despliegue
 
@@ -408,5 +412,4 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 
 - La dificultad la han probado bots, no personas.
 - Las tres misiones se repiten hasta la fase 3 del plan, y el nivel 15 todavía no tiene a Krampus en persona.
-- En el móvil no hay botón para agacharse.
-- No se puede reanudar una partida al cerrar el navegador.
+- Al continuar una partida se vuelve al principio del nivel, no al punto exacto.

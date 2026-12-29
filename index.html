@@ -20,7 +20,10 @@
           ><span>Navidad</span>
         </h1>
         <p>Un duende mercenario, jubilado, vuelve al trabajo. Un golpe para cada uno, él incluido.</p>
-        <button class="bo" id="jugar">Jugar</button>
+        <div class="ini">
+          <button class="bo" id="seguir" hidden>Continuar<small></small></button>
+          <button class="bo" id="jugar">Jugar</button>
+        </div>
       </div>
       <ul id="tec"></ul>
     </main>
@@ -40,6 +43,7 @@
       <div id="tip" role="status"></div>
       <div id="flo"></div>
       <div id="bts">
+        <button data-k="agacha" data-fijo aria-pressed="false">Agachar</button>
         <button data-k="lento">Lento</button><button data-k="objeto">Objeto</button><button data-k="finta">Finta</button>
         <button data-k="gancho">Gancho</button><button data-k="pata">Patada</button><button class="g" data-k="b0">Lanzar</button>
       </div>

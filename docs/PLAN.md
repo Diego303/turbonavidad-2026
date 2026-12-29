@@ -38,8 +38,9 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 - [ ] Medir fotogramas por segundo en un portátil con gráfica integrada, un sobremesa y un móvil
 - [ ] Sesión con 3 a 5 personas, sin explicarles nada. Apuntar dónde caen, si usan Q y E, y si patean cosas
 - [ ] Ajustar `JUG`, `COMBATE`, `GANCHO` e `IA` con lo observado
-- [ ] Botón de agacharse en el móvil y pausa con el mando
-- [ ] Guardar la partida en curso para seguir otro día
+- [x] Botón de agacharse en el móvil y pausa con el mando
+- [x] Guardar la partida en curso para seguir otro día
+- [x] Contador de fotogramas con `?prueba`, para poder medir
 
 **Hecho cuando** va a 60 fps en el equipo de referencia y quien prueba usa el gancho y el tiempo lento sin que se lo digan.
 

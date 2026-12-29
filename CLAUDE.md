@@ -25,15 +25,15 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 
 ## Mapa del código
 
-| Carpeta        | Qué hay                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                     |
-| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)      |
-| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador`, `materiales`, `geo` |
-| `src/actores/` | `jugador`, `enemigo`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `particulas`                |
-| `src/juego/`   | `partida` (reglas y simulación), `gancho`, `objetos`, `niveles`, `mejoras`, `cine`, `guion`               |
-| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                |
-| `src/ui/`      | HTML de menús y CSS                                                                                       |
+| Carpeta        | Qué hay                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                      |
+| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                       |
+| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador`, `materiales`, `geo`                  |
+| `src/actores/` | `jugador`, `enemigo`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `particulas`                                 |
+| `src/juego/`   | `partida` (reglas y simulación), `gancho`, `objetos`, `niveles`, `mejoras`, `cine`, `guion`, `guardado` (partida en curso) |
+| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                                 |
+| `src/ui/`      | HTML de menús y CSS                                                                                                        |
 
 Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
 
@@ -81,4 +81,4 @@ Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNIC
 
 ## Probar a mano
 
-`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `cambia(estilo)`). `#hora`, `#neon`… abre directamente en ese estilo.
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `cambia(estilo)`) y enseña el contador de fotogramas. `#hora`, `#neon`… abre directamente en ese estilo.

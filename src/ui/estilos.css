@@ -149,9 +149,51 @@ dt {
   color: var(--tx);
   border: var(--borde);
 }
-#jugar {
+.ini {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+#jugar,
+#seguir {
   font-size: clamp(30px, 6vh, 44px);
   padding: 14px 52px 16px;
+}
+#seguir:not([hidden]) + #jugar {
+  font-size: clamp(23px, 4vh, 30px);
+  padding: 14px 28px 16px;
+}
+#seguir small {
+  display: block;
+  font:
+    600 18px/1.2 'Barlow Condensed',
+    sans-serif;
+}
+@media (max-height: 640px) {
+  .por:has(#seguir:not([hidden])) p {
+    display: none;
+  }
+}
+/* contador para medir: solo con ?prueba */
+#fps {
+  position: fixed;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  background: #14101f;
+  color: #fffdf4;
+  font:
+    500 15px/1.35 'Barlow Condensed',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  text-align: center;
+  pointer-events: none;
+}
+#fps:empty {
+  display: none;
 }
 
 /* marcador */
@@ -659,7 +701,7 @@ input[type='checkbox'] {
   right: max(12px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
   display: none;
-  grid-template: repeat(2, auto) / repeat(3, 72px);
+  grid-template: repeat(3, auto) / repeat(3, 72px);
   gap: 8px;
   pointer-events: auto;
 }
@@ -675,9 +717,12 @@ input[type='checkbox'] {
   font-size: 16px;
   touch-action: none;
 }
-#bts button.g {
+#bts button:is(.g, [aria-pressed='true']) {
   background: var(--ac);
   color: var(--ac-tx);
+}
+#bts [data-k='agacha'] {
+  grid-column: 3;
 }
 .tactil #hB {
   bottom: auto;
@@ -1048,7 +1093,8 @@ input[type='checkbox'] {
   .por p {
     margin: 0.5em 0;
   }
-  #jugar {
+  #jugar,
+  #seguir {
     font-size: 28px;
     padding: 10px 34px;
   }

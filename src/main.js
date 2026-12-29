@@ -2,7 +2,7 @@ import './ui/fuentes.css';
 import './ui/estilos.css';
 /** Arranque, bucle y paso entre pantallas. */
 import * as T from 'three';
-import { $, G, OP, TI, calmo, clamp, mem } from './nucleo/util.js';
+import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
 import { FX, cam, render } from './nucleo/render.js';
 import { piezas } from './actores/rig.js';
 import { A, MUS, S, ahoga, audio } from './nucleo/audio.js';
@@ -14,6 +14,7 @@ import { aviso, capa, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, q
 import { Cine } from './juego/cine.js';
 import { FINAL, FRASES, TONO } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
+import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
@@ -25,7 +26,8 @@ let RUN = null,
   ta = performance.now(),
   mF = 0,
   nF = 0,
-  buen = 0;
+  buen = 0,
+  mide = null;
 
 function limpia() {
   const j = G.J;
@@ -48,6 +50,7 @@ function limpia() {
 function arranca(intro) {
   if (cargando) return;
   cargando = true;
+  guarda(RUN);
   const def = nivel(RUN.niv, RUN.sem);
   document.body.classList.add('jug');
   document.body.classList.remove('menu');
@@ -83,6 +86,16 @@ function juega(n = 1) {
   mem.set('jugado', 1);
   arranca(true);
 }
+/** Sigue la partida guardada donde se dejó: al empezar el nivel o, si ya estaba ganado, eligiendo mejora. */
+function continua() {
+  const q = recupera();
+  if (!q) return juega(1);
+  audio();
+  RUN = q.run;
+  if (!q.pend) return arranca(true);
+  document.body.classList.remove('menu');
+  elige(q.pend);
+}
 /** Pantalla de título: el propio juego, con la cámara dando vueltas a la plaza. */
 function titulo() {
   limpia();
@@ -97,7 +110,7 @@ function titulo() {
   FX.neg = 1;
   ponEstilo(OP.estilo, j.w);
   MUS.on = 0;
-  pintaMenu();
+  pintaMenu(recupera());
   ta = performance.now();
 }
 function cambia(id) {
@@ -147,6 +160,7 @@ function resultado(j) {
     nueva = bien && (re === null || t < re);
   if (nueva) mem.set(rk, t);
   if (bien) mem.set('max', Math.max(mem.get('max', 1), Math.min(NIVELES.length, d.niv + 1)));
+  if (bien) d.niv < NIVELES.length ? guarda({ ...RUN, objetos: j.objs.l }, j.conCarta ? 2 : 1) : borra();
   const l = FRASES[bien ? 'bien' : 'mal'],
     fr = bien && d.niv >= NIVELES.length ? FINAL : l[(d.niv + j.bajas) % l.length];
   for (let i = 0; i < 9; i++) setTimeout(() => S.voz(TONO[fr[0]]), i * 80);
@@ -155,8 +169,7 @@ function resultado(j) {
     {
       sigue() {
         RUN.objetos = j.objs.l;
-        const n = j.conCarta ? 2 : 1;
-        elige(n);
+        elige(j.conCarta ? 2 : 1);
       },
       repite() {
         arranca(false);
@@ -167,7 +180,7 @@ function resultado(j) {
 }
 /** Elegir mejora; la carta escondida da una segunda. */
 function elige(n) {
-  const l = ofrece(RUN.mej);
+  const l = ofrece(RUN.mej, 3, rng(RUN.sem + RUN.niv * 7919 + n));
   const pasa = () => {
     RUN.niv++;
     arranca(true);
@@ -176,14 +189,15 @@ function elige(n) {
   mejora(l, n, (id) => {
     RUN.mej[id] = (RUN.mej[id] || 0) + 1;
     S.coge();
-    n > 1 ? elige(n - 1) : pasa();
+    if (n < 2) return pasa();
+    guarda(RUN, n - 1);
+    elige(n - 1);
   });
 }
 
 function cuadro(dt) {
   const j = G.J;
   if (!j) return;
-  mando();
   TI.value += dt * (j.ts ?? 1);
   if (j.rep) {
     if (toma('finta', 200) || toma('b0', 200) || !j.repite(dt)) {
@@ -211,9 +225,11 @@ function bucle(t) {
   requestAnimationFrame(bucle);
   const dr = (t - ta) / 1e3;
   ta = t;
+  mando(ENT);
   const j = G.J;
   if (!j || j.pausa || cargando || document.hidden) return;
   cuadro(clamp(dr, 0.0005, 0.05));
+  if (mide) mide(dr);
   /* si el equipo no llega, baja la resolución; si le sobra, la sube */
   mF += dr;
   if (++nF >= 45) {
@@ -228,8 +244,16 @@ function bucle(t) {
     }
   }
 }
-conecta(lien, {
+/** Pausa o sigue: Esc, P y el botón Start del mando. */
+function conmuta() {
+  const s = document.querySelector('[data-a=sigue][data-esc]');
+  s ? s.click() : pausar();
+}
+const ENT = {
   audio,
+  pausa: conmuta,
+  /* qué menú hay delante, para moverse por él con el mando */
+  menu: () => (!$('capa').hidden ? $('capa') : G.J?.cine ? $('cine') : G.J?.titulo ? $('menu') : null),
   jugando: () => !!(G.J && (G.J.vivo || G.J.rep) && !G.J.cine && !G.J.pausa),
   enJuego: () => !!(G.J && !G.J.titulo && !G.J.pausa),
   pierdeFoco: pausar,
@@ -254,8 +278,7 @@ conecta(lien, {
       }
     }
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      const s = document.querySelector('[data-a=sigue][data-esc]');
-      s ? s.click() : pausar();
+      conmuta();
       return true;
     }
     const c = !$('capa').hidden;
@@ -266,7 +289,8 @@ conecta(lien, {
     }
     return c && e.target.closest?.('input,button') !== null && e.code !== 'KeyR';
   },
-});
+};
+conecta(lien, ENT);
 /* rueda o botón central: tiempo lento */
 lien.addEventListener('mousedown', (e) => {
   if (e.button === 1) {
@@ -288,11 +312,26 @@ document.addEventListener('visibilitychange', () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (ESTILOS.some((e) => e.id === h)) OP.estilo = h;
 }
-montaMenu({ juega });
+montaMenu({ juega, continua });
 titulo();
 requestAnimationFrame(bucle);
 /* gancho para las pruebas automáticas: solo con ?prueba en la dirección */
-if (location.search.includes('prueba'))
+if (location.search.includes('prueba')) {
+  /* contador para medir en equipos reales: media, peor fotograma, resolución y llamadas de dibujo */
+  const e = document.createElement('div');
+  e.id = 'fps';
+  document.body.append(e);
+  let s = 0,
+    n = 0,
+    peor = 0;
+  mide = (dr) => {
+    s += dr;
+    n++;
+    peor = Math.max(peor, dr);
+    if (s < 0.5) return;
+    e.textContent = `${Math.round(n / s)} fps   ${((s / n) * 1e3).toFixed(1)} ms   peor ${(peor * 1e3).toFixed(0)} ms\n${Math.round(render.escala * 100)} % de resolución   ${render.R.info.render.calls} llamadas`;
+    s = n = peor = 0;
+  };
   window.__t = {
     G,
     E,
@@ -317,3 +356,4 @@ if (location.search.includes('prueba'))
       return RUN;
     },
   };
+}

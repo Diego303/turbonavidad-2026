@@ -4,6 +4,7 @@ import { ESTILOS, ponEstilo } from '../estilos/lista.js';
 import { A, S } from '../nucleo/audio.js';
 import { render } from '../nucleo/render.js';
 import { MEJORAS } from '../juego/mejoras.js';
+import { NIVELES } from '../juego/niveles.js';
 
 const capa = (h, cl = '') => {
   const c = $('capa');
@@ -40,6 +41,7 @@ const TECLAS = [
 const TOQUES = [
   ['Dedo izquierdo', 'moverte; apuntas solo'],
   ['Botones', 'lanzar, patada, gancho, finta, objeto y tiempo lento'],
+  ['Agachar', 'se queda puesto hasta que lo vuelves a tocar'],
 ];
 const acciones = (c, on) => {
   c.onclick = (e) => {
@@ -55,13 +57,20 @@ const acciones = (c, on) => {
 
 function montaMenu(on) {
   $('jugar').onclick = () => on.juega(1);
-  pintaMenu();
+  $('seguir').onclick = () => on.continua();
 }
-function pintaMenu() {
+/** `cur`: partida guardada, si la hay. */
+function pintaMenu(cur) {
+  const s = $('seguir'),
+    j = $('jugar');
+  s.hidden = !cur;
+  if (cur) s.lastElementChild.textContent = `Nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`;
+  j.textContent = cur ? 'Empezar de nuevo' : 'Jugar';
+  j.classList.toggle('s', !!cur);
   const t = matchMedia('(pointer:coarse)').matches;
   $('tec').innerHTML = (t ? TOQUES : TECLAS).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
   marcaEstilo();
-  setTimeout(() => $('jugar').focus({ preventScroll: true }), 60);
+  setTimeout(() => (cur ? s : j).focus({ preventScroll: true }), 60);
 }
 function marcaEstilo() {
   document.querySelectorAll('[data-id]').forEach((b) => {

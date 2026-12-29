@@ -20,11 +20,13 @@ const MEJORAS = {
   bolsillo: { n: 'Bolsillo hondo', d: 'Llevas un objeto más', max: 2 },
   piernas: { n: 'Piernas de reno', d: 'Corres un 10 % más', max: 2 },
 };
-/** Tres opciones distintas que aún se puedan llevar. */
-const ofrece = (mej, n = 3) =>
+/** Tres opciones distintas que aún se puedan llevar. Con `r` de semilla salen siempre las mismas. */
+const ofrece = (mej, n = 3, r = Math.random) =>
   Object.keys(MEJORAS)
     .filter((k) => (mej[k] || 0) < MEJORAS[k].max)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, n);
+    .map((k) => [r(), k])
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, n)
+    .map((q) => q[1]);
 
 export { MEJORAS, ofrece };
