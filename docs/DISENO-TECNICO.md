@@ -400,8 +400,8 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 
 ## 19. Pruebas y despliegue
 
-- **`npm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos y tiempo lento.
-- **`npm run verifica`** añade formato y compilación. Es lo que ejecuta GitHub en cada push.
+- **`pnpm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos y tiempo lento.
+- **`pnpm verifica`** añade formato y compilación. Es lo que ejecuta GitHub en cada push.
 - **`develop`** comprueba. **`master`** comprueba y publica en GitHub Pages.
 
 ## 20. Límites conocidos

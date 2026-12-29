@@ -8,14 +8,17 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 
 ## Comandos
 
-- `npm run dev`: desarrollo en http://localhost:5173
-- `npm test`: pruebas de generador, física y combate en Node, sin navegador
-- `npm run verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
-- `npm run formato`: aplica Prettier
+**Siempre pnpm.** Nunca `npm`, `npx` ni `yarn`: el único archivo de bloqueo es `pnpm-lock.yaml`. Para ejecutar una herramienta suelta, `pnpm exec`.
+
+- `pnpm dev`: desarrollo en http://localhost:5173
+- `pnpm test`: pruebas de generador, física y combate en Node, sin navegador
+- `pnpm verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
+- `pnpm formato`: aplica Prettier
 
 ## Ramas y despliegue
 
 - Se trabaja en `develop` (o en ramas `feat/…`, `fix/…` que salen de ella). CI comprueba, no publica.
+- **Los commits van a `develop`**, uno por cada punto terminado y con `pnpm verifica` en verde.
 - `master` es producción: cada push se publica solo en GitHub Pages (`.github/workflows/deploy.yml`).
 - No hagas push a `master` ni fusiones `develop` en `master` sin que te lo pidan.
 - `base: './'` en `vite.config.js` es a propósito: funciona en `usuario.github.io/<repo>/`. No uses rutas que empiecen por `/`.

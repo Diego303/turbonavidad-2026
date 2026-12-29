@@ -95,7 +95,7 @@ Cada misión es una entrada nueva en `MISION` y un caso en `generador.js`. El ca
 ```bash
 git switch develop
 # cambios
-npm run verifica
+pnpm verifica
 git commit -am "feat: lo que sea" && git push      # GitHub comprueba, no publica
 
 # para publicar

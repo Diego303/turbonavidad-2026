@@ -9,8 +9,8 @@ El aspecto del juego es el de tebeo. Hay otros seis en la pausa: [verlos](docs/e
 ## Jugar en local
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ## Controles
@@ -36,7 +36,7 @@ También con mando y en móvil.
 `develop` para trabajar; `master` publica en GitHub Pages con cada push. Primera vez: _Settings → Pages → Source: GitHub Actions_.
 
 ```bash
-npm run verifica                      # formato, pruebas y compilación
+pnpm verifica                      # formato, pruebas y compilación
 git switch master && git merge --no-ff develop && git push
 git switch develop
 ```
