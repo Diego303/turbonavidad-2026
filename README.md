@@ -33,11 +33,11 @@ También con mando y en móvil.
 
 ## Ramas
 
-`develop` para trabajar; `master` publica en GitHub Pages con cada push. Primera vez: _Settings → Pages → Source: GitHub Actions_.
+`develop` para trabajar; `main` publica en GitHub Pages con cada push. Primera vez: _Settings → Pages → Source: GitHub Actions_.
 
 ```bash
 pnpm verifica                      # formato, pruebas y compilación
-git switch master && git merge --no-ff develop && git push
+git switch main && git merge --no-ff develop && git push
 git switch develop
 ```
 

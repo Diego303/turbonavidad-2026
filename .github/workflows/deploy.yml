@@ -1,9 +1,9 @@
-# Producción: cada push a master prueba, compila y publica en GitHub Pages.
+# Producción: cada push a main prueba, compila y publica en GitHub Pages.
 name: Producción
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

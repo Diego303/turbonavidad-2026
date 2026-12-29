@@ -21,12 +21,12 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 ## Fase 0. Ponerlo en línea
 
 1. Crea en GitHub el repositorio vacío `turbonavidad-2026`, público (en cuentas gratuitas, Pages lo exige).
-2. En la carpeta del proyecto, que ya trae las ramas `master` y `develop`:
+2. En la carpeta del proyecto, que ya trae las ramas `main` y `develop`:
    ```bash
    git remote add origin git@github.com:TU_USUARIO/turbonavidad-2026.git
-   git push -u origin master develop
+   git push -u origin main develop
    ```
-3. En _Settings → Pages → Build and deployment_, elige _Source: GitHub Actions_. Deja `master` como rama por defecto: el entorno `github-pages` solo admite despliegues desde ella.
+3. En _Settings → Pages → Build and deployment_, elige _Source: GitHub Actions_. Deja `main` como rama por defecto: el entorno `github-pages` solo admite despliegues desde ella.
 4. Si el primer despliegue falló porque Pages aún no estaba activo, relánzalo en _Actions → Producción → Run workflow_.
 
 **Hecho cuando** `https://TU_USUARIO.github.io/turbonavidad-2026/` carga el juego.
@@ -100,12 +100,12 @@ pnpm verifica
 git commit -am "feat: lo que sea" && git push      # GitHub comprueba, no publica
 
 # para publicar
-git switch master && git merge --no-ff develop
-git tag v0.3.0 && git push --tags origin master     # se despliega solo
+git switch main && git merge --no-ff develop
+git tag v0.3.0 && git push --tags origin main     # se despliega solo
 git switch develop
 ```
 
-Si algo sale mal en producción: `git revert -m 1 <fusión>` en `master` y push. Vuelve la versión anterior en cuanto acaba el despliegue.
+Si algo sale mal en producción: `git revert -m 1 <fusión>` en `main` y push. Vuelve la versión anterior en cuanto acaba el despliegue.
 
 ## Riesgos
 
