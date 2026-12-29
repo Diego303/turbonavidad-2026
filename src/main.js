@@ -15,6 +15,7 @@ import {
   caminos,
   capa,
   creditos,
+  eligeRiesgo,
   final,
   finRiesgo,
   laboratorio,
@@ -35,6 +36,7 @@ import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
 import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
+import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM } from './mundo/materiales.js';
@@ -130,11 +132,16 @@ function continua() {
   document.body.classList.remove('menu');
   q.pend === 3 ? camina() : elige(q.pend);
 }
-/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. */
-function riesgo(dif = 'media', sem) {
+/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. `marca`: la que había al empezar. */
+function riesgo(dif = 'media', sem, intro = true) {
   audio();
-  RUN = nuevaRiesgo(dif, sem);
-  arranca(true);
+  RUN = { ...nuevaRiesgo(dif, sem), marca: eligeDif(dif) };
+  arranca(intro);
+}
+/** Elegir dificultad antes de salir. */
+function abreRiesgo() {
+  audio();
+  eligeRiesgo(marcas(), { va: riesgo, sale: titulo });
 }
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
@@ -222,25 +229,35 @@ function pausar() {
   if (j.def.lab) return abreLab();
   para(j);
   const abre = () =>
-    pausa({
-      teclas: () => pintaTeclas(abre),
-      sigue: () => sigue(j),
-      repite() {
-        arranca(false);
+    pausa(
+      {
+        teclas: () => pintaTeclas(abre),
+        sigue: () => sigue(j),
+        repite() {
+          arranca(false);
+        },
+        /* solo en Riesgo: se deja aquí la partida y cuenta lo que se haya llegado */
+        acaba() {
+          j.vivo = false;
+          finRie(j);
+        },
+        sale: titulo,
       },
-      sale: titulo,
-    });
+      j.rie,
+    );
   abre();
 }
-/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído, se acabó la partida. */
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído o lo deja, se acabó la partida. */
 function finRie(j) {
-  if (j.fin === 'mal') return finRiesgo(j.rie, { repite: otraVez, sale: titulo });
-  RUN.etapa++;
-  arranca(true);
+  if (j.fin === 'bien') RUN.etapa++;
+  /* se apunta en cada etapa: si se cierra la página a medias, la marca queda */
+  apuntaMarca(RUN);
+  if (j.fin === 'bien') return arranca(true);
+  finRiesgo(j.rie, { marca: RUN.marca, nueva: supera(RUN, RUN.marca) }, { repite: otraVez, sale: titulo });
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
 function otraVez() {
-  if (RUN.modo === 'riesgo') RUN = nuevaRiesgo(RUN.dif);
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false);
   arranca(false);
 }
 function resultado(j) {
@@ -435,7 +452,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar();
 });
 OP.gorro = despensa().gorro;
-montaMenu({ juega, continua, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
+montaMenu({ juega, continua, riesgo: abreRiesgo, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
 titulo();
 requestAnimationFrame(bucle);
 /* gancho para las pruebas automáticas: solo con ?prueba en la dirección */

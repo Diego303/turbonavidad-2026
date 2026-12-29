@@ -47,6 +47,7 @@ class Jefe extends Malo {
     this.est = 'caza';
     this.hace = null;
     this.espera = 1.5 + i;
+    this.bolsa = [];
     this.grogui = 0;
     this.pasos = 0;
   }
@@ -99,10 +100,21 @@ class Jefe extends Malo {
     this.anda(dt, vx, vz, aj);
     this.espera -= dt;
     if (this.espera > 0 || l > 26) return;
-    let k = pick(this.d.ata);
-    if (k === 'pisoton' && l > 8 && this.d.ata.includes('carga')) k = 'carga';
+    const k = this.elige(l > 8);
     this.hace = { k, t: 0, n: 0, yaw: aj, av: (ATA[k].av || 0) * (this.ira ? 0.65 : 1) };
     this['empieza_' + k]?.(this.hace);
+  }
+  /** El ataque siguiente, de una bolsa: no repite hasta haberlos usado todos. De `lejos` no hay pisotón. */
+  elige(lejos) {
+    const vale = () => this.bolsa.filter((k) => !lejos || k !== 'pisoton');
+    let l = vale();
+    if (!l.length) {
+      this.bolsa = [...this.d.ata];
+      l = vale();
+    }
+    const k = pick(l);
+    this.bolsa.splice(this.bolsa.indexOf(k), 1);
+    return k;
   }
   acaba(k) {
     this.hace = null;
