@@ -45,6 +45,7 @@ let RUN = null,
   ta = performance.now(),
   mF = 0,
   nF = 0,
+  giro = 0, // intentos: la ruleta no reparte siempre en el mismo orden
   buen = 0,
   mide = null;
 
@@ -61,7 +62,7 @@ function limpia() {
   }
   document.body.classList.remove('encine');
   $('gui').style.opacity = 0;
-  $('hV').hidden = true;
+  $('hV').hidden = $('rul').hidden = true;
   $('tip').classList.remove('v');
   $('gran').classList.remove('va');
   ahoga(0);
@@ -72,6 +73,7 @@ function arranca(intro) {
   cargando = true;
   if (!RUN.reto && !RUN.lab) guarda(RUN);
   const def = RUN.lab ? defLab(RUN.lab) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  if (!RUN.reto) def.giro = giro++;
   document.body.classList.toggle('lab', !!RUN.lab);
   document.body.classList.add('jug');
   document.body.classList.remove('menu');

@@ -4,6 +4,7 @@
  *   centro    qué se levanta en medio de la plaza en vez del árbol               limpia  se gana sin dejar a nadie en pie
  *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
  *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
+ *   sola  sin la ruleta de habilidades
  *   pupa(n, de)  si devuelve true, el golpe ya está contado a su manera
  */
 import * as T from 'three';
@@ -453,6 +454,7 @@ const MISION = {
   /* Laboratorio: una habilidad sola, sin recarga de por medio y sin forma de caer. */
   lab: {
     n: 0,
+    sola: true,
     plano: 'lab',
     bpm: 112,
     empieza: (J) => ponLoc(J, J.def.lab, LAB),

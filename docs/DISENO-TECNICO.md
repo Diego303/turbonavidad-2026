@@ -132,7 +132,7 @@ Es el centro del juego. Está activa 0,09 s con 2,6 m de alcance, y da un pasito
 
 ### 5.4 Gancho de cuerda
 
-Una cuerda con un bastón atado a la punta. Alcance 13 m, recarga 1,3 s. **Una sola regla:**
+Una cuerda con un bastón atado a la punta. Alcance 13 m, recarga 0,65 s; si falla, 0,25 s. **Una sola regla:**
 
 > Lo que pesa menos que Cardo viene. A lo que pesa más, va él.
 

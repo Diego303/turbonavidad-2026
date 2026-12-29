@@ -9,6 +9,7 @@ import { Motas, Trozos } from '../actores/particulas.js';
 import { GANCHO, Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
 import { pasoRestos, quitaLoc, usaLoc } from './locuras.js';
+import { Ruleta } from './ruleta.js';
 import { tecla, E, olvidaAcc, rumbo, toma } from '../nucleo/entrada.js';
 import { A, MUS, S, ahoga, rui } from '../nucleo/audio.js';
 import { JUG } from '../actores/jugador.js';
@@ -117,6 +118,7 @@ class Partida {
     this.flM = 1;
     this.flI = 0;
     this.ayudas();
+    this.rul = this.mis.sola ? null : new Ruleta(this);
     this.mis.empieza?.(this);
     this.carteles();
     const a = o[0] || { x: 0, z: 0 },
@@ -976,6 +978,7 @@ class Partida {
     if (this.vivo && !this.fin) {
       this.t += dt;
       this.pasoVoz(dt);
+      this.rul?.paso(dt);
     }
     this.cdA -= dj;
     this.inv -= dt;
@@ -1491,6 +1494,7 @@ class Partida {
     }
     this.flo = this.flo.filter((f) => !f.x);
     this.consejo();
+    this.rul?.pinta();
     {
       const g = this.gancho,
         e = $('hG'),

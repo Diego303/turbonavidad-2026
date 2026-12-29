@@ -14,6 +14,9 @@ const con = (id, n = 1, sem = 41) => {
   const j = monta(n, sem);
   olvida();
   j.vivo = true;
+  /* aquí no se prueba a los guardias: que un tiro al azar no corte la prueba */
+  j.pupa = () => {};
+  j.rul = null; // la habilidad la pone la prueba
   j.mir.set(j.jug.b.p.x, 1, j.jug.b.p.z - 8);
   ponLoc(j, id);
   return j;
@@ -148,6 +151,7 @@ test('libro: quien te perseguía lo deja, y respeta que falte el reloj', () => {
 test('libro: lanzado, tumba al primero', () => {
   const j = con('libro'),
     m = pon(j, 'tira', 5);
+  m.piensa = () => {};
   usaLoc(j, frente(j));
   anda(j, 0.5);
   E.b.b0 = performance.now();
@@ -221,8 +225,8 @@ test('estampida: arrolla de frente, también al del escudo, y respeta a Cardo', 
   const j = con('estampida'),
     /* uno pegado a Cardo, otro justo donde apunta y otro a un lado */
     l = [pon(j, 'tira', 1.4), pon(j, 'escudo', 6), pon(j, 'bruto', 9, 2.5)];
+  for (const m of l) m.piensa = () => {};
   let toca = 9;
-  j.pupa = () => {};
   usaLoc(j, frente(j));
   anda(j, 3.8, () => {
     for (const m of j.utiles) toca = Math.min(toca, m.position.distanceTo(j.jug.b.p));
@@ -239,6 +243,7 @@ test('grito: la palabra se clava, hace de muro y se va', () => {
   const j = con('grito'),
     n = j.w.cols.length,
     m = pon(j, 'pala', 3);
+  m.piensa = () => {};
   usaLoc(j, frente(j));
   anda(j, 2);
   assert.ok(m.ko);
@@ -281,7 +286,6 @@ test('a Krampus no se le coge, y los golpes le cuentan solo cuando toca', () => 
   const j = con('estampida', 15),
     k = j.jefe,
     v = k.vida;
-  j.pupa = () => {};
   usaLoc(j, frente(j));
   anda(j, 3.6, () => k.b.p.set(j.jug.b.p.x, j.jug.b.p.y, j.jug.b.p.z - 5));
   assert.equal(k.vida, v, 'en la fase 1 solo le duele su carbón');

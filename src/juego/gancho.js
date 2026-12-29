@@ -101,7 +101,7 @@ class Soga {
  * Gancho de cuerda. Una sola regla: lo que pesa menos que Cardo viene; a lo que pesa más, va él.
  * `est`: libre → sale → trae | lleva | vuelve → libre
  */
-const GANCHO = { alcance: 13, vel: 58, tira: 23, lleva: 27, recarga: 1.3, cono: 0.2, impulso: 0.4, aturde: 0.95 };
+const GANCHO = { alcance: 13, vel: 58, tira: 23, lleva: 27, recarga: 0.65, cono: 0.2, impulso: 0.4, aturde: 0.95 };
 class Gancho {
   constructor(J) {
     this.J = J;
@@ -270,7 +270,7 @@ class Gancho {
       const d = o.sub(this.tp),
         l = d.length(),
         s = GANCHO.vel * dj;
-      if (l < s) return this.suelta(0.5);
+      if (l < s) return this.suelta(0.25);
       this.tp.addScaledVector(d, s / l);
       return;
     }
@@ -315,7 +315,7 @@ class Gancho {
           m.v.set(0, 0, 0);
           m.t = Math.max(m.t, 0.2);
         }
-        if (l < 1.2) return this.suelta(0.4);
+        if (l < 1.2) return this.suelta(0.2);
       }
     } else {
       const dx = p.x - b.p.x,
@@ -402,7 +402,7 @@ class Gancho {
           c.e = null;
           c.t = 99;
         }
-      return this.suelta(0.5);
+      return this.suelta(0.25);
     }
   }
   /** Flechas de aviso y cuerda. `ver`: hay que enseñar la ayuda de puntería. */
