@@ -68,6 +68,8 @@ const arrolla = (J, p, r, dir, f, como) => {
   return n;
 };
 /** ¿Se le puede coger? Los vigías, los jefes y quien ya va atado, no. */
+/** Altura sobre el terreno. Un cerro no cuenta; una plataforma, sí. */
+const alza = (J, p) => p.y - J.w.h(p.x, p.z);
 const apto = (m) => !m.ko && !m.jefe && !m.preso && !m.atado && !(m.tirado > 0) && m.tipo !== 'vigia';
 /** Coge a un enemigo: suelta lo que estuviera haciendo y deja de pensar por su cuenta. */
 const coge = (m) => {
@@ -697,18 +699,21 @@ const LOCURAS = {
         corta: cae,
         usa() {
           if (t > 0) return cae();
-          const p = j.b.p;
+          const p = j.b.p,
+            y = alza(J, p),
+            /* en la torre, solo los de su plataforma */
+            entra = (q) => q.distanceTo(p) < RADIO && Math.abs(alza(J, q) - y) < 2.2;
           t = DURA;
           r = 0;
           w.g = 0.02;
           J.ono('¡UUUP!', p);
           ton(90, 1.2, 0.25, 'sine', 700);
           for (const m of J.malos)
-            if (apto(m) && m.b.p.distanceTo(p) < RADIO) {
+            if (apto(m) && entra(m.b.p)) {
               coge(m);
               l.push({ m, h: rnd(1.4, 2.6), y: m.b.p.y });
             }
-          for (const s of J.sueltos) if (!s.no && !s.mov && s.m && s.p.distanceTo(p) < RADIO) c.push({ s, h: rnd(0.9, 2.4) });
+          for (const s of J.sueltos) if (!s.no && !s.mov && s.m && entra(s.p)) c.push({ s, h: rnd(0.9, 2.4) });
         },
         paso(dt) {
           if (t <= 0) return;

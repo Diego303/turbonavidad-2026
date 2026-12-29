@@ -38,7 +38,7 @@ function mapaRiesgo(J, d) {
         suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z))) * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 9)
       );
     },
-    w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27 }));
+    w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27, trozo: 30 }));
   w.margen = 12.5;
   w.humos = [];
   w.tono = tema.tono;

@@ -313,6 +313,31 @@ test('en la torre no afectan a los de otra plataforma', () => {
   bien(j, 'torre');
 });
 
+test('en la torre y en el convoy, sin gravedad solo flotan los de la misma altura', () => {
+  const j = con('gravedad', 8),
+    c = j.w.plats[0];
+  j.jug.b.p.set(c.x, c.y1 + 0.1, c.z);
+  anda(j, 0.2);
+  usaLoc(j, frente(j));
+  const l = j.malos.filter((m) => m.preso);
+  assert.ok(l.length > 0);
+  assert.ok(l.every((m) => m.plat && Math.abs(m.b.p.y - c.y1) < 1));
+  /* los demás ni se enteran, y al caer no sale nadie de su sitio */
+  const otros = j.malos.filter((m) => !m.preso && m.plat);
+  anda(j, 5);
+  assert.ok(otros.length > 4 && otros.every((m) => !m.ko));
+  /* de remolque a remolque sí: están a la misma altura */
+  const k = con('gravedad', 13),
+    r = k.w.plats[0];
+  k.jug.b.p.set(r.x, r.y1 + 0.1, r.z);
+  anda(k, 0.2);
+  usaLoc(k, frente(k));
+  assert.ok(k.malos.filter((m) => m.preso).every((m) => Math.abs(m.b.p.y - k.jug.b.p.y) < 2.2));
+  anda(k, 5);
+  assert.equal(k.fin, undefined);
+  bien(k, 'convoy');
+});
+
 test('el laboratorio: trece mecánicas, nadie cae y se repone', () => {
   assert.equal(Object.keys(LAB).length, 13);
   for (const id in LAB) {

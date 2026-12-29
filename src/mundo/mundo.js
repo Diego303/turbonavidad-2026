@@ -5,9 +5,6 @@ import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, MAT, Rastro, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 
-/** Lado de los trozos en que se parte el escenario: la cámara y la sombra se ahorran los que no ven. */
-const TROZO = 30;
-
 class Mundo {
   constructor(o) {
     this.o = o;
@@ -371,7 +368,8 @@ class Mundo {
     for (const q in this.lo) {
       const l = this.lo[q];
       if (!l.p.length) continue;
-      for (const g of l.trozos(TROZO)) {
+      /* en un mapa grande, partido: la cámara y la sombra se ahorran lo que no ven. En uno pequeño se ve casi todo y solo suma llamadas */
+      for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
         const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
         e.castShadow = e.receiveShadow = q !== 'luz';
         this.esc.add(e);
