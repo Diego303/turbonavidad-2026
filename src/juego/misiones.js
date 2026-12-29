@@ -4,6 +4,7 @@
  *   centro    qué se levanta en medio de la plaza en vez del árbol               limpia  se gana sin dejar a nadie en pie
  *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
  *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
+ *   pupa(n, de)  si devuelve true, el golpe ya está contado a su manera
  */
 import * as T from 'three';
 import { VOCES } from './guion.js';
@@ -11,6 +12,8 @@ import { brilla } from '../mundo/materiales.js';
 import { bandera, casa, faro, hoguera, antena, jaula, reloj, saca, despejada, vacia } from '../mundo/piezas.js';
 import { S } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
+import { LAB, repone, susto } from './laboratorio.js';
+import { ponLoc } from './locuras.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { Soga } from './gancho.js';
 import { TI, hyp, v3 } from '../nucleo/util.js';
@@ -445,6 +448,16 @@ const MISION = {
       }
     },
     guia: (J) => [J.jefe.b.p],
+  },
+
+  /* Laboratorio: una habilidad sola, sin recarga de por medio y sin forma de caer. */
+  lab: {
+    n: 0,
+    plano: 'lab',
+    bpm: 112,
+    empieza: (J) => ponLoc(J, J.def.lab, LAB),
+    paso: repone,
+    pupa: susto,
   },
 
   /* 14. Tres candados cuesta arriba y, al final, quien no quiere salir. */

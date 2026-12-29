@@ -7,6 +7,7 @@ import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
 import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
 import { NIVELES } from '../juego/niveles.js';
+import { LAB } from '../juego/laboratorio.js';
 
 const capa = (h, cl = '') => {
   const c = $('capa');
@@ -35,6 +36,7 @@ const TECLAS = () => [
   [`Clic derecho o ${tecla('pata')}`, 'patada; devuelve las brasas'],
   [tecla('gancho'), 'gancho: lo ligero viene, a lo pesado vas'],
   [tecla('objeto'), 'usar el objeto que lleves'],
+  [tecla('loco'), 'la habilidad loca que toque'],
   [tecla('finta'), 'finta; atraviesas los disparos'],
   [tecla('lento'), 'tiempo lento, 3 segundos'],
   [tecla('agacha'), 'agacharte y pasar inadvertido'],
@@ -42,7 +44,7 @@ const TECLAS = () => [
 ];
 const TOQUES = [
   ['Dedo izquierdo', 'moverte; apuntas solo'],
-  ['Botones', 'lanzar, patada, gancho, finta, objeto y tiempo lento'],
+  ['Botones', 'lanzar, patada, gancho, finta, objeto, habilidad y tiempo lento'],
   ['Agachar', 'se queda puesto hasta que lo vuelves a tocar'],
 ];
 const acciones = (c, on) => {
@@ -69,6 +71,8 @@ function montaMenu(on) {
   $('seguir').onclick = () => on.continua();
   $('reto').onclick = () => on.reto();
   $('desp').onclick = () => on.despensa();
+  $('aLab').onclick = () => on.lab();
+  $('labS').onclick = () => on.otraLab();
 }
 /** `cur`: partida guardada, si la hay. */
 function pintaMenu(cur) {
@@ -167,6 +171,22 @@ function pintaReto(q, on) {
     on,
   );
 }
+/** Lista de mecánicas del laboratorio. `ahora`: la que se está probando, si hay alguna. */
+function laboratorio(ahora, on) {
+  const c = capa(
+    `<div class="pa lab"><h2>Laboratorio</h2><p class="sub">Habilidades sueltas, para probarlas sin prisa. Aquí no caes y los guardias vuelven. Todas van con la ${tecla('loco')}.</p><div class="ops lis">${Object.entries(
+      LAB,
+    )
+      .map(
+        ([k, l]) =>
+          `<button class="op" data-a="prueba" data-k="${k}" aria-pressed="${k === ahora}"><b>${l.n}</b><span>${l.d}</span></button>`,
+      )
+      .join(
+        '',
+      )}</div><div class="fi"><button class="bo" data-esc data-a="sigue">${ahora ? 'Seguir' : 'Volver'}</button>${ahora ? '<button class="bo s" data-a="sale">Salir al título</button>' : ''}</div></div>`,
+  );
+  acciones(c, { ...on, prueba: (b) => on.prueba(b.dataset.k) });
+}
 const ACCIONES = {
   ad: 'Arriba',
   at: 'Abajo',
@@ -175,6 +195,7 @@ const ACCIONES = {
   pata: 'Patada',
   gancho: 'Gancho',
   objeto: 'Objeto',
+  loco: 'Habilidad loca',
   finta: 'Finta',
   lento: 'Tiempo lento',
   agacha: 'Agacharse',
@@ -245,4 +266,19 @@ function mejora(l, n, mej, cb) {
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
 
-export { aviso, caminos, capa, creditos, final, mejora, montaMenu, pausa, pintaDespensa, pintaMenu, pintaReto, pintaTeclas, quita };
+export {
+  aviso,
+  caminos,
+  capa,
+  creditos,
+  final,
+  laboratorio,
+  mejora,
+  montaMenu,
+  pausa,
+  pintaDespensa,
+  pintaMenu,
+  pintaReto,
+  pintaTeclas,
+  quita,
+};

@@ -563,8 +563,16 @@ function muneco(w, x, z, t) {
   pieza(w, 'tela', CIL(0.34, 0.34, 0.04, 14), x, y + 1.84, z, t, '#1a1a20');
   w.cil(x, z, 0.5, y - 1, y + 1.9);
 }
-/** Reno. `luz` le pone la nariz roja. */
+const _gre = {};
+/** Reno. `luz` le pone la nariz roja. La forma se comparte: en una estampida cruzan once. */
 function reno(esc = 1, luz) {
+  const m = new T.Mesh((_gre[luz ? 1 : 0] ??= formaReno(luz)), MAT.objeto);
+  m.userData.comun = true;
+  m.castShadow = m.receiveShadow = true;
+  m.scale.setScalar(esc);
+  return m;
+}
+function formaReno(luz) {
   const L = new Lote(),
     k = '#4a3224',
     o = '#6a4a34';
@@ -589,10 +597,7 @@ function reno(esc = 1, luz) {
   L.add(new T.ConeGeometry(0.07, 0.2, 6), M4(0, 1.33, -0.66, 0, -1.9), '#d9d2c4');
   L.add(new T.TorusGeometry(0.16, 0.03, 6, 12), M4(0, 1.42, 0.6, 0, 1.1), '#8f0f1a');
   L.add(ESF(0.05, 7, 5), M4(0, 1.27, 0.73), '#d8b25a');
-  const m = new T.Mesh(L.geo(), MAT.objeto);
-  m.castShadow = m.receiveShadow = true;
-  m.scale.setScalar(esc);
-  return m;
+  return L.geo();
 }
 
 /* ───── objetos vivos: {p, r, viva, golpe(), act(dt)} ───── */
@@ -1184,6 +1189,7 @@ export {
   argolla,
   bandera,
   bidon,
+  cajon,
   cajones,
   carta,
   cartel,
@@ -1204,6 +1210,7 @@ export {
   puesto,
   reloj,
   reloje,
+  reno,
   rodadas,
   saca,
   salida,

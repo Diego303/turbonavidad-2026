@@ -246,4 +246,4 @@ const _d = v3(),
     return !r;
   };
 
-export { mueve, rayo, seVen };
+export { mueve, rayo, seVen, tapa };

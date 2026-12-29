@@ -13,7 +13,7 @@ import { mueve } from '../mundo/fisica.js';
 import { _c } from './rig.js';
 
 /** Golpes que no miran por dónde vienen. */
-const DE_LLENO = new Set(['boom', 'bola', 'sorpresa', 'domino', 'torre', 'pared']);
+const DE_LLENO = new Set(['boom', 'bola', 'sorpresa', 'domino', 'torre', 'pared', 'reno', 'trineo', 'caida', 'suelta', 'fuego', 'tacha']);
 class Escudo extends Malo {
   constructor(...a) {
     super(...a);
@@ -116,7 +116,7 @@ class Perro extends Malo {
   piensa(dt) {
     const J = this.J,
       p = this.b.p;
-    if (!this.ko && this.est !== 'caza' && !(this.tirado > 0)) {
+    if (!this.ko && this.est !== 'caza' && !(this.tirado > 0) && !J.oculto) {
       /* la huella más fresca que tenga a mano */
       let me = null;
       for (const q of J.rastro) if (J.t - q.t < 16 && hyp(q.x - p.x, q.z - p.z) < 5.5 && (!me || q.t > me.t)) me = q;
