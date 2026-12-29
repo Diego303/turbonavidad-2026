@@ -30,7 +30,8 @@ Describe el juego entero: qué es, qué cuenta, cómo se juega, cómo se ve y c�
 | Género     | Acción y sigilo con vista isométrica, estructura de roguelite                        |
 | Premisa    | Un duende mercenario, jubilado, contra Krampus                                       |
 | Plataforma | Navegador, en ordenador y móvil. GitHub Pages                                        |
-| Duración   | 15 niveles de entre medio minuto y dos minutos                                       |
+| Modos      | Historia, con final, y Riesgo de Nieve, sin él ([`MODOS.md`](MODOS.md))              |
+| Duración   | Historia: 15 niveles de entre medio minuto y dos minutos                             |
 | Tono       | Seco, adulto, con humor negro. Navidad vista por alguien que ha trabajado demasiadas |
 | Aspecto    | Tebeo impreso: tinta, trama y onomatopeyas, en 3D                                    |
 | Tecnología | JavaScript, Three.js y Vite. Sin servidor y sin archivos de modelos ni de audio      |
@@ -41,7 +42,7 @@ Describe el juego entero: qué es, qué cuenta, cómo se juega, cómo se ve y c�
 
 Cuando haya dudas sobre una función nueva, se decide con esto:
 
-1. **Un golpe para cada uno.** Cardo cae de un golpe y casi todos los demás también. La tensión sale de ahí.
+1. **Un golpe para cada uno.** Cardo cae de un golpe y casi todos los demás también. La tensión sale de ahí. En Riesgo de Nieve hay vida y la tensión la pone el reloj.
 2. **Todo se puede patear o enganchar.** El escenario es el arma.
 3. **Se lee de un vistazo.** Antes de actuar sabes qué te ve, qué va a explotar y qué hará el gancho.
 4. **Repetir no cuesta nada.** Morir, R, jugando.
@@ -97,6 +98,8 @@ Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ─�
 - **La partida se guarda sola** al empezar cada nivel y al ganarlo. Desde el título se continúa por ahí, aunque se cierre el navegador: el nivel empieza de nuevo y, si ya estaba ganado, se elige la mejora (salen las mismas). Solo la borra terminar el nivel 15 o empezar otra.
 - **Cada partida tiene su semilla**, así que los pueblos cambian de una partida a otra. La primera partida de un jugador usa siempre la misma, elegida porque presenta bien las mecánicas.
 - **Nota por tiempo** (S, A, B o C). El margen crece con el nivel: para la S, 45 s en el 1 y 77 s en el 15.
+
+**Riesgo de Nieve** es otra partida, aparte de esta: sin final, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
 
 ## 5. Mecánicas
 
@@ -177,6 +180,12 @@ Hay cuatro regalos por nivel y siempre uno cerca de la entrada. Se lleva un obje
 - **Aviso:** al descubrirte, un guardia alerta a los que tenga a 11 m.
 
 El sigilo ayuda pero no obliga: que te vean no hace perder.
+
+### 5.9 Habilidades locas
+
+Ocho habilidades con la X: cerveza, libro, conga, marioneta, sin gravedad, estampida, grito y trineo. En la historia las reparte una ruleta, 10 s con una y 5 s sin nada; en Riesgo se compran y se quedan fijas. Tabla y reglas en [`MODOS.md`](MODOS.md).
+
+Cada una es una entrada de `LOCURAS` con su `crea(J)`, que devuelve lo que hace al usarla, en cada paso y al cortarse. Cortarla en cualquier momento deja todo como estaba.
 
 ## 6. Enemigos
 
@@ -331,6 +340,7 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 | Patada            | Clic derecho o F  | X o B           | Patada         |
 | Gancho            | E                 | RB              | Gancho         |
 | Objeto            | C                 | Y               | Objeto         |
+| Habilidad loca    | X                 | Cruceta arriba  | Habilidad      |
 | Finta             | Espacio           | A               | Finta          |
 | Tiempo lento      | Q o botón central | LB              | Lento          |
 | Agacharse         | Mayús             | LT              | Agachar        |
@@ -351,11 +361,14 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
-├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · generador · planos (mapas a mano) · materiales · geo
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas
+├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
+│                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas · jefes (Riesgo)
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
+│                 habilidades: locuras · ruleta · laboratorio
+│                 Riesgo: riesgo · cosas · botin · efectos · marcas
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
-└─ ui/            menús y CSS
+└─ ui/            menús, marcador de Riesgo y CSS
 ```
 
 **Quién depende de quién.** `Partida` crea el `Mundo` con el generador y contiene a `Jugador`, `Malo`, `Gancho` y `Objetos`. Cada uno recibe la partida (`J`) y habla con el resto a través de ella. El único estado global es `G`: la partida en curso y el estilo activo.
@@ -440,8 +453,9 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 | Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                     |
 | Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega, y vuelve a subir                                                            |
 | Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                           |
+| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro                                             |
 | Partículas | 1800 como máximo, más 160 trozos                                                                                                                   |
-| Descarga   | Unos 0,26 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo |
+| Descarga   | Unos 0,31 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo |
 
 El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
@@ -458,15 +472,17 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 | `sabe`   | Consejos ya aprendidos                                                                                                     |
 | `jugado` | Si ya ha jugado alguna vez                                                                                                 |
 | `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla |
+| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                        |
 | `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                          |
 
 ## 19. Pruebas y despliegue
 
-- **`pnpm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos y tiempo lento.
+- **`pnpm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos, tiempo lento, habilidades locas y etapas enteras de Riesgo.
 - **`pnpm verifica`** añade formato y compilación. Es lo que ejecuta GitHub en cada push.
 - **`develop`** comprueba. **`main`** comprueba y publica en GitHub Pages.
 
 ## 20. Límites conocidos
 
-- La dificultad la han probado bots, no personas.
+- La dificultad la han probado bots, no personas. La curva de Riesgo de Nieve, tampoco.
+- Una partida de Riesgo no se guarda: si se cierra, se pierde. La marca queda.
 - Al continuar una partida se vuelve al principio del nivel, no al punto exacto.

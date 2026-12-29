@@ -1041,6 +1041,15 @@ body:not(.riesgo) #hX,
   bottom: 290px;
   width: 80vw;
 }
+/* ventana estrecha: las barras del centro se apartan del medidor y de las galletas */
+@media (max-width: 1120px) {
+  body:not(.tactil) #rJ {
+    top: 124px;
+  }
+  body:not(.tactil) #rC {
+    bottom: 178px;
+  }
+}
 /* móvil tumbado: hay sitio a los lados, no arriba */
 @media (orientation: landscape) and (max-height: 520px) {
   .tactil #rJ {

@@ -1,8 +1,8 @@
 # TurboNavidad 2026
 
-Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Campaña de 15 niveles en 4 actos, con aspecto de tebeo.
+Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Dos modos: la historia, 15 niveles en 4 actos, y Riesgo de Nieve, sin final. Aspecto de tebeo.
 
-**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit.
+**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué), `docs/MODOS.md` (la ruleta de la historia y Riesgo de Nieve) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit.
 
 Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural. La única excepción son los retratos de los diálogos (`src/ui/retratos/`).
 
@@ -25,17 +25,17 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 
 ## Mapa del código
 
-| Carpeta        | Qué hay                                                                                                                                                                                                                    |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                                      |
-| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                                                                                                                       |
-| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`                                                                                |
-| `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas`        |
-| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso) |
-| `src/estilos/` | `comic` (luz, material y pase de tebeo) y `pon`, que lo aplica                                                                                                                                                             |
-| `src/ui/`      | HTML de menús y CSS                                                                                                                                                                                                        |
+| Carpeta        | Qué hay                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                                                                                                                                                                   |
+| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                                                                                                                                                                                                                                                    |
+| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`, `celdas` (qué cabe en cada celda), `mapaRiesgo`, `piezas-riesgo`, `senales` (avisos del suelo y cúpulas), `cromos` (iconos en 3D)                                                                          |
+| `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas`, `jefes` (los de Riesgo)                                                                                                            |
+| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso); `locuras`, `ruleta` y `laboratorio` (habilidades locas); `riesgo`, `cosas`, `botin`, `efectos` y `marcas` (Riesgo de Nieve) |
+| `src/estilos/` | `comic` (luz, material y pase de tebeo) y `pon`, que lo aplica                                                                                                                                                                                                                                                                                          |
+| `src/ui/`      | HTML de menús y CSS, `marcador` (el de Riesgo)                                                                                                                                                                                                                                                                                                          |
 
-Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
+Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`, los dos modos en `docs/MODOS.md`, fases en `docs/PLAN.md`.
 
 ## Reglas que no se rompen
 
@@ -47,7 +47,8 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 6. **Nunca se queda uno sin forma de ganar.** Los bastones vuelven solos a los 9 s y los vigías caen de una patada a la torre. Mantén esa garantía con enemigos nuevos.
 7. **Leer antes que lucir.** Siempre tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
 8. **El gancho tiene una sola regla:** lo ligero viene, a lo pesado va Cardo. Todo enemigo u objeto nuevo declara de qué lado está (`pesa` en `Gancho.busca`) y las flechas lo avisan antes de lanzar. La cuerda (`Soga`) es solo dibujo.
-9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga.
+9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga. En Riesgo la R solo vale después de caer.
+10. **Los modos no se mezclan.** `J.rul` solo existe en historia y `J.rie`, solo en Riesgo. Lo de un modo va detrás de esa comprobación o en los ganchos de su misión.
 
 ## Aspecto
 
@@ -62,6 +63,9 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
 - **Romper algo** = `w.saca(col)`. Eso borra el mapa de rutas y se recalcula solo.
 - **Muros altos cerca de cámara** se recortan alrededor de Cardo (`GLSL_CORTA`). Un material nuevo del escenario tiene que incluirlo (`matG` ya lo hace).
+- **Los avisos rojos del suelo van opacos y marcados como luz** (`gN=vec4(.5,.5,1.,1.)`). Transparentes, el pase de tebeo los vuelve rosas o azules sobre la nieve.
+- **Una habilidad loca se puede cortar a la mitad.** `quitaLoc` tiene que dejar a Cardo y a los guardias como estaban: hay una prueba para las ocho.
+- **En las pruebas no se dibuja,** así que los cuerpos caídos no avanzan. Uno tumbado con `'boom'` o `'patada'` se queda en el aire derribando a quien pase: usa `'fuego'`.
 - **Al añadir luces**, pocas y puntuales: cada `PointLight` encarece todos los píxeles. Farolas sin luz real: `farola(w, x, z, color, 0)`.
 
 ## Cómo se afina
@@ -69,10 +73,12 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - Movimiento, finta y tiempo lento: `JUG` en `jugador.js`
 - Armas y patada: `COMBATE` en `partida.js`; cámara: `CAM`
 - Gancho: `GANCHO` en `gancho.js`; objetos: `OBJETOS` y `Objetos` en `objetos.js`
+- Habilidades locas: `LOCURAS` en `locuras.js`; ritmo de la ruleta: `RULETA` en `ruleta.js`
+- Riesgo de Nieve: `RIE` y `DIFICIL` en `riesgo.js`; objetos: `BOTIN` en `botin.js` y `EFE` en `efectos.js`; cofres y altares: `COSAS` en `cosas.js`; jefes: `JEFES` y `ATA` en `jefes.js`
 - Vista, oído y puntería enemiga: `IA` en `enemigo.js`
 - Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
 - Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
-- Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio
+- Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio. La de Riesgo, `Riesgo.coef`
 
 ## Estilo de código y de texto
 
@@ -82,4 +88,4 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 
 ## Probar a mano
 
-`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`) y enseña el contador de fotogramas.
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`) y enseña el contador de fotogramas.

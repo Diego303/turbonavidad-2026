@@ -2,6 +2,12 @@
 
 Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubilado contra Krampus: 15 niveles cortos, todo a un golpe, un gancho de cuerda y tres segundos de tiempo lento para salir de los líos.
 
+- **Modo historia:** la campaña. Cada 15 segundos toca una habilidad loca distinta durante 10: hacer una conga, quitar la gravedad, soltar una estampida de renos.
+- **Riesgo de Nieve:** partida sin final en mapas grandes, con vida, 25 objetos que se acumulan y jefes. Cuanto más tardas, más difícil.
+- **Laboratorio:** las habilidades sueltas, para probarlas sin prisa.
+
+Reglas y números de los dos modos: [`docs/MODOS.md`](docs/MODOS.md).
+
 ![El gancho de cuerda trae a un guardia](docs/gancho.jpg)
 
 El aspecto es el de un tebeo impreso: [guía de estilo](docs/ESTILO-TEBEO.md).
@@ -23,10 +29,11 @@ pnpm dev
 | E                | Gancho. Lo que pesa menos que tú viene; a lo que pesa más, vas tú                   |
 | C                | Usar el objeto que lleves                                                           |
 | Clic derecho o F | Patada. Devuelve brasas, abre jaulas, lanza cajas de petardos, tira torres          |
+| X                | Usar la habilidad loca que toque                                                    |
 | Espacio          | Finta. Atraviesas los disparos                                                      |
 | Q o rueda        | Tiempo lento, 3 segundos. Se corta con la misma tecla y se recarga; cada baja ayuda |
 | Mayús            | Agacharte                                                                           |
-| R                | Repetir al momento                                                                  |
+| R                | Repetir al momento. En Riesgo de Nieve, solo después de caer                        |
 | Esc, M           | Pausa, sonido                                                                       |
 
 También con mando y en móvil.
@@ -41,4 +48,4 @@ git switch main && git merge --no-ff develop && git push
 git switch develop
 ```
 
-Más en [`docs/PLAN.md`](docs/PLAN.md), [`docs/DISENO-TECNICO.md`](docs/DISENO-TECNICO.md) y [`docs/ESTILO-TEBEO.md`](docs/ESTILO-TEBEO.md).
+Más en [`docs/PLAN.md`](docs/PLAN.md), [`docs/DISENO-TECNICO.md`](docs/DISENO-TECNICO.md), [`docs/MODOS.md`](docs/MODOS.md) y [`docs/ESTILO-TEBEO.md`](docs/ESTILO-TEBEO.md).
