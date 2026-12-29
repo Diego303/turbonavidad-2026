@@ -14,9 +14,9 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Teclado y ratón, mando y táctil
 - [x] Pruebas automáticas y despliegue a GitHub Pages
 - [ ] Probado por personas y medido en equipos reales
-- [ ] Misión propia en cada nivel
-- [ ] Krampus
-- [ ] Final
+- [x] Misión propia en cada nivel
+- [x] Krampus
+- [x] Final
 
 ## Fase 0. Ponerlo en línea
 
@@ -56,7 +56,7 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
 ## Fase 3. Los 15 niveles con su propia misión
 
-Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano, va en `mundo/planos.js`. Hechas todas las tandas; falta el nivel 15, que es Krampus (fase 4):
+Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano, va en `mundo/planos.js`. Hechas todas las tandas:
 
 | Tanda | Niveles                                        | Qué hay que construir                                                       | Se reutiliza                  |
 | ----- | ---------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
@@ -71,13 +71,13 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 
 ## Fase 4. Krampus y el final
 
-- [ ] **Krampus**, nivel 15, en tres fases y una mecánica en cada una:
+- [x] **Krampus**, nivel 15, en tres fases y una mecánica en cada una:
   1. Lanza carbón ardiendo: devolverlo a patadas
   2. Se blinda: traer el escenario contra él con el gancho y los petardos
   3. Roba el tiempo lento: hay que ganárselo con esquivas justas
-- [ ] Aparece antes: su sombra en el 9 y su voz sobre el escenario desde el 8
+- [x] Aparece antes: su sombra en el 9 y su voz sobre el escenario desde el 8
 - [x] 3 enemigos nuevos, uno por acto desde el segundo: escudo, cencerro y perro de nieve
-- [ ] Escena final y créditos
+- [x] Escena final y créditos
 
 **Hecho cuando** se puede empezar, acabar y entender la historia sin leer nada fuera del juego.
 

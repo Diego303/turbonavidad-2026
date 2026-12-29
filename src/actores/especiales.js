@@ -5,6 +5,7 @@
  *   perro     sigue tus huellas; agachado no las dejas                     (acto 4)
  *   afin      el Afinador: no se le puede tumbar, solo atar con el gancho  (nivel 7)
  */
+import { Krampus } from './krampus.js';
 import { Malo } from './enemigo.js';
 import { S, ton } from '../nucleo/audio.js';
 import { TAU, amor, ang, hyp, rnd, v3 } from '../nucleo/util.js';
@@ -237,7 +238,7 @@ class Afinador extends Malo {
     this.J.texto(this.atado ? 'Ya está atado' : 'Vivo: con el gancho', this.b.p);
   }
 }
-const CLASES = { escudo: Escudo, cencerro: Cencerro, perro: Perro, afin: Afinador };
+const CLASES = { krampus: Krampus, escudo: Escudo, cencerro: Cencerro, perro: Perro, afin: Afinador };
 /** Crea un enemigo del tipo dado con la clase que le toca. */
 const crea = (J, x, z, tipo, ruta = null) => new (CLASES[tipo] || Malo)(J, x, z, tipo, ruta);
 

@@ -80,7 +80,7 @@ Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuen
 
 ### Cómo se cuenta
 
-Con conversaciones de radio de dos a cinco frases antes de los niveles 1, 5, 8, 10, 14 y 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Tras cada nivel suena una frase suelta. No hay textos largos ni vídeos.
+Con conversaciones de radio de dos a seis frases antes de los niveles 1, 5, 7, 8, 10, 13 y 15 y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Tras cada nivel suena una frase suelta. Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
 
 Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 
@@ -196,7 +196,20 @@ Desde el segundo acto se suman tres con reglas propias (`especiales.js`):
 - **Cencerro** (nivel 9): no pelea. Huye, despierta a todos a 26 m cada 4 s y pide dos refuerzos como mucho.
 - **Perro de nieve** (nivel 13): sigue las huellas de los últimos 16 s. Agachado no las dejas.
 
-**(plan)** Krampus, en tres fases: devolver lo que lanza, mover el escenario contra él y aguantar con el tiempo lento.
+### Krampus (nivel 15)
+
+Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega con otra, lo dice (`krampus.js`, números en `JEFE`).
+
+| Fase | Qué hace                                                         | Cómo se le hace daño                                                |
+| ---- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1    | Lanza carbón a 15 m/s; con dos golpes menos o uno, tres a la vez | Devolvérselo de una patada                                          |
+| 2    | Se blinda y embiste. Contra una pared, se aturde 1,3 s           | Petardos, bola, trastos y otros guardias                            |
+| 3    | Te quita el tiempo lento: no se recarga solo                     | Una esquiva justa devuelve 1 s; mientras dura, vale cualquier golpe |
+
+- Todo ataque avisa al menos 0,6 s antes con «!». De cerca, barre con el báculo a 3,4 m.
+- **Siempre hay con qué:** en la fase 2 caen petardos cada 6 s si hay menos de cuatro a mano, y en la 3 no deja de atacar.
+- Entra con 8 guardias y pide dos más en cada cambio de fase.
+- Pesa: el gancho lleva a Cardo hasta él.
 
 ## 7. Niveles
 
@@ -206,7 +219,6 @@ Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganch
 | ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
 | **Corral**   | Abrir tres jaulas y salir                                                                      |                                |
 | **Antenas**  | Tumbar tres antenas y salir                                                                    |                                |
-| **Plaza**    | No dejar a nadie en pie                                                                        |                                |
 | **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                       | La casa recibe 12 golpes       |
 | **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                             | Se acaba el tiempo             |
 | **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                  |                                |
@@ -219,6 +231,7 @@ Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganch
 | **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                 |                                |
 | **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. El suelo te arrastra a 11 m/s        | Quedarse atrás                 |
 | **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                     |                                |
+| **Jefe**     | Acabar con Krampus                                                                             |                                |
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
@@ -240,7 +253,7 @@ Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganch
 | 12  | Krampus       | Ventisca         | Ventisca   | Hecha                        | 23       |
 | 13  | Nochebuena    | El convoy        | Convoy     | Hecha                        | 14       |
 | 14  | Nochebuena    | La jaula         | Jaula      | Hecha                        | 23       |
-| 15  | Nochebuena    | Nochebuena       | Plaza      | Krampus                      | 26       |
+| 15  | Nochebuena    | Nochebuena       | Jefe       | Hecha                        | 9        |
 
 **Curva.** De nivel a nivel sube el número de enemigos, bajan sus pausas entre disparos (del 115 % al 72 %) y crecen los turnos. Todo sale de `nivel()` en `niveles.js`.
 

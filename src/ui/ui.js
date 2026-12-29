@@ -1,4 +1,5 @@
 /** Menú, pausa, resultados y mejoras. Solo pinta HTML; las decisiones las toma main.js. */
+import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
 import { ESTILOS, ponEstilo } from '../estilos/lista.js';
 import { A, S } from '../nucleo/audio.js';
@@ -110,10 +111,16 @@ function final(r, on) {
     sig = { A: 0, B: 1, C: 2 }[r.ra],
     c = capa(
       r.bien
-        ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi">${r.acaba ? '' : '<button class="bo" data-esc data-a="sigue">Siguiente nivel</button>'}<button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
+        ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-esc data-a="sigue">${r.acaba ? 'Créditos' : 'Siguiente nivel'}</button><button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
         : `<div class="pa"><h2>${j.motivo || 'Has caído'}</h2><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
       r.bien ? '' : 'baja',
     );
+  acciones(c, on);
+}
+function creditos(on) {
+  const c = capa(
+    `<div class="pa"><h2>Feliz Navidad</h2><dl class="cred">${CREDITOS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="fi"><button class="bo" data-esc data-a="sale">Volver al título</button></div></div>`,
+  );
   acciones(c, on);
 }
 function mejora(l, n, cb) {
@@ -124,4 +131,4 @@ function mejora(l, n, cb) {
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
 
-export { aviso, capa, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita };
+export { aviso, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita };

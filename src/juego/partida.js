@@ -14,6 +14,7 @@ import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { UM, siluM } from '../mundo/materiales.js';
+import { TONO, VOCES } from './guion.js';
 import { IA } from '../actores/enemigo.js';
 import { crea } from '../actores/especiales.js';
 
@@ -42,6 +43,8 @@ class Partida {
     this.anclas = [];
     this.rastro = [];
     this.sinReloj = false;
+    this.robado = false;
+    this.dichos = [];
     this.marcas = [];
     this.cuenta = null;
     this.barra = null;
@@ -225,6 +228,26 @@ class Partida {
       if (this.mis.limpia) this.obj[0].n++;
       this.pintaObj();
       return this.avisa(v3(x, w.h(x, z), z), 1.6, () => this.entra(tipo, v3(x, 0, z)).alerta(false));
+    }
+  }
+  /** Alguien habla por los altavoces en plena partida: una línea abajo, sin parar nada. */
+  dice(q, s) {
+    if (!s) return;
+    S.radio();
+    for (let i = 0; i < 6; i++) this.luego(i * 0.09, () => S.voz(TONO[q] || 60));
+    this.dicho = 2 + s.length * 0.055;
+    if (!hayDOM) return;
+    $('hV').innerHTML = `<b>${q}</b> ${s}`;
+    $('hV').hidden = false;
+  }
+  /** Lo que tiene que decir la voz en este nivel, a su hora. */
+  pasoVoz(dt) {
+    if (this.dicho > 0 && (this.dicho -= dt) <= 0 && hayDOM) $('hV').hidden = true;
+    const l = VOCES[this.def.niv];
+    if (l && this.dichos.length < l.length && this.t > l[this.dichos.length][0]) {
+      const q = l[this.dichos.length];
+      this.dichos.push(q);
+      this.dice('Krampus', q[1]);
     }
   }
   /** Se pierde sin que Cardo caiga: la misión ya no tiene arreglo. */
@@ -563,7 +586,7 @@ class Partida {
     for (const e of this.malos)
       if (!e.ko && e.tipo !== 'vigia' && !ya.has(e) && en(e.b.p, 0)) {
         ya.add(e);
-        if (e.hp > 1 && (j.dash > 0 || j.vuelo > 0 || j.tir)) {
+        if (e.hp > 1 && !e.jefe && (j.dash > 0 || j.vuelo > 0 || j.tir)) {
           e.hp = 1;
           this.texto('Blindaje roto', e.b.p);
         }
@@ -797,7 +820,7 @@ class Partida {
     const j = this.jug;
     if (j.esq) return;
     j.esq = true;
-    j.suma(1);
+    j.suma(1, true);
     this.texto('Por los pelos', v3(j.b.p.x, j.b.p.y + 1.6, j.b.p.z));
     S.lleno();
     this.frena(0.12, 0.2);
@@ -876,7 +899,10 @@ class Partida {
     const j = this.jug,
       w = this.w,
       dj = j.lento ? dt * JUG.lentoJug : dt;
-    if (this.vivo && !this.fin) this.t += dt;
+    if (this.vivo && !this.fin) {
+      this.t += dt;
+      this.pasoVoz(dt);
+    }
     this.cdA -= dj;
     this.inv -= dt;
     this.comT -= dt;
@@ -1039,6 +1065,7 @@ class Partida {
             if (b.boom) {
               this.explota({ p: e.b.p.clone() }, 3.4, 1.6);
             }
+            e.por = b;
             e.cae(v3(D.x, 0, D.z).normalize(), b.k === 'bola' ? 13 : 9, 2.8, cab ? 'cabeza' : b.k, cab ? 2 : 1);
             if (b.k === 'baston') {
               if (bl) {
@@ -1449,7 +1476,7 @@ class Partida {
         this.ejeY(this.entrePasos(b.p, b.v, _a));
         t.t.baston.put(_m, '#fff');
       } else {
-        const e = b.k === 'bomba' ? 1.9 : 1.15;
+        const e = b.k === 'bomba' || b.carbon ? 1.9 : 1.15;
         _m.makeScale(e, e, e).setPosition(this.entrePasos(b.p, b.v, _a));
         t.t.brasa.put(_m, b.d === this ? (b.k === 'bola' ? _k.setRGB(9, 4, 1.2) : _k.setRGB(3, 6, 9)) : _k.setRGB(11, 2.6, 0.4));
       }

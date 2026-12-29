@@ -6,13 +6,13 @@ import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE } from '../src/actores/trajes.js'
 
 test('cada personaje tiene traje, proporciones y arma, y ninguna pieza sale negra', () => {
   const vistos = new Set();
-  for (const n of [1, 8, 15])
+  for (const n of [1, 8, 14, 15])
     for (const m of monta(n, 41).malos) {
       vistos.add(m.tipo);
       assert.ok(TORSOS[TRAJE[m.tipo]] && CABEZAS[TRAJE[m.tipo]] && FORMAS[m.tipo], m.tipo);
       assert.ok(ARMAS[m.c.arma] || ['escudo', 'perro'].includes(m.tipo), `${m.tipo} lleva ${m.c.arma}`);
     }
-  assert.deepEqual([...vistos].sort(), ['bruto', 'cencerro', 'escudo', 'mortero', 'pala', 'perro', 'tira', 'vigia']);
+  assert.deepEqual([...vistos].sort(), ['bruto', 'cencerro', 'escudo', 'krampus', 'mortero', 'pala', 'perro', 'tira', 'vigia']);
   for (const [k, f] of Object.entries({ ...TORSOS, ...ARMAS })) {
     const c = f().attributes.color.array;
     assert.ok(c.every(Number.isFinite) && Math.max(...c.slice(0, 3000)) > 0.02, k);

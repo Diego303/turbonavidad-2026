@@ -25,15 +25,15 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 
 ## Mapa del código
 
-| Carpeta        | Qué hay                                                                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                    |
-| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                                                                                                     |
-| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`                                                              |
-| `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas` |
-| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `cine`, `guion`, `guardado` (partida en curso)                                |
-| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                                                                                                               |
-| `src/ui/`      | HTML de menús y CSS                                                                                                                                                                                      |
+| Carpeta        | Qué hay                                                                                                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                               |
+| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                                                                                                                |
+| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`                                                                         |
+| `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas` |
+| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `cine`, `guion`, `guardado` (partida en curso)                                           |
+| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                                                                                                                          |
+| `src/ui/`      | HTML de menús y CSS                                                                                                                                                                                                 |
 
 Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
 
@@ -70,6 +70,7 @@ Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNIC
 - Armas y patada: `COMBATE` en `partida.js`; cámara: `CAM`
 - Gancho: `GANCHO` en `gancho.js`; objetos: `OBJETOS` y `Objetos` en `objetos.js`
 - Vista, oído y puntería enemiga: `IA` en `enemigo.js`
+- Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
 - Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
 - Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio
 

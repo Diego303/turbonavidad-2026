@@ -55,15 +55,28 @@ const NIVELES = [
     ['Cardo', 'Eras el cebo.'],
     ['Noel', 'Y tú el que siempre viene.'],
   ]),
-  N(4, 'Nochebuena', 'plaza', [
-    ['Krampus', 'Podrías haberte quedado en la cama.'],
-    ['Cardo', 'Me despertaste.'],
-  ]),
+  N(
+    4,
+    'Nochebuena',
+    'jefe',
+    [
+      ['Krampus', 'Podrías haberte quedado en la cama.'],
+      ['Cardo', 'Me despertaste.'],
+    ],
+    [
+      ['Krampus', 'Solo quería una noche. Una entera.'],
+      ['Cardo', 'Haber llamado a la puerta.'],
+      ['Noel', 'Se me ha hecho tarde. ¿Tienes mi reloj?'],
+      ['Cardo', 'Toma. Atrasa un poco.'],
+      ['Noel', '¿Vienes? Queda medio mundo.'],
+      ['Cardo', 'Estoy jubilado.'],
+    ],
+  ),
 ];
 /** Misiones que piden acabar con todos: llevan dos guardias más. */
 const LLENOS = ['plaza', 'vecinos', 'cantina', 'cazador', 'ventisca'];
-/** En un remolque no cabe tanta gente. */
-const TOPE = { convoy: 14 };
+/** En un remolque no cabe tanta gente, y Krampus ya da trabajo solo. */
+const TOPE = { convoy: 14, jefe: 9 };
 /** Todo lo que cambia con el nivel. La dificultad sale de aquí y de ningún otro sitio. */
 function nivel(n, sem) {
   const q = NIVELES[(n - 1) % NIVELES.length],

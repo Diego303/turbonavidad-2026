@@ -10,7 +10,7 @@ import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
 import { E, conecta, mando, olvida, pulsa, suelta, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
 import { ESTILOS, ponEstilo } from './estilos/lista.js';
-import { aviso, capa, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita } from './ui/ui.js';
+import { aviso, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita } from './ui/ui.js';
 import { Cine } from './juego/cine.js';
 import { FINAL, FRASES, TONO } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
@@ -174,6 +174,7 @@ function resultado(j) {
     { bien, ra, t, re, nueva, j, fr, R: R0, acaba: d.niv >= NIVELES.length },
     {
       sigue() {
+        if (d.niv >= NIVELES.length) return creditos({ sale: titulo });
         RUN.objetos = j.objs.l;
         elige(j.conCarta ? 2 : 1);
       },

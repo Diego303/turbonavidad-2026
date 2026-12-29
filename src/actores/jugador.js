@@ -168,9 +168,9 @@ class Jugador {
     this.J.w.ras.pon(this.b.p.x, this.b.p.z, 0.7, 1.5, Math.atan2(a, b), 0.8);
     return true;
   }
-  /** Suma tiempo lento, si lleva el reloj. */
-  suma(s) {
-    if (!this.J.sinReloj) this.lt = Math.min(this.ltM, this.lt + s);
+  /** Suma tiempo lento, si lleva el reloj. Si se lo han robado, solo vale una esquiva justa. */
+  suma(s, justa) {
+    if (!this.J.sinReloj && (justa || !this.J.robado)) this.lt = Math.min(this.ltM, this.lt + s);
   }
   /** Imagen residual para la finta y el tiempo lento. */
   sombra() {
@@ -192,7 +192,7 @@ class Jugador {
         this.lento = false;
         S.lentoNo();
       }
-    } else if (this.lt < this.ltM && !this.J.sinReloj) {
+    } else if (this.lt < this.ltM && !this.J.sinReloj && !this.J.robado) {
       this.lt = Math.min(this.ltM, this.lt + (dt * this.ltM) / (JUG.lentoR * (this.J.m.cuerda ? 0.7 : 1)));
       if (this.lt >= this.ltM && !this.lleno) {
         this.lleno = true;

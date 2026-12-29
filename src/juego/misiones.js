@@ -5,12 +5,14 @@
  *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
  *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
  */
-import { bandera, casa, faro, hoguera, antena, jaula, saca } from '../mundo/piezas.js';
+import * as T from 'three';
+import { VOCES } from './guion.js';
+import { brilla } from '../mundo/materiales.js';
+import { bandera, casa, faro, hoguera, antena, jaula, reloj, saca } from '../mundo/piezas.js';
 import { S } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { Soga } from './gancho.js';
-import { reloj } from '../mundo/piezas.js';
 import { TI, hyp, v3 } from '../nucleo/util.js';
 
 /* ── oleadas: sirven para la casa, el cazador y Krampus ── */
@@ -181,7 +183,21 @@ const MISION = {
     pone: entradas,
     empieza(J) {
       J.ol = { l: reparte(J.def.enemigos, 3), i: -1, t: 2.2, pend: 0 };
-      J.sombra = { t: 0 };
+      J.sombra = { t: 9, m: sombra(J.w) };
+    },
+    /* la sombra de Krampus cruza el pueblo al empezar cada oleada */
+    frame(J, dt) {
+      const s = J.sombra,
+        i = J.ol.i;
+      if (i !== s.i) {
+        s.i = i;
+        if (i >= 0) s.t = 0;
+      }
+      s.t += dt;
+      s.m.visible = s.t < 5;
+      const p = J.jug.b.p,
+        x = (s.t / 5) * 90 - 45;
+      s.m.position.set(p.x + x, J.w.h(p.x, p.z) + 0.5, p.z - 4 + x * 0.2);
     },
     paso(J, dt) {
       if (pasoOlas(J, dt, 32, (m) => m.alerta(false))) J.cumple(0);
@@ -358,6 +374,58 @@ const MISION = {
     },
   },
 
+  /* 15. Krampus. Las tres fases están en actores/krampus.js. */
+  jefe: {
+    t: 'Acaba con Krampus',
+    n: 1,
+    celdas: 0,
+    bpm: 144,
+    pone(J) {
+      /* en claro y lejos de las torres: se le tiene que ver desde el principio */
+      let x = 0,
+        z = 9;
+      for (let i = 0, me = -1; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2,
+          X = Math.sin(a) * 9,
+          Z = Math.cos(a) * 9,
+          n = J.w.libre(X, Z, 1.5) ? Math.min(12, ...J.torres.map((t) => hyp(t[0] - X, t[1] - Z))) + J.r() : -1;
+        if (n > me) [me, x, z] = [n, X, Z];
+      }
+      J.jefe = crea(J, x, z, 'krampus');
+    },
+    empieza(J) {
+      J.jefe.barra();
+      J.luego(1.5, () => J.dice('Krampus', VOCES.jefe[0]));
+    },
+    baja(J, m) {
+      if (m !== J.jefe) return;
+      J.robado = false;
+      J.cumple(0);
+      /* la escena final: Papá Noel llega andando hasta Cardo */
+      const p = J.jug.b.p,
+        [x, z] = J.w.hueco(J.r, p.x + 1.8, p.z + 0.6, 0.8, 0.5),
+        c = new Cuerpo({ tipo: 'noel', esc: 1.12 });
+      c.p.set(x, J.w.piso(x, z, p.y), z);
+      c.yaw = Math.atan2(p.x - x, p.z - z);
+      c.posa(0.016, J.w);
+      J.noel = c;
+    },
+    frame(J, dt) {
+      if (J.noel && !J.vivo) {
+        J.noel.posa(dt, J.w);
+        J.extras = [J.noel];
+        const p = J.jug.b.p.clone().lerp(J.noel.p, 0.5);
+        p.y += 1.1;
+        J.vistas = [
+          [p, 0.6, 9],
+          [p, 1.2, 7.5],
+          [p, 0.2, 8],
+        ];
+      }
+    },
+    guia: (J) => [J.jefe.b.p],
+  },
+
   /* 14. Tres candados cuesta arriba y, al final, quien no quiere salir. */
   jaula: {
     t: 'Rompe los tres candados',
@@ -379,6 +447,51 @@ const MISION = {
     },
   },
 };
+/** Silueta con cuernos, plana sobre la nieve. */
+function sombra(w) {
+  const f = new T.Shape();
+  f.moveTo(-1.5, -7);
+  for (const k of [-1, 1]) {
+    const L = (x, y) => f.lineTo(k * x, y),
+      Q = (a, b, x, y) => f.quadraticCurveTo(k * a, b, k * x, y),
+      /* medio cuerpo de abajo arriba; el otro medio, al revés */
+      izq = () => {
+        L(1.9, -2.6);
+        L(2.6, -4.2);
+        L(3.5, -3.8);
+        Q(3.4, 0.6, 2.2, 1.6);
+        L(0.9, 2);
+        L(1.1, 3.6);
+        Q(4.6, 4.6, 4.2, 7.6);
+        Q(3.2, 5.6, 0.7, 5);
+        L(0, 5.2);
+      },
+      der = () => {
+        L(0.7, 5);
+        Q(3.2, 5.6, 4.2, 7.6);
+        Q(4.6, 4.6, 1.1, 3.6);
+        L(0.9, 2);
+        L(2.2, 1.6);
+        Q(3.4, 0.6, 3.5, -3.8);
+        L(2.6, -4.2);
+        L(1.9, -2.6);
+        L(1.5, -7);
+        L(0.5, -7);
+        L(0, -3.6);
+      };
+    k < 0 ? izq() : der();
+  }
+  f.lineTo(-0.5, -7);
+  const m = new T.Mesh(
+    new T.ShapeGeometry(f),
+    brilla(new T.Color(0.09, 0.15, 0.5), { transparent: true, opacity: 0.6, depthWrite: false }),
+  );
+  m.rotation.set(-Math.PI / 2, 0, -0.6);
+  m.scale.setScalar(1.25);
+  m.visible = false;
+  w.esc.add(m);
+  return m;
+}
 /** Luces que abren el velo en la oscuridad: las fijas y las linternas de los guardias cercanos. */
 function lucesVelo(J) {
   const l = J.velo.luces.slice(0, 8);

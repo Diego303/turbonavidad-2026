@@ -20,6 +20,28 @@ const FRASES = {
 };
 /** Lo último que se oye al terminar el nivel 15. */
 const FINAL = ['Cardo', 'Feliz Navidad. Y ahora, a la cama.'];
+/** Krampus por los altavoces, desde que dice quién es: [segundo, frase]. `jefe`: una por fase. */
+const VOCES = {
+  8: [
+    [14, 'Sube, sube. Las vistas son bonitas.'],
+    [45, 'Se me oye peor. ¿Has tocado algo?'],
+  ],
+  9: [[9, 'He salido a estirar las piernas. Mira hacia arriba.']],
+  10: [[16, 'Tic, tac. Perdona, es que ahora lo oigo yo.']],
+  11: [[18, 'He apagado las luces. Los niños duermen mejor así.']],
+  12: [[22, 'No te veo. Pero te oigo las rodillas.']],
+  13: [[14, 'Se te escapa el autobús, Cardo.']],
+  14: [[20, 'Llevo semanas guardándolo. No me lo despiertes.']],
+  jefe: ['Ven. Tengo carbón para ti.', 'Basta de juegos.', 'Dame eso. Es mío.'],
+};
+/** Créditos, después del último nivel. */
+const CREDITOS = [
+  ['TurboNavidad 2026', 'Una noche de trabajo de un duende jubilado'],
+  ['Con', 'Cardo, Pipa, Lumbre y Papá Noel'],
+  ['Y', 'Krampus, que venía a por el reloj'],
+  ['Los carboneros', 'Ya están en casa. Con agujetas'],
+  ['Hecho con', 'Three.js, código y nada de nieve de verdad'],
+];
 const TONO = { Noel: 74, Cardo: 92, Voz: 64, Krampus: 52, Lumbre: 150, Pipa: 210 };
 
-export { FINAL, FRASES, TONO };
+export { CREDITOS, FINAL, FRASES, TONO, VOCES };
