@@ -106,6 +106,7 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
+- [x] Personajes modelados de nuevo, impacto de los proyectiles donde chocan y golpe de cámara cuerpo a cuerpo
 - [x] Teclas configurables, modo para zurdos, conos con trama para daltonismo y opción de dos golpes
 - [x] Un solo aspecto: tebeo. Los otros seis se borraron (están en el historial, hasta `fb70fdb`)
 - [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))

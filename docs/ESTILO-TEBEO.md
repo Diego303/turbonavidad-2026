@@ -162,6 +162,10 @@ Letra roja con borde de tinta sobre una estrella amarilla. Entran creciendo de g
 
 Radios de tinta y crema alrededor del golpe, con el centro libre para que se vea a quién le has dado. Se apagan en poco más de una décima de segundo.
 
+### Donde choca un proyectil
+
+Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
+
 ### Comentarios
 
 Texto pequeño, amarillo y sin exclamaciones, casi siempre: «Por los pelos», «Contra la pared», «Sin ruido». La onomatopeya grita; el comentario es seco. Ese contraste es el humor del juego.
@@ -212,7 +216,8 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 
 - **Todo entra con golpe y para en seco.** Sin rebotes largos ni fundidos lentos.
 - **Vista isométrica fija.** Gira solo en el título, los diálogos y la repetición.
-- **Sacudida breve** con los golpes. Se puede quitar en la pausa.
+- **Sacudida breve** con los golpes. Se puede quitar en los ajustes.
+- **Golpe de cámara** al pegar cuerpo a cuerpo y al recibir: se va unos 30 cm hacia donde va el golpe, se acerca un poco y vuelve en dos décimas (`tumbo` en `partida.js`). Se quita con la misma casilla.
 - Con «menos movimiento» activado en el sistema se quitan sacudidas y repetición.
 - **Sin fogonazos a pantalla completa.**
 

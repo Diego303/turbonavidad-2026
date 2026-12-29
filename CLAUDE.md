@@ -53,7 +53,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 
 ## Aspecto
 
-**Solo hay un aspecto: tebeo.** Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`.
+**Solo hay un aspecto: tebeo.** Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`, impactos de proyectil con `J.choque` y golpe de cámara con `J.tumbo`.
 
 ## Trampas conocidas
 
