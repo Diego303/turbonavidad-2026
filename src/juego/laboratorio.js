@@ -303,9 +303,7 @@ const EXTRA = {
       return {
         fin() {
           for (const s of l) w.saca(s.c);
-          w.esc.remove(trazos.m);
-          trazos.m.geometry.dispose();
-          trazos.m.dispose();
+          trazos.fin();
         },
         usa() {
           if (tin < 0.15) {

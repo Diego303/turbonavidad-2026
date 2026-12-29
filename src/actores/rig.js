@@ -1,5 +1,6 @@
 /** Personajes hechos de piezas instanciadas sobre 15 articulaciones. Aquí solo se dibuja; el movimiento está en cuerpo.js. */
 import * as T from 'three';
+import { TURNOS, Turnos, gemela, sube } from './turnos.js';
 import { OP, G, TAU, v3 } from '../nucleo/util.js';
 import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
 import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
@@ -115,34 +116,57 @@ function piezas() {
   PZ.brasa = pinta(new T.IcosahedronGeometry(0.11, 1), () => '#fff');
   PZ.bola = pinta(new T.IcosahedronGeometry(0.1, 1), () => '#fff');
 }
+/** Colores ya leídos: descifrar un '#fff' por pieza y fotograma sale caro. */
+const TINTES = {};
+/** Un tipo de pieza repetido. En cada fotograma: `z` para vaciar, `put` por cada una y `f` para acabar. */
 class Tanda {
   constructor(w, g, m, n, som = true) {
+    const l = Array.from({ length: TURNOS }, () => ({
+      g: gemela(g),
+      m: new T.InstancedBufferAttribute(new Float32Array(n * 16), 16),
+      c: new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(-1), 3),
+      cc: false, // hay colores nuevos que mandar
+    }));
     this.m = new T.InstancedMesh(g, m, n);
-    this.m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    this.m.setColorAt(0, _k.set('#fff'));
+    this.tu = new Turnos(this.m, l);
     this.m.frustumCulled = false;
     this.m.castShadow = som;
     this.m.receiveShadow = som;
     this.n = 0;
     this.N = n;
-    this.m.geometry === g && (this.m.userData.comun = true);
+    this.m.userData.comun = true;
     w.esc.add(this.m);
   }
   z() {
     this.n = 0;
+    this.tu.pasa();
   }
   put(m, c) {
     if (this.n >= this.N) return;
-    this.m.setMatrixAt(this.n, m);
-    this.m.setColorAt(this.n, c.isColor ? c : _k.set(c));
-    this.n++;
+    const t = this.tu.t,
+      l = t.c.array,
+      i = this.n * 3;
+    m.toArray(t.m.array, this.n++ * 16);
+    if (!c.isColor) c = TINTES[c] ??= new T.Color(c);
+    if (l[i] === Math.fround(c.r) && l[i + 1] === Math.fround(c.g) && l[i + 2] === Math.fround(c.b)) return;
+    l[i] = c.r;
+    l[i + 1] = c.g;
+    l[i + 2] = c.b;
+    t.cc = true;
   }
   f() {
+    const t = this.tu.t;
     this.m.count = this.n;
     this.m.visible = this.n > 0;
     if (!this.n) return;
-    this.m.instanceMatrix.needsUpdate = true;
-    this.m.instanceColor.needsUpdate = true;
+    sube(t.m, this.n * 16);
+    if (t.cc) sube(t.c, this.n * 3);
+    t.cc = false;
+  }
+  /** Fuera de la escena a media partida. */
+  fin() {
+    this.m.removeFromParent();
+    this.tu.fin();
   }
 }
 const entre = (a, b, rx, w, d, ex = 0) => {
@@ -210,6 +234,8 @@ class Tropa {
   f() {
     for (const k in this.t) this.t[k].f();
     for (const [s, o] of this.silu) {
+      s.geometry = o.geometry;
+      s.instanceMatrix = o.instanceMatrix;
       s.count = o.count;
       s.visible = o.visible;
     }

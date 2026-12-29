@@ -836,6 +836,7 @@ function salida(J, x, z, r = 2.8) {
       new T.ShaderMaterial({
         transparent: true,
         side: T.DoubleSide,
+        forceSinglePass: true,
         depthWrite: false,
         uniforms: { ti: TI },
         vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

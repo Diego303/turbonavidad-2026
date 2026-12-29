@@ -8,18 +8,10 @@ import { FX, render } from '../nucleo/render.js';
 const UM0 = {
   nie: '#cdddf8',
   nieK: 1,
-  det: 0.4,
-  barro: 0,
-  rim: 1,
-  rimC: '#567ac7',
   alb: 1,
   satu: 1,
-  osc: 0,
-  ruSu: 0.82,
-  bri: 1,
   surco: 1,
   bomb: 1,
-  trama: 1,
 };
 function ponEstilo(w) {
   const e = E_COMIC,

@@ -1,7 +1,7 @@
 /** La ruleta del modo historia: 10 segundos con una habilidad loca, 5 sin nada, y otra vez. */
 import { LOCURAS, ponLoc, quitaLoc, sobre } from './locuras.js';
 import { S } from '../nucleo/audio.js';
-import { $, TI, baraja, clamp, rng } from '../nucleo/util.js';
+import { $, TI, baraja, clamp, pon, rng } from '../nucleo/util.js';
 import { tecla } from '../nucleo/entrada.js';
 
 const LOCAS = Object.keys(LOCURAS);
@@ -74,12 +74,12 @@ class Ruleta {
       cd = on && J.locCd > 0 && !(J.locD.apaga && J.loc.activa()),
       k = `${id}${on}${fija}${tecla('loco')}`;
     e.hidden = !J.vivo || !!J.fin;
-    e.style.setProperty('--k', clamp(this.t / this.tM, 0, 1).toFixed(3));
+    pon(e, '--k', (Math.round(clamp(this.t / this.tM, 0, 1) * 200) / 200).toFixed(3));
     if (this.pk !== k) {
       this.pk = k;
       e.innerHTML = `<div class="ico">${icoLoca(id)}<kbd>${tecla('loco')}</kbd></div><div class="tx"><b>${fija ? LOCURAS[id].n : 'Barajando'}</b><span>${on ? LOCURAS[id].co : fija ? 'Prepárate' : 'Descansa, si puedes'}</span></div><em></em>`;
     }
-    e.lastElementChild.textContent = Math.ceil(Math.max(0, this.t));
+    pon(e.lastElementChild, '', Math.ceil(Math.max(0, this.t)));
     e.classList.toggle('on', on);
     e.classList.toggle('cd', cd);
     $('bts').classList.toggle('loca', on && !cd);

@@ -248,6 +248,6 @@ Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña 
 La escena se dibuja una vez en tres imágenes: color, normales con la **identidad** de cada píxel (nieve, objeto, enemigo, jugador, luz) y profundidad. Con eso se calculan oclusión y resplandor, y el pase de `src/estilos/comic.js` pone tinta, tonos y trama. `src/estilos/pon.js` lo aplica al empezar cada nivel.
 
 - `luz`: cielo, niebla, sol, ambiente, halos, copos y tinte de los conos (`vista`)
-- `um`: material (color de nieve, relieve, borde de luz, saturación)
+- `um`: material (color y brillo de la nieve, saturación, surcos, bombillas)
 - `gordo` y `cabeza`: proporciones de los personajes. Solo el dibujo, no las colisiones
-- `pases`: GLSL con `C(p)` color, `N(p)`, `I(p)`, `Z(p)`, `W(p)` posición, `ao(p)`, `borde(p, px)` y `tB` resplandor. Acaba en `fin(color, sangre)`, que añade el velo, el golpe recibido y el fundido
+- `pase`: GLSL con `C(p)` color, `N(p)`, `I(p)`, `Z(p)`, `W(p)` posición, `ao(p)`, `borde(p, px)` y `tB` resplandor. Acaba en `fin(color, sangre)`, que añade el velo, el golpe recibido y el fundido

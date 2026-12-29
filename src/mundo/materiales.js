@@ -1,46 +1,58 @@
-/** Materiales con grano procedural y nieve posada. Los números que cambia cada estilo viven en UM. */
+/** Materiales con grano procedural y nieve posada. Los números comunes a todos viven en UM. */
 import * as T from 'three';
 import { TI, hayDOM, v3 } from '../nucleo/util.js';
-import { ID, SIN_N, conId, render } from '../nucleo/render.js';
+import { GLSL_RUIDO, ID, RUIDO, SIN_N, SOMBRA, conId, render } from '../nucleo/render.js';
 
+/** Luces puntuales que caben a la vez. Las que no se ven no gastan sitio: `Mundo.alumbra` elige. */
+const LUCES = 16;
 const UM = {
-  ti: TI,
   nie: { value: new T.Color(0.8, 0.87, 0.98) },
   nieK: { value: 1 },
-  det: { value: 0.4 },
-  barro: { value: 0 },
-  rim: { value: 1 },
-  rimC: { value: new T.Color(0.34, 0.46, 0.78) },
   alb: { value: 1 },
   satu: { value: 1 },
-  osc: { value: 0 },
-  ruSu: { value: 0.82 },
-  bri: { value: 1 },
   surco: { value: 1 },
   jugP: { value: v3() },
   camP: { value: v3() },
   corta: { value: 1 },
-  trama: { value: 1 },
   bomb: { value: 1 },
+  somb: { value: null },
+  /** Tabla de luces: cuántas hay, sitio y alcance, color y caída. */
+  lzN: { value: 0 },
+  lzP: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
+  lzC: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
 };
-const GLSL_R = `float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
-uniform vec3 nie,rimC,jugP,camP;uniform float ti,nieK,det,barro,rim,alb,satu,osc,ruSu,bri,surco,corta,trama;`;
-/** Lo que tapa al jugador se vuelve una trama de puntos: nunca se le pierde de vista. */
-const GLSL_CORTA = `{vec3 ab=jugP-camP;float L=length(ab);ab/=L;float t=dot(vW-camP,ab);if(corta>.5&&t<L-1.1&&t>0.){float d=length(vW-camP-ab*t);float k=1.-smoothstep(1.5,2.9,d);vec2 g=mod(floor(gl_FragCoord.xy),4.);float b=fract(dot(g,vec2(.5,.25))+dot(floor(g*.5),vec2(.3125,.4375)));if(trama>.5?b<k*.94:d<2.15)discard;}}`;
+const GLSL_R =
+  GLSL_RUIDO +
+  `uniform vec3 nie,jugP,camP;uniform float nieK,alb,satu,surco,corta;uniform int lzN;uniform vec4 lzP[${LUCES}],lzC[${LUCES}];`;
+/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. */
+const GLSL_CORTA = `{vec3 ab=jugP-camP;float L=length(ab);ab/=L;float t=dot(vW-camP,ab);if(corta>.5&&t<L-1.1&&t>0.&&length(vW-camP-ab*t)<2.15)discard;}`;
+/**
+ * Las luces puntuales van en un bucle propio. Three copia el cálculo entero una vez por luz: con catorce farolas el shader
+ * pasaba de 100 000 letras, tardaba dos segundos en compilarse y había que rehacerlo en cada nivel, porque el número cambia.
+ */
+const GLSL_LUCES = `#include <lights_fragment_begin>
+for(int i=0;i<lzN;i++){vec3 lv=lzP[i].xyz-vW;float ld=dot(lv,lv),lr=lzP[i].w;if(ld>=lr*lr)continue;ld=sqrt(ld);vec3 lw=(viewMatrix*vec4(lv/ld,0.)).xyz;float nl=dot(geometryNormal,lw);if(nl<=0.)continue;reflectedLight.directDiffuse+=nl*getDistanceAttenuation(ld,lr,lzC[i].w)*lzC[i].rgb*BRDF_Lambert(material.diffuseColor);}`;
+/** El sol en los cantos del metal. Lo demás es mate: el tebeo corta la luz en tonos planos y un brillo suave ni se vería. */
+const GLSL_METAL = `
+if(pc.y<1.){float nl=max(dot(geometryNormal,directLight.direction),0.),nh=dot(geometryNormal,normalize(directLight.direction+geometryViewDir)),q=1.-.9375*nh*nh;reflectedLight.directDiffuse+=directLight.color*nl*(1.-pc.y)*(diffuseColor.rgb+.05)*.012/(q*q);}`;
 const mete = (s) => {
-  for (const k in UM) if (k !== 'ti') s.uniforms[k] = UM[k];
-  s.uniforms.ti = TI;
+  for (const k in UM) s.uniforms[k] = UM[k];
+  s.uniforms.rui = RUIDO;
 };
 
+/**
+ * Material del escenario y de los cuerpos: veta, nieve posada en lo que mira hacia arriba y recorte delante de Cardo.
+ * Lo que distingue a uno de otro son números, no código: así todos comparten el mismo programa.
+ */
 function matG(o = {}) {
-  const m = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: o.ro ?? 0.85,
-    metalness: o.me ?? 0,
-    side: o.dos ? T.DoubleSide : T.FrontSide,
-  });
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: o.dos ? T.DoubleSide : T.FrontSide });
+  const pa = { value: new T.Vector4(o.fx || 7, (o.fx || 7) * (o.fy || 1), o.gr ?? 1, o.nieve ?? 1) },
+    pc = { value: new T.Vector2(o.corta === false ? 0 : 1, 1 - (o.me || 0)) };
   m.onBeforeCompile = (s) => {
     mete(s);
+    s.uniforms.pa = pa;
+    s.uniforms.pc = pc;
+    s.uniforms.ti = TI;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vNW;uniform float ti;')
       .replace(
@@ -54,58 +66,49 @@ function matG(o = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vW;varying vec3 vNW;float gSn;' +
+        '#include <common>\nvarying vec3 vW;varying vec3 vNW;uniform vec4 pa;uniform vec2 pc;' +
           GLSL_R +
           `vec2 gQ(){vec3 a=abs(vNW);return a.y>.6?vW.xz:(a.x>a.z?vW.zy:vW.xy);}`,
       )
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (o.corta === false ? '' : GLSL_CORTA))
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(pc.x>.5)' + GLSL_CORTA)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-      {vec2 q=gQ()*vec2(1.,${(o.fy || 1).toFixed(2)});float f=${(o.fx || 7).toFixed(1)};float g=vn(q*f)*.55+vn(q*f*3.7)*.3+vn(q*f*11.)*.15;diffuseColor.rgb*=mix(1.,.5+g,${(o.gr ?? 1).toFixed(2)});diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,satu)*alb;
-       gSn=smoothstep(.42,.72,normalize(vNW).y+(vn(vW.xz*2.3)-.5)*.5)*${(o.nieve ?? 1).toFixed(2)}*nieK;diffuseColor.rgb=mix(diffuseColor.rgb,nie*(.88+.12*vn(vW.xz*9.)),gSn);}`,
+      {vec2 q=gQ()*pa.xy;float g=vn(q)*.55+vn(q*3.7)*.3+vn(q*11.)*.15;diffuseColor.rgb*=mix(1.,.5+g,pa.z);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,satu)*alb;
+       if(pa.w>0.){float n=smoothstep(.42,.72,normalize(vNW).y+(vn(vW.xz*2.3)-.5)*.5)*pa.w*nieK;diffuseColor.rgb=mix(diffuseColor.rgb,nie*(.88+.12*vn(vW.xz*9.)),n);}diffuseColor.rgb=diffuseColor.rgb*pc.y+.01;}`,
       )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-      {vec2 q=gQ()*vec2(1.,${(o.fy || 1).toFixed(2)})*${(o.fx || 7).toFixed(1)}*1.4;float e=.35;float a=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));float k=det*${(o.gr ?? 1).toFixed(2)}*mix(1.,.45,gSn);
-       vec2 r=gQ()*5.;vec2 hq=r*.19+vn(r*.4)*.3;float hu=sin(length(fract(hq)-.5)*46.+vn(r*1.1)*4.)*smoothstep(.5,.3,length(fract(hq)-.5)),lb=vn(r*.8+3.)-vn(r*.8+vec2(3.3,3.));normal=normalize(normal+(dFdx(vViewPosition)*0.)+k*(a*normalize(cross(normal,vec3(.01,1.,.02)))+b*normalize(cross(normal,vec3(1.,.01,.02))))+barro*(hu*.3+lb*1.5)*normalize(cross(normal,vec3(.3,.7,.2))));}`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>\n{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);totalEmissiveRadiance+=rimC*fr*rim*${(o.rim || 0).toFixed(2)}*(.45+.55*clamp(vNW.y+.4,0.,1.));}`,
-      );
+      .replace('#include <lights_fragment_begin>', GLSL_LUCES + GLSL_METAL);
   };
-  m.customProgramCacheKey = () => JSON.stringify(o);
+  m.customProgramCacheKey = () => (o.viento ? 'viento' : 'cosa');
   return conId(m, o.id ?? ID.objeto);
 }
 const MAT = {
-  madera: matG({ ro: 0.88, fx: 3, fy: 9 }),
-  piedra: matG({ ro: 0.92, fx: 4 }),
-  metal: matG({ ro: 0.5, me: 0.35, fx: 5, nieve: 0.8, gr: 0.6, rim: 0.35 }),
+  madera: matG({ fx: 3, fy: 9 }),
+  piedra: matG({ fx: 4 }),
+  metal: matG({ me: 0.35, fx: 5, nieve: 0.8, gr: 0.6 }),
   /* armas: con la identidad de quien las lleva no se distinguirían del cuerpo */
-  arma: matG({ ro: 0.5, me: 0.2, fx: 5, nieve: 0, gr: 0.3, rim: 0.35, corta: false }),
-  tela: matG({ ro: 0.9, fx: 18, gr: 0.4, nieve: 0, rim: 0.4 }),
-  liso: matG({ ro: 0.5, nieve: 0, gr: 0.15, rim: 0.4 }),
-  pino: matG({ ro: 0.95, nieve: 0, gr: 0.6, viento: 1, dos: 1, fx: 5 }),
+  arma: matG({ me: 0.2, fx: 5, nieve: 0, gr: 0.3, corta: false }),
+  tela: matG({ fx: 18, gr: 0.4, nieve: 0 }),
+  liso: matG({ nieve: 0, gr: 0.15 }),
+  pino: matG({ nieve: 0, gr: 0.6, viento: 1, dos: 1, fx: 5 }),
   /* objetos sueltos: propio, porque compartir material entre mallas instanciadas y normales mezcla sus programas */
-  objeto: matG({ ro: 0.5, nieve: 0, gr: 0.15, rim: 0.4, corta: false }),
-  nieve: matG({ ro: 0.8, nieve: 0, gr: 0.3, corta: false, id: ID.nieve }),
-  cuerda: matG({ ro: 0.95, nieve: 0, gr: 0.25, rim: 0.3, corta: false }),
-  malo: matG({ ro: 0.85, fx: 18, gr: 0.4, nieve: 0, rim: 1.2, id: ID.malo, corta: false }),
-  maloL: matG({ ro: 0.5, nieve: 0, gr: 0.15, rim: 1, id: ID.malo, corta: false }),
-  jug: matG({ ro: 0.85, fx: 18, gr: 0.4, nieve: 0, rim: 1.4, id: ID.jugador, corta: false }),
-  jugL: matG({ ro: 0.55, nieve: 0, gr: 0.15, rim: 1.2, id: ID.jugador, corta: false }),
+  objeto: matG({ nieve: 0, gr: 0.15, corta: false }),
+  nieve: matG({ nieve: 0, gr: 0.3, corta: false, id: ID.nieve }),
+  cuerda: matG({ nieve: 0, gr: 0.25, corta: false }),
+  malo: matG({ fx: 18, gr: 0.4, nieve: 0, id: ID.malo, corta: false }),
+  maloL: matG({ nieve: 0, gr: 0.15, id: ID.malo, corta: false }),
+  jug: matG({ fx: 18, gr: 0.4, nieve: 0, id: ID.jugador, corta: false }),
+  jugL: matG({ nieve: 0, gr: 0.15, id: ID.jugador, corta: false }),
 };
 /** Material de los lotes de luz: brilla y también se recorta delante del jugador. */
 const lucM = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 lucM.onBeforeCompile = (s) => {
-  for (const k of ['jugP', 'camP', 'corta', 'trama', 'bomb']) s.uniforms[k] = UM[k];
+  for (const k of ['jugP', 'camP', 'corta', 'bomb']) s.uniforms[k] = UM[k];
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 jugP,camP;uniform float corta,trama,bomb;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 jugP,camP;uniform float corta,bomb;')
     .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
     .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
 };
@@ -143,11 +146,17 @@ const muestras = () => {
   g.setAttribute('color', new T.BufferAttribute(new Float32Array(12).fill(1), 3));
   for (const m of [MAT.nieve, matDibujo(null)]) _mu.add(new T.Mesh(g, m));
   _mu.children.forEach((m) => (m.receiveShadow = true));
+  _mu.add(new T.Mesh(g, SOMBRA.una));
+  for (const c of [null, new T.InstancedBufferAttribute(new Float32Array(3), 3)]) {
+    const i = new T.InstancedMesh(g, c ? SOMBRA.tinta : SOMBRA.varias, 1);
+    i.instanceColor = c;
+    _mu.add(i);
+  }
   return _mu;
 };
 /** Suelo: nieve con relieve fino, destellos y las huellas que le estampa Rastro. */
 function matNieve(ras) {
-  const m = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.82, vertexColors: true });
+  const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     mete(s);
     s.uniforms.ras = { value: ras.rt.texture };
@@ -160,28 +169,21 @@ function matNieve(ras) {
         '#include <common>',
         '#include <common>\nvarying vec3 vW;uniform sampler2D ras;uniform float tam;float hu0;' +
           GLSL_R +
-          'float hu(vec2 p){return texture2D(ras,vec2(p.x/tam+.5,.5-p.y/tam)).r;}',
+          'float hu(vec2 p){return textureLod(ras,vec2(p.x/tam+.5,.5-p.y/tam),0.).r;}',
       )
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\nhu0=hu(vW.xz)*surco;{float g=vn(vW.xz*.7)*.6+vn(vW.xz*3.1)*.4;vec3 b=mix(nie*.93,vec3(.045,.055,.085)*(.6+g),osc);diffuseColor.rgb*=b*(1.-hu0*mix(.36,-.9,osc))*(.92+.08*g);}',
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor=mix(ruSu,.16+.4*vn(vW.xz*1.3),osc);roughnessFactor=mix(roughnessFactor,.42,hu0*.7*(1.-osc));',
+        '#include <color_fragment>\nhu0=hu(vW.xz)*surco;{float g=vn(vW.xz*.7)*.6+vn(vW.xz*3.1)*.4;diffuseColor.rgb=diffuseColor.rgb*nie*.93*(1.-hu0*.36)*(.92+.08*g)+.018;}',
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-      {float e=tam/2048.*1.1;float a=hu(vW.xz+vec2(e,0.))-hu(vW.xz-vec2(e,0.)),b=hu(vW.xz+vec2(0.,e))-hu(vW.xz-vec2(0.,e));vec2 q=vW.xz;
-       float n1=vn(q*1.6+vec2(.12,0.))-vn(q*1.6-vec2(.12,0.)),n2=vn(q*1.6+vec2(0.,.12))-vn(q*1.6-vec2(0.,.12)),m1=vn(q*17.+vec2(.3,0.))-vn(q*17.-vec2(.3,0.)),m2=vn(q*17.+vec2(0.,.3))-vn(q*17.-vec2(0.,.3)),r1=vn(q*vec2(.9,3.4)+vec2(.2,0.))-vn(q*vec2(.9,3.4)-vec2(.2,0.)),r2=vn(q*vec2(.9,3.4)+vec2(0.,.2))-vn(q*vec2(.9,3.4)-vec2(0.,.2));float k=mix(1.,.12,osc);
-       vec3 w=vec3(a*1.9*surco-(n1*.34+m1*det*.42+r1*det*.5)*k,0.,b*1.9*surco-(n2*.34+m2*det*.42+r2*det*.5)*k);normal=normalize(normal+(viewMatrix*vec4(w,0.)).xyz);}`,
+      {float e=tam/2048.*1.1;vec2 p=vW.xz,q=p*1.6;float a=hu(p+vec2(e,0.))-hu(p-vec2(e,0.)),b=hu(p+vec2(0.,e))-hu(p-vec2(0.,e));vec3 g=vnd(q)*.0816;
+       normal=normalize(normal+(viewMatrix*vec4(a*1.9*surco-g.y,0.,b*1.9*surco-g.z,0.)).xyz);}`,
       )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>\n{vec2 g=floor(vW.xz*30.);float hs=hh(g);float s=step(.997,hs)*step(.5,fract(hs*917.+dot(normalize(cameraPosition-vW),vec3(5.,7.,6.))));totalEmissiveRadiance+=vec3(.7,.85,1.2)*s*bri;}`,
-      );
+      .replace('#include <lights_fragment_begin>', GLSL_LUCES);
   };
+  m.customProgramCacheKey = () => 'suelo';
   return conId(m, ID.nieve);
 }
 
@@ -191,7 +193,7 @@ class Rastro {
     const n = 2048;
     this.tam = tam;
     this.rt = new T.WebGLRenderTarget(n, n, {
-      type: T.HalfFloatType,
+      format: T.RedFormat,
       depthBuffer: false,
       minFilter: T.LinearFilter,
       magFilter: T.LinearFilter,
@@ -295,4 +297,4 @@ const HALO = () => {
   return _h;
 };
 
-export { HALO, MAT, Rastro, UM, brilla, lucM, matDibujo, matNieve, muestras, siluM };
+export { HALO, LUCES, MAT, Rastro, UM, brilla, lucM, matDibujo, matNieve, muestras, siluM };

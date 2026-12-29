@@ -4,8 +4,9 @@ import './ui/estilos.css';
 import * as T from 'three';
 import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
 import { FX, cam, render } from './nucleo/render.js';
+import { Ritmo } from './nucleo/ritmo.js';
 import { piezas } from './actores/rig.js';
-import { A, MUS, S, ahoga, audio } from './nucleo/audio.js';
+import { A, MUS, S, afina, ahoga, audio } from './nucleo/audio.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
 import { E, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
@@ -42,17 +43,38 @@ import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
-const lien = $('c');
-render.monta(lien);
-piezas();
+const lien = $('c'),
+  ritmo = new Ritmo(mem.get('res', 0));
 let RUN = null,
   cargando = false,
   ta = performance.now(),
-  mF = 0,
-  nF = 0,
   giro = 0, // intentos: la ruleta no reparte siempre en el mismo orden
-  buen = 0,
   mide = null;
+/** Enciende la gráfica y moldea las piezas. Una sola vez, y nunca antes de que se haya pintado el menú. */
+function enciende() {
+  if (render.R) return;
+  render.monta(lien, ritmo.escala);
+  piezas();
+}
+/** Hace `f` después del siguiente pintado: lo que haya en pantalla se ve antes de ponerse a trabajar. */
+const trasPintar = (f) => {
+  let ya = false;
+  const v = () => ya || ((ya = true), f());
+  requestAnimationFrame(() => setTimeout(v));
+  setTimeout(v, 250); // con la pestaña oculta no hay pintado que esperar
+};
+/** Dibuja a la resolución que aguanta el equipo. La próxima vez se empieza con esta. */
+function escala() {
+  render.escalaA(ritmo.escala);
+  mem.set('res', ritmo.i);
+}
+/** Lo recién montado ya se puede dibujar. */
+function lista() {
+  document.body.classList.remove('prep');
+  cargando = false;
+  ritmo.limpia();
+  ta = performance.now();
+}
 
 function limpia() {
   const j = G.J;
@@ -85,6 +107,7 @@ function arranca(intro) {
   document.body.classList.add('jug');
   document.body.classList.remove('menu');
   const va = () => {
+    enciende();
     limpia();
     olvida();
     const j = new Partida(def, RUN);
@@ -92,12 +115,18 @@ function arranca(intro) {
     j.monta();
     if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w);
-    render.calienta(j.w.esc, muestras());
+    if (ritmo.sube()) escala();
+    render.calienta(j.w.esc, muestras(), () => {
+      /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
+      cuadro(1e-4);
+      intro ? trasPintar(() => empieza(j)) : empieza(j);
+    });
+  };
+  const empieza = (j) => {
     quita();
-    cargando = false;
+    lista();
     MUS.on = 1;
     MUS.bpm = j.mis.bpm;
-    ta = performance.now();
     const ya = () => {
       j.vivo = true;
       if (!def.lab) j.grande(j.obj[0].t, 1.9);
@@ -110,7 +139,7 @@ function arranca(intro) {
   if (intro) {
     const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
     capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
-    setTimeout(va, 90);
+    trasPintar(va);
   } else va();
 }
 /** Los textos dicen «X»: si se ha cambiado la tecla, se pone la suya. */
@@ -180,20 +209,37 @@ function otraLab(k = 1) {
 }
 /** Pantalla de título: el propio juego, con la cámara dando vueltas a la plaza. */
 function titulo() {
-  limpia();
   olvida();
   quita();
+  pintaMenu(recupera());
+  /* al cerrar un menú abierto desde el título, la plaza sigue ahí */
+  if (G.J?.titulo && G.J.gorro === OP.gorro) return;
+  limpia();
   document.body.classList.remove('jug', 'lab', 'riesgo');
-  document.body.classList.add('menu');
+  document.body.classList.add('menu', 'prep');
+  MUS.on = 0;
+  trasPintar(plaza);
+}
+/** La plaza que se ve detrás del menú. El menú ya funciona: si entretanto se ha empezado a jugar, no hace falta. */
+function plaza() {
+  if (cargando || G.J) return;
+  enciende();
   const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
-  G.J = j;
   j.monta();
   j.titulo = 0.001;
-  FX.neg = 1;
+  j.gorro = OP.gorro;
   ponEstilo(j.w);
-  MUS.on = 0;
-  pintaMenu(recupera());
-  ta = performance.now();
+  G.J = j;
+  j.prep = true;
+  render.calienta(j.w.esc, muestras(), () => {
+    if (G.J !== j) return;
+    j.prep = false;
+    FX.neg = 1;
+    cuadro(1e-4);
+    lista();
+  });
+  /* mientras la gráfica compila no hay nada en pantalla: buen momento para lo que da un tirón */
+  setTimeout(afina);
 }
 G.termina = (j) => {
   j.vivo = false;
@@ -367,22 +413,10 @@ function bucle(t) {
   ta = t;
   mando(ENT);
   const j = G.J;
-  if (!j || j.pausa || cargando || document.hidden) return;
+  if (!j || j.pausa || j.prep || cargando || document.hidden) return;
   cuadro(clamp(dr, 0.0005, 0.05));
   if (mide) mide(dr);
-  /* si el equipo no llega, baja la resolución; si le sobra, la sube */
-  mF += dr;
-  if (++nF >= 45) {
-    const m = (mF / nF) * 1e3;
-    mF = nF = 0;
-    if (m > 21 && render.escala > 0.5) {
-      render.escalaA(Math.max(0.5, render.escala * 0.85));
-      buen = 0;
-    } else if (m < 10.5 && render.escala < 1 && ++buen > 8) {
-      render.escalaA(Math.min(1, render.escala * 1.12));
-      buen = 0;
-    }
-  }
+  if (ritmo.mira(dr * 1e3)) escala();
 }
 /** Pausa o sigue: Esc, P y el botón Start del mando. */
 function conmuta() {
@@ -393,7 +427,7 @@ const ENT = {
   audio,
   pausa: conmuta,
   /* qué menú hay delante, para moverse por él con el mando */
-  menu: () => (!$('capa').hidden ? $('capa') : G.J?.cine ? $('cine') : G.J?.titulo ? $('menu') : null),
+  menu: () => (!$('capa').hidden ? $('capa') : G.J?.cine ? $('cine') : document.body.classList.contains('menu') ? $('menu') : null),
   jugando: () => !!(G.J && (G.J.vivo || G.J.rep) && !G.J.cine && !G.J.pausa),
   enJuego: () => !!(G.J && !G.J.titulo && !G.J.pausa),
   pierdeFoco: pausar,

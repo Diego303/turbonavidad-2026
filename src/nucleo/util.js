@@ -68,6 +68,15 @@ const G = { J: null };
 const reloj = (s) => Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0').replace('.', ',');
 const $ = (i) => document.getElementById(i);
 const hayDOM = typeof document !== 'undefined';
+/** Escribe en la página solo si cambia: poner lo mismo también obliga a repintar. `k`: '' el texto, 'class' o una variable de CSS. */
+const pon = (e, k, v) => {
+  const y = (e.puesto ??= {});
+  if (y[k] === v) return;
+  y[k] = v;
+  if (!k) e.textContent = v;
+  else if (k === 'class') e.className = v;
+  else e.style.setProperty(k, v);
+};
 
 /** Ruido de valor 2D con semilla; `.fbm` suma octavas. */
 function ruido(sem) {
@@ -98,4 +107,4 @@ function ruido(sem) {
   return n;
 }
 
-export { $, G, OP, TAU, TI, amor, ang, baraja, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pick2, reloj, rnd, rng, ruido, suave, v3 };
+export { $, G, OP, TAU, TI, amor, ang, baraja, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pick2, pon, reloj, rnd, rng, ruido, suave, v3 };

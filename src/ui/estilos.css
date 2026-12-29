@@ -48,6 +48,11 @@ button {
   height: 100%;
   display: block;
   touch-action: none;
+  transition: opacity 0.5s;
+}
+/* aún no hay nada que enseñar: el menú va por delante */
+body.prep #c {
+  opacity: 0;
 }
 body.jug #c {
   cursor: none;

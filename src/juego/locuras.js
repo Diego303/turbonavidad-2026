@@ -563,9 +563,7 @@ const LOCURAS = {
         corta: deja,
         fin() {
           quitaM(J, cruz);
-          J.w.esc.remove(hilos.m);
-          hilos.m.geometry.dispose();
-          hilos.m.dispose();
+          hilos.fin();
         },
         usa() {
           if (m) return deja();

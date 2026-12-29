@@ -1,10 +1,11 @@
 /** Una partida de un nivel. Simula a paso fijo (H) y dibuja interpolando. */
 import * as T from 'three';
-import { $, G, OP, TAU, TI, amor, ang, clamp, hayDOM, hyp, lerp, mem, pick, reloj, rnd, v3 } from '../nucleo/util.js';
+import { $, G, OP, TAU, TI, amor, ang, clamp, hayDOM, hyp, lerp, mem, pick, pon, reloj, rnd, v3 } from '../nucleo/util.js';
 import { FX, SIN_N, cam } from '../nucleo/render.js';
 import { MISION, lucesVelo } from './misiones.js';
 import { genera } from '../mundo/generador.js';
 import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
+import { TURNOS, Turnos, sube } from '../actores/turnos.js';
 import { Motas, Trozos } from '../actores/particulas.js';
 import { GANCHO, Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
@@ -95,6 +96,7 @@ class Partida {
     this.pata = 0;
     this.inv = 0;
     this.tDano = 9;
+    this.tR = 0; // para volver a escribir el reloj
     this.gra = { f: [], t: 0 };
     this.sabe = mem.get('sabe', {});
     this.tono = 0;
@@ -118,9 +120,8 @@ class Partida {
     this.tr = new Trozos(w, 160);
     this.gancho = new Gancho(this);
     this.objs = new Objetos(this);
-    this.fl = new T.PointLight('#ff8a3a', 0, 26, 1.6);
-    this.lj = new T.PointLight('#ffd9b0', 0, 6, 1.4);
-    w.esc.add(this.fl, this.lj);
+    this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, cae: 1.6, fija: true };
+    w.luces.push(this.fl);
     this.flT = 0;
     this.flM = 1;
     this.flI = 0;
@@ -176,6 +177,7 @@ class Partida {
             transparent: true,
             depthWrite: false,
             side: T.DoubleSide,
+            forceSinglePass: true,
             uniforms: un,
             vertexShader: vs,
             fragmentShader: SIN_N + fs,
@@ -189,21 +191,25 @@ class Partida {
         w.esc.add(m);
         return m;
       };
-    const g = new T.BufferGeometry(),
-      p = new Float32Array(N * K * 9 + 9),
-      c = new Float32Array(N * K * 12 + 12);
-    g.setAttribute('position', new T.BufferAttribute(p, 3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('co', new T.BufferAttribute(c, 4).setUsage(T.DynamicDrawUsage));
-    this.cn = { K, g, p, c };
+    const p = new Float32Array(N * K * 9 + 9),
+      c = new Float32Array(N * K * 12 + 12),
+      l = Array.from({ length: TURNOS }, () => {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(p, 3));
+        g.setAttribute('co', new T.BufferAttribute(c, 4));
+        return { g };
+      });
+    this.cn = { K, p, c };
     const VSP =
       'varying vec2 u;varying vec3 q;void main(){u=uv;q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
     this.cono = capa(
-      g,
+      l[0].g,
       { k: { value: new T.Vector4(1, 1, 1, 1) }, tr: { value: 0 } },
       'attribute vec4 co;varying vec4 v;varying vec2 o;void main(){v=co;o=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       /* `tr`: rayado además del color; cruzado cuando el guardia sospecha (v.g baja) */
       'varying vec4 v;varying vec2 o;uniform vec4 k;uniform float tr;void main(){vec4 c=v*k;if(tr>.5){float a=step(.55,fract((o.x+o.y)*.9)),b=step(.55,fract((o.x-o.y)*.9))*step(v.g,.6),r=max(a,b);c=mix(vec4(c.rgb,c.a*.35),vec4(.08,.06,.12,min(.85,v.a*2.+.3)),r);}gl_FragColor=c;gN=vec4(0.);}',
     );
+    this.cn.tu = new Turnos(this.cono, l);
     const disco = new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
       RADIAL =
         'varying vec2 u;uniform vec3 c;uniform float k;void main(){float d=length(u-.5)*2.;float a=(smoothstep(1.,.93,d)*(.16+.34*smoothstep(.2,1.,d))+smoothstep(.06,.0,abs(d-.95))*.7)*k;gl_FragColor=vec4(c,a);gN=vec4(0.);}';
@@ -346,8 +352,8 @@ class Partida {
       this.lz.pon(p.x, p.y, p.z, rnd(-6, 6), rnd(-1, 7), rnd(-6, 6), rnd(0.25, 0.75), rnd(0.04, 0.11), c, 1, 14, 0, 0.4);
   }
   destello(p, c, i = 60, t = 0.16) {
-    this.fl.position.copy(p);
-    this.fl.color.set(c);
+    this.fl.p.copy(p);
+    this.fl.c.set(c);
     this.flI = i;
     this.flT = this.flM = t;
   }
@@ -1476,9 +1482,7 @@ class Partida {
     this.lz.act(e, this.w);
     this.tr.act(e, this.w);
     this.flT -= e;
-    this.fl.intensity = this.flT > 0 ? (this.flI * this.flT) / this.flM : 0;
-    this.lj.intensity = this.w.kJ * 9;
-    this.lj.position.set(j.c.p.x + 0.8, j.c.p.y + 2.6, j.c.p.z + 0.8);
+    this.fl.i = this.flT > 0 ? (this.flI * this.flT) / this.flM : 0;
     this.mis.frame?.(this, dt);
     this.dibuja(dt);
     this.camara(dt, al);
@@ -1508,15 +1512,19 @@ class Partida {
       const g = this.gancho,
         e = $('hG'),
         k = g.est !== 'libre' ? 0 : clamp(1 - g.cd / GANCHO.recarga, 0, 1);
-      e.style.setProperty('--k', k.toFixed(2));
+      pon(e, '--k', k.toFixed(2));
       e.classList.toggle('si', k >= 1);
     }
-    $('hT').textContent = reloj(this.t);
+    /* doce veces por segundo parece igual de vivo y ahorra repintar unas letras enormes en cada fotograma */
+    if ((this.tR -= dt) <= 0 || this.fin) {
+      this.tR = 0.08;
+      pon($('hT'), '', reloj(this.t));
+    }
     const k = j.lt / j.ltM,
       rj = $('hR');
-    rj.style.setProperty('--k', k.toFixed(3));
-    rj.className = j.lento ? 'on' : k >= 1 ? 'si' : '';
-    $('hRs').textContent = j.lt.toFixed(1).replace('.', ',');
+    pon(rj, '--k', k.toFixed(3));
+    pon(rj, 'class', j.lento ? 'on' : k >= 1 ? 'si' : '');
+    pon($('hRs'), '', j.lt.toFixed(1).replace('.', ','));
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
   }
   /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase. */
@@ -1703,7 +1711,7 @@ class Partida {
     _m.makeBasis(_x, _y, _z).setPosition(p);
   }
   pintaConos() {
-    const { K, g, p, c } = this.cn,
+    const { K, p, c, tu } = this.cn,
       w = this.w;
     let n = 0;
     this.cf = !this.cf;
@@ -1747,9 +1755,13 @@ class Partida {
         }
       }
     }
+    this.cono.visible = !this.cine && n > 0;
+    if (!this.cono.visible) return;
+    tu.pasa();
+    const { g } = tu.t;
     g.setDrawRange(0, n);
-    g.attributes.position.needsUpdate = g.attributes.co.needsUpdate = true;
-    this.cono.visible = !this.cine;
+    sube(g.attributes.position, n * 3);
+    sube(g.attributes.co, n * 4);
     this.cono.material.uniforms.tr.value = OP.trama ? 1 : 0;
     this.cono.material.uniforms.k.value.set(...(G.tc || [1, 1, 1, 1]));
   }
@@ -1994,7 +2006,6 @@ class Partida {
     for (const l of [this.loc, ...this.restos]) l?.fin?.();
     FX.borr = 0;
     for (const f of this.flo) f.e.remove();
-    for (const q of [this.hu, this.lz]) q.g.dispose();
     this.w.fin();
   }
 }

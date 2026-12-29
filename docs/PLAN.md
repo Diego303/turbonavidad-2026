@@ -38,7 +38,8 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 
 Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
-- [ ] Medir fotogramas por segundo en un portátil con gráfica integrada, un sobremesa y un móvil
+- [x] Medir fotogramas por segundo en un portátil con gráfica integrada: 60 o más jugando (apartado 17 del diseño)
+- [ ] Medirlos en un sobremesa y en un móvil
 - [ ] Sesión con 3 a 5 personas, sin explicarles nada. Apuntar dónde caen, si usan Q y E, y si patean cosas
 - [ ] Mirar sobre todo a Krampus: es lo más duro con diferencia. A un bot con reflejos de persona le cuesta entre 1 y más de 15 intentos
 - [ ] Ajustar `JUG`, `COMBATE`, `GANCHO` e `IA` con lo observado
@@ -95,7 +96,8 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 - [x] Menú de dos modos, pausa con inventario y marca por dificultad
 - [ ] Jugar Riesgo con personas y ajustar la curva: `RIE` y `DIFICIL`
 - [ ] Ver si la ruleta hace demasiado fácil algún nivel de la historia
-- [ ] Medir fotogramas en Riesgo, que lleva más gente y más mapa a la vez
+- [x] Medir fotogramas en Riesgo con hasta 27 enemigos vivos: unos 60 en gráfica integrada
+- [ ] Medirlos en una partida larga de Riesgo
 
 **Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
 
@@ -131,7 +133,7 @@ Si algo sale mal en producción: `git revert -m 1 <fusión>` en `main` y push. V
 
 | Riesgo                           | Qué hacer                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------ |
-| Va lento en gráficas integradas  | Ya baja la resolución solo. Si no basta: sombras a 1024 y oclusión con 8 muestras    |
+| Va lento en gráficas integradas  | Ya baja la resolución solo. Si no basta: sombras a 1024 y quitar la oclusión         |
 | Demasiados verbos para empezar   | Presentarlos de uno en uno: nivel 1 patada y gancho, 2 tiempo lento, 3 objetos       |
 | El gancho lo resuelve todo       | Subir la recarga antes que bajar el alcance. El escudo y el bruto lo limitan         |
 | Los pueblos se sienten repetidos | La tanda E da tres escenarios a mano; después, celdas nuevas antes que reglas nuevas |

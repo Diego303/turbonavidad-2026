@@ -438,7 +438,7 @@ Misma semilla, mismo pueblo. Una prueba recorre los 15 niveles con 4 semillas y 
 
 La escena se dibuja una vez en tres imágenes: color, orientación de la superficie con la **identidad** de cada píxel (nieve, objeto, enemigo, jugador, luz) y profundidad. Después:
 
-1. **Oclusión:** oscurece rincones, a media resolución.
+1. **Oclusión:** oscurece rincones, a media resolución y con 8 muestras.
 2. **Resplandor:** cinco niveles de desenfoque.
 3. **Tebeo:** un pase propio.
 
@@ -448,16 +448,29 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 
 ## 17. Rendimiento
 
-| Tema       | Valor                                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                     |
-| Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega, y vuelve a subir                                                            |
-| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                           |
-| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro                                             |
-| Partículas | 1800 como máximo, más 160 trozos                                                                                                                   |
-| Descarga   | Unos 0,31 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo |
+| Tema       | Valor                                                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                                               |
+| Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega. Vuelve a subir en la siguiente carga, porque cambiarla da un tirón, y se recuerda para la próxima vez |
+| Carga      | El menú sale al instante y la plaza se monta detrás. Los programas de la gráfica se compilan en segundo plano                                                                |
+| Luces      | Las 16 más importantes de las que se ven, contando el fogonazo                                                                                                               |
+| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                     |
+| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista            |
+| Partículas | 1800 como máximo, más 160 trozos                                                                                                                                             |
+| Descarga   | Unos 0,4 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo                            |
 
-El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
+Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, pantalla de 1920×1080 al 125 %:
+
+| Qué                                         | Valor                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Menú en pantalla, primera vez               | 0,6 s                                                                               |
+| Plaza en 3D detrás del menú, primera vez    | 2 a 3 s                                                                             |
+| Niveles 1, 3 y 8                            | 63 a 81 fotogramas por segundo, resolución al 75-87 %                               |
+| Riesgo de Nieve, con 11 a 27 enemigos vivos | 58 a 74, al 87-100 %                                                                |
+| Plaza del título                            | 55, al 75 %                                                                         |
+| Al entrar en un nivel                       | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
+
+Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
 ## 18. Datos guardados
 

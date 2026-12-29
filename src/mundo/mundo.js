@@ -2,8 +2,12 @@
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, MAT, Rastro, lucM, matNieve, siluM } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
+
+const _fr = new T.Frustum(),
+  _pv = new T.Matrix4(),
+  _es = new T.Sphere();
 
 class Mundo {
   constructor(o) {
@@ -19,6 +23,8 @@ class Mundo {
     this.lo = { madera: new Lote(), piedra: new Lote(), metal: new Lote(), tela: new Lote(), liso: new Lote(), luz: new Lote() };
     this.arb = [[], [], []];
     this.luces = [];
+    this.ve = []; // las que se ven en este fotograma
+    this.pinos = [];
     this.halos = [];
     this.conos = [];
     this.fuegos = [];
@@ -42,6 +48,13 @@ class Mundo {
     k.right = k.top = q;
     k.near = 1;
     k.far = 170;
+    if (hayDOM) {
+      const p = new T.DepthTexture(2048, 2048, T.UnsignedIntType);
+      p.compareFunction = T.LessEqualCompare;
+      p.minFilter = p.magFilter = T.LinearFilter;
+      s.shadow.map = new T.WebGLRenderTarget(2048, 2048, { format: T.RedFormat, depthTexture: p });
+      k.updateProjectionMatrix();
+    }
     this.esc.add(s, s.target);
     this.cielo();
   }
@@ -59,7 +72,6 @@ class Mundo {
     this.sol.color.set(l.sol);
     this.sol.intensity = l.si;
     this.sol.shadow.radius = l.blanda ?? 1.5;
-    this.kJ = l.jug ?? 0;
     G.tc = l.vista ?? [1, 1, 1, 1];
     this.dir.set(...l.dir).normalize();
     u.a.value.set(l.alto);
@@ -106,7 +118,7 @@ class Mundo {
     });
     const d = new T.Mesh(new T.SphereGeometry(500, 32, 20), m);
     d.frustumCulled = false;
-    d.renderOrder = -10;
+    d.renderOrder = 10; // al final: así no se pinta lo que luego tapan los demás
     this.esc.add(d);
     /* cordillera lejana: toma el color de la niebla del estilo */
     const p = [],
@@ -288,11 +300,27 @@ class Mundo {
     }
   }
   luzP(x, y, z, c, i, d) {
-    const l = new T.PointLight(c, i, d, 1.7);
-    l.position.set(x, y, z);
-    this.esc.add(l);
-    this.luces.push({ l, i, f: this.r() * 9 });
-    return l;
+    this.luces.push({ p: v3(x, y, z), c: new T.Color(c), i, d, cae: 1.7, f: this.r() * 9 });
+  }
+  /** Pasa al shader las luces puntuales que alcanzan algo a la vista. Si no caben, sobran las más lejanas. */
+  alumbra(cam, foco) {
+    cam.updateMatrixWorld();
+    _fr.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const l = this.ve;
+    l.length = 0;
+    for (const q of this.luces) {
+      if (q.i <= 0 || !_fr.intersectsSphere(_es.set(q.p, q.d))) continue;
+      q.k = q.p.distanceToSquared(foco);
+      l.push(q);
+    }
+    if (l.length > LUCES) l.sort((a, b) => a.k - b.k).length = LUCES;
+    l.forEach((q, i) => {
+      /* las fijas no titilan: son fogonazos, y ya cambian solos */
+      const k = q.fija ? q.i : q.i * this.kL * (1 + 0.12 * Math.sin(TI.value * 9 + q.f) * Math.sin(TI.value * 5.3 + q.f));
+      UM.lzP.value[i].set(q.p.x, q.p.y, q.p.z, q.d);
+      UM.lzC.value[i].set(q.c.r * k, q.c.g * k, q.c.b * k, q.cae);
+    });
+    UM.lzN.value = l.length;
   }
   halo(x, y, z, c, s, a = 0.5) {
     if (!hayDOM) return;
@@ -332,6 +360,7 @@ class Mundo {
         transparent: true,
         depthWrite: false,
         side: T.DoubleSide,
+        forceSinglePass: true,
         blending: T.AdditiveBlending,
         uniforms: { c: { value: new T.Color(c) }, k: { value: 0 }, ti: TI },
         vertexShader:
@@ -346,6 +375,49 @@ class Mundo {
     m.renderOrder = 4;
     this.conos.push(m);
     this.esc.add(m);
+  }
+  /** Pone un grupo de pinos (malla repetida) de hasta `alto` metros. */
+  pinar(I, alto) {
+    I.castShadow = I.receiveShadow = true;
+    I.frustumCulled = false;
+    this.esc.add(I);
+    this.pinos.push({ I, alto, m: I.instanceMatrix.array.slice(), c: I.instanceColor.array.slice(), ve: new Uint8Array(I.count).fill(2) });
+  }
+  /** Deja solo los pinos que se ven o echan su sombra a la vista. Enteros son más de la mitad de los triángulos. */
+  poda() {
+    const d = this.dir;
+    for (const { I, alto, m, c, ve } of this.pinos) {
+      let n = 0,
+        cambia = false;
+      for (let i = 0; i < ve.length; i++) {
+        const k = i * 16,
+          h = alto * m[k + 5] * 0.5,
+          y = m[k + 13] + h;
+        let v = 0;
+        /* del árbol al final de su sombra */
+        for (let j = 0; j < 3 && !v; j++) {
+          const q = ((h * 1.2) / d.y) * j * 0.6;
+          _es.center.set(m[k + 12] - d.x * q, y - d.y * q, m[k + 14] - d.z * q);
+          _es.radius = h + 2;
+          v = _fr.intersectsSphere(_es) ? 1 : 0;
+        }
+        if (v !== ve[i]) cambia = true;
+        ve[i] = v;
+        n += v;
+      }
+      if (!cambia) continue;
+      const M = I.instanceMatrix.array,
+        C = I.instanceColor.array;
+      for (let i = 0, j = 0; i < ve.length; i++)
+        if (ve[i]) {
+          for (let k = 0; k < 16; k++) M[j * 16 + k] = m[i * 16 + k];
+          for (let k = 0; k < 3; k++) C[j * 3 + k] = c[i * 3 + k];
+          j++;
+        }
+      I.count = n;
+      I.visible = n > 0;
+      I.instanceMatrix.needsUpdate = I.instanceColor.needsUpdate = true;
+    }
   }
   /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
   cierra() {
@@ -365,9 +437,7 @@ class Mundo {
         k.setScalar(0.8 + this.r() * 0.35);
         I.setColorAt(j, k);
       });
-      I.castShadow = I.receiveShadow = true;
-      I.frustumCulled = false;
-      this.esc.add(I);
+      this.pinar(I, 11);
     });
     for (const q in this.lo) {
       const l = this.lo[q];
@@ -414,7 +484,9 @@ class Mundo {
       z = Math.round(foco.z / q) * q;
     s.target.position.set(x, y, z);
     s.position.set(x + d.x * 80, y + d.y * 80, z + d.z * 80);
-    for (const l of this.luces) l.l.intensity = l.i * this.kL * (1 + 0.12 * Math.sin(TI.value * 9 + l.f) * Math.sin(TI.value * 5.3 + l.f));
+    UM.somb.value = s.shadow.map?.depthTexture;
+    this.alumbra(cam, foco);
+    this.poda();
     if (this.uN) {
       this.uN.o.value.copy(foco);
       this.uN.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
@@ -543,7 +615,8 @@ class Mundo {
     this.ras.fin();
     const c = new Set([...Object.values(MAT), lucM, siluM]);
     this.esc.traverse((o) => {
-      if (o.geometry && !o.userData.comun) o.geometry.dispose();
+      if (o.userData.turnos) o.userData.turnos.fin();
+      else if (o.geometry && !o.userData.comun) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
       if (!o.material || c.has(o.material)) return;
       o.material.map?.dispose(); // la letra de los carteles

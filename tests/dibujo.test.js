@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import { monta } from './ayuda.js';
+import { LUCES, MAT, UM } from '../src/mundo/materiales.js';
+import { cam } from '../src/nucleo/render.js';
+import { Tanda } from '../src/actores/rig.js';
+
+/** Pone la cámara a mirar a un punto, a la distancia de juego. */
+const mira = (x, y, z, d = 26) => {
+  cam.position.set(x + d * 0.5, y + d * 0.7, z + d * 0.5);
+  cam.lookAt(x, y, z);
+  cam.updateMatrixWorld();
+};
+
+test('todos los materiales caben en dos programas: compilar es lo que hacía esperar medio minuto', () => {
+  assert.equal(new Set(Object.values(MAT).map((m) => m.customProgramCacheKey())).size, 2);
+  const w = monta(1).w;
+  w.esc.traverse((o) => assert.ok(!o.isPointLight, 'las luces puntuales van en la tabla: una de Three obliga a compilar todo otra vez'));
+});
+
+test('a la gráfica solo van las luces que se ven, y caben siempre', () => {
+  const w = monta(1).w,
+    p = new T.Vector3(0, 2, 0);
+  w.luces.length = 0;
+  mira(0, 0, 0);
+  w.luzP(0, 2, 0, '#fff', 10, 8);
+  w.luzP(300, 2, 300, '#fff', 10, 8);
+  w.luces.push({ p, c: new T.Color('#f00'), i: 0, d: 26, cae: 1.6, fija: true });
+  w.alumbra(cam, p);
+  assert.equal(UM.lzN.value, 1, 'ni la que no se ve ni la apagada');
+  w.luces.at(-1).i = 60;
+  w.alumbra(cam, p);
+  assert.equal(UM.lzN.value, 2);
+  assert.equal(UM.lzC.value[1].x, 60);
+  for (let i = 0; i < 40; i++) w.luzP(i * 0.1, 1, 0, '#fff', 5, 6);
+  w.alumbra(cam, p);
+  assert.equal(UM.lzN.value, LUCES);
+});
+
+test('los pinos que se ven se dibujan; los que no, no', () => {
+  const w = monta(1).w;
+  const total = w.pinos.reduce((s, q) => s + q.ve.length, 0),
+    f = new T.Frustum();
+  assert.ok(total > 60);
+  for (const [x, z] of [
+    [0, 0],
+    [30, -30],
+    [-36, 10],
+  ]) {
+    mira(x, 0, z);
+    w.alumbra(cam, new T.Vector3(x, 0, z));
+    w.poda();
+    f.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    let hay = 0;
+    for (const { I, m, ve } of w.pinos) {
+      const n = ve.reduce((s, v) => s + v, 0);
+      hay += n;
+      assert.equal(I.visible ? I.count : 0, n);
+      for (let i = 0; i < ve.length; i++)
+        for (const y of [1, 4, 8])
+          if (f.containsPoint(new T.Vector3(m[i * 16 + 12], m[i * 16 + 13] + y * m[i * 16 + 5], m[i * 16 + 14])))
+            assert.equal(ve[i], 1, 'falta un pino a la vista');
+    }
+    assert.ok(hay < total * 0.6, `${hay} de ${total}`);
+  }
+});
+
+test('lo que se mueve nunca se escribe en la copia que la gráfica está leyendo', () => {
+  const w = { esc: new T.Scene() },
+    t = new Tanda(w, new T.BoxGeometry(), MAT.liso, 4),
+    m = new T.Matrix4(),
+    ya = [];
+  const cuadro = (c) => {
+    t.z();
+    t.put(m.makeTranslation(ya.length, 0, 0), c);
+    t.f();
+    ya.push(t.m.instanceMatrix);
+    return t.m.instanceColor.version;
+  };
+  const v = [1, 2, 3, 4, 5, 6].map(() => cuadro('#f00'));
+  for (let i = 2; i < 6; i++) assert.equal(new Set(ya.slice(i - 2, i + 1)).size, 3);
+  assert.deepEqual(v.slice(3), v.slice(0, 3), 'un color que no cambia no se vuelve a mandar');
+  assert.equal(cuadro('#0f0'), v[0] + 1);
+});
