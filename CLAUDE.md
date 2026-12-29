@@ -87,6 +87,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - Riesgo de Nieve: `RIE` y `DIFICIL` en `riesgo.js`; objetos: `BOTIN` en `botin.js` y `EFE` en `efectos.js`; cofres y altares: `COSAS` en `cosas.js`; jefes: `JEFES` y `ATA` en `jefes.js`
 - Vista, oído y puntería enemiga: `IA` en `enemigo.js`
 - Música: notas, forma y volumen de cada pista en `canciones.js`; cuándo cambia de estado, `CABINA` en `cabina.js`; cuánto pesa frente a los efectos, `MEZCLA` en `audio.js`
+- Ritmo de los diálogos: `LEE` en `cine.js`
 - Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
 - Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
 - Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio. La de Riesgo, `Riesgo.coef`

@@ -81,7 +81,7 @@ Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuen
 
 ### Cómo se cuenta
 
-Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
+Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Van al paso de quien lee sin prisa, unas dos palabras por segundo contando lo que aguanta la frase (`LEE` en `cine.js`). Un clic o el espacio adelantan y un botón se las salta. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
 
 Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 

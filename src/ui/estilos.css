@@ -1253,6 +1253,11 @@ body:not(.riesgo) #hX,
 #cTxt span.v {
   opacity: 1;
 }
+/* la frase está entera: se puede seguir */
+#cine.ya #cTxt::after {
+  content: '▸';
+  color: #c4161f;
+}
 #cS {
   position: absolute;
   right: max(20px, env(safe-area-inset-right));
