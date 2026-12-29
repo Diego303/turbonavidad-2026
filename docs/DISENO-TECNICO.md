@@ -81,7 +81,7 @@ Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuen
 
 ### Cómo se cuenta
 
-Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
+Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Van al paso de quien lee sin prisa, unas dos palabras por segundo contando lo que aguanta la frase (`LEE` en `cine.js`). Un clic o el espacio adelantan y un botón se las salta. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
 
 Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 
@@ -323,12 +323,30 @@ Son 24 y algunas se acumulan.
 
 ## 10. Sonido
 
-Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No hay archivos.
+Todo se sintetiza: no hay archivos. Los efectos, en el momento con Web Audio; la música, con un sintetizador propio que la graba mientras se juega.
 
-- **Música:** base electrónica con cascabeles. Va de 116 a 132 pulsos por minuto según la misión y añade capas cuando te descubren.
-- **Tiempo lento:** un filtro ahoga la mezcla, la música se frena y un tictac cuenta lo que queda.
+- **Tiempo lento:** un filtro ahoga la mezcla, la música gira más despacio (baja también de tono, como un disco) y un tictac cuenta lo que queda. Al caer, el disco se frena.
+- **Los avisos mandan:** la música va fuera del compresor de los efectos y se agacha un instante cuando te apuntan, te descubren o algo explota.
+- **Volumen:** en la pausa hay uno general y otro solo de la música, con el nombre de la que suena. La M quita todo. Con la pestaña oculta no suena nada.
 - **Voces:** un tono distinto por personaje, sin palabras.
 - **Información:** el aviso de disparo, la bomba que cae y la recarga del reloj tienen sonido propio.
+
+### La banda sonora
+
+Seis villancicos de dominio público pasados a modo menor y a techno duro. Van en los dos modos.
+
+| Clave      | Canción           | De dónde sale                                     | Género                      | Pulsos |
+| ---------- | ----------------- | ------------------------------------------------- | --------------------------- | ------ |
+| `acero`    | Cascabel de acero | Jingle Bells, Pierpont, 1857                      | Techno duro con retumbo     | 150    |
+| `carillon` | Carillón          | Shchedryk, Leontóvich, 1916                       | Drum and bass               | 174    |
+| `carbon`   | Carbón            | God Rest Ye Merry, Gentlemen, tradicional inglesa | Hardcore industrial         | 165    |
+| `fum`      | Fum, fum, fum     | Fum, fum, fum, tradicional catalana               | Ácido con voz de robot      | 145    |
+| `azucar`   | Azúcar            | Danza del hada de azúcar, Chaikovski, 1892        | Break con un bajo que habla | 160    |
+| `reyes`    | Tres reyes        | We Three Kings, Hopkins, 1857                     | Galope a doce por ocho      | 152    |
+
+- **Cuál suena.** Al azar, de una bolsa: no se repite ninguna hasta que han salido las seis, ni la última de una vuelta con la primera de la siguiente. Mapa nuevo (nivel o etapa de Riesgo), canción nueva. Repetir el mapa no la cambia: vuelve a entrar desde el golpe.
+- **Va con la partida.** Tres estados: `espera` (se habla o se ha terminado), `ronda` (nadie te ha visto) y `caza` (te persiguen). Subir de tensión entra en medio compás; bajar espera a cerrar la frase de cuatro.
+- **Cómo se hace.** `estudio` graba la canción por pistas en un hilo aparte y `cabina` las mezcla en el hilo del sonido. Por eso no se corta al cargar un mapa ni le quita tiempo al dibujo. Siempre hay una grabada de más. Primero llega lo justo para empezar y después las pistas de persecución. Si el navegador no puede, se juega sin música.
 
 ## 11. Interfaz y controles
 
@@ -347,13 +365,14 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 | Repetir           | R                 | Select          | Menú           |
 | Pausa, sonido     | Esc, M            | Start           | Botón          |
 
+- **Zurdos:** el ratón en la izquierda y las teclas en espejo bajo la derecha: IJKL, U gancho, H patada, B objeto, N habilidad, O tiempo lento, Mayús derecho y la Y para repetir (`ZURDA` en `entrada.js`). De serie, diestro. Cada mano guarda sus teclas. Los botones del ratón se dan la vuelta aparte, porque muchos zurdos ya los llevan cambiados en el sistema. En táctil, los botones pasan al otro lado.
 - **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
 - **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
 - **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
 - **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
-- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En la pausa se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
+- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En los ajustes, que se abren desde el título y desde la pausa, se elige mano, se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
 
 ## 12. Arquitectura
 
@@ -361,9 +380,10 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
+├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
 │                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas · jefes (Riesgo)
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas · jefes (Riesgo)
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · marcas
@@ -444,7 +464,7 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 
 **Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 
-Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo.
+Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja.
 
 ## 17. Rendimiento
 
@@ -476,17 +496,17 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                                     |
-| `mudo`   | Sonido quitado                                                                                                             |
-| `rec-N`  | Mejor tiempo del nivel N                                                                                                   |
-| `max`    | Nivel más alto alcanzado                                                                                                   |
-| `sabe`   | Consejos ya aprendidos                                                                                                     |
-| `jugado` | Si ya ha jugado alguna vez                                                                                                 |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla |
-| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                        |
-| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                          |
+| Clave    | Contenido                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
+| `mudo`   | Sonido quitado                                                                                                                      |
+| `rec-N`  | Mejor tiempo del nivel N                                                                                                            |
+| `max`    | Nivel más alto alcanzado                                                                                                            |
+| `sabe`   | Consejos ya aprendidos                                                                                                              |
+| `jugado` | Si ya ha jugado alguna vez                                                                                                          |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
+| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                                 |
+| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
 
 ## 19. Pruebas y despliegue
 

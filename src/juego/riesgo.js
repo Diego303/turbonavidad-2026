@@ -643,7 +643,6 @@ const RIESGO = {
   t: 'Busca la baliza',
   n: 1,
   plano: 'riesgo',
-  bpm: 126,
   sola: true,
   seguida: true,
   empieza: (J) => (J.rie = new Riesgo(J)),

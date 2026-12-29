@@ -2,7 +2,7 @@
 import { $, OP, hayDOM, hyp } from './util.js';
 
 const E = { k: {}, b: {}, rx: 0, ry: 0, bot: [0, 0, 0], tac: false, jx: 0, jy: 0, pad: null, ax: 0, ay: 0 };
-/** Tecla de serie de cada acción. Las flechas y el otro Mayús valen siempre, salvo que se les dé otro uso. */
+/** Tecla de serie de cada acción: el ratón en la derecha. Las flechas y los dos Mayús valen siempre, salvo que se les dé otro uso. */
 const SERIE = {
   ad: 'KeyW',
   at: 'KeyS',
@@ -17,25 +17,52 @@ const SERIE = {
   agacha: 'ShiftLeft',
   otra: 'KeyR',
 };
-const EXTRA = { ArrowUp: 'ad', ArrowDown: 'at', ArrowLeft: 'iz', ArrowRight: 'de', ShiftRight: 'agacha' };
+/** Para zurdos: el ratón en la izquierda y las mismas teclas, en espejo, bajo la derecha. */
+const ZURDA = {
+  ad: 'KeyI',
+  at: 'KeyK',
+  iz: 'KeyJ',
+  de: 'KeyL',
+  pata: 'KeyH',
+  gancho: 'KeyU',
+  objeto: 'KeyB',
+  loco: 'KeyN',
+  finta: 'Space',
+  lento: 'KeyO',
+  agacha: 'ShiftRight',
+  otra: 'KeyY',
+};
+const EXTRA = { ArrowUp: 'ad', ArrowDown: 'at', ArrowLeft: 'iz', ArrowRight: 'de', ShiftLeft: 'agacha', ShiftRight: 'agacha' };
 /** Teclas que ya son de la interfaz. */
 const FIJAS = new Set(['Escape', 'KeyM', 'KeyP', 'Enter', 'Tab']);
 const LIBRES = ['KeyX', 'KeyZ', 'KeyV', 'KeyG', 'KeyT', 'KeyB'];
 let TEC = {},
   SUYA = {};
-/** Pone las teclas del jugador; lo que falte o no valga, de serie. */
+/** Pone las teclas del jugador; lo que falte o no valga, de serie para su mano. */
 function ponTeclas(q = {}) {
+  const de = OP.zurdo ? ZURDA : SERIE;
   SUYA = {};
-  for (const k in SERIE) SUYA[k] = typeof q?.[k] === 'string' && !FIJAS.has(q[k]) ? q[k] : SERIE[k];
+  for (const k in SERIE) SUYA[k] = typeof q?.[k] === 'string' && !FIJAS.has(q[k]) ? q[k] : de[k];
   /* las teclas guardadas antes de que existiera una acción no la traen: si la suya ya está ocupada, se le busca otra */
   if (q)
     for (const k in SERIE)
       if (!q[k] && Object.keys(SERIE).some((o) => o !== k && SUYA[o] === SUYA[k]))
         SUYA[k] = LIBRES.find((c) => !Object.values(SUYA).includes(c)) || SUYA[k];
   /* dos acciones en la misma tecla dejarían una sin usar */
-  if (new Set(Object.values(SUYA)).size < Object.keys(SERIE).length) SUYA = { ...SERIE };
+  if (new Set(Object.values(SUYA)).size < Object.keys(SERIE).length) SUYA = { ...de };
   TEC = { ...EXTRA };
   for (const k in SUYA) TEC[SUYA[k]] = k;
+}
+/** Guarda las que ha elegido el jugador, aparte para cada mano. Sin nada, vuelven las de serie. */
+function guardaTeclas(q = null) {
+  OP[OP.zurdo ? 'teclasZ' : 'teclas'] = q;
+  ponTeclas(q || {});
+}
+/** Zurdo o diestro. En pantalla táctil, los botones se cambian de lado. */
+function mano(zurdo) {
+  OP.zurdo = zurdo;
+  ponTeclas((zurdo ? OP.teclasZ : OP.teclas) || {});
+  if (hayDOM) document.body.classList.toggle('zurdo', zurdo);
 }
 /** Asigna una tecla. Si era de otra acción, se las cambian. Devuelve las que quedan, o null si esa no se puede usar. */
 function asigna(accion, code) {
@@ -70,7 +97,10 @@ const tecla = (k) => {
   const c = SUYA[k];
   return NOMBRES[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
 };
-ponTeclas(OP.teclas);
+mano(!!OP.zurdo);
+/** Botón del ratón que hace de principal (0) y de secundario (2): hay zurdos que los llevan cambiados y otros que no. */
+const boton = (b) => (OP.reves && b !== 1 ? 2 - b : b);
+const clic = (b) => (boton(b) ? 'Clic derecho' : 'Clic');
 const pulsa = (k) => {
   E.k[k] = 1;
   E.b[k] = performance.now();
@@ -137,12 +167,14 @@ function conecta(lien, on) {
     on.audio();
     e.preventDefault();
     if (!on.jugando()) return;
-    E.bot[e.button] = 1;
-    pulsa('b' + e.button);
+    const b = boton(e.button);
+    E.bot[b] = 1;
+    pulsa('b' + b);
   });
   addEventListener('mouseup', (e) => {
-    E.bot[e.button] = 0;
-    suelta('b' + e.button);
+    const b = boton(e.button);
+    E.bot[b] = 0;
+    suelta('b' + b);
   });
   addEventListener('contextmenu', (e) => {
     if (on.enJuego()) e.preventDefault();
@@ -167,7 +199,7 @@ function conecta(lien, on) {
   });
   tactil(lien, on);
 }
-/** Izquierda mueve; el resto apunta solo al enemigo más cercano. */
+/** Un pulgar mueve, el izquierdo si no se es zurdo; lo demás apunta solo al enemigo más cercano. */
 function tactil(lien, on) {
   let L = null;
   const base = $('pal');
@@ -179,7 +211,7 @@ function tactil(lien, on) {
       document.body.classList.add('tactil');
     }
     if (!on.jugando()) return;
-    if (e.clientX < innerWidth * 0.55 && !L) {
+    if ((OP.zurdo ? innerWidth - e.clientX : e.clientX) < innerWidth * 0.55 && !L) {
       L = { id: e.pointerId, x: e.clientX, y: e.clientY };
       base.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`;
     }
@@ -292,4 +324,23 @@ function mandoMenu(m, b) {
   if (b[1]) m.querySelector('[data-esc]')?.click();
 }
 
-export { SERIE, asigna, ponTeclas, tecla, E, alterna, conecta, mando, olvida, olvidaAcc, pulsa, rumbo, suelta, toma };
+export {
+  SERIE,
+  ZURDA,
+  asigna,
+  clic,
+  guardaTeclas,
+  mano,
+  ponTeclas,
+  tecla,
+  E,
+  alterna,
+  conecta,
+  mando,
+  olvida,
+  olvidaAcc,
+  pulsa,
+  rumbo,
+  suelta,
+  toma,
+};

@@ -5,6 +5,16 @@ import { FX } from '../nucleo/render.js';
 import { TONO } from './guion.js';
 import { RETRATOS } from '../ui/retratos.js';
 
+/** Ritmo de lectura, en segundos: cada palabra, cada letra, cada pausa de puntuación, y lo que aguanta la frase ya entera. */
+const LEE = { palabra: 0.15, letra: 0.03, pausa: 0.32, fin: 1.6, porPalabra: 0.22 };
+const tarda = (w) => LEE.palabra + w.length * LEE.letra + (/[.,:…?!]$/.test(w) ? LEE.pausa : 0),
+  aguanta = (n) => LEE.fin + n * LEE.porPalabra;
+/** Lo que está en pantalla una frase si nadie toca nada. */
+const dura = (s) => {
+  const l = s.split(' ');
+  return l.reduce((t, w) => t + tarda(w), aguanta(l.length));
+};
+
 class Cine {
   constructor(J, lin, cb) {
     this.J = J;
@@ -71,11 +81,12 @@ class Cine {
     if (this.n < this.pal.length && this.t <= 0) {
       const w = this.pal[this.n++];
       w.classList.add('v');
-      this.t = 0.085 + w.textContent.length * 0.017 + (/[.,:…?!]$/.test(w.textContent) ? 0.22 : 0);
+      this.t = tarda(w.textContent);
       S.voz(TONO[this.l[this.i][0]] || 90);
     } else if (this.n >= this.pal.length) {
+      if (!this.pp) $('cine').classList.add('ya');
       this.pp += dt;
-      if (this.pp > 1.3 + this.pal.length * 0.13) this.sig();
+      if (this.pp > aguanta(this.pal.length)) this.sig();
     }
     if (!this.J.cine) return;
     const J = this.J,
@@ -84,4 +95,4 @@ class Cine {
   }
 }
 
-export { Cine };
+export { Cine, dura };

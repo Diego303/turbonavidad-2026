@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { E, SERIE, asigna, alterna, ponTeclas, tecla, mando, olvida, toma } from '../src/nucleo/entrada.js';
+import {
+  E,
+  SERIE,
+  ZURDA,
+  asigna,
+  alterna,
+  clic,
+  guardaTeclas,
+  mano,
+  ponTeclas,
+  tecla,
+  mando,
+  olvida,
+  toma,
+} from '../src/nucleo/entrada.js';
+import { OP } from '../src/nucleo/util.js';
 import { JUG } from '../src/actores/jugador.js';
 import { monta } from './ayuda.js';
 
@@ -86,4 +101,33 @@ test('los carteles enseñan los controles en los tres primeros niveles y no qued
     assert.equal(j.letreros.length, k);
     for (const [x, z] of j.letreros) assert.ok(j.w.libre(x, z, 0.9), `nivel ${n}: cartel encima de algo`);
   }
+});
+
+test('zurdo: las mismas acciones en espejo, sin chocar, y cada mano guarda las suyas', () => {
+  assert.equal(OP.zurdo, false, 'de serie, diestro');
+  assert.deepEqual(Object.keys(ZURDA), Object.keys(SERIE));
+  assert.equal(new Set(Object.values(ZURDA)).size, Object.keys(ZURDA).length);
+  /* las que se usan jugando quedan bajo la otra mano: ninguna se repite salvo el espacio, que es del pulgar */
+  assert.deepEqual(
+    Object.keys(SERIE).filter((k) => Object.values(ZURDA).includes(SERIE[k])),
+    ['finta'],
+  );
+  mano(true);
+  assert.deepEqual(['ad', 'iz', 'at', 'de'].map(tecla), ['I', 'J', 'K', 'L']);
+  guardaTeclas(asigna('gancho', 'KeyG'));
+  assert.equal(tecla('gancho'), 'G');
+  mano(false);
+  assert.equal(tecla('gancho'), 'E');
+  mano(true);
+  assert.equal(tecla('gancho'), 'G');
+  guardaTeclas();
+  assert.equal(tecla('gancho'), 'U');
+  mano(false);
+});
+
+test('los botones del ratón al revés cambian lo que dicen los textos', () => {
+  assert.deepEqual([clic(0), clic(2)], ['Clic', 'Clic derecho']);
+  OP.reves = true;
+  assert.deepEqual([clic(0), clic(2)], ['Clic derecho', 'Clic']);
+  OP.reves = false;
 });

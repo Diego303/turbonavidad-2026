@@ -79,14 +79,12 @@ const MISION = {
     t: 'Abre las jaulas de los renos',
     n: 3,
     fin: 'Vuelve a la entrada',
-    bpm: 116,
     pone: (J, o) => o.forEach((c, i) => jaula(J, c.x, c.z, i)),
   },
   antenas: {
     t: 'Derriba las antenas',
     n: 3,
     fin: 'Vuelve a la entrada',
-    bpm: 124,
     pone: (J, o) => o.forEach((c, i) => antena(J, c.x, c.z, i)),
   },
 
@@ -95,7 +93,6 @@ const MISION = {
     t: 'Que la casa aguante hasta el amanecer',
     n: 1,
     celdas: 0,
-    bpm: 128,
     de: () => 0,
     centro(J) {
       const w = J.w;
@@ -146,7 +143,6 @@ const MISION = {
     t: 'Salva las sacas de cartas',
     n: 3,
     fin: 'Vuelve a la entrada',
-    bpm: 122,
     pone: (J, o) =>
       o.forEach((c) => {
         hoguera(J.w, c.x, c.z);
@@ -171,7 +167,6 @@ const MISION = {
     t: 'Vacía la cantina',
     limpia: true,
     plano: 'cantina',
-    bpm: 112,
     empieza(J) {
       J.velo = { r: 8, noche: true, luces: J.lumbres };
       J.vistaK = 0.7;
@@ -184,7 +179,6 @@ const MISION = {
     t: 'Sobrevive a tres oleadas',
     n: 1,
     celdas: 0,
-    bpm: 136,
     de: () => 0,
     pone: entradas,
     empieza(J) {
@@ -220,7 +214,6 @@ const MISION = {
     n: 5,
     celdas: 5,
     fin: 'Vuelve a la entrada',
-    bpm: 118,
     apagado: true,
     dura: 60,
     pone(J, o) {
@@ -269,7 +262,6 @@ const MISION = {
     t: 'No dejes a nadie en pie',
     limpia: true,
     celdas: 0,
-    bpm: 104,
     empieza(J) {
       J.velo = { r: 8.5, noche: false, luces: [] };
       J.vistaK = 0.5;
@@ -282,7 +274,6 @@ const MISION = {
     t: 'Cruza la aduana sin que te vean',
     n: 1,
     plano: 'aduana',
-    bpm: 108,
     empieza: (J) => J.sal.abre(),
     paso(J) {
       const vivos = J.malos.filter((m) => !m.ko).length;
@@ -307,7 +298,6 @@ const MISION = {
     n: 1,
     celdas: 0,
     fin: 'Llévalo a la entrada',
-    bpm: 126,
     pone(J) {
       const [x, z] = J.w.hueco(J.r, 0, -19, 5, 0.9);
       J.afin = crea(J, x, z, 'afin');
@@ -331,7 +321,6 @@ const MISION = {
     t: 'Sube a la torre y calla la voz',
     n: 4,
     plano: 'torre',
-    bpm: 128,
     /* primero lo que esté más abajo: es el camino */
     guia: (J) =>
       tramo(J) ||
@@ -348,7 +337,6 @@ const MISION = {
     n: 1,
     fin: 'Vuelve a la entrada',
     plano: 'camara',
-    bpm: 120,
     empieza(J) {
       J.sinReloj = true;
       J.jug.lt = 0;
@@ -368,7 +356,6 @@ const MISION = {
     t: 'Llega a la cabeza y suelta el enganche',
     n: 1,
     plano: 'convoy',
-    bpm: 140,
     paso(J, dt) {
       const b = J.jug.b;
       if (b.suelo && b.p.y < J.w.h(b.p.x, b.p.z) + 0.4) {
@@ -404,7 +391,6 @@ const MISION = {
     t: 'Acaba con Krampus',
     n: 1,
     celdas: 0,
-    bpm: 144,
     pone(J) {
       /* en claro y lejos de las torres: se le tiene que ver desde el principio */
       let x = 0,
@@ -460,7 +446,6 @@ const MISION = {
     n: 0,
     sola: true,
     plano: 'lab',
-    bpm: 112,
     empieza: (J) => ponLoc(J, J.def.lab, LAB),
     paso: repone,
     pupa: susto,
@@ -472,7 +457,6 @@ const MISION = {
     n: 3,
     fin: 'Llega hasta la jaula',
     plano: 'monte',
-    bpm: 130,
     empieza(J) {
       const c = (J.noel = new Cuerpo({ tipo: 'noel', esc: 1.12 }));
       c.p.copy(J.preso);

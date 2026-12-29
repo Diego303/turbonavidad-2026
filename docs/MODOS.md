@@ -8,7 +8,7 @@ La campaña de 15 niveles de siempre, con las habilidades locas dando vueltas en
 
 - El ciclo es fijo: **10 segundos con una habilidad al azar, 5 segundos sin nada**, y otra vez. La primera llega a los 3 segundos.
 - Se reparten con una bolsa barajada: no se repite ninguna hasta que han salido las ocho.
-- La X la usa; se cambia en _Pausa → Teclas_. En el mando es la cruceta hacia arriba o pulsar el stick izquierdo; en el móvil, el botón Habilidad. Las recargas son cortas para poder repetir dentro de los 10 segundos.
+- La X la usa; se cambia en _Ajustes → Teclas_. En el mando es la cruceta hacia arriba o pulsar el stick izquierdo; en el móvil, el botón Habilidad. Las recargas son cortas para poder repetir dentro de los 10 segundos.
 - Al acabar el tiempo se corta lo que estuviera en marcha. Lo que ya va por el aire (renos, bocadillos) termina solo.
 - El contador usa el tiempo del mundo, así que el tiempo lento también alarga la habilidad.
 - El último segundo de la pausa ya enseña cuál toca.
@@ -164,4 +164,4 @@ El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 
 - La curva solo la ha probado un bot, que esquiva mejor que una persona. Empieza por `RIE` y `DIFICIL`.
 - Aquí no salen el del escudo, el cencerro ni el perro de nieve.
-- Quedan sin hacer: desbloqueos, más de un personaje, guardar a media partida y música propia del modo.
+- Quedan sin hacer: desbloqueos, más de un personaje y guardar a media partida.

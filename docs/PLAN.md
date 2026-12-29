@@ -98,13 +98,15 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 - [ ] Ver si la ruleta hace demasiado fácil algún nivel de la historia
 - [x] Medir fotogramas en Riesgo con hasta 27 enemigos vivos: unos 60 en gráfica integrada
 - [ ] Medirlos en una partida larga de Riesgo
+- [x] Banda sonora: seis villancicos en techno duro, al azar en los dos modos y al paso de la partida
+- [ ] Escucharla jugando y ajustar volúmenes: `MEZCLA` en `audio.js` y los decibelios de cada pista en `canciones.js`
 
 **Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
 
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
-- [x] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
+- [x] Teclas configurables, modo para zurdos, conos con trama para daltonismo y opción de dos golpes
 - [x] Un solo aspecto: tebeo. Los otros seis se borraron (están en el historial, hasta `fb70fdb`)
 - [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))
 - [ ] Poner la dirección completa en `og:image` de `index.html` cuando se sepa la definitiva: casi ninguna red admite rutas relativas

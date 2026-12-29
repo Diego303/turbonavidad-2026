@@ -62,7 +62,10 @@ const mem = {
 };
 const calmo = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Opciones del jugador. */
-const OP = Object.assign({ vol: 0.8, tiembla: !calmo, ayuda: 1, trama: false, dos: false, teclas: null }, mem.get('op2', {}));
+const OP = Object.assign(
+  { vol: 0.8, mus: 0.7, tiembla: !calmo, ayuda: 1, trama: false, dos: false, zurdo: false, reves: false, teclas: null, teclasZ: null },
+  mem.get('op2', {}),
+);
 /** Estado global mínimo: la partida en curso (J). Todo lo demás cuelga de ella. */
 const G = { J: null };
 const reloj = (s) => Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0').replace('.', ',');

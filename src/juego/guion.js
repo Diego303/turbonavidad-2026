@@ -1,5 +1,6 @@
 /** Frases sueltas de la radio. Una por final de nivel. */
-import { E, tecla } from '../nucleo/entrada.js';
+import { E, clic, tecla } from '../nucleo/entrada.js';
+import { OP } from '../nucleo/util.js';
 
 const FRASES = {
   mal: [
@@ -49,8 +50,8 @@ function lecciones(niv) {
   return (
     {
       1: [
-        [E.tac ? 'Dedo izq.' : [tecla('ad'), tecla('iz'), tecla('at'), tecla('de')].join(' '), 'moverte'],
-        [E.tac ? 'Patada' : 'Clic der.', 'patada: vuela todo'],
+        [E.tac ? (OP.zurdo ? 'Dedo der.' : 'Dedo izq.') : [tecla('ad'), tecla('iz'), tecla('at'), tecla('de')].join(' '), 'moverte'],
+        [E.tac ? 'Patada' : clic(2).replace('derecho', 'der.'), 'patada: vuela todo'],
         [T('gancho', 'Gancho'), 'gancho: tira', 'y luego patea'],
         [T('agacha', 'Agachar'), 'agáchate y', 'no te oyen'],
       ],
@@ -68,6 +69,7 @@ const CREDITOS = [
   ['Con', 'Cardo, Pipa, Lumbre y Papá Noel'],
   ['Y', 'Krampus, que venía a por el reloj'],
   ['Los carboneros', 'Ya están en casa. Con agujetas'],
+  ['Música', 'Villancicos de siempre, a 160 por minuto'],
   ['Hecho con', 'Three.js, código y nada de nieve de verdad'],
 ];
 /** La frase suelta tras el nivel. Desde el 8 ya se sabe quién es la Voz. */

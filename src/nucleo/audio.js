@@ -1,8 +1,21 @@
-/** Sonido sintetizado: no hay archivos de audio. `A.fil` es el filtro que ahoga todo al ralentizar el tiempo. */
+/** Sonido sintetizado: no hay archivos de audio. `A.fil` y `A.filM` son los filtros que ahogan los efectos y la música con el tiempo lento. */
 import { OP, hayDOM, lerp, mem, rnd } from './util.js';
 
 /** `on`: ya se ha tocado algo. Hasta entonces el navegador no deja sonar, y lo que se pidiera saldría todo junto después. */
-const A = { on: false, ctx: null, sal: null, eco: null, rui: null, vie: null, fil: null, mudo: mem.get('mudo', false) };
+const A = {
+  on: false,
+  ctx: null,
+  sal: null,
+  eco: null,
+  rui: null,
+  vie: null,
+  fil: null,
+  mus: null,
+  filM: null,
+  mudo: mem.get('mudo', false),
+};
+/** La música, por debajo de los efectos: los avisos tienen que oírse. */
+const MEZCLA = 0.52;
 /** Monta la mesa de sonido. Abrir la tarjeta lleva un cuarto de segundo: se hace con la pantalla aún en negro, no al primer clic. */
 function afina() {
   if (hayDOM && !A.ctx) {
@@ -16,12 +29,18 @@ function afina() {
     k.threshold.value = -14;
     k.connect(c.destination);
     A.sal = c.createGain();
-    A.sal.gain.value = A.mudo ? 0 : OP.vol;
     A.fil = c.createBiquadFilter();
     A.fil.type = 'lowpass';
     A.fil.frequency.value = 18000;
     A.fil.Q.value = 0.6;
     A.sal.connect(A.fil).connect(k);
+    /* la música va aparte: si pasara por el compresor, cada bombo bajaría los disparos */
+    A.mus = c.createGain();
+    A.filM = c.createBiquadFilter();
+    A.filM.type = 'lowpass';
+    A.filM.frequency.value = 18000;
+    A.mus.connect(A.filM).connect(c.destination);
+    volumen();
     const cv = c.createConvolver(),
       n = (c.sampleRate * 1.6) | 0,
       b = c.createBuffer(2, n, c.sampleRate);
@@ -48,6 +67,23 @@ function afina() {
     s.connect(f).connect(A.vie).connect(A.sal);
     s.start();
   }
+}
+const volMus = () => (A.mudo ? 0 : OP.vol * OP.mus * MEZCLA);
+/** Pone los volúmenes elegidos. */
+function volumen() {
+  if (!A.ctx) return;
+  A.sal.gain.value = A.mudo ? 0 : OP.vol;
+  A.mus.gain.cancelScheduledValues(0);
+  A.mus.gain.value = volMus();
+}
+/** La música se agacha un momento para que se oiga un aviso. */
+function aparta(k = 0.6, s = 0.3) {
+  if (!A.on || A.mudo) return;
+  const g = A.mus.gain,
+    t = A.ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(volMus() * k, t, 0.012);
+  g.setTargetAtTime(volMus(), t + s, 0.12);
 }
 /** Da paso al sonido. Solo vale desde un clic o una tecla. */
 function audio() {
@@ -103,7 +139,7 @@ const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
 };
 /** Ahoga o abre el sonido global (0 = normal, 1 = tiempo lento). */
 const ahoga = (k) => {
-  if (A.fil) A.fil.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+  if (A.fil) for (const f of [A.fil, A.filM]) f.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
 };
 const S = {
   paso(v = 1) {
@@ -154,9 +190,11 @@ const S = {
     ton(190, 0.16, 0.16 * v, 'sawtooth', 50);
   },
   carga(v = 1) {
-    ton(260, 0.4, 0.035 * v, 'sawtooth', 760);
+    if (v > 0.4) aparta(0.62, 0.35);
+    ton(260, 0.4, 0.075 * v, 'sawtooth', 760);
   },
   boom(v = 1) {
+    aparta(1 - 0.6 * Math.min(1, v), 0.25);
     ton(95, 0.8, 0.6 * v, 'sine', 26, 0, 0.6);
     rui(0.7, 0.5 * v, 1400, 'lowpass', 70, 0, 0.7);
     rui(0.12, 0.25 * v, 4000, 'highpass');
@@ -187,11 +225,13 @@ const S = {
     rui(0.05, 0.018, g * 9);
   },
   alerta() {
-    ton(880, 0.09, 0.09, 'square');
-    ton(1175, 0.14, 0.09, 'square', 0, 0.09);
+    aparta(0.5, 0.3);
+    ton(880, 0.09, 0.12, 'square');
+    ton(1175, 0.14, 0.12, 'square', 0, 0.09);
   },
   duda() {
-    ton(520, 0.12, 0.06, 'triangle', 640);
+    aparta(0.6, 0.2);
+    ton(520, 0.12, 0.13, 'triangle', 640);
   },
   lentoSi() {
     ton(520, 1.1, 0.2, 'sine', 58, 0, 0.8);
@@ -203,7 +243,7 @@ const S = {
     rui(0.4, 0.1, 200, 'bandpass', 3000);
   },
   tictac(a) {
-    ton(a ? 1500 : 1150, 0.035, 0.12, 'square', 0, 0, 0.5);
+    ton(a ? 1500 : 1150, 0.035, 0.17, 'square', 0, 0, 0.5);
   },
   lleno() {
     ton(1046, 0.3, 0.04, 'sine', 0, 0, 0.8);
@@ -229,34 +269,11 @@ const S = {
     ton(280, 0.4, 0.12, 'square', 1500, 0.03);
   },
   silba(v = 1) {
-    ton(1500, 0.7, 0.05 * v, 'sine', 420, 0, 0.3);
+    if (v > 0.4) aparta(0.62, 0.5);
+    ton(1500, 0.7, 0.085 * v, 'sine', 420, 0, 0.3);
   },
 };
-/* Música: base electrónica con cascabeles; `ten` (0..1) sube la intensidad. */
-const MUS = { on: 0, t: 0, i: 0, ten: 0, raiz: 41, bpm: 122, k: 1 };
-if (hayDOM)
-  setInterval(() => {
-    if (!MUS.on || !A.ctx || A.mudo || document.hidden || A.ctx.state !== 'running') return;
-    const s = 60 / (MUS.bpm * MUS.k) / 4;
-    if (MUS.t < A.ctx.currentTime) MUS.t = A.ctx.currentTime + 0.05;
-    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-    while (MUS.t < A.ctx.currentTime + 0.3) {
-      const i = MUS.i++,
-        p = i % 16,
-        c = [0, 0, -4, -2][(i >> 5) % 4],
-        t0 = MUS.t - A.ctx.currentTime,
-        k = MUS.ten;
-      MUS.t += s;
-      if (p % 4 === 2 || (k > 0.5 && p % 2 === 0)) rui(0.05, 0.035 + 0.03 * k, 8200, 'highpass', 0, t0, 0.1);
-      if (k > 0.25 && (p === 0 || p === 8 || (k > 0.7 && p === 10))) ton(120, 0.2, 0.34 * Math.min(1, k + 0.2), 'sine', 38, t0, 0.02);
-      if (k > 0.45 && p % 8 === 4) rui(0.13, 0.15 * k, 1900, 'bandpass', 900, t0, 0.3);
-      const b = [0, 0, 12, 0, 0, 7, 0, 10, 0, 0, 12, 0, 3, 0, 7, 5][p];
-      if (p % 2 === 0 || k > 0.55) ton(hz(MUS.raiz + c + b - 12), 0.13, 0.07 + 0.06 * k, 'sawtooth', 0, t0, 0.05);
-      if (i % 4 === 0) {
-        const m = [12, 15, 19, 24, 22, 19, 15, 17][(i >> 2) % 8];
-        if (k < 0.9 || p % 8 === 0) ton(hz(MUS.raiz + c + m + 12), 0.5, 0.022 + 0.016 * k, 'sine', 0, t0, 0.8);
-      }
-    }
-  }, 90);
+/** Lo que la partida le cuenta a la música: velocidad del tiempo, tensión y si se está jugando. `suena`: la canción puesta. Ver `src/musica/`. */
+const MUS = { ten: 0, k: 1, vivo: false, suena: null };
 
-export { A, MUS, S, ahoga, afina, audio, rui, ton };
+export { A, MUS, S, afina, ahoga, audio, rui, ton, volumen };
