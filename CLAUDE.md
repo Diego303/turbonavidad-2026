@@ -40,7 +40,7 @@ Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNIC
 ## Reglas que no se rompen
 
 1. **La mecánica no sabe qué estilo hay.** Nada en `juego/`, `actores/` o `mundo/fisica.js` pregunta por el estilo activo. Un estilo nuevo solo toca `src/estilos/` y las variables CSS.
-2. **Paso fijo.** La simulación avanza a 1/120 s en `Partida.paso`. Nada de reglas en `frame`: ahí solo se dibuja e interpola.
+2. **Paso fijo.** La simulación avanza a 1/120 s en `Partida.paso`. Nada de reglas en `frame`: ahí solo se dibuja e interpola. Todo lo que se mueve se dibuja con `interpola` o `entrePasos`: si no, va a saltos con el tiempo lento.
 3. **Dos relojes.** `dt` del mundo se frena con el tiempo lento; `Jugador.reloj` usa tiempo real. Lo que hace Cardo se multiplica por `JUG.lentoJug`.
 4. **Azar con semilla** (`J.r`, `rng`) para todo lo que forme parte del nivel. `rnd`/`Math.random` solo para efectos. Misma semilla, mismo mapa: hay una prueba.
 5. **Todo objetivo tiene que ser alcanzable.** Si tocas `generador.js` o `piezas.js`, ejecuta las pruebas: recorren los 15 niveles con 4 semillas.

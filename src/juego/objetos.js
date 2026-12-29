@@ -315,6 +315,12 @@ class Objetos {
   }
   /** Turrón en órbita alrededor de Cardo mientras protege. */
   dibuja() {
+    for (const q of this.a) {
+      if (q.k === 'bola') {
+        this.J.entrePasos(q.b.p, q.b.v, q.m.position);
+        q.m.position.y += q.r * 0.92;
+      } else if (q.k === 'cascabel' && !q.s) this.J.entrePasos(q.p, q.v, q.m.position);
+    }
     this.t.z();
     if (this.escudo) {
       const p = this.J.jug.c.p;

@@ -4,7 +4,7 @@ import { $, G, OP, TAU, TI, amor, ang, clamp, hayDOM, hyp, lerp, mem, pick, relo
 import { FX, SIN_N, cam } from '../nucleo/render.js';
 import { MISION } from './niveles.js';
 import { genera } from '../mundo/generador.js';
-import { Tropa, _a, _b, _c, _k, _m, _m2, _x, _y, _z, entre } from '../actores/rig.js';
+import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
 import { Motas, Trozos } from '../actores/particulas.js';
 import { GANCHO, Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
@@ -832,8 +832,15 @@ class Partida {
         w.campo(j.b.p.x, j.b.p.z);
       }
       for (const m of this.malos) {
+        if (!m.ko) {
+          (m.pp ||= v3()).copy(m.b.p);
+          m.py = m.yaw;
+          m.g0 = m.c.golpeA = m.g1 || 0;
+          if (m.foco) (m.fp ||= v3()).copy(m.foco);
+        }
         if (m.tipo === 'vigia' && !m.ko) this.mueveFoco(m, d);
         if (this.fin !== 'mal') m.piensa(d);
+        m.g1 = m.c.golpeA;
       }
     }
     this.gancho.paso(dt, dj);
@@ -911,6 +918,7 @@ class Partida {
       }
     }
     j.paso(dt, x, z);
+    j.py = j.yaw;
     j.yaw += ang(j.yaw, Math.atan2(f.x, f.z)) * Math.min(1, dj * 26);
     if (j.dash > 0 && Math.random() < 0.5) this.polvo(j.b.p, 1);
   }
@@ -1223,6 +1231,29 @@ class Partida {
   }
 
   /* ── dibujo ── */
+  /**
+   * Coloca los cuerpos entre el paso anterior y el último. Sin esto, con el tiempo lento el mundo
+   * avanza a 12 o 24 saltos por segundo aunque se dibujen 60. `al`: fracción del paso ya transcurrida.
+   */
+  interpola(al) {
+    this.al = al;
+    const j = this.jug;
+    j.c.p.lerpVectors(j.pp, j.b.p, al);
+    j.c.yaw = j.py + ang(j.py, j.yaw) * al;
+    /* la IA va a la mitad de pasos: `par` dice en cuál de los dos estamos */
+    const k = (al + (this.par ? 0 : 1)) / 2;
+    for (const m of this.malos) {
+      if (!m.pp || m.ko) continue;
+      m.c.p.lerpVectors(m.pp, m.b.p, k);
+      m.c.yaw = m.py + ang(m.py, m.yaw) * k;
+      m.c.golpeA = m.g0 > 0 && m.g1 > 0 ? lerp(m.g0, m.g1, k) : m.g1;
+      if (m.foco) m.fv3.lerpVectors(m.fp, m.foco, k);
+    }
+  }
+  /** Dónde dibujar algo que vuela suelto: lo que le falta al paso, hacia atrás por su velocidad. */
+  entrePasos(p, v, o) {
+    return o.copy(p).addScaledVector(v, (this.al - 1) * H);
+  }
   frame(dt, al) {
     const j = this.jug;
     j.reloj(this.vivo && !this.fin && !this.cine ? dt : 0);
@@ -1250,8 +1281,9 @@ class Partida {
       }
     } else this.quieto = false;
     if (!this.quieto) {
+      this.interpola(al);
       for (const m of this.malos) m.ko ? m.c.verlet(this.w, d) : m.c.posa(d, this.w);
-      j.c.rag ? j.c.verlet(this.w, d) : j.pose(d);
+      j.c.rag ? j.c.verlet(this.w, d) : j.pose(d, (1 - al) * H);
     }
     const e = dt * this.ts;
     this.hu.act(e, this.w);
@@ -1322,23 +1354,23 @@ class Partida {
     for (const b of this.balas) {
       if (b.k === 'baston') {
         _y.copy(b.v).normalize().negate();
-        this.ejeY(b.p);
-        _m2.makeRotationY(b.t * 0);
+        this.ejeY(this.entrePasos(b.p, b.v, _a));
         t.t.baston.put(_m, '#fff');
       } else {
-        _m.makeScale(1.15, 1.15, 1.15).setPosition(b.p);
-        if (b.k === 'bomba') _m.makeScale(1.9, 1.9, 1.9).setPosition(b.p);
+        const e = b.k === 'bomba' ? 1.9 : 1.15;
+        _m.makeScale(e, e, e).setPosition(this.entrePasos(b.p, b.v, _a));
         t.t.brasa.put(_m, b.d === this ? (b.k === 'bola' ? _k.setRGB(9, 4, 1.2) : _k.setRGB(3, 6, 9)) : _k.setRGB(11, 2.6, 0.4));
       }
     }
     for (const q of this.clav) {
-      if (q.e) q.p.copy(q.e.c.j[q.j]).addScaledVector(q.d, -0.25);
+      if (q.e) q.p.copy((q.e.c.jv || q.e.c.j)[q.j]).addScaledVector(q.d, -0.25);
       _y.copy(q.d).negate();
       this.ejeY(q.p);
       t.t.baston.put(_m, '#fff');
     }
+    for (const s of this.sueltos) if (s.mov && !s.no) this.entrePasos(s.p, s.v, s.m.position);
     for (const s of this.sueltas) {
-      _m.makeRotationFromEuler(new T.Euler(s.q ? 0 : s.r, s.r * 0.7, s.q ? 1.5 : 0)).setPosition(s.p);
+      _m.makeRotationFromEuler(new T.Euler(s.q ? 0 : s.r, s.r * 0.7, s.q ? 1.5 : 0)).setPosition(s.q ? s.p : this.entrePasos(s.p, s.v, _a));
       t.t.lanza.put(_m, '#fff');
       if (!s.vac) t.t.boca.put(_m, _k.setRGB(5, 1.4, 0.3));
     }
@@ -1356,7 +1388,8 @@ class Partida {
     for (const f of this.focos) {
       f.o.visible = !f.m.ko && !!this.w;
       if (f.m.ko) continue;
-      f.o.position.set(f.m.foco.x, f.m.foco.y + 0.16, f.m.foco.z);
+      const g = f.m.fp ? f.m.fv3 : f.m.foco;
+      f.o.position.set(g.x, g.y + 0.16, g.z);
       const c = f.o.material.uniforms.c.value,
         s = f.m.est === 'caza' ? 1 : f.m.det;
       const k = G.tc || [1, 1, 1, 1];
@@ -1464,11 +1497,12 @@ class Partida {
         continue;
       }
       const al = IA.vista,
-        o = v3(m.b.p.x, m.b.p.y + 1, m.b.p.z);
+        o = v3(m.c.p.x, m.c.p.y + 1, m.c.p.z),
+        yaw = m.c.yaw;
       if (!m.rr || (mi % 2 === 0) === this.cf) {
         m.rr = [];
         for (let i = 0; i <= K; i++) {
-          const a = m.yaw + ((i / K) * 2 - 1) * IA.cono,
+          const a = yaw + ((i / K) * 2 - 1) * IA.cono,
             q = rayo(w, o, _b.set(Math.sin(a), 0, Math.cos(a)).clone(), al);
           m.rr.push(q ? q.d : al);
         }
@@ -1479,8 +1513,8 @@ class Partida {
         A2 = (s ? 0.5 : 0.4) + m.det * 0.28;
       for (let i = 0; i < K; i++) {
         if (n > p.length / 3 - 3) break;
-        const a0 = m.yaw + ((i / K) * 2 - 1) * IA.cono,
-          a1 = m.yaw + (((i + 1) / K) * 2 - 1) * IA.cono;
+        const a0 = yaw + ((i / K) * 2 - 1) * IA.cono,
+          a1 = yaw + (((i + 1) / K) * 2 - 1) * IA.cono;
         for (const q of [
           [o.x, o.z, 1],
           [o.x + Math.sin(a0) * m.rr[i], o.z + Math.cos(a0) * m.rr[i], 1 - (m.rr[i] / al) * 0.9],
@@ -1525,7 +1559,7 @@ class Partida {
     if (!this.fin) this.apunta(p, dt);
     const dx = clamp((this.mir.x - p.x) * 0.24, -4.6, 4.6),
       dz = clamp((this.mir.z - p.z) * 0.24, -4.6, 4.6),
-      fijo = this.fin === 'mal' ? j.c.j[0] : null;
+      fijo = this.fin === 'mal' ? (j.c.jv || j.c.j)[0] : null;
     this.cx = amor(this.cx, fijo ? fijo.x : p.x + dx, 8, dt);
     this.cz = amor(this.cz, fijo ? fijo.z : p.z + dz, 8, dt);
     this.cy = amor(this.cy, p.y, 6, dt);
@@ -1663,6 +1697,8 @@ class Partida {
     const i = Math.floor(R0.i);
     if (i >= F.length + 24) return false;
     const f = F[Math.min(i, F.length - 1)],
+      f2 = F[Math.min(i + 1, F.length - 1)],
+      fr = R0.i - i,
       t = this.tropa;
     FX.lento = FX.dano = FX.neg = 0;
     t.z();
@@ -1673,8 +1709,9 @@ class Partida {
         R0.c[k].ojo.copy(c.ojo);
       }
       const g = R0.c[k];
-      g.j.forEach((p, n) => p.set(q[n * 3], q[n * 3 + 1], q[n * 3 + 2]));
-      g.yaw = q[45];
+      const q2 = f2.A[k];
+      g.j.forEach((p, n) => p.set(q[n * 3], q[n * 3 + 1], q[n * 3 + 2]).lerp(_b.set(q2[n * 3], q2[n * 3 + 1], q2[n * 3 + 2]), fr));
+      g.yaw = q[45] + ang(q[45], q2[45]) * fr;
       g.rag = q[46] === 1 ? {} : null;
       g.arma = { 2: 'lanza', 3: 'baston', 4: 'pala' }[q[46]] || null;
       t.dibuja(g);
@@ -1686,7 +1723,8 @@ class Partida {
         this.sacude(0.35);
       }
     });
-    for (const [k, p, v, mio] of f.B) {
+    for (const [k, p0, v, mio] of f.B) {
+      const p = _a.copy(p0).addScaledVector(v, fr / 45);
       if (k === 'baston') {
         _y.copy(v).normalize().negate();
         this.ejeY(p);

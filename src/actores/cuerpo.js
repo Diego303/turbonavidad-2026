@@ -43,6 +43,7 @@ class Cuerpo {
     this.sen = 0;
     this.boca = null;
     this.rag = null;
+    this.jv = null;
     this.golpeA = 0;
     this.ult = v3();
     this.res = v3();
@@ -215,7 +216,14 @@ class Cuerpo {
   }
   /* cae como un muñeco: verlet con palos */
   suelta(dir, f, arriba = 3, pt = 1) {
-    this.rag = { v: this.j.map((p) => p.clone()), L: HUESOS.map(([a, b]) => this.j[a].distanceTo(this.j[b])), t: 0 };
+    /* `jv`: las articulaciones tal como se dibujan, entre dos pasos de la caída */
+    this.jv = this.j.map((p) => p.clone());
+    this.rag = {
+      v: this.j.map((p) => p.clone()),
+      a: this.j.map((p) => p.clone()),
+      L: HUESOS.map(([a, b]) => this.j[a].distanceTo(this.j[b])),
+      t: 0,
+    };
     const d = 1 / 60;
     for (let i = 0; i < 15; i++) {
       const k = i === pt ? 1.5 : i < 9 ? 1 : 0.62,
@@ -229,12 +237,16 @@ class Cuerpo {
     const r = this.rag;
     r.t += dt;
     r.ac = (r.ac || 0) + dt;
-    if (r.t > 4.5) return;
+    if (r.t > 4.5) {
+      this.jv = null;
+      return;
+    }
     let n = 0;
     while (r.ac >= 1 / 60 && n++ < 3) {
       r.ac -= 1 / 60;
       const j = this.j,
         v = r.v;
+      j.forEach((p, i) => r.a[i].copy(p));
       for (let i = 0; i < 15; i++) {
         const a = j[i],
           b = v[i],
@@ -333,6 +345,8 @@ class Cuerpo {
           });
         }
     }
+    const k = clamp(r.ac * 60, 0, 1);
+    for (let i = 0; i < 15; i++) this.jv[i].lerpVectors(r.a[i], this.j[i], k);
   }
 }
 

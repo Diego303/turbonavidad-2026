@@ -107,6 +107,8 @@ class Gancho {
     this.est = 'libre';
     this.cd = 0;
     this.tp = v3();
+    this.ta = v3();
+    this.tv = v3();
     this.q = null;
     this.al = GANCHO.alcance + 4 * (J.m.larga || 0);
     this.soga = new Soga(J);
@@ -188,6 +190,7 @@ class Gancho {
     this.rec = null;
     this.soga.quita();
     this.tp.copy(o);
+    this.ta.copy(o);
     this.t = 0;
     S.gancho();
     J.jug.atT = 0.3;
@@ -224,6 +227,7 @@ class Gancho {
       j = J.jug,
       b = j.b;
     this.cd -= dj;
+    this.ta.copy(this.tp);
     if (this.est === 'libre') return;
     this.t += dj;
     const o = _c.set(b.p.x, b.p.y + 1, b.p.z).clone();
@@ -397,7 +401,8 @@ class Gancho {
       } else punta(_c.lerpVectors(a, this.rec.p, this.rec.t / 0.16).clone(), 1.25);
     }
     this.rt = TI.value;
-    if (this.est !== 'libre') punta(this.tp, this.est === 'sale' ? 1.1 : this.est === 'vuelve' ? 1.2 : 1.005);
+    this.tv.lerpVectors(this.ta, this.tp, J.al ?? 1);
+    if (this.est !== 'libre') punta(this.tv, this.est === 'sale' ? 1.1 : this.est === 'vuelve' ? 1.2 : 1.005);
     else if (ver && this.cd <= 0) {
       const q = this.busca(o, f);
       this.ve = q;

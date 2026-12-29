@@ -322,7 +322,7 @@ entrada ─► nº de pasos fijos según el tiempo del mundo
 
 | Tema           | Solución                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Paso           | Fijo a 1/120 s, con interpolación al dibujar                                                                                  |
+| Paso           | Fijo a 1/120 s. Cuerpos, caídas, proyectiles y gancho se dibujan entre un paso y el siguiente                                 |
 | Dos relojes    | El mundo usa tiempo escalado; el medidor del tiempo lento, tiempo real. Lo que hace Cardo se multiplica por 2,9 mientras dura |
 | Colisionadores | Cilindros y cajas giradas, en una rejilla de 4 m                                                                              |
 | Movimiento     | El desplazamiento se trocea para no atravesar paredes ni con la finta                                                         |

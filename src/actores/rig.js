@@ -298,7 +298,7 @@ class Tropa {
   }
   /* dibuja un cuerpo a partir de sus 15 puntos */
   dibuja(c, o = {}) {
-    const j = c.j,
+    const j = c.jv || c.j,
       J = c.jug,
       X = J ? 'J' : '',
       t = this.t,

@@ -210,6 +210,7 @@ function genera(J, d) {
     m.base = [t[0], t[1], t[2]];
     m.c.p.copy(m.b.p);
     m.foco = v3(t[0], 0, t[1] + 9);
+    m.fv3 = m.foco.clone();
     m.fa = r() * TAU;
     m.fv = r() < 0.5 ? 0.45 : -0.45;
   }

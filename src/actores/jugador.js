@@ -27,7 +27,7 @@ class Jugador {
     this.J = J;
     this.b = { p: v3(x, J.w.h(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
     this.pp = this.b.p.clone();
-    this.yaw = yaw;
+    this.yaw = this.py = yaw;
     this.c = new Cuerpo({ jug: 1, esc: 0.94, pal: PALJ, arma: 'baston' });
     this.c.p.copy(this.b.p);
     this.agachado = false;
@@ -171,17 +171,19 @@ class Jugador {
     for (const s of this.som) s.t -= dt * 3.4;
     this.som = this.som.filter((s) => s.t > 0);
   }
-  pose(dt) {
+  /** `falta`: lo que queda para el último paso; la posición y el giro ya vienen puestos de `Partida.interpola`. */
+  pose(dt, falta = 0) {
     const c = this.c,
       b = this.b;
-    if (this.lento) dt *= JUG.lentoJug;
-    c.p.copy(b.p);
+    if (this.lento) {
+      dt *= JUG.lentoJug;
+      falta *= JUG.lentoJug;
+    }
     c.vel.copy(b.v);
-    c.yaw = this.yaw;
     c.aire = amor(c.aire, this.tir ? 1 : this.dash > 0 ? 0.55 : 0, 20, dt);
     c.agacha = amor(c.agacha, this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0, 16, dt);
-    c.at = this.atT > 0 ? this.atT / 0.3 : 0;
-    c.pata = this.patT > 0 ? this.patT / 0.34 : 0;
+    c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / 0.3) : 0;
+    c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / 0.34) : 0;
     c.apunta = amor(c.apunta, this.J.lanza > 0 ? 1 : 0, 12, dt);
     c.posa(dt, this.J.w);
   }
