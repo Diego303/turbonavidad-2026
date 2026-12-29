@@ -1,6 +1,6 @@
-/* Interfaz. Cada estilo visual redefine estas variables y poco más. */
+/* Interfaz. Base común; el aspecto de tebeo está al final, en [data-estilo='comic']. */
 :root {
-  --f: 'Saira Extra Condensed', 'Arial Narrow', sans-serif;
+  --f: Bangers, 'Arial Narrow', sans-serif;
   --g: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --tx: #eaf4ff;
   --ac: #7fd8ff;
@@ -123,10 +123,6 @@ body.menu #menu {
 dt {
   font-weight: 600;
   color: var(--ac);
-}
-.ees button[aria-pressed='true'] {
-  background: var(--ac);
-  color: var(--ac-tx);
 }
 .bo {
   font-size: 30px;
@@ -793,17 +789,6 @@ input[type='checkbox'] {
   width: 22px;
   height: 22px;
 }
-.ees {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ees button {
-  padding: 7px 12px;
-  min-height: 40px;
-  border: var(--borde);
-  border-radius: var(--radio);
-}
 .ops {
   display: grid;
   gap: 10px;
@@ -887,47 +872,6 @@ input[type='checkbox'] {
 }
 
 /* ── la interfaz de cada estilo ── */
-[data-estilo='cine'] {
-  --f: 'Barlow Condensed', sans-serif;
-  --peso: 500;
-  --tx: #efe6d6;
-  --ac: #ffb45e;
-  --ac-tx: #140c04;
-  --fondo: rgba(6, 7, 9, 0.86);
-  --velo: rgba(0, 0, 0, 0.6);
-  --borde: 1px solid rgba(255, 190, 120, 0.25);
-  --radio: 0;
-}
-[data-estilo='cine'] #menu h1 {
-  font-weight: 300;
-  letter-spacing: 0.01em;
-  font-size: clamp(50px, min(10.6vw, 21vh), 164px);
-  line-height: 0.86;
-}
-[data-estilo='cine']::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  border: solid #000;
-  border-width: 5.5vh 0;
-  z-index: -0;
-}
-[data-estilo='cine'] #hud {
-  padding-top: calc(5.5vh + 12px);
-  padding-bottom: calc(5.5vh + 12px);
-}
-[data-estilo='cine'] #hT,
-[data-estilo='cine'] #pau {
-  top: calc(5.5vh + 8px);
-}
-[data-estilo='cine'] #hB {
-  bottom: calc(5.5vh + 14px);
-}
-[data-estilo='cine'] #menu {
-  padding-top: 7vh;
-  padding-bottom: 7.5vh;
-}
 
 [data-estilo='comic'] {
   --f: 'Bangers', sans-serif;
@@ -1070,159 +1014,6 @@ input[type='checkbox'] {
 }
 [data-estilo='comic'] #hR {
   box-shadow: 0 0 0 3px #14101f;
-}
-
-[data-estilo='miniatura'] {
-  --f: 'Titan One', sans-serif;
-  --peso: 400;
-  --tx: #4a2318;
-  --ac: #d8402c;
-  --ac-tx: #fff6e6;
-  --fondo: rgba(255, 243, 222, 0.94);
-  --velo: transparent;
-  --som: 0 0 8px #fff0d8, 0 0 8px #fff0d8, 0 0 14px #fff0d8;
-  --borde: 0 solid;
-  --radio: 18px;
-}
-[data-estilo='miniatura'] :is(#menu h1, #gran, .car b) {
-  color: #d8402c;
-  text-shadow:
-    0 0.022em 0 #a82c1e,
-    0 0.044em 0 #a02a1c,
-    0 0.066em 0 #8f2417,
-    0 0.12em 0.12em rgba(90, 40, 20, 0.45);
-  font-size: clamp(48px, min(9.6vw, 19vh), 146px);
-  line-height: 0.92;
-}
-[data-estilo='miniatura'] #gran {
-  font-size: clamp(32px, 5.6vw, 74px);
-}
-[data-estilo='miniatura'] #menu h1 span:nth-child(2) {
-  color: #2f7a4c;
-  text-shadow:
-    0 0.022em 0 #1f5e38,
-    0 0.044em 0 #1c5633,
-    0 0.066em 0 #174a2b,
-    0 0.12em 0.12em rgba(90, 40, 20, 0.45);
-}
-[data-estilo='miniatura'] .bo {
-  box-shadow: 0 5px 0 rgba(110, 40, 25, 0.55);
-  font-size: 25px;
-}
-[data-estilo='miniatura'] #jugar {
-  font-size: 36px;
-}
-[data-estilo='miniatura'] :is(.pa h2, .op b, #cTxt) {
-  font-size: clamp(28px, 4.2vw, 48px);
-}
-[data-estilo='miniatura'] :is(.fl.tx, #avi) {
-  font-size: 22px;
-}
-
-[data-estilo='oleo'] {
-  --f: 'IM Fell Double Pica', Georgia, serif;
-  --g: 'IM Fell Double Pica', Georgia, serif;
-  --peso: 400;
-  --tx: #fbeed6;
-  --ac: #e9b04e;
-  --ac-tx: #2a1608;
-  --fondo: rgba(38, 22, 16, 0.88);
-  --velo: rgba(30, 18, 20, 0.5);
-  --som: 0 2px 9px rgba(20, 10, 10, 0.95);
-  --borde: 1px solid rgba(233, 176, 78, 0.5);
-}
-[data-estilo='oleo'] #menu h1 {
-  font-style: italic;
-  letter-spacing: -0.03em;
-  font-size: clamp(52px, min(11vw, 21vh), 168px);
-  line-height: 0.84;
-  color: #ffe3ac;
-}
-[data-estilo='oleo'] :is(#tec) {
-  font-size: 18px;
-}
-
-[data-estilo='neon'] {
-  --f: 'Oxanium', sans-serif;
-  --peso: 700;
-  --tx: #e6f4ff;
-  --ac: #ff2f8e;
-  --ac-tx: #17000b;
-  --fondo: rgba(10, 4, 28, 0.84);
-  --velo: rgba(8, 3, 24, 0.5);
-  --som: 0 0 12px rgba(8, 2, 28, 1);
-  --borde: 1px solid #39e6d0;
-  --radio: 999px;
-}
-[data-estilo='neon'] :is(#menu h1, #gran) {
-  color: transparent;
-  -webkit-text-stroke: 2px #ff6cb0;
-  filter: drop-shadow(0 0 5px #ff2f8e) drop-shadow(0 0 22px #ff2f8e);
-  font-size: clamp(44px, min(9.4vw, 18vh), 142px);
-  line-height: 0.92;
-  text-shadow: none;
-}
-[data-estilo='neon'] #gran {
-  font-size: clamp(30px, 5.6vw, 72px);
-}
-[data-estilo='neon'] #menu h1 span:nth-child(2) {
-  -webkit-text-stroke-color: #6ff5e3;
-}
-[data-estilo='neon'] :is(#tec b, dt, #cQ) {
-  color: #39e6d0;
-}
-[data-estilo='neon'] :is(.pa, .op) {
-  border-radius: 14px;
-}
-[data-estilo='neon'] .bo {
-  font-size: 25px;
-}
-[data-estilo='neon'] #hR {
-  --ac: #39e6d0;
-}
-
-[data-estilo='grabado'] {
-  --f: 'Grenze Gotisch', serif;
-  --g: 'IM Fell Double Pica', Georgia, serif;
-  --peso: 700;
-  --tx: #21140e;
-  --ac: #a81c14;
-  --ac-tx: #f1e6cd;
-  --fondo: #e2d3b2;
-  --velo: transparent;
-  --som: 0 0 5px #e6d8ba, 0 0 5px #e6d8ba, 0 0 10px #e6d8ba, 0 0 14px #e6d8ba;
-  --borde: 2px solid #21140e;
-  --radio: 0;
-}
-[data-estilo='grabado'] :is(#menu h1, #gran, .car b) {
-  color: #a81c14;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-[data-estilo='grabado'] :is(.pa, .bo) {
-  outline: 1px solid #21140e;
-  outline-offset: -6px;
-}
-[data-estilo='grabado'] .bo:focus-visible {
-  outline: 3px solid #a81c14;
-  outline-offset: 2px;
-}
-[data-estilo='grabado'] :is(.por p, #tec) {
-  background: #e2d3b2;
-  padding: 6px 12px;
-  text-shadow: none;
-}
-[data-estilo='grabado'] #cine {
-  background: rgba(226, 211, 178, 0.97);
-  border-top: 2px solid #21140e;
-  min-height: 0;
-  padding-top: 18px;
-}
-[data-estilo='grabado'] .bo.s {
-  color: #21140e;
-}
-[data-estilo='grabado'] :is(#tec) {
-  font-size: 18px;
 }
 
 @media (max-width: 860px) {

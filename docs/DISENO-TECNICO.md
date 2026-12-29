@@ -235,7 +235,7 @@ Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganch
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
-- **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase de todos los estilos. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
+- **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
 | Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
 | --- | ------------- | ---------------- | ---------- | ---------------------------- | -------- |
@@ -308,10 +308,6 @@ Son 24 y algunas se acumulan.
 - **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
 - **Letra:** Bangers para títulos y golpes, Barlow Condensed para leer.
 
-### Los otros seis
-
-Hora helada, Cine negro, Plastilina, Óleo, Hielo neón y Grabado siguen en la pausa. Detalles en [`ESTILOS.md`](ESTILOS.md).
-
 ## 10. Sonido
 
 Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No hay archivos.
@@ -354,7 +350,7 @@ src/
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · generador · planos (mapas a mano) · materiales · geo
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
-├─ estilos/       un archivo por aspecto + lista.js
+├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
 └─ ui/            menús y CSS
 ```
 
@@ -362,7 +358,7 @@ src/
 
 **Reglas de separación**
 
-- La mecánica no sabe qué estilo hay puesto.
+- La mecánica no sabe cómo se dibuja.
 - Las reglas van en `Partida.paso`; el dibujo, en `Partida.frame`.
 - Todo lo que forma parte del nivel usa azar con semilla. El azar libre es solo para efectos.
 
@@ -427,7 +423,7 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 
 1. **Oclusión:** oscurece rincones, a media resolución.
 2. **Resplandor:** cinco niveles de desenfoque.
-3. **Estilo:** uno o dos pases propios. En Tebeo, uno.
+3. **Tebeo:** un pase propio.
 
 **Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 
@@ -451,7 +447,7 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 
 | Clave    | Contenido                                                                                                 |
 | -------- | --------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas, gorro y aspecto                           |
+| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                    |
 | `mudo`   | Sonido quitado                                                                                            |
 | `rec-N`  | Mejor tiempo del nivel N                                                                                  |
 | `max`    | Nivel más alto alcanzado                                                                                  |

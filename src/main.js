@@ -9,14 +9,13 @@ import { A, MUS, S, ahoga, audio } from './nucleo/audio.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
 import { E, conecta, mando, olvida, pulsa, suelta, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
-import { ESTILOS, ponEstilo } from './estilos/lista.js';
+import { ponEstilo } from './estilos/pon.js';
 import {
   aviso,
   caminos,
   capa,
   creditos,
   final,
-  marcaEstilo,
   mejora,
   montaMenu,
   pausa,
@@ -78,7 +77,7 @@ function arranca(intro) {
     const j = new Partida(def, RUN);
     G.J = j;
     j.monta();
-    ponEstilo(OP.estilo, j.w);
+    ponEstilo(j.w);
     quita();
     cargando = false;
     MUS.on = 1;
@@ -139,18 +138,11 @@ function titulo() {
   j.monta();
   j.titulo = 0.001;
   FX.neg = 1;
-  ponEstilo(OP.estilo, j.w);
+  ponEstilo(j.w);
   MUS.on = 0;
   pintaMenu(recupera());
   ta = performance.now();
 }
-function cambia(id) {
-  ponEstilo(id, G.J && G.J.w);
-  marcaEstilo();
-  if (G.J && !G.J.titulo) aviso(G.estilo.nom);
-  FX.neg = Math.max(FX.neg, 0.35);
-}
-
 G.termina = (j) => {
   j.vivo = false;
   /* lo que se dice al terminar, antes de la repetición y la nota */
@@ -376,10 +368,6 @@ addEventListener('resize', () => render.mide());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar();
 });
-{
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (ESTILOS.some((e) => e.id === h)) OP.estilo = h;
-}
 OP.gorro = despensa().gorro;
 montaMenu({ juega, continua, reto, despensa: () => pintaDespensa(titulo) });
 titulo();
@@ -409,7 +397,6 @@ if (location.search.includes('prueba')) {
     suelta,
     arranca,
     juega,
-    cambia,
     render,
     cam,
     TI,
@@ -417,7 +404,6 @@ if (location.search.includes('prueba')) {
     UM,
     JUG,
     T,
-    ESTILOS,
     set RUN(v) {
       RUN = v;
     },

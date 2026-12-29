@@ -205,7 +205,7 @@ class Partida {
       new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
       { c: { value: new T.Color(3, 3, 3) }, r: { value: 0.26 }, f: { value: 0 } },
       VSP,
-      /* se marca como luz para que ningún estilo la mezcle con lo que tiene debajo; `f`: fijada en un enemigo, se abre en cuatro arcos */
+      /* se marca como luz para que el pase no la mezcle con lo que tiene debajo; `f`: fijada en un enemigo, se abre en cuatro arcos */
       'varying vec3 q;uniform vec3 c;uniform float r,f;void main(){float d=length(q.xz),a=fract(atan(q.x,q.z)/1.5708);if(abs(d-r)>.055+.015*f||(f>.5&&abs(a-.5)<.2))discard;gl_FragColor=vec4(c,1.);gN=vec4(.5,.5,1.,1.);}',
     );
     this.mira.material.depthTest = false;
@@ -355,7 +355,7 @@ class Partida {
     $('flo').append(e);
     this.flo.push({ e, f, t, m: t });
   }
-  /** Onomatopeya. Solo se ve en los estilos que la pintan (CSS). */
+  /** Onomatopeya. La pinta el CSS. */
   ono(s, p, cl = '') {
     if (!hayDOM || (this.tono > 0 && !cl)) return;
     if (!cl) this.tono = 0.13;
@@ -1407,21 +1407,9 @@ class Partida {
     FX.gol.z = Math.max(0, FX.gol.z - dt * 7);
     this.tono -= dt;
     ahoga(FX.lento);
-    const paso = G.estilo && G.estilo.fps;
-    if (paso) {
-      this.fpA = (this.fpA || 0) + d;
-      if (this.fpA < 1 / paso) this.quieto = true;
-      else {
-        this.quieto = false;
-        d = this.fpA;
-        this.fpA = 0;
-      }
-    } else this.quieto = false;
-    if (!this.quieto) {
-      this.interpola(al);
-      for (const m of this.malos) m.ko ? m.c.verlet(this.w, d) : m.c.posa(d, this.w);
-      j.c.rag ? j.c.verlet(this.w, d) : j.pose(d, (1 - al) * H);
-    }
+    this.interpola(al);
+    for (const m of this.malos) m.ko ? m.c.verlet(this.w, d) : m.c.posa(d, this.w);
+    j.c.rag ? j.c.verlet(this.w, d) : j.pose(d, (1 - al) * H);
     const e = dt * this.ts;
     this.hu.act(e, this.w);
     this.lz.act(e, this.w);
@@ -1469,7 +1457,7 @@ class Partida {
     $('hRs').textContent = j.lt.toFixed(1).replace('.', ',');
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
   }
-  /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase de cualquier estilo. */
+  /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase. */
   pintaVelo(dt) {
     const V = this.velo,
       F = FX.velo;

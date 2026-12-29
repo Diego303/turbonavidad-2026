@@ -32,26 +32,26 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 | `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`                                                                                |
 | `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas`        |
 | `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso) |
-| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                                                                                                                                 |
+| `src/estilos/` | `comic` (luz, material y pase de tebeo) y `pon`, que lo aplica                                                                                                                                                             |
 | `src/ui/`      | HTML de menús y CSS                                                                                                                                                                                                        |
 
-Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
+Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
 
 ## Reglas que no se rompen
 
-1. **La mecánica no sabe qué estilo hay.** Nada en `juego/`, `actores/` o `mundo/fisica.js` pregunta por el estilo activo. Un estilo nuevo solo toca `src/estilos/` y las variables CSS.
+1. **La mecánica no sabe cómo se dibuja.** Nada en `juego/`, `actores/` o `mundo/fisica.js` decide según el aspecto. Lo visual vive en `src/estilos/` y el CSS.
 2. **Paso fijo.** La simulación avanza a 1/120 s en `Partida.paso`. Nada de reglas en `frame`: ahí solo se dibuja e interpola. Todo lo que se mueve se dibuja con `interpola` o `entrePasos`: si no, va a saltos con el tiempo lento.
 3. **Dos relojes.** `dt` del mundo se frena con el tiempo lento; `Jugador.reloj` usa tiempo real. Lo que hace Cardo se multiplica por `JUG.lentoJug`.
 4. **Azar con semilla** (`J.r`, `rng`) para todo lo que forme parte del nivel. `rnd`/`Math.random` solo para efectos. Misma semilla, mismo mapa: hay una prueba.
 5. **Todo objetivo tiene que ser alcanzable.** Si tocas `generador.js` o `piezas.js`, ejecuta las pruebas: recorren los 15 niveles con 4 semillas.
 6. **Nunca se queda uno sin forma de ganar.** Los bastones vuelven solos a los 9 s y los vigías caen de una patada a la torre. Mantén esa garantía con enemigos nuevos.
-7. **Leer antes que lucir.** En cualquier estilo tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
+7. **Leer antes que lucir.** Siempre tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
 8. **El gancho tiene una sola regla:** lo ligero viene, a lo pesado va Cardo. Todo enemigo u objeto nuevo declara de qué lado está (`pesa` en `Gancho.busca`) y las flechas lo avisan antes de lanzar. La cuerda (`Soga`) es solo dibujo.
 9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga.
 
 ## Aspecto
 
-**Tebeo (`comic`) es el estilo del juego.** Lo nuevo se diseña y se revisa ahí. Los otros seis siguen en la pausa y no deben romperse, pero no se afinan. Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`: se piden siempre y cada estilo decide si las pinta.
+**Solo hay un aspecto: tebeo.** Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`.
 
 ## Trampas conocidas
 
@@ -82,4 +82,4 @@ Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNIC
 
 ## Probar a mano
 
-`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `cambia(estilo)`) y enseña el contador de fotogramas. `#hora`, `#neon`… abre directamente en ese estilo.
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`) y enseña el contador de fotogramas.

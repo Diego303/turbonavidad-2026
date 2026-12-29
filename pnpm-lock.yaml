@@ -172,21 +172,6 @@ importers:
       '@fontsource/barlow-condensed':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource/grenze-gotisch':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource/im-fell-double-pica':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource/oxanium':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource/saira-extra-condensed':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource/titan-one':
-        specifier: ^6.0.0
-        version: 6.0.0
       three:
         specifier: ^0.170.0
         version: 0.170.0
@@ -205,21 +190,6 @@ packages:
 
   '@fontsource/barlow-condensed@6.0.1':
     resolution: {integrity: sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA==}
-
-  '@fontsource/grenze-gotisch@6.0.1':
-    resolution: {integrity: sha512-iWMxdT9hC4hr3AHYB646INMfvSxf87xim5mhNHR14rLHpq8NCTLLi3ZXM+hbSrGdyyg7Dm8wQwO5s9OpgdGd1w==}
-
-  '@fontsource/im-fell-double-pica@6.0.0':
-    resolution: {integrity: sha512-zfnWlMlCuAqcFYLNYw4VU0N1Wv+tE2UivP/2S8iu+ZCXHoG/Hmi7WCowjeFOolypa5l/pSelHO2imFDUR9gNrg==}
-
-  '@fontsource/oxanium@6.0.0':
-    resolution: {integrity: sha512-XqU4f1koocXsWyS2IEmxo9390jo/lszPrjFdQQfWRBhyLPj+TdJw/4DPdXlq2vQJV3AcwwByA2A4fSuJc0EhPA==}
-
-  '@fontsource/saira-extra-condensed@6.0.1':
-    resolution: {integrity: sha512-R03OAbz3cWVFmsdoxSYY/F/tu4GhI0O5SwVgV5MPfRQhD9YpBWbFXBzGpkpa8RSVQiKKx40FvnqEyJ7JypAWWw==}
-
-  '@fontsource/titan-one@6.0.0':
-    resolution: {integrity: sha512-tzoF1DjHuu8H+Gt4SNEk7HlYPjfqxv63Ot+dj6lTebNhmKILOZipOw8mKjEasnC+3eMlG7DuN7aD7ghREOExaw==}
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -511,16 +481,6 @@ snapshots:
   '@fontsource/bangers@6.0.1': {}
 
   '@fontsource/barlow-condensed@6.0.1': {}
-
-  '@fontsource/grenze-gotisch@6.0.1': {}
-
-  '@fontsource/im-fell-double-pica@6.0.0': {}
-
-  '@fontsource/oxanium@6.0.0': {}
-
-  '@fontsource/saira-extra-condensed@6.0.1': {}
-
-  '@fontsource/titan-one@6.0.0': {}
 
   '@oxc-project/types@0.164.0': {}
 

@@ -1,10 +1,8 @@
 /** Menú, pausa, resultados y mejoras. Solo pinta HTML; las decisiones las toma main.js. */
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
-import { ESTILOS, ponEstilo } from '../estilos/lista.js';
 import { asigna, ponTeclas, tecla } from '../nucleo/entrada.js';
 import { A, S } from '../nucleo/audio.js';
-import { render } from '../nucleo/render.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
 import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
@@ -80,22 +78,12 @@ function pintaMenu(cur) {
   $('desp').lastElementChild.textContent = q.g === 1 ? '1 galleta' : `${q.g} galletas`;
   const t = matchMedia('(pointer:coarse)').matches;
   $('tec').innerHTML = (t ? TOQUES : TECLAS()).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
-  marcaEstilo();
   setTimeout(() => (cur ? s : j).focus({ preventScroll: true }), 60);
 }
-function marcaEstilo() {
-  document.querySelectorAll('[data-id]').forEach((b) => {
-    const s = b.dataset.id === OP.estilo;
-    b.setAttribute('aria-pressed', s);
-    if (s && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center' });
-  });
-}
-
 function pausa(on) {
   const c = capa(
-    `<div class="pa"><h2>En pausa</h2><div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label><label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label></div><p class="sub">Aspecto</p><div class="ees">${ESTILOS.map((e) => `<button data-a="est" data-id="${e.id}">${e.nom}</button>`).join('')}</div><div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button><button class="bo s" data-a="repite">Repetir nivel</button><button class="bo s" data-a="teclas">Teclas</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+    `<div class="pa"><h2>En pausa</h2><div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label><label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label></div><div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button><button class="bo s" data-a="repite">Repetir nivel</button><button class="bo s" data-a="teclas">Teclas</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
   );
-  marcaEstilo();
   c.oninput = () => {
     OP.vol = +$('oV').value;
     OP.ayuda = +$('oA').value;
@@ -108,12 +96,6 @@ function pausa(on) {
   c.onclick = (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
-    if (b.dataset.a === 'est') {
-      ponEstilo(b.dataset.id, G.J.w);
-      marcaEstilo();
-      render.pinta(G.J.w.esc);
-      return;
-    }
     c.onclick = c.oninput = null;
     on[b.dataset.a]();
   };
@@ -256,19 +238,4 @@ function mejora(l, n, mej, cb) {
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
 
-export {
-  aviso,
-  caminos,
-  capa,
-  creditos,
-  final,
-  marcaEstilo,
-  mejora,
-  montaMenu,
-  pausa,
-  pintaDespensa,
-  pintaMenu,
-  pintaReto,
-  pintaTeclas,
-  quita,
-};
+export { aviso, caminos, capa, creditos, final, mejora, montaMenu, pausa, pintaDespensa, pintaMenu, pintaReto, pintaTeclas, quita };

@@ -4,7 +4,7 @@ Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubi
 
 ![El gancho de cuerda trae a un guardia](docs/gancho.jpg)
 
-El aspecto del juego es el de tebeo. Hay otros seis en la pausa: [verlos](docs/estilos.jpg).
+El aspecto es el de un tebeo impreso: [guía de estilo](docs/ESTILO-TEBEO.md).
 
 ## Jugar en local
 
@@ -41,4 +41,4 @@ git switch main && git merge --no-ff develop && git push
 git switch develop
 ```
 
-Más en [`docs/PLAN.md`](docs/PLAN.md), [`docs/DISENO-TECNICO.md`](docs/DISENO-TECNICO.md) y [`docs/ESTILOS.md`](docs/ESTILOS.md).
+Más en [`docs/PLAN.md`](docs/PLAN.md), [`docs/DISENO-TECNICO.md`](docs/DISENO-TECNICO.md) y [`docs/ESTILO-TEBEO.md`](docs/ESTILO-TEBEO.md).

@@ -85,7 +85,7 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
 - [x] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
-- [ ] Decidir si los otros seis aspectos se quedan como extra o se borran
+- [x] Un solo aspecto: tebeo. Los otros seis se borraron (están en el historial, hasta `fb70fdb`)
 - [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))
 - [ ] Poner la dirección completa en `og:image` de `index.html` cuando se sepa la definitiva: casi ninguna red admite rutas relativas
 - [ ] Subir la ficha a itch.io (vale la misma carpeta `dist`)
