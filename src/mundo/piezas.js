@@ -1087,7 +1087,8 @@ function cartel(J, x, z, l) {
   const w = J.w,
     y = w.piso(x, z),
     L = new Lote();
-  for (const s of [-1, 1]) L.add(CAJA(0.12, 1.5, 0.12, 0.02), M4(s * 0.8, 0.7, 0), '#4a3222');
+  /* las patas acaban bajo el tablero: por detrás del papel dejaban motas */
+  for (const s of [-1, 1]) L.add(CAJA(0.12, 0.85, 0.12, 0.02), M4(s * 0.8, 0.375, 0), '#4a3222');
   L.add(CAJA(2.3, 1.16, 0.12, 0.03), M4(0, 1.35, 0.04), '#7a5533');
   L.add(CAJA(2.42, 0.14, 0.26, 0.05), M4(0, 1.98, 0.04), '#eef4ff');
   const g = new T.Group(),
@@ -1119,7 +1120,7 @@ function cartel(J, x, z, l) {
     /* las letras llegan después que el juego la primera vez */
     document.fonts?.ready.then(pon);
     const q = new T.Mesh(new T.PlaneGeometry(2.1, 1.05), brilla(new T.Color(1.7, 1.65, 1.5), { map: tx }));
-    q.position.set(0, 1.35, 0.3); // a menos de 0,2 de la madera, el dibujo deja motas en el papel
+    q.position.set(0, 1.35, 0.14);
     g.add(q);
   }
   g.position.set(x, y, z);
