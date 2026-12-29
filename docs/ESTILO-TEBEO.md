@@ -197,6 +197,7 @@ Todo parece recortado y pegado sobre la página.
 | Diálogo                    | Banda de papel abajo, borde superior de 4 px, nombre en rojo                        |
 | Ranuras de gancho y objeto | Cuadradas, con la tecla en la esquina. El gancho se rellena de amarillo al recargar |
 
+- **Viñeta de quien habla:** cuadrada, borde de 4 px, sombra de 8 px y fondo plano con trama. Cardo a la izquierda, los demás a la derecha. Fondo amarillo; rojo para Krampus. La Voz son dos ojos en negro hasta que dice su nombre.
 - **Nada redondeado**, salvo el reloj del tiempo lento, que es un reloj.
 - **Nada transparente ni difuminado**, salvo el halo de los textos.
 - **Girar es un acento:** título, cartela y golpes. Los menús van rectos.
@@ -240,4 +241,4 @@ Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña 
 ## 13. Por mejorar
 
 - **Entre viñetas:** los cambios de nivel podrían pasar como páginas.
-- **Los diálogos** podrían llevar un retrato dibujado de quien habla.
+- **Pipa y Lumbre** hablan sin retrato: falta su lámina.

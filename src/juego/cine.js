@@ -3,6 +3,7 @@ import { $, TAU } from '../nucleo/util.js';
 import { S } from '../nucleo/audio.js';
 import { FX } from '../nucleo/render.js';
 import { TONO } from './guion.js';
+import { RETRATOS } from '../ui/retratos.js';
 
 class Cine {
   constructor(J, lin, cb) {
@@ -12,6 +13,7 @@ class Cine {
     this.cb = cb;
     this.T0 = 0;
     J.cine = this;
+    for (const [q] of lin) if (RETRATOS[q]) new Image().src = RETRATOS[q];
     $('cine').hidden = false;
     document.body.classList.add('encine');
     this.a = J.r() * TAU;
@@ -23,6 +25,7 @@ class Cine {
     const [q, s] = this.l[this.i],
       e = $('cTxt');
     $('cQ').textContent = q;
+    this.retrato(q);
     $('cine').className = q === 'Voz' || q === 'Krampus' ? 'malo' : '';
     e.innerHTML = '';
     this.pal = s.split(' ').map((w) => {
@@ -36,6 +39,19 @@ class Cine {
     this.pp = 0;
     S.radio();
     this.T0 = 0;
+  }
+  /** Viñeta de quien habla. Si es otro, entra de golpe; si no tiene retrato, no hay viñeta. */
+  retrato(q) {
+    const r = $('cR');
+    if (this.q === q) return;
+    this.q = q;
+    r.hidden = !RETRATOS[q];
+    if (r.hidden) return;
+    r.src = RETRATOS[q];
+    r.dataset.q = q;
+    r.classList.remove('va');
+    void r.offsetWidth;
+    r.classList.add('va');
   }
   sigue() {
     if (this.n < this.pal.length) while (this.n < this.pal.length) this.pal[this.n++].classList.add('v');

@@ -523,6 +523,36 @@ kbd {
   flex-direction: column;
   justify-content: flex-end;
 }
+/* viñeta de quien habla: Cardo a la izquierda, los demás a la derecha */
+#cR {
+  position: absolute;
+  bottom: calc(100% + 22px);
+  right: max(24px, 9vw);
+  width: clamp(150px, 38vh, 340px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: var(--borde);
+  background: #ffd21f;
+  pointer-events: none;
+}
+#cR[data-q='Cardo'] {
+  right: auto;
+  left: max(24px, 9vw);
+}
+#cR[data-q='Krampus'] {
+  background: #e2323a;
+}
+#cR[data-q='Voz'] {
+  background: #14101f;
+}
+#cR.va {
+  animation: vineta 0.16s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes vineta {
+  from {
+    scale: 0.7;
+  }
+}
 #cQ {
   font-weight: 600;
   font-size: 22px;
@@ -824,6 +854,12 @@ input[type='checkbox'] {
   min-height: 0;
   padding-top: 18px;
 }
+[data-estilo='comic'] #cR {
+  border-width: 4px;
+  box-shadow: 8px 8px 0 #14101f;
+  background-image: radial-gradient(rgba(20, 16, 31, 0.16) 28%, transparent 30%);
+  background-size: 11px 11px;
+}
 [data-estilo='comic'] .fl.ono {
   display: block;
   opacity: 1 !important;
@@ -1103,6 +1139,9 @@ input[type='checkbox'] {
   .bo,
   #hR {
     transition: none;
+  }
+  #cR.va {
+    animation: none;
   }
   #gran.va {
     animation-name: granq;

@@ -4,7 +4,7 @@ Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario 
 
 **Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit.
 
-Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural.
+Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural. La única excepción son los retratos de los diálogos (`src/ui/retratos/`).
 
 ## Comandos
 

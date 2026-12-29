@@ -80,7 +80,7 @@ Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuen
 
 ### Cómo se cuenta
 
-Con conversaciones de radio de dos a cinco frases antes de los niveles 1, 5, 8, 10, 14 y 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Tras cada nivel suena una frase suelta. No hay textos largos ni vídeos.
+Con conversaciones de radio de dos a cinco frases antes de los niveles 1, 5, 8, 10, 14 y 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Tras cada nivel suena una frase suelta. No hay textos largos ni vídeos.
 
 Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 
@@ -378,13 +378,13 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 
 ## 17. Rendimiento
 
-| Tema       | Valor                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                             |
-| Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega, y vuelve a subir    |
-| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                   |
-| Partículas | 1800 como máximo, más 160 trozos                                                           |
-| Descarga   | Unos 0,26 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta |
+| Tema       | Valor                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                     |
+| Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega, y vuelve a subir                                                            |
+| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                           |
+| Partículas | 1800 como máximo, más 160 trozos                                                                                                                   |
+| Descarga   | Unos 0,26 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo |
 
 El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
