@@ -1089,7 +1089,9 @@ function reloj(J, x, z, alCoger) {
  * Cartel de madera clavado en la nieve, de cara a la cámara. `l`: líneas; la primera, grande (la tecla).
  * No estorba ni gasta azar: el pueblo sale igual con él o sin él.
  */
+/** Devuelve cómo volver a escribirlo. */
 function cartel(J, x, z, l) {
+  let escribe;
   const w = J.w,
     y = w.piso(x, z),
     L = new Lote();
@@ -1125,6 +1127,10 @@ function cartel(J, x, z, l) {
     pon();
     /* las letras llegan después que el juego la primera vez */
     document.fonts?.ready.then(pon);
+    escribe = (t) => {
+      l = t;
+      pon();
+    };
     const q = new T.Mesh(new T.PlaneGeometry(2.1, 1.05), brilla(new T.Color(1.7, 1.65, 1.5), { map: tx }));
     q.position.set(0, 1.35, 0.14);
     g.add(q);
@@ -1133,6 +1139,7 @@ function cartel(J, x, z, l) {
   g.rotation.y = Math.PI / 4;
   g.scale.setScalar(1.45);
   w.esc.add(g);
+  return escribe;
 }
 /** Farola apagada que se enciende de un golpe. `t`: lo que le queda; `prende` lo pone la misión. */
 function faro(J, x, z) {

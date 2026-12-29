@@ -21,4 +21,4 @@ Acción y sigilo en 3D con aspecto de tebeo. Un golpe para cada uno, tú incluid
 
 **Etiquetas:** acción, sigilo, roguelite, 3D, navidad, navegador
 
-**Controles:** los enseña el primer nivel. Se cambian en la pausa.
+**Controles:** los enseña el primer nivel. Se cambian en los ajustes, donde hay modo para zurdos.

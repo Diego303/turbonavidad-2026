@@ -1383,6 +1383,18 @@ input[type='checkbox'] {
   line-height: 0.9;
 }
 
+/* zurdo o diestro */
+.ma {
+  max-width: 560px;
+  margin: 0;
+}
+.ma .op {
+  padding: 8px 16px 10px;
+}
+.ma .op b {
+  font-size: 28px;
+}
+
 /* táctil */
 #pal {
   position: fixed;
@@ -1425,6 +1437,12 @@ input[type='checkbox'] {
 #bts button:is(.g, [aria-pressed='true']) {
   background: var(--ac);
   color: var(--ac-tx);
+}
+/* zurdos: los botones, bajo el pulgar izquierdo y en espejo */
+.zurdo #bts {
+  right: auto;
+  left: max(12px, env(safe-area-inset-left));
+  direction: rtl;
 }
 #bts [data-k='loco'] {
   grid-column: 1 / 3;

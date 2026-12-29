@@ -106,7 +106,7 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
-- [x] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
+- [x] Teclas configurables, modo para zurdos, conos con trama para daltonismo y opción de dos golpes
 - [x] Un solo aspecto: tebeo. Los otros seis se borraron (están en el historial, hasta `fb70fdb`)
 - [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))
 - [ ] Poner la dirección completa en `og:image` de `index.html` cuando se sepa la definitiva: casi ninguna red admite rutas relativas

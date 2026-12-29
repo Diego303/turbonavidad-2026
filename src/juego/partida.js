@@ -152,6 +152,7 @@ class Partida {
     const l = lecciones(this.niv),
       j = this.jug.b.p,
       w = this.w;
+    this.escribe = [];
     this.letreros = l.map((t, i) => {
       /* a los lados del camino de entrada, alternando, donde no haya nada */
       let x = 0,
@@ -161,9 +162,14 @@ class Partida {
         z = j.z - 4 - i * 4.6 - ((k / 5) | 0) * 0.7;
         if (w.libre(x, z, 1.3)) break;
       }
-      cartel(this, x, z, t);
+      this.escribe.push(cartel(this, x, z, t));
       return [x, z];
     });
+  }
+  /** Se han cambiado las teclas a media partida: el marcador y los carteles dicen las nuevas. */
+  rotula() {
+    this.hud();
+    lecciones(this.niv).forEach((t, i) => this.escribe[i]?.(t));
   }
   /** Mallas de apoyo: conos de visión, focos de torre, mira, anillo del reloj y avisos de mortero. */
   ayudas() {

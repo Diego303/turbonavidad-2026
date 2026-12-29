@@ -21,20 +21,22 @@ pnpm dev
 
 ## Controles
 
-| Tecla            | Acción                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| WASD             | Moverte                                                                             |
-| Ratón            | Apuntar                                                                             |
-| Clic             | Lanzar bastón, o disparar el arma que lleves                                        |
-| E                | Gancho. Lo que pesa menos que tú viene; a lo que pesa más, vas tú                   |
-| C                | Usar el objeto que lleves                                                           |
-| Clic derecho o F | Patada. Devuelve brasas, abre jaulas, lanza cajas de petardos, tira torres          |
-| X                | Usar la habilidad loca que toque                                                    |
-| Espacio          | Finta. Atraviesas los disparos                                                      |
-| Q o rueda        | Tiempo lento, 3 segundos. Se corta con la misma tecla y se recarga; cada baja ayuda |
-| Mayús            | Agacharte                                                                           |
-| R                | Repetir al momento. En Riesgo de Nieve, solo después de caer                        |
-| Esc, M           | Pausa, sonido                                                                       |
+| Diestro          | Zurdo            | Acción                                                                              |
+| ---------------- | ---------------- | ----------------------------------------------------------------------------------- |
+| WASD             | IJKL             | Moverte                                                                             |
+| Ratón            | Ratón            | Apuntar                                                                             |
+| Clic             | Clic             | Lanzar bastón, o disparar el arma que lleves                                        |
+| E                | U                | Gancho. Lo que pesa menos que tú viene; a lo que pesa más, vas tú                   |
+| C                | B                | Usar el objeto que lleves                                                           |
+| Clic derecho o F | Clic derecho o H | Patada. Devuelve brasas, abre jaulas, lanza cajas de petardos, tira torres          |
+| X                | N                | Usar la habilidad loca que toque                                                    |
+| Espacio          | Espacio          | Finta. Atraviesas los disparos                                                      |
+| Q o rueda        | O o rueda        | Tiempo lento, 3 segundos. Se corta con la misma tecla y se recarga; cada baja ayuda |
+| Mayús            | Mayús derecho    | Agacharte                                                                           |
+| R                | Y                | Repetir al momento. En Riesgo de Nieve, solo después de caer                        |
+| Esc, M           | Esc, M           | Pausa, sonido                                                                       |
+
+La mano se elige en _Ajustes_, desde el título o la pausa. Ahí mismo se cambian las teclas una a una y se dan la vuelta los botones del ratón.
 
 También con mando y en móvil.
 

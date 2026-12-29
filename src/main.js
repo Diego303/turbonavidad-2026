@@ -9,7 +9,7 @@ import { piezas } from './actores/rig.js';
 import { A, MUS, S, afina, ahoga, audio, volumen } from './nucleo/audio.js';
 import { calla, enchufa, ponme, pulso, suena } from './musica/musica.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
-import { E, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
+import { E, clic, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
 import { ponEstilo } from './estilos/pon.js';
 import {
@@ -27,7 +27,7 @@ import {
   pintaDespensa,
   pintaMenu,
   pintaReto,
-  pintaTeclas,
+  pintaAjustes,
   quita,
 } from './ui/ui.js';
 import { Cine } from './juego/cine.js';
@@ -147,8 +147,11 @@ function arranca(intro) {
     trasPintar(va);
   } else va();
 }
-/** Los textos dicen «X»: si se ha cambiado la tecla, se pone la suya. */
-const conTecla = (s) => (E.tac ? s.replace(/\bX\b/g, 'Habilidad') : s.replace(/\bX\b/g, tecla('loco')));
+/** Los textos dicen «X» y «clic»: si se han cambiado, se ponen los suyos. */
+const conTecla = (s) =>
+  E.tac
+    ? s.replace(/\bX\b/g, 'Habilidad')
+    : s.replace(/\bX\b/g, tecla('loco')).replace(/\bclic\b/gi, (c) => (c === 'Clic' ? clic(0) : clic(0).toLowerCase()));
 function juega(n = 1) {
   audio();
   const con = despensa().objeto;
@@ -278,7 +281,7 @@ function para(j) {
 }
 function sigue(j) {
   quita();
-  j.hud();
+  j.rotula();
   j.pausa = false;
   olvida();
   ahoga(0);
@@ -292,7 +295,7 @@ function pausar() {
   const abre = () =>
     pausa(
       {
-        teclas: () => pintaTeclas(abre),
+        ajustes: () => pintaAjustes(abre, !!j.rie),
         sigue: () => sigue(j),
         repite() {
           arranca(false);
@@ -455,8 +458,9 @@ const ENT = {
       aviso(A.mudo ? 'Sin sonido' : 'Con sonido');
       return true;
     }
-    if (e.code === 'KeyN' && !e.repeat && j?.def.lab) {
-      otraLab(e.shiftKey ? -1 : 1);
+    if (e.code === 'Tab' && j?.def.lab && j.vivo && !j.pausa) {
+      e.preventDefault();
+      if (!e.repeat) otraLab(e.shiftKey ? -1 : 1);
       return true;
     }
     if (j && j.cine) {
@@ -504,7 +508,16 @@ document.addEventListener('visibilitychange', () => {
   if (A.on) document.hidden ? A.ctx.suspend() : A.ctx.resume();
 });
 OP.gorro = despensa().gorro;
-montaMenu({ juega, continua, riesgo: abreRiesgo, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
+montaMenu({
+  juega,
+  continua,
+  riesgo: abreRiesgo,
+  reto,
+  despensa: () => pintaDespensa(titulo),
+  lab: abreLab,
+  otraLab: () => otraLab(),
+  ajustes: () => pintaAjustes(titulo),
+});
 titulo();
 requestAnimationFrame(bucle);
 /* gancho para las pruebas automáticas: solo con ?prueba en la dirección */

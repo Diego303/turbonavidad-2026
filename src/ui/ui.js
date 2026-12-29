@@ -1,7 +1,7 @@
 /** Menú, pausa, resultados y mejoras. Solo pinta HTML; las decisiones las toma main.js. */
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
-import { asigna, ponTeclas, tecla } from '../nucleo/entrada.js';
+import { asigna, clic, guardaTeclas, mano, tecla } from '../nucleo/entrada.js';
 import { MUS, S, volumen } from '../nucleo/audio.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
@@ -37,8 +37,8 @@ const aviso = (s) => {
 const TECLAS = () => [
   [['ad', 'iz', 'at', 'de'].map(tecla).join(' '), 'moverte'],
   ['Ratón', 'apuntar'],
-  ['Clic', 'lanzar bastón o disparar'],
-  [`Clic derecho o ${tecla('pata')}`, 'patada; devuelve las brasas'],
+  [clic(0), 'lanzar bastón o disparar'],
+  [`${clic(2)} o ${tecla('pata')}`, 'patada; devuelve las brasas'],
   [tecla('gancho'), 'gancho: lo ligero viene, a lo pesado vas'],
   [tecla('objeto'), 'usar el objeto que lleves'],
   [tecla('loco'), 'la habilidad loca que toque'],
@@ -47,8 +47,8 @@ const TECLAS = () => [
   [tecla('agacha'), 'agacharte y pasar inadvertido'],
   [tecla('otra'), 'repetir al momento'],
 ];
-const TOQUES = [
-  ['Dedo izquierdo', 'moverte; apuntas solo'],
+const TOQUES = () => [
+  [OP.zurdo ? 'Dedo derecho' : 'Dedo izquierdo', 'moverte; apuntas solo'],
   ['Botones', 'lanzar, patada, gancho, finta, objeto, habilidad y tiempo lento'],
   ['Agachar', 'se queda puesto hasta que lo vuelves a tocar'],
 ];
@@ -79,6 +79,7 @@ function montaMenu(on) {
   $('desp').onclick = () => on.despensa();
   $('aLab').onclick = () => on.lab();
   $('labS').onclick = () => on.otraLab();
+  $('aAj').onclick = () => on.ajustes();
 }
 const llega = (m) => `etapa ${m.etapa} en ${mmss(m.t)}`;
 /** `cur`: partida guardada, si la hay. */
@@ -96,24 +97,28 @@ function pintaMenu(cur) {
     q.dia === r.reto && q.mejor ? `Tu marca, ${reloj(q.mejor)}` : `${NIVELES[r.niv - 1].nom}, nivel ${r.niv}`;
   $('desp').lastElementChild.textContent = q.g === 1 ? '1 galleta' : `${q.g} galletas`;
   const t = matchMedia('(pointer:coarse)').matches;
-  $('tec').innerHTML = (t ? TOQUES : TECLAS()).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+  $('tec').innerHTML = (t ? TOQUES() : TECLAS()).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
   setTimeout(() => (cur ? s : j).focus({ preventScroll: true }), 60);
+}
+const barra = (id, n, v, max = 1, paso = 0.05) =>
+  `<label for="${id}">${n}</label><input id="${id}" type="range" min="0" max="${max}" step="${paso}" value="${v}">`;
+const casilla = (id, n, v) => `<label class="c"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}>${n}</label>`;
+const SONIDO = () => barra('oV', 'Volumen', OP.vol) + barra('oM', 'Música', OP.mus);
+/** Qué opción guarda cada control. En cada pantalla están los que están. */
+const BARRAS = { oV: 'vol', oM: 'mus', oA: 'ayuda' },
+  CASILLAS = { oT: 'tiembla', oC: 'trama', oD: 'dos', oB: 'reves' };
+function apunta() {
+  for (const k in BARRAS) if ($(k)) OP[BARRAS[k]] = +$(k).value;
+  for (const k in CASILLAS) if ($(k)) OP[CASILLAS[k]] = $(k).checked;
+  mem.set('op2', OP);
+  volumen();
 }
 /** `rie`: la partida de Riesgo, si es ese modo. Enseña lo que se lleva y, en vez de repetir, deja terminar. */
 function pausa(on, rie) {
   const c = capa(
-    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${llevas(rie.R)}` : ''}<div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oM">Música</label><input id="oM" type="range" min="0" max="1" step=".05" value="${OP.mus}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label>${rie ? '' : `<label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label>`}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="teclas">Teclas</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
+    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${llevas(rie.R)}` : ''}<div class="aj">${SONIDO()}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="ajustes">Ajustes</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
   );
-  c.oninput = () => {
-    OP.vol = +$('oV').value;
-    OP.mus = +$('oM').value;
-    OP.ayuda = +$('oA').value;
-    OP.tiembla = $('oT').checked;
-    OP.trama = $('oC').checked;
-    if (!rie) OP.dos = $('oD').checked;
-    mem.set('op2', OP);
-    volumen();
-  };
+  c.oninput = apunta;
   c.onclick = (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
@@ -126,6 +131,34 @@ function pausa(on, rie) {
     c.onclick = c.oninput = null;
     on[b.dataset.a]();
   };
+}
+/** Ajustes. `sale` vuelve a donde se abrieron: la pausa o el título. El golpe de más no vale en Riesgo. */
+function pintaAjustes(sale, rie) {
+  const mano1 = (z, n, d) =>
+      `<button class="op" data-a="mano" data-z="${z}" aria-pressed="${!!OP.zurdo === !!z}"><b>${n}</b><span>${d}</span></button>`,
+    c = capa(
+      `<div class="pa"><h2>Ajustes</h2><div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button></div></div>`,
+    );
+  c.oninput = apunta;
+  const otra = () => pintaAjustes(sale, rie);
+  acciones(c, {
+    sale() {
+      c.oninput = null;
+      sale();
+    },
+    teclas() {
+      c.oninput = null;
+      pintaTeclas(otra);
+    },
+    mano(b) {
+      mano(!!b.dataset.z);
+      mem.set('op2', OP);
+      const y = c.scrollTop;
+      otra();
+      c.scrollTop = y;
+      setTimeout(() => c.querySelector(`[data-z='${b.dataset.z}']`)?.focus({ preventScroll: true }), 70);
+    },
+  });
 }
 function final(r, on) {
   const { j } = r,
@@ -254,7 +287,7 @@ const ACCIONES = {
 /** Cambiar teclas: se elige una acción y se pulsa la tecla nueva. */
 function pintaTeclas(sale) {
   const c = capa(
-    `<div class="pa"><h2>Teclas</h2><p class="fr">Elige una acción y pulsa su tecla nueva. Si ya la usaba otra, se cambian.</p><div class="ops dos te">${Object.keys(
+    `<div class="pa"><h2>Teclas${OP.zurdo ? ' de zurdo' : ''}</h2><p class="fr">Elige una acción y pulsa su tecla nueva. Si ya la usaba otra, se cambian.</p><div class="ops dos te">${Object.keys(
       ACCIONES,
     )
       .map((k) => `<button class="op" data-a="pon" data-k="${k}"><i>${tecla(k)}</i><span>${ACCIONES[k]}</span></button>`)
@@ -270,8 +303,7 @@ function pintaTeclas(sale) {
   acciones(c, {
     sale,
     serie() {
-      OP.teclas = null;
-      ponTeclas();
+      guardaTeclas();
       otra();
     },
     pon(b) {
@@ -283,7 +315,7 @@ function pintaTeclas(sale) {
           fuera();
           if (e.code !== 'Escape') {
             const q = asigna(k, e.code);
-            q ? (OP.teclas = q) : aviso('Esa tecla no se puede usar');
+            q ? guardaTeclas(q) : aviso('Esa tecla no se puede usar');
           }
           otra(k);
         },
@@ -328,6 +360,7 @@ export {
   mejora,
   montaMenu,
   pausa,
+  pintaAjustes,
   pintaDespensa,
   pintaMenu,
   pintaReto,

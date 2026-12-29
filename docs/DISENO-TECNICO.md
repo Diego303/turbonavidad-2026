@@ -365,13 +365,14 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 | Repetir           | R                 | Select          | Menú           |
 | Pausa, sonido     | Esc, M            | Start           | Botón          |
 
+- **Zurdos:** el ratón en la izquierda y las teclas en espejo bajo la derecha: IJKL, U gancho, H patada, B objeto, N habilidad, O tiempo lento, Mayús derecho y la Y para repetir (`ZURDA` en `entrada.js`). De serie, diestro. Cada mano guarda sus teclas. Los botones del ratón se dan la vuelta aparte, porque muchos zurdos ya los llevan cambiados en el sistema. En táctil, los botones pasan al otro lado.
 - **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
 - **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
 - **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
 - **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
-- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En la pausa se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
+- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En los ajustes, que se abren desde el título y desde la pausa, se elige mano, se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
 
 ## 12. Arquitectura
 
@@ -495,17 +496,17 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                              |
-| `mudo`   | Sonido quitado                                                                                                             |
-| `rec-N`  | Mejor tiempo del nivel N                                                                                                   |
-| `max`    | Nivel más alto alcanzado                                                                                                   |
-| `sabe`   | Consejos ya aprendidos                                                                                                     |
-| `jugado` | Si ya ha jugado alguna vez                                                                                                 |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla |
-| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                        |
-| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                          |
+| Clave    | Contenido                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
+| `mudo`   | Sonido quitado                                                                                                                      |
+| `rec-N`  | Mejor tiempo del nivel N                                                                                                            |
+| `max`    | Nivel más alto alcanzado                                                                                                            |
+| `sabe`   | Consejos ya aprendidos                                                                                                              |
+| `jugado` | Si ya ha jugado alguna vez                                                                                                          |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
+| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                                 |
+| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
 
 ## 19. Pruebas y despliegue
 
