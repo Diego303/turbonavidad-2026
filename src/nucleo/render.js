@@ -7,7 +7,17 @@
 import * as T from 'three';
 import { TI } from './util.js';
 
-const FX = { dano: 0, lento: 0, neg: 0, vel: 0, onda: 9, foco: new T.Vector3(0.5, 0.5, 20), gol: new T.Vector3(0.5, 0.5, 0) };
+const FX = {
+  dano: 0,
+  lento: 0,
+  neg: 0,
+  vel: 0,
+  onda: 9,
+  borr: 0, // lo que ha bebido Cardo: la página baila
+  foco: new T.Vector3(0.5, 0.5, 20),
+  gol: new T.Vector3(0.5, 0.5, 0),
+  tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
+};
 /** Velo de oscuridad o ventisca. `k` 0..1, `p` (x, z, radio) de Cardo, `luces` hasta 16 [x, z, radio, fuerza]. */
 FX.velo = { k: 0, p: new T.Vector3(), noche: true, luces: [] };
 const cam = new T.PerspectiveCamera(37, 1, 0.5, 900);
@@ -35,7 +45,7 @@ const SIN_N = 'layout(location=1) out highp vec4 gN;\n';
 
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
-uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,cn,cf,esc;uniform vec3 foco,gol;uniform mat4 iVP,VP,iP;
+uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return rv(p)*.5+rv(p*2.1)*.27+rv(p*4.3)*.15+rv(p*8.7)*.08;}
@@ -55,14 +65,16 @@ float borde(vec2 p,float w){vec2 e=w/re;float z=Z(p),a=Z(p+vec2(e.x,0.)),b=Z(p-v
   float lz=(abs(a+b-2.*z)+abs(c+d-2.*z))/z;vec3 n=N(p);float ln=(2.-dot(n,N(p+vec2(e.x,0.)))-dot(n,N(p+vec2(0.,e.y))));
   float i=I(p),li=step(.1,abs(i-I(p+vec2(e.x,0.))))+step(.1,abs(i-I(p+vec2(0.,e.y))))+step(.1,abs(i-I(p-vec2(e.x,0.))))+step(.1,abs(i-I(p-vec2(0.,e.y))));
   return clamp(smoothstep(.012,.03,lz)+smoothstep(.35,.9,ln)*.9+li,0.,1.);}
-/* onda del tiempo lento: anillo que nace en el jugador */
-vec2 ondaT(vec2 p){vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
+/* onda del tiempo lento: anillo que nace en el jugador. Con unas cervezas, además, todo se mece */
+vec2 ondaT(vec2 p){if(borr>.001)p=(p-.5)*(1.-.05*borr)+.5+borr*vec2(sin(p.y*7.+ti*2.1)*.016+sin(ti*1.3)*.012,cos(p.x*6.+ti*1.7)*.016+sin(ti*.9)*.012);vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
 /* lo que queda fuera de la luz se pierde; los ojos y las llamas se siguen viendo */
 uniform vec4 velo,lu[16];uniform float noche;
 vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(velo.z*.6,velo.z,length(q-velo.xy));for(int i=0;i<16;i++)if(lu[i].w>0.)v=max(v,(1.-smoothstep(lu[i].z*.45,lu[i].z,length(q-lu[i].xy)))*lu[i].w);if(I(u)>.9)v=max(v,noche*.8+.1);vec3 f=mix(mix(vec3(.86,.91,.98),c,.05),c*vec3(.13,.14,.27)+vec3(.012,.012,.035),noche);return mix(c,mix(f,c,v),velo.w);}
 vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
+/** Un material de cada programa ya compilado. */
+const VIVOS = new Map();
 const render = (() => {
   let R = null,
     lien = null,
@@ -95,11 +107,13 @@ const render = (() => {
     neg: { value: 0 },
     vel: { value: 0 },
     onda: { value: 9 },
+    borr: { value: 0 },
     cn: { value: 0.5 },
     cf: { value: 900 },
     esc: { value: 1 },
     foco: { value: FX.foco },
     gol: { value: FX.gol },
+    tono: { value: FX.tono },
     velo: { value: new T.Vector4() },
     noche: { value: 1 },
     lu: { value: Array.from({ length: 16 }, () => new T.Vector4()) },
@@ -216,6 +230,19 @@ const render = (() => {
       cam.updateProjectionMatrix();
     },
     /** Cambia los pases finales al estilo dado (se compilan una vez). */
+    /** Compila lo que hay en la escena, se vea o no, y `mas`, lo que saldrá luego: si no, hay un tirón la primera vez de cada cosa. */
+    calienta(escena, mas) {
+      R.setRenderTarget(main);
+      R.compile(escena, cam);
+      R.compile(mas, cam, escena);
+    },
+    /** Suelta un material, menos el último que use cada programa: sin ninguno, WebGL lo borra y al repetir hay que compilarlo otra vez. */
+    suelta(m) {
+      const k = R?.properties.get(m).currentProgram?.cacheKey,
+        v = VIVOS.get(k);
+      if (k && !v) VIVOS.set(k, m);
+      else if (v !== m) m.dispose();
+    },
     estilo(e) {
       est = e;
       if (!progs.has(e.id))
@@ -233,7 +260,7 @@ const render = (() => {
       U.cn.value = cam.near;
       U.cf.value = cam.far;
       U.ti.value = TI.value % 100;
-      for (const k of ['dano', 'lento', 'neg', 'vel', 'onda']) U[k].value = FX[k];
+      for (const k of ['dano', 'lento', 'neg', 'vel', 'onda', 'borr']) U[k].value = FX[k];
       const F = FX.velo;
       U.velo.value.set(F.p.x, F.p.y, F.p.z, F.k);
       U.noche.value = F.noche ? 1 : 0;

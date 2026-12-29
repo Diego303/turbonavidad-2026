@@ -17,7 +17,9 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Misión propia en cada nivel
 - [x] Krampus
 - [x] Final
-- [x] Repaso completo: un bot que juega con los controles, sin trampas, gana los 15 niveles. En el navegador se ha recorrido el paso de un nivel a otro hasta los créditos, por tramos y dando cada nivel por ganado
+- [x] Ruleta de habilidades locas en la historia y laboratorio para probarlas
+- [x] Riesgo de Nieve: partida sin final, con vida, 25 objetos, cuatro jefes y tres dificultades
+- [x] Repaso completo, anterior a la ruleta: un bot que juega con los controles, sin trampas, gana los 15 niveles. En el navegador se ha recorrido el paso de un nivel a otro hasta los créditos, por tramos y dando cada nivel por ganado
 
 ## Fase 0. Ponerlo en línea
 
@@ -83,6 +85,20 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 
 **Hecho cuando** se puede empezar, acabar y entender la historia sin leer nada fuera del juego.
 
+## Ampliación. Dos modos
+
+Reglas y números en [`MODOS.md`](MODOS.md).
+
+- [x] Ocho habilidades locas con la X, y el laboratorio con trece mecánicas
+- [x] Ruleta en la historia: 10 s con habilidad y 5 sin ella. Gancho a 0,65 s
+- [x] Riesgo de Nieve: mapas, vida, director, jefes, baliza y tótems, objetos y tienda
+- [x] Menú de dos modos, pausa con inventario y marca por dificultad
+- [ ] Jugar Riesgo con personas y ajustar la curva: `RIE` y `DIFICIL`
+- [ ] Ver si la ruleta hace demasiado fácil algún nivel de la historia
+- [ ] Medir fotogramas en Riesgo, que lleva más gente y más mapa a la vez
+
+**Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
+
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
@@ -91,7 +107,7 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 - [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))
 - [ ] Poner la dirección completa en `og:image` de `index.html` cuando se sepa la definitiva: casi ninguna red admite rutas relativas
 - [ ] Subir la ficha a itch.io (vale la misma carpeta `dist`)
-- [x] Descarga inicial por debajo de 1 MB comprimido: 361 KB en tebeo
+- [x] Descarga inicial por debajo de 1 MB comprimido: unos 0,4 MB en la primera pantalla
 
 **Hecho cuando** alguien que no conoces llega al nivel 5 en su móvil o portátil.
 

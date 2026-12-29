@@ -14,9 +14,10 @@ const anda = (j, s, f) => {
     j.paso(DT);
   }
 };
+/* sin dibujar, los cuerpos no avanzan: uno lanzado ('boom', 'patada') se quedaría en el aire derribando a quien pase */
 const tumba = (m) => {
   m.hp = 1;
-  m.cae(F.clone(), 5, 2, 'boom');
+  m.cae(F.clone(), 5, 2, 'fuego');
 };
 
 test('vecinos: si nadie la defiende la casa cae; si aguanta un minuto, amanece', () => {

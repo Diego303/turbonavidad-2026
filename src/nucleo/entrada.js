@@ -11,6 +11,7 @@ const SERIE = {
   pata: 'KeyF',
   gancho: 'KeyE',
   objeto: 'KeyC',
+  loco: 'KeyX',
   finta: 'Space',
   lento: 'KeyQ',
   agacha: 'ShiftLeft',
@@ -19,12 +20,18 @@ const SERIE = {
 const EXTRA = { ArrowUp: 'ad', ArrowDown: 'at', ArrowLeft: 'iz', ArrowRight: 'de', ShiftRight: 'agacha' };
 /** Teclas que ya son de la interfaz. */
 const FIJAS = new Set(['Escape', 'KeyM', 'KeyP', 'Enter', 'Tab']);
+const LIBRES = ['KeyX', 'KeyZ', 'KeyV', 'KeyG', 'KeyT', 'KeyB'];
 let TEC = {},
   SUYA = {};
 /** Pone las teclas del jugador; lo que falte o no valga, de serie. */
 function ponTeclas(q = {}) {
   SUYA = {};
   for (const k in SERIE) SUYA[k] = typeof q?.[k] === 'string' && !FIJAS.has(q[k]) ? q[k] : SERIE[k];
+  /* las teclas guardadas antes de que existiera una acción no la traen: si la suya ya está ocupada, se le busca otra */
+  if (q)
+    for (const k in SERIE)
+      if (!q[k] && Object.keys(SERIE).some((o) => o !== k && SUYA[o] === SUYA[k]))
+        SUYA[k] = LIBRES.find((c) => !Object.values(SUYA).includes(c)) || SUYA[k];
   /* dos acciones en la misma tecla dejarían una sin usar */
   if (new Set(Object.values(SUYA)).size < Object.keys(SERIE).length) SUYA = { ...SERIE };
   TEC = { ...EXTRA };
@@ -93,6 +100,10 @@ const olvida = () => {
   E.bot = [0, 0, 0];
   E.jx = E.jy = 0;
   marcaFijos();
+};
+/** Descarta las pulsaciones que se han quedado sin usar: una habilidad que toma el mando no las deja para luego. */
+const olvidaAcc = () => {
+  for (const k of ['b2', 'pata', 'finta', 'gancho', 'objeto']) E.b[k] = 0;
 };
 /** Dirección deseada en pantalla: [x, z, intensidad]. */
 const ejes = () => {
@@ -217,6 +228,8 @@ const PAD = [
   ['lento', 4],
   ['gancho', 5],
   ['agacha', 6],
+  ['loco', 10],
+  ['loco', 12],
   ['b0', 7],
   ['otra', 8],
 ];
@@ -243,12 +256,16 @@ function mando(on) {
     if (!v && padB[i]) for (const [k, n] of PAD) if (n === i) suelta(k);
     padB[i] = v;
   }
-  const dir = Math.abs(y) > 0.6 ? (y > 0 ? 13 : 12) : Math.abs(x) > 0.6 ? (x > 0 ? 15 : 14) : 0;
-  if (dir && dir !== padB.dir) nuevo[dir] = true;
+  const dir = Math.abs(y) > 0.6 ? (y > 0 ? 13 : 12) : Math.abs(x) > 0.6 ? (x > 0 ? 15 : 14) : 0,
+    gira = dir && dir !== padB.dir;
   padB.dir = dir;
   if (nuevo[9]) return on.pausa();
   const m = on.menu();
-  if (m) return mandoMenu(m, nuevo);
+  if (m) {
+    /* en los menús, el stick hace de cruceta */
+    if (gira) nuevo[dir] = true;
+    return mandoMenu(m, nuevo);
+  }
   E.jx = x;
   E.jy = y;
   if (ax || ay) {
@@ -275,4 +292,4 @@ function mandoMenu(m, b) {
   if (b[1]) m.querySelector('[data-esc]')?.click();
 }
 
-export { SERIE, asigna, ponTeclas, tecla, E, alterna, conecta, mando, olvida, pulsa, rumbo, suelta, toma };
+export { SERIE, asigna, ponTeclas, tecla, E, alterna, conecta, mando, olvida, olvidaAcc, pulsa, rumbo, suelta, toma };

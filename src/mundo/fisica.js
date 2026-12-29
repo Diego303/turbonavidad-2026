@@ -121,61 +121,93 @@ function mueve(w, b, dt, o = {}) {
     b.suelo = true;
   } else b.cayo = 0;
 }
-/* rayo contra terreno y colisionadores */
+const NADA = [];
+/* rayo contra terreno y colisionadores: recorre la rejilla casilla a casilla y para en cuanto ya no puede haber nada más cerca */
 function rayo(w, o, d, max, ig) {
   let t = max,
     n = null,
-    c0 = null;
-  const L = hyp(d.x, d.z);
-  for (const c of w.cols) {
-    if (c.no || c === ig || c.fant) continue;
-    const ex = c.x - o.x,
-      ez = c.z - o.z,
-      R0 = c.t === 'c' ? c.r : hyp(c.hx, c.hz);
-    const pr = L > 1e-4 ? (ex * d.x + ez * d.z) / (L * L) : 0,
-      cl = clamp(pr, 0, t);
-    if (hyp(ex - d.x * cl, ez - d.z * cl) > R0) continue;
-    let a = 0,
-      b = t,
-      nn = null;
-    if (c.t === 'c') {
-      const A = d.x * d.x + d.z * d.z,
-        B = -(ex * d.x + ez * d.z),
-        C = ex * ex + ez * ez - c.r * c.r;
-      if (A < 1e-8) {
-        if (C > 0) continue;
-      } else {
-        const D = B * B - A * C;
-        if (D < 0) continue;
-        const s = Math.sqrt(D),
-          t0 = (-B - s) / A,
-          t1 = (-B + s) / A;
-        if (t1 < 0 || t0 > b) continue;
-        if (t0 > a) {
-          a = t0;
-          nn = [(o.x + d.x * t0 - c.x) / c.r, 0, (o.z + d.z * t0 - c.z) / c.r];
+    c0 = null,
+    i = Math.floor(o.x / 4),
+    j = Math.floor(o.z / 4),
+    /* a qué distancia se sale de la casilla por cada lado */
+    ti = d.x ? (d.x > 0 ? (i + 1) * 4 - o.x : o.x - i * 4) / Math.abs(d.x) : Infinity,
+    tj = d.z ? (d.z > 0 ? (j + 1) * 4 - o.z : o.z - j * 4) / Math.abs(d.z) : Infinity;
+  const L = hyp(d.x, d.z),
+    s = ++w.sello;
+  for (;;) {
+    for (const c of w.rej.get(i * 4096 + j) || NADA) {
+      if (c.sello === s || c.no || c === ig || c.fant) continue;
+      c.sello = s;
+      const ex = c.x - o.x,
+        ez = c.z - o.z,
+        R0 = c.t === 'c' ? c.r : hyp(c.hx, c.hz);
+      const pr = L > 1e-4 ? (ex * d.x + ez * d.z) / (L * L) : 0,
+        cl = clamp(pr, 0, t);
+      if (hyp(ex - d.x * cl, ez - d.z * cl) > R0) continue;
+      let a = 0,
+        b = t,
+        nn = null;
+      if (c.t === 'c') {
+        const A = d.x * d.x + d.z * d.z,
+          B = -(ex * d.x + ez * d.z),
+          C = ex * ex + ez * ez - c.r * c.r;
+        if (A < 1e-8) {
+          if (C > 0) continue;
+        } else {
+          const D = B * B - A * C;
+          if (D < 0) continue;
+          const s = Math.sqrt(D),
+            t0 = (-B - s) / A,
+            t1 = (-B + s) / A;
+          if (t1 < 0 || t0 > b) continue;
+          if (t0 > a) {
+            a = t0;
+            nn = [(o.x + d.x * t0 - c.x) / c.r, 0, (o.z + d.z * t0 - c.z) / c.r];
+          }
+          b = Math.min(b, t1);
         }
-        b = Math.min(b, t1);
-      }
-    } else {
-      const ox = -ex * c.c + ez * c.s,
-        oz = -ex * c.s - ez * c.c,
-        dx = d.x * c.c - d.z * c.s,
-        dz = d.x * c.s + d.z * c.c;
-      let ok = 1;
-      for (const [O, D, H, k] of [
-        [ox, dx, c.hx, 0],
-        [oz, dz, c.hz, 1],
-      ]) {
-        if (Math.abs(D) < 1e-7) {
-          if (Math.abs(O) > H) {
+      } else {
+        const ox = -ex * c.c + ez * c.s,
+          oz = -ex * c.s - ez * c.c,
+          dx = d.x * c.c - d.z * c.s,
+          dz = d.x * c.s + d.z * c.c;
+        let ok = 1;
+        for (const [O, D, H, k] of [
+          [ox, dx, c.hx, 0],
+          [oz, dz, c.hz, 1],
+        ]) {
+          if (Math.abs(D) < 1e-7) {
+            if (Math.abs(O) > H) {
+              ok = 0;
+              break;
+            }
+            continue;
+          }
+          let t0 = (-H - O) / D,
+            t1 = (H - O) / D,
+            s = -1;
+          if (t0 > t1) {
+            [t0, t1] = [t1, t0];
+            s = 1;
+          }
+          if (t0 > a) {
+            a = t0;
+            nn = k ? [s * c.s, 0, s * c.c] : [s * c.c, 0, -s * c.s];
+          }
+          b = Math.min(b, t1);
+          if (a > b) {
             ok = 0;
             break;
           }
-          continue;
         }
-        let t0 = (-H - O) / D,
-          t1 = (H - O) / D,
+        if (!ok) continue;
+      }
+      const y1 = c.y1;
+      if (Math.abs(d.y) < 1e-7) {
+        if (o.y < c.y0 || o.y > y1) continue;
+      } else {
+        let t0 = (c.y0 - o.y) / d.y,
+          t1 = (y1 - o.y) / d.y,
           s = -1;
         if (t0 > t1) {
           [t0, t1] = [t1, t0];
@@ -183,38 +215,25 @@ function rayo(w, o, d, max, ig) {
         }
         if (t0 > a) {
           a = t0;
-          nn = k ? [s * c.s, 0, s * c.c] : [s * c.c, 0, -s * c.s];
+          nn = [0, s, 0];
         }
         b = Math.min(b, t1);
-        if (a > b) {
-          ok = 0;
-          break;
-        }
+        if (a > b) continue;
       }
-      if (!ok) continue;
+      /* a igual distancia, el que se puso antes */
+      if (b >= 0 && (a < t || (a === t && c0 && c.i < c0.i))) {
+        t = a;
+        n = nn || [0, 1, 0];
+        c0 = c;
+      }
     }
-    const y1 = c.y1;
-    if (Math.abs(d.y) < 1e-7) {
-      if (o.y < c.y0 || o.y > y1) continue;
+    if (!(Math.min(ti, tj) <= t)) break;
+    if (ti < tj) {
+      i += Math.sign(d.x);
+      ti += 4 / Math.abs(d.x);
     } else {
-      let t0 = (c.y0 - o.y) / d.y,
-        t1 = (y1 - o.y) / d.y,
-        s = -1;
-      if (t0 > t1) {
-        [t0, t1] = [t1, t0];
-        s = 1;
-      }
-      if (t0 > a) {
-        a = t0;
-        nn = [0, s, 0];
-      }
-      b = Math.min(b, t1);
-      if (a > b) continue;
-    }
-    if (a < t && b >= 0) {
-      t = a;
-      n = nn || [0, 1, 0];
-      c0 = c;
+      j += Math.sign(d.z);
+      tj += 4 / Math.abs(d.z);
     }
   }
   let p = 0;
@@ -246,4 +265,4 @@ const _d = v3(),
     return !r;
   };
 
-export { mueve, rayo, seVen };
+export { mueve, rayo, seVen, tapa };

@@ -62,6 +62,8 @@ class Malo {
     this.espera = 0;
     this.atur = 0;
     this.vis = new Set();
+    /* lo lleva una habilidad (conga, hilos, sin gravedad): ni ve, ni oye, ni piensa */
+    this.preso = false;
     J.malos.push(this);
     this.c.p.copy(this.b.p);
     this.c.yaw = this.yaw;
@@ -80,9 +82,18 @@ class Malo {
       c = this.J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
     return c ? [c.x - c.hx + 0.4, c.x + c.hx - 0.4, c.z - c.hz + 0.4, c.z + c.hz - 0.4] : null;
   }
+  /** Los que van subidos a algo no se bajan solos. */
+  sujeta() {
+    const p = this.b.p;
+    let P = this.plat;
+    if (P && (p.x < P[0] - 0.6 || p.x > P[1] + 0.6 || p.z < P[2] - 0.6 || p.z > P[3] + 0.6)) P = this.plat = this.donde();
+    if (!P) return;
+    p.x = clamp(p.x, P[0], P[1]);
+    p.z = clamp(p.z, P[2], P[3]);
+  }
   /** Pasa a perseguir; si grita, avisa a los que estén cerca. */
   alerta(grita = true) {
-    if (this.ko || this.est === 'caza') return;
+    if (this.ko || this.preso || this.est === 'caza') return;
     const J = this.J;
     this.est = 'caza';
     this.cd = Math.max(this.cd, rnd(0.3, 0.8));
@@ -95,6 +106,7 @@ class Malo {
     }
   }
   oye(p, fijo) {
+    if (this.preso) return;
     if (fijo && !this.ko && this.est === 'sospecha') {
       this.sus = p.clone();
       this.t = Math.min(this.t, 0.5);
@@ -129,7 +141,7 @@ class Malo {
     if (this.vt < 0) {
       this.vt = 0.11;
       const al = V ? 34 : IA.vista * J.vistaK * (this.est === 'caza' ? 1.7 : 1);
-      this.los = d < al && seVen(w, this.ojo(_a).clone(), _b.set(j.b.p.x, j.b.p.y + j.b.h * 0.75, j.b.p.z).clone());
+      this.los = !J.oculto && d < al && seVen(w, this.ojo(_a).clone(), _b.set(j.b.p.x, j.b.p.y + j.b.h * 0.75, j.b.p.z).clone());
       if (this.est === 'ronda' && !V)
         for (const m of J.malos)
           if (m.ko && !this.vis.has(m) && m.c.rag && m.c.rag.t > 0.8) {
@@ -275,7 +287,7 @@ class Malo {
           if (!this.gd && k < 0.36) {
             this.gd = 1;
             rui(0.14, 0.16, 900, 'bandpass', 2400);
-            if (d < al + 0.3 && Math.abs(dy) < 1.7 && Math.abs(ang(this.yaw, aj)) < 1) J.pupa(1, b.p);
+            if (d < al + 0.3 && Math.abs(dy) < 1.7 && Math.abs(ang(this.yaw, aj)) < 1) J.pupa(1, b.p, this);
           }
           if (this.gA <= 0) {
             c.golpeA = 0;
@@ -325,19 +337,14 @@ class Malo {
       this.empu = (this.empu || 0) - dt;
       if (this.empu > 0 && b.pared && b.pared.v > 3) {
         this.hp = 1;
+        this.empu = 0;
         return this.cae(v3(-b.pared.x, 0, -b.pared.z), 4, 3, 'pared', 1);
       }
       if (b.pared && b.pared.v > 1.2 && vel > 2) {
         b.v.x += b.pared.z * this.lado * 3;
         b.v.z -= b.pared.x * this.lado * 3;
       }
-      /* los que van subidos a algo no se bajan solos */
-      let P = this.plat;
-      if (P && (b.p.x < P[0] - 0.6 || b.p.x > P[1] + 0.6 || b.p.z < P[2] - 0.6 || b.p.z > P[3] + 0.6)) P = this.plat = this.donde();
-      if (P && !(this.empu > 0)) {
-        b.p.x = clamp(b.p.x, P[0], P[1]);
-        b.p.z = clamp(b.p.z, P[2], P[3]);
-      }
+      if (!(this.empu > 0)) this.sujeta();
     } else b.v.set(0, 0, 0);
     if (mira === null && vel > 0.3) mira = Math.atan2(wx, wz);
     if (mira !== null) this.yaw += clamp(ang(this.yaw, mira), -1, 1) * Math.min(1, dt * (this.est === 'caza' ? this.T.gira || 10 : 4));
@@ -461,6 +468,7 @@ class Malo {
   cae(dir, f = 9, ar = 3.4, como = '', pt = 1) {
     if (this.ko) return;
     const J = this.J;
+    if (J.rie?.golpe(this, dir, f, como)) return;
     if (this.hp > 1 && como !== 'boom') {
       this.hp--;
       this.atur = 0.9;
@@ -504,7 +512,7 @@ class Malo {
         0.1,
       );
     J.chispa(p, 16);
-    if (arma === 'lanza' || arma === 'tubo')
+    if ((arma === 'lanza' || arma === 'tubo') && !this.jefe && Math.random() < J.kLanza)
       J.sueltas.push({
         k: 'lanza',
         p: p.clone(),

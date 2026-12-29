@@ -42,7 +42,9 @@ class Cuerpo {
     this.pata = 0;
     this.arma = o.arma || null;
     this.apunta = 0;
-    this.ma = null;
+    /* posturas forzadas: `sentado`, dónde van los pies desde el cuerpo; `ma`, dónde van las manos en el mundo. Entran y salen poco a poco */
+    this.sentado = this.ma = null;
+    this.kS = this.kM = 0;
     this.sen = 0;
     this.boca = null;
     this.rag = null;
@@ -50,6 +52,13 @@ class Cuerpo {
     this.golpeA = 0;
     this.ult = v3();
     this.res = v3();
+    this.tinte = null; // color que tiñe el traje entero
+  }
+  /** Tiñe el traje: para distinguir a uno entre iguales. */
+  tinta(c) {
+    const k = new T.Color(c);
+    this.tinte = new T.Color('#fff').lerp(k, 0.55).multiplyScalar(1.25);
+    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, 0.4)) };
   }
   posa(dt, w) {
     const s = this.esc,
@@ -108,6 +117,10 @@ class Cuerpo {
     const dx = sp > 0.3 ? fx / sp : 0,
       dz = sp > 0.3 ? fz / sp : 1,
       del = _z.set(sy, 0, cy).clone();
+    this.kS = amor(this.kS, this.sentado ? 1 : 0, 14, dt);
+    this.kM = amor(this.kM, this.ma ? 1 : 0, 18, dt);
+    this.uS = this.sentado || this.uS;
+    this.uM = this.ma || this.uM;
     for (const [h, r, t, k, o] of [
       [9, 10, 11, -1, 0],
       [12, 13, 14, 1, Math.PI],
@@ -135,15 +148,11 @@ class Cuerpo {
         ly = lerp(ly, 1.02 * s, e);
         lx = lerp(lx, 0.05 * s, e);
       }
-      if (this.sentado) {
-        const q2 = this.sentado[k > 0 ? 1 : 0];
-        L(...q2, j[t]);
-      } else {
-        L(lx, ly, lz, j[t]);
-        if (!this.aire && w && mv < 0.5 && !this.desl) {
-          const g = w.h(j[t].x, j[t].z) + 0.09 * s;
-          if (Math.abs(g - this.p.y) < 0.35) j[t].y = Math.max(j[t].y, g);
-        }
+      L(lx, ly, lz, j[t]);
+      if (this.kS > 0.01) j[t].lerp(L(...this.uS[k > 0 ? 1 : 0], _a), this.kS);
+      else if (!this.aire && w && mv < 0.5 && !this.desl) {
+        const g = w.h(j[t].x, j[t].z) + 0.09 * s;
+        if (Math.abs(g - this.p.y) < 0.35) j[t].y = Math.max(j[t].y, g);
       }
       ik(
         j[h],
@@ -202,14 +211,10 @@ class Cuerpo {
         hy = lerp(1.75 * s, 0.8 * s, v);
         hz = lerp(-0.1 * s, 0.75 * s, v);
       }
-      if (this.ma && this.ma[k > 0 ? 1 : 0]) {
-        const o = this.ma[k > 0 ? 1 : 0];
-        j[t].copy(o);
-      } else {
-        L(hx, hy, hz, j[t]);
-        j[t].x += ix * 0.4 * s;
-        j[t].z += iz * 0.4 * s;
-      }
+      L(hx, hy, hz, j[t]);
+      j[t].x += ix * 0.4 * s;
+      j[t].z += iz * 0.4 * s;
+      if (this.kM > 0.01) j[t].lerp(this.uM[k > 0 ? 1 : 0], this.kM);
       ik(
         j[h],
         j[t],
@@ -265,7 +270,7 @@ class Cuerpo {
           y = a.y,
           z = a.z;
         a.x += (x - b.x) * 0.992;
-        a.y += (y - b.y) * 0.992 - 22 / 3600;
+        a.y += (y - b.y) * 0.992 - (22 / 3600) * (w.g ?? 1);
         a.z += (z - b.z) * 0.992;
         b.set(x, y, z);
       }

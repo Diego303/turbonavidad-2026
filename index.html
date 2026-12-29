@@ -27,11 +27,14 @@
         <p>Un duende mercenario, jubilado, vuelve al trabajo. Un golpe para cada uno, él incluido.</p>
         <div class="ini">
           <button class="bo" id="seguir" hidden>Continuar<small></small></button>
-          <button class="bo" id="jugar">Jugar</button>
+          <button class="bo" id="jugar">Modo historia<small>Quince niveles hasta Krampus</small></button>
+          <button class="bo" id="aRie">Riesgo de Nieve<small></small></button>
         </div>
         <div class="ini ex">
+          <button class="bo s" id="nueva" hidden>Empezar de nuevo<small>Modo historia</small></button>
           <button class="bo s" id="reto">Reto de hoy<small></small></button>
           <button class="bo s" id="desp">Despensa<small></small></button>
+          <button class="bo s" id="aLab">Laboratorio<small>Prueba las habilidades</small></button>
         </div>
       </div>
       <ul id="tec"></ul>
@@ -39,21 +42,52 @@
     <div id="hud">
       <div id="hN"></div>
       <ul id="hObj"></ul>
+      <div id="labP">
+        <p id="labC"></p>
+        <button id="labS">Siguiente<kbd>N</kbd></button>
+      </div>
       <div id="hC" hidden></div>
       <div id="hT"></div>
       <div id="hB">
         <div id="hR" title="Tiempo lento"><b id="hRs"></b></div>
         <div id="hG"></div>
         <div id="hO"></div>
+        <div id="hX"></div>
         <div id="hAm"></div>
         <div id="hHp"></div>
       </div>
       <div id="gran" role="status"></div>
       <div id="gui"><i></i><span></span></div>
       <div id="hV" role="status" hidden></div>
+      <div id="rul" hidden></div>
+      <div id="rie">
+        <div id="rD">
+          <b id="rDn"></b>
+          <div class="es"><i></i></div>
+          <p><span id="rDe"></span><span id="rDt"></span></p>
+        </div>
+        <div id="rV">
+          <div class="ba"><i></i><b id="rVn"></b></div>
+          <div class="xp"><i></i></div>
+          <p>
+            <span id="rN"></span><span class="ga"><b id="rO"></b> galletas</span>
+          </p>
+        </div>
+        <div id="rJ" hidden>
+          <b id="rJn"></b><span id="rJs"></span>
+          <div class="ba"><i></i></div>
+        </div>
+        <div id="rC" hidden>
+          <div class="ba"><i></i><b id="rCn"></b></div>
+        </div>
+        <div id="rI"></div>
+        <div id="rP"><b id="rPn"></b><span id="rPs"></span></div>
+        <div id="rF" role="status"></div>
+      </div>
       <div id="tip" role="status"></div>
       <div id="flo"></div>
       <div id="bts">
+        <button data-k="loco"><i id="bX"></i>Habilidad</button>
         <button data-k="agacha" data-fijo aria-pressed="false">Agachar</button>
         <button data-k="lento">Lento</button><button data-k="objeto">Objeto</button><button data-k="finta">Finta</button>
         <button data-k="gancho">Gancho</button><button data-k="pata">Patada</button><button class="g" data-k="b0">Lanzar</button>

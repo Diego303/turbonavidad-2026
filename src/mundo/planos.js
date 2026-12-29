@@ -26,8 +26,10 @@ import {
   valla,
 } from './piezas.js';
 import { ENTRADA, MURO, puebla } from './generador.js';
+import { mapaRiesgo } from './mapaRiesgo.js';
 import { Jugador } from '../actores/jugador.js';
 import { regalo } from '../juego/objetos.js';
+import { nace } from '../juego/laboratorio.js';
 import * as T from 'three';
 
 /** Terreno, empalizada, bosque, jugador y salida. `alto(x, z, n)`: relieve dentro de la valla. */
@@ -35,11 +37,10 @@ function solar(J, d, { alto = () => 0, apagado, faroles = true, cerrado = true, 
   const r = (J.r = rng(d.sem)),
     n = ruido(d.sem),
     B = MURO,
-    h = (x, z) =>
-      alto(x, z, n) +
-      suave(B + 1, B + 26, Math.max(Math.abs(x), Math.abs(z))) *
-        (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) *
-        (Math.abs(x) < 6 && z > 0 ? 0.15 : 1),
+    h = (x, z) => {
+      const b = suave(B + 1, B + 26, Math.max(Math.abs(x), Math.abs(z)));
+      return alto(x, z, n) + (b && b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1));
+    },
     w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
   w.margen = 4;
   w.humos = [];
@@ -126,6 +127,7 @@ function horno(J, x, z, dz) {
 }
 
 const PLANOS = {
+  riesgo: mapaRiesgo,
   /** La cantina: un barracón de cuatro salas, sin techo, con tres puertas y hornos encendidos. */
   cantina(J, d) {
     const { w, r } = solar(J, d, { apagado: true }),
@@ -702,6 +704,64 @@ const PLANOS = {
       .sort(() => r() - 0.5)
       .forEach((k, i) => regalo(J, cx(i) + (i % 2 ? -1.7 : 1.7), cz(i) + (i ? 3 : -2), k));
     return [{ x: 0, z: cz(N - 1) }];
+  },
+  /** El laboratorio: una plaza cerrada, pequeña y clara, con sitio para correr. */
+  lab(J, d) {
+    const r = (J.r = rng(d.sem)),
+      n = ruido(d.sem),
+      B = 24,
+      w = (J.w = new Mundo({
+        tam: 98,
+        sem: d.sem,
+        alto: (x, z) => n.fbm(x * 0.03, z * 0.03, 3) * 0.8 + suave(B + 1, B + 24, Math.max(Math.abs(x), Math.abs(z))) * 6,
+        rs: 27,
+      }));
+    w.margen = 24;
+    w.humos = [];
+    J.ag = [];
+    J.torres = [];
+    w.suelo(150);
+    casa(w, -15, -15, 0, r);
+    casa(w, 15, -16, 0, r);
+    conte(w, -18, 6, Math.PI / 2, '#26402f');
+    puesto(w, 16, 2, -Math.PI / 2, r);
+    for (const [x, z, l] of [
+      [-9, 9, 24],
+      [10, -8, 24],
+      [-10, -8, 0],
+      [9, 10, 0],
+    ])
+      farola(w, x, z, '#ffa552', l, 3.3, 14);
+    bidon(w, 0, -12);
+    bidon(w, -13, 14, false);
+    for (const [a, b, c, e] of [
+      [-B, -B, B, -B],
+      [-B, -B, -B, B],
+      [B, -B, B, B],
+      [-B, B, B, B],
+    ])
+      valla(w, a, b, c, e);
+    w.bosque(110, (x, z) => Math.max(-x, -z) > B + 2 || Math.max(x, z) > B + 11);
+    for (let i = 0; i < 9; i++) pisadas(w, r, [(r() - 0.5) * 40, (r() - 0.5) * 40], [(r() - 0.5) * 40, (r() - 0.5) * 40]);
+    J.jug = new Jugador(J, 0, 10, Math.PI);
+    J.sal = salida(J, 0, 60);
+    for (const [x, z] of [
+      [-6, -3],
+      [7, 3],
+      [-12, -1],
+      [4, -15],
+    ])
+      cajones(J, x, z, r);
+    for (const [x, z] of [
+      [3, -3],
+      [-3, -9],
+      [10, 6],
+      [-7, 5],
+      [13, -11],
+    ])
+      petardos(J, x, z);
+    for (let i = 0; i < d.enemigos; i++) nace(J, 7);
+    return [];
   },
 };
 

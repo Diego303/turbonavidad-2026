@@ -107,6 +107,7 @@ function piezas() {
   for (const k in ARMAS) PZ.arma[k] = ARMAS[k]();
   PZ.boca = pinta(
     CIL(0.05, 0.05, 0.02, 9)
+      .clone()
       .rotateX(Math.PI / 2)
       .translate(0, 0, 0.595),
     () => '#fff',
@@ -155,27 +156,28 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
 class Tropa {
-  constructor(w, n = 26) {
+  /** `nj`: cuántos cuerpos como el de Cardo, contando sus sombras. */
+  constructor(w, n = 26, nj = 8) {
     piezas();
     this.w = w;
     this.n = n;
     const M = MAT.malo,
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
     this.t = {
-      torsoJ: B(PZ.torso.cardo, 8, MAT.jug),
-      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), 8, MAT.jugL),
+      torsoJ: B(PZ.torso.cardo, nj, MAT.jug),
+      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), nj, MAT.jugL),
       brazo: B(PZ.brazo, n * 2),
       ante: B(PZ.ante, n * 2),
       muslo: B(PZ.muslo, n * 2),
       espi: B(PZ.espi, n * 2),
       mano: B(PZ.mano, n * 2),
       bota: B(PZ.bota, n * 2, MAT.maloL),
-      brazoJ: B(PZ.brazo, 16, MAT.jug),
-      anteJ: B(PZ.ante, 16, MAT.jug),
-      musloJ: B(PZ.muslo, 16, MAT.jug),
-      espiJ: B(PZ.espi, 16, MAT.jug),
-      manoJ: B(PZ.mano, 16, MAT.jug),
-      botaJ: B(PZ.bota, 16, MAT.jugL),
+      brazoJ: B(PZ.brazo, nj * 2, MAT.jug),
+      anteJ: B(PZ.ante, nj * 2, MAT.jug),
+      musloJ: B(PZ.muslo, nj * 2, MAT.jug),
+      espiJ: B(PZ.espi, nj * 2, MAT.jug),
+      manoJ: B(PZ.mano, nj * 2, MAT.jug),
+      botaJ: B(PZ.bota, nj * 2, MAT.jugL),
       baston: B(PZ.baston, 60, MAT.jugL),
     };
     for (const k in PZ.arma) this.t[k] = B(PZ.arma[k], k === 'lanza' ? n + 10 : n, MAT.arma);
@@ -227,7 +229,7 @@ class Tropa {
       tr = TRAJE[c.tipo];
     if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
     rx.normalize();
-    t[J ? 'torsoJ' : 'torso-' + tr].put(entre(j[0], j[1], rx, gk, gk), '#fff');
+    t[J ? 'torsoJ' : 'torso-' + tr].put(entre(j[0], j[1], rx, gk, gk), c.tinte || '#fff');
     /* cabeza orientada por la mirada */
     if (c.rag) {
       _y.subVectors(j[2], j[1]).normalize();
@@ -242,7 +244,7 @@ class Tropa {
     }
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
-    t[J ? 'cabJ' : 'cab-' + tr].put(_m, '#fff');
+    t[J ? 'cabJ' : 'cab-' + tr].put(_m, c.tinte || '#fff');
     if (!J && !c.rag && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],

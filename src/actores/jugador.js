@@ -15,6 +15,7 @@ const JUG = {
   finta: 22,
   fintaT: 0.17,
   fintaR: 0.75,
+  fintaX: 1.3,
   lentoT: 3,
   lentoR: 7.5,
   lentoMundo: 0.2,
@@ -32,6 +33,8 @@ class Jugador {
     this.agachado = false;
     this.dash = 0;
     this.fd = 0;
+    /* fintas de más: cuántas quedan, cuántas caben y lo que falta para la siguiente */
+    this.fx = this.fxM = this.fxT = 0;
     this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
     this.patT = 0;
     this.atT = 0;
@@ -72,11 +75,9 @@ class Jugador {
       dt = this.lento ? dt0 * JUG.lentoJug : dt0,
       m = hyp(wx, wz);
     this.pp.copy(b.p);
-    this.fd -= dt;
-    this.casi -= dt;
+    this.esperas(dt);
     this.agachado = !!E.k.agacha && this.dash <= 0;
     b.h = this.agachado ? 1 : 1.5;
-    this.vuelo = Math.max(0, (this.vuelo || 0) - dt);
     if (this.arco) return this.sube(dt);
     if (this.tir) {
       b.v.x = this.tir.x * GANCHO.lleva;
@@ -98,7 +99,8 @@ class Jugador {
         this.sombra();
       }
     } else if (m > 0.05) {
-      const s = JUG.vel * (1 + 0.1 * (J.m.piernas || 0) + (J.m.prisa ? 0.18 : 0) - (J.m.abrigo ? 0.12 : 0)) * (this.agachado ? 0.42 : 1),
+      const s =
+          JUG.vel * J.kVel * (1 + 0.1 * (J.m.piernas || 0) + (J.m.prisa ? 0.18 : 0) - (J.m.abrigo ? 0.12 : 0)) * (this.agachado ? 0.42 : 1),
         k = 1 - Math.exp(-JUG.ac * dt);
       b.v.x += (wx * s - b.v.x) * k;
       b.v.z += (wz * s - b.v.z) * k;
@@ -127,6 +129,16 @@ class Jugador {
         if (!this.agachado && sp > 5) J.oyen(b.p, 4.6);
       }
     }
+  }
+  /** Lo que corre aunque Cardo no ande: finta, margen de esquiva, vuelo del gancho y gestos. */
+  esperas(dt) {
+    if (this.fx < this.fxM && (this.fxT -= dt) <= 0) {
+      this.fx++;
+      this.fxT = JUG.fintaX;
+    }
+    this.fd -= dt;
+    this.casi -= dt;
+    this.vuelo = Math.max(0, (this.vuelo || 0) - dt);
     this.atT = Math.max(0, this.atT - dt);
     this.patT = Math.max(0, this.patT - dt);
   }
@@ -149,8 +161,16 @@ class Jugador {
       this.vuelo = GANCHO.impulso;
     }
   }
+  /** ¿Puede hacer una finta ya? Las de más solo se gastan si a la normal le falta un rato. */
+  get puede() {
+    return this.fd <= 0 || (this.fx > 0 && this.dash <= 0 && this.fd > 0.12);
+  }
   finta(wx, wz, f) {
-    if (this.fd > 0 || this.arco) return false;
+    if (!this.puede || this.arco) return false;
+    if (this.fd > 0) {
+      this.fx--;
+      this.fxT = JUG.fintaX;
+    }
     let a = wx,
       b = wz;
     if (hyp(a, b) < 0.1) {
@@ -215,7 +235,9 @@ class Jugador {
     }
     c.vel.copy(b.v);
     c.aire = amor(c.aire, this.tir ? 1 : this.dash > 0 ? 0.55 : 0, 20, dt);
-    c.agacha = amor(c.agacha, this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0, 16, dt);
+    /* la habilidad puede mandar en la postura: dice cuánto se agacha y coloca pies, manos y cabeza */
+    const ag = this.J.loc?.pose?.(c);
+    c.agacha = amor(c.agacha, ag ?? (this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0), 16, dt);
     c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / 0.3) : 0;
     c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / 0.34) : 0;
     c.apunta = amor(c.apunta, this.J.lanza > 0 ? 1 : 0, 12, dt);

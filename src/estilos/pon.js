@@ -2,7 +2,7 @@
 import { E_COMIC } from './comic.js';
 import { UM, siluM } from '../mundo/materiales.js';
 import { G } from '../nucleo/util.js';
-import { render } from '../nucleo/render.js';
+import { FX, render } from '../nucleo/render.js';
 
 /** Números de material por defecto; `E_COMIC.um` cambia los que le hacen falta. */
 const UM0 = {
@@ -32,6 +32,7 @@ function ponEstilo(w) {
   G.humo = e.humo;
   render.estilo(e);
   w.luz(e);
+  FX.tono.set(...(w.tono || [1, 1, 1]));
 }
 
 export { ponEstilo };

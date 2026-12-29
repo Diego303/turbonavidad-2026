@@ -7,7 +7,7 @@ import { FX, cam, render } from './nucleo/render.js';
 import { piezas } from './actores/rig.js';
 import { A, MUS, S, ahoga, audio } from './nucleo/audio.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
-import { E, conecta, mando, olvida, pulsa, suelta, toma } from './nucleo/entrada.js';
+import { E, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
 import { ponEstilo } from './estilos/pon.js';
 import {
@@ -15,7 +15,10 @@ import {
   caminos,
   capa,
   creditos,
+  eligeRiesgo,
   final,
+  finRiesgo,
+  laboratorio,
   mejora,
   montaMenu,
   pausa,
@@ -31,8 +34,12 @@ import { ofrece } from './juego/mejoras.js';
 import { RUTAS, cruce, retoDe } from './juego/rutas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
+import { LAB, defLab } from './juego/laboratorio.js';
+import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
+import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
+import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
-import { UM } from './mundo/materiales.js';
+import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
 const lien = $('c');
@@ -43,6 +50,7 @@ let RUN = null,
   ta = performance.now(),
   mF = 0,
   nF = 0,
+  giro = 0, // intentos: la ruleta no reparte siempre en el mismo orden
   buen = 0,
   mide = null;
 
@@ -59,7 +67,7 @@ function limpia() {
   }
   document.body.classList.remove('encine');
   $('gui').style.opacity = 0;
-  $('hV').hidden = true;
+  $('hV').hidden = $('rul').hidden = true;
   $('tip').classList.remove('v');
   $('gran').classList.remove('va');
   ahoga(0);
@@ -68,8 +76,12 @@ function limpia() {
 function arranca(intro) {
   if (cargando) return;
   cargando = true;
-  if (!RUN.reto) guarda(RUN);
-  const def = nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  const rie = RUN.modo === 'riesgo';
+  if (!RUN.reto && !RUN.lab && !rie) guarda(RUN);
+  const def = RUN.lab ? defLab(RUN.lab) : rie ? defRiesgo(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  if (!RUN.reto) def.giro = giro++;
+  document.body.classList.toggle('lab', !!RUN.lab);
+  document.body.classList.toggle('riesgo', rie);
   document.body.classList.add('jug');
   document.body.classList.remove('menu');
   const va = () => {
@@ -78,7 +90,9 @@ function arranca(intro) {
     const j = new Partida(def, RUN);
     G.J = j;
     j.monta();
+    if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w);
+    render.calienta(j.w.esc, muestras());
     quita();
     cargando = false;
     MUS.on = 1;
@@ -86,17 +100,21 @@ function arranca(intro) {
     ta = performance.now();
     const ya = () => {
       j.vivo = true;
-      j.grande(j.obj[0].t, 1.9);
+      if (!def.lab) j.grande(j.obj[0].t, 1.9);
     };
-    $('hN').textContent = `${def.niv}. ${def.nom}`;
+    $('hN').textContent = def.lab ? 'Laboratorio' : rie ? def.nom : `${def.niv}. ${def.nom}`;
+    $('labC').textContent = def.lab ? conTecla(LAB[def.lab].como) : '';
     if (intro && def.voz) new Cine(j, def.voz, ya);
     else ya();
   };
   if (intro) {
-    capa('<p class="car">' + ACTOS[def.acto - 1] + ', nivel ' + def.niv + ' de ' + NIVELES.length + '<b>' + def.nom + '</b></p>');
+    const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
+    capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
     setTimeout(va, 90);
   } else va();
 }
+/** Los textos dicen «X»: si se ha cambiado la tecla, se pone la suya. */
+const conTecla = (s) => (E.tac ? s.replace(/\bX\b/g, 'Habilidad') : s.replace(/\bX\b/g, tecla('loco')));
 function juega(n = 1) {
   audio();
   const con = despensa().objeto;
@@ -115,6 +133,17 @@ function continua() {
   document.body.classList.remove('menu');
   q.pend === 3 ? camina() : elige(q.pend);
 }
+/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. `marca`: la que había al empezar. */
+function riesgo(dif = 'media', sem, intro = true) {
+  audio();
+  RUN = { ...nuevaRiesgo(dif, sem), marca: eligeDif(dif) };
+  arranca(intro);
+}
+/** Elegir dificultad antes de salir. */
+function abreRiesgo() {
+  audio();
+  eligeRiesgo(marcas(), { va: riesgo, sale: titulo });
+}
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
   audio();
@@ -127,12 +156,34 @@ function reto() {
     sale: titulo,
   });
 }
+/** Laboratorio: lista de mecánicas. Se abre desde el título o al pausar dentro. No toca la partida guardada. */
+function abreLab() {
+  const j = G.J,
+    d = j?.def.lab;
+  audio();
+  if (d) para(j);
+  laboratorio(d, {
+    prueba(id) {
+      RUN = { niv: 3, mej: {}, sem: 77, lab: id };
+      arranca(false);
+    },
+    sigue: () => (d ? sigue(j) : titulo()),
+    sale: titulo,
+  });
+}
+/** Salta a la mecánica siguiente o a la anterior. */
+function otraLab(k = 1) {
+  if (!G.J?.def.lab || !G.J.vivo || G.J.pausa) return;
+  const l = Object.keys(LAB);
+  RUN.lab = l[(l.indexOf(RUN.lab) + k + l.length) % l.length];
+  arranca(false);
+}
 /** Pantalla de título: el propio juego, con la cámara dando vueltas a la plaza. */
 function titulo() {
   limpia();
   olvida();
   quita();
-  document.body.classList.remove('jug');
+  document.body.classList.remove('jug', 'lab', 'riesgo');
   document.body.classList.add('menu');
   const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
   G.J = j;
@@ -160,31 +211,58 @@ G.termina = (j) => {
   }
   resultado(j);
 };
-function pausar() {
-  const j = G.J;
-  if (!j || !j.vivo || j.pausa || j.fin || j.titulo) return;
+function para(j) {
   j.pausa = true;
   $('avi').classList.remove('v');
   ahoga(1);
+}
+function sigue(j) {
+  quita();
+  j.hud();
+  j.pausa = false;
+  olvida();
+  ahoga(0);
+  ta = performance.now();
+}
+function pausar() {
+  const j = G.J;
+  if (!j || !j.vivo || j.pausa || j.fin || j.titulo) return;
+  if (j.def.lab) return abreLab();
+  para(j);
   const abre = () =>
-    pausa({
-      teclas: () => pintaTeclas(abre),
-      sigue() {
-        quita();
-        j.hud();
-        j.pausa = false;
-        olvida();
-        ahoga(0);
-        ta = performance.now();
+    pausa(
+      {
+        teclas: () => pintaTeclas(abre),
+        sigue: () => sigue(j),
+        repite() {
+          arranca(false);
+        },
+        /* solo en Riesgo: se deja aquí la partida y cuenta lo que se haya llegado */
+        acaba() {
+          j.vivo = false;
+          finRie(j);
+        },
+        sale: titulo,
       },
-      repite() {
-        arranca(false);
-      },
-      sale: titulo,
-    });
+      j.rie,
+    );
   abre();
 }
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído o lo deja, se acabó la partida. */
+function finRie(j) {
+  if (j.fin === 'bien') RUN.etapa++;
+  /* se apunta en cada etapa: si se cierra la página a medias, la marca queda */
+  apuntaMarca(RUN);
+  if (j.fin === 'bien') return arranca(true);
+  finRiesgo(j.rie, { marca: RUN.marca, nueva: supera(RUN, RUN.marca) }, { repite: otraVez, sale: titulo });
+}
+/** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
+function otraVez() {
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false);
+  arranca(false);
+}
 function resultado(j) {
+  if (j.rie) return finRie(j);
   const t = j.t,
     d = j.def,
     R0 = d.rangos,
@@ -267,7 +345,8 @@ function cuadro(dt) {
       j.pausa = true;
     }
   } else {
-    if (toma('otra', 400) && (j.vivo || j.fin === 'mal') && !j.cine) return arranca(false);
+    /* en Riesgo la R no tira una partida larga por un dedazo: solo vale cuando ya se ha caído */
+    if (toma('otra', 400) && ((j.vivo && !j.rie) || j.fin === 'mal') && !j.cine) return otraVez();
     if (j.vivo || j.fin) {
       j.acc += Math.min(dt, 0.05) * j.ts;
       let n = 0;
@@ -327,6 +406,10 @@ const ENT = {
       aviso(A.mudo ? 'Sin sonido' : 'Con sonido');
       return true;
     }
+    if (e.code === 'KeyN' && !e.repeat && j?.def.lab) {
+      otraLab(e.shiftKey ? -1 : 1);
+      return true;
+    }
     if (j && j.cine) {
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
@@ -370,7 +453,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar();
 });
 OP.gorro = despensa().gorro;
-montaMenu({ juega, continua, reto, despensa: () => pintaDespensa(titulo) });
+montaMenu({ juega, continua, riesgo: abreRiesgo, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
 titulo();
 requestAnimationFrame(bucle);
 /* gancho para las pruebas automáticas: solo con ?prueba en la dirección */
@@ -398,6 +481,7 @@ if (location.search.includes('prueba')) {
     suelta,
     arranca,
     juega,
+    riesgo,
     render,
     cam,
     TI,

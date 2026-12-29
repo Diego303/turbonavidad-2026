@@ -57,6 +57,8 @@ test('fase 2: el bastón no le hace nada, los petardos sí, y nunca faltan', () 
   anda(j, 9);
   const l = j.sueltos.filter((s) => s.tipo === 'petardo' && !s.no);
   assert.ok(l.length >= 2, `quedan ${l.length}`);
+  /* en la espera puede haber pisado alguno que encendieran sus brasas */
+  k.vida = 3;
   k.inm = 0;
   k.cae(F.clone(), 9, 3, 'baston');
   assert.equal(k.vida, 3);

@@ -4,6 +4,10 @@
  *   centro    qué se levanta en medio de la plaza en vez del árbol               limpia  se gana sin dejar a nadie en pie
  *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
  *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
+ *   patea(d, ya)  qué más se puede patear: devuelve a cuántas cosas ha dado
+ *   engancha(m)  el gancho ha agarrado a un enemigo
+ *   sola  sin la ruleta de habilidades      seguida  partida larga: se ataca manteniendo pulsado, sin frenazo al caer el último ni repetición
+ *   pupa(n, de, quien)  si devuelve true, el golpe ya está contado a su manera
  */
 import * as T from 'three';
 import { VOCES } from './guion.js';
@@ -11,8 +15,11 @@ import { brilla } from '../mundo/materiales.js';
 import { bandera, casa, faro, hoguera, antena, jaula, reloj, saca, despejada, vacia } from '../mundo/piezas.js';
 import { S } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
+import { LAB, repone, susto } from './laboratorio.js';
+import { ponLoc } from './locuras.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { Soga } from './gancho.js';
+import { RIESGO } from './riesgo.js';
 import { TI, hyp, v3 } from '../nucleo/util.js';
 
 /* ── oleadas: sirven para la casa, el cazador y Krampus ── */
@@ -445,6 +452,18 @@ const MISION = {
       }
     },
     guia: (J) => [J.jefe.b.p],
+  },
+
+  /* Laboratorio: una habilidad sola, sin recarga de por medio y sin forma de caer. */
+  riesgo: RIESGO,
+  lab: {
+    n: 0,
+    sola: true,
+    plano: 'lab',
+    bpm: 112,
+    empieza: (J) => ponLoc(J, J.def.lab, LAB),
+    paso: repone,
+    pupa: susto,
   },
 
   /* 14. Tres candados cuesta arriba y, al final, quien no quiere salir. */
