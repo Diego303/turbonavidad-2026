@@ -107,6 +107,7 @@ function piezas() {
   for (const k in ARMAS) PZ.arma[k] = ARMAS[k]();
   PZ.boca = pinta(
     CIL(0.05, 0.05, 0.02, 9)
+      .clone()
       .rotateX(Math.PI / 2)
       .translate(0, 0, 0.595),
     () => '#fff',

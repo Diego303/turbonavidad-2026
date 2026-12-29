@@ -10,7 +10,7 @@ import { TAU, v3 } from '../nucleo/util.js';
 const PI = Math.PI;
 /** Da color a cada vértice según su posición. Sin esto la geometría sale negra. */
 const pinta = (g, f) => {
-  if (g.index) g = g.toNonIndexed();
+  g = g.index ? g.toNonIndexed() : g.userData.molde ? g.clone() : g;
   const P = g.attributes.position,
     c = [],
     k = new T.Color();

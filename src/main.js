@@ -39,7 +39,7 @@ import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
 import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
-import { UM } from './mundo/materiales.js';
+import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
 const lien = $('c');
@@ -92,6 +92,7 @@ function arranca(intro) {
     j.monta();
     if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w);
+    render.calienta(j.w.esc, muestras());
     quita();
     cargando = false;
     MUS.on = 1;

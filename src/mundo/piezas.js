@@ -509,7 +509,7 @@ function reloje(w, x, z) {
     [0, 0, 2.36],
     [Math.PI / 2, 2.36, 0],
   ]) {
-    const c = CIL(1.55, 1.55, 0.08, 36);
+    const c = CIL(1.55, 1.55, 0.08, 36).clone();
     c.rotateX(Math.PI / 2);
     w.lo.luz.add(c, M4(x + X, y + 7.7, z + Z, g), new T.Color(1.5, 1.25, 0.8));
     w.lo.metal.add(new T.TorusGeometry(1.6, 0.1, 6, 36), M4(x + X, y + 7.7, z + Z, g), '#c9a04a');

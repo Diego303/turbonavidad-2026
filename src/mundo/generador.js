@@ -66,13 +66,12 @@ function pueblo(J, d, M) {
   const r = rng(d.sem),
     n = ruido(d.sem),
     h = (x, z) => {
-      const k = suave(8, 22, hyp(x, z));
-      return (
-        (n.fbm(x * 0.03, z * 0.03, 3) * 1.5 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 1.2) * k +
-        suave(MURO + 1, MURO + 26, Math.max(Math.abs(x), Math.abs(z))) *
-          (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) *
-          (Math.abs(x) < 6 && z > 0 ? 0.15 : 1)
-      );
+      /* lo que vale cero no se calcula: esto se llama en cada paso, por cada cosa que se mueve */
+      const k = suave(8, 22, hyp(x, z)),
+        b = suave(MURO + 1, MURO + 26, Math.max(Math.abs(x), Math.abs(z)));
+      let y = k && (n.fbm(x * 0.03, z * 0.03, 3) * 1.5 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 1.2) * k;
+      if (b) y += b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1);
+      return y;
     };
   const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
   w.margen = 4;

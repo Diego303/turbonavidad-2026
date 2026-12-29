@@ -13,7 +13,7 @@
  * Lo que se mueve no se dibuja en `paso`: guarda dónde estaba (`a`) y se pinta entre los dos puntos.
  */
 import * as T from 'three';
-import { MAT } from '../mundo/materiales.js';
+import { MAT, matDibujo } from '../mundo/materiales.js';
 import { TAU, TI, amor, ang, clamp, hayDOM, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { mueve, rayo, tapa } from '../mundo/fisica.js';
 import { CAJA, CIL, ESF, Lote, M4 } from '../mundo/geo.js';
@@ -101,7 +101,7 @@ const lleva = (J, m, dt, vx, vz, yaw) => {
 /** Muro que aparece en plena partida: hay que rehacer el mapa de rutas. */
 const muro = (w, ...q) => {
   const c = w.caja(...q);
-  w.cg = null;
+  w.rehaz(c);
   w.ver++;
   return c;
 };
@@ -151,13 +151,7 @@ const palabra = (s) =>
     return {
       l,
       g: new T.PlaneGeometry(l, h),
-      mat: new T.ShaderMaterial({
-        side: T.DoubleSide,
-        uniforms: { t: { value: t } },
-        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:
-          'layout(location=1) out highp vec4 gN;varying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb*2.3,1.);gN=vec4(.5,.5,1.,1.);}',
-      }),
+      mat: matDibujo(t),
     };
   })());
 /** Un punto sobre la cabeza de alguien, para los textos. */
@@ -507,7 +501,7 @@ const LOCURAS = {
       const j = J.jug,
         hilos = new Tanda(
           J.w,
-          pinta(CIL(1, 1, 1, 5).translate(0, 0.5, 0), () => '#fff'),
+          pinta(CIL(1, 1, 1, 5).clone().translate(0, 0.5, 0), () => '#fff'),
           MAT.cuerda,
           4,
         ),

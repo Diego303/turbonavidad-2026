@@ -263,7 +263,7 @@ const EXTRA = {
         PASO = 0.7,
         trazos = new Tanda(
           w,
-          pinta(CAJA(1, 1, 1, 0.06).translate(0, 0.5, 0), () => '#fff'),
+          pinta(CAJA(1, 1, 1, 0.06).clone().translate(0, 0.5, 0), () => '#fff'),
           MAT.cuerda,
           90,
         );

@@ -14,6 +14,7 @@ class Mundo {
     this.h = o.alto;
     this.cols = [];
     this.rej = new Map();
+    this.sello = 0;
     this.esc = new T.Scene();
     this.lo = { madera: new Lote(), piedra: new Lote(), metal: new Lote(), tela: new Lote(), liso: new Lote(), luz: new Lote() };
     this.arb = [[], [], []];
@@ -177,6 +178,8 @@ class Mundo {
   }
   /* ── colisionadores: cilindros ('c') y cajas giradas ('b') en una rejilla de 4 m ── */
   mete(c) {
+    c.i = this.cols.length;
+    c.sello = 0;
     this.cols.push(c);
     const r = c.t === 'c' ? c.r : hyp(c.hx, c.hz);
     for (let i = Math.floor((c.x - r) / 4); i <= Math.floor((c.x + r) / 4); i++)
@@ -188,11 +191,11 @@ class Mundo {
       }
     return c;
   }
-  /** Retira un colisionador (algo se ha roto) y obliga a recalcular el mapa de rutas. */
+  /** Retira un colisionador (algo se ha roto) y pone al día el mapa de rutas. */
   saca(c) {
     if (c && !c.no) {
       c.no = true;
-      this.cg = null;
+      this.rehaz(c);
       this.ver++;
     }
   }
@@ -202,6 +205,7 @@ class Mundo {
   caja(x, z, hx, hz, yaw, y0, y1, e) {
     return this.mete({ t: 'b', x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), yaw, y0, y1, ...e });
   }
+  /** Llama a `f` con cada colisionador que haya cerca. `f` no puede volver a llamar aquí ni a `rayo`: comparten la marca de «ya visto». */
   cerca(x, z, r, f) {
     const i0 = Math.floor((x - r) / 4),
       i1 = Math.floor((x + r) / 4),
@@ -212,14 +216,14 @@ class Mundo {
       if (l) for (const c of l) if (!c.no) f(c);
       return;
     }
-    const v = new Set();
+    const s = ++this.sello;
     for (let i = i0; i <= i1; i++)
       for (let j = j0; j <= j1; j++) {
         const l = this.rej.get(i * 4096 + j);
         if (l)
           for (const c of l)
-            if (!c.no && !v.has(c)) {
-              v.add(c);
+            if (!c.no && c.sello !== s) {
+              c.sello = s;
               f(c);
             }
       }
@@ -367,14 +371,14 @@ class Mundo {
     });
     for (const q in this.lo) {
       const l = this.lo[q];
-      if (!l.p.length) continue;
+      if (!l.i) continue;
       /* en un mapa grande, partido: la cámara y la sombra se ahorran lo que no ven. En uno pequeño se ve casi todo y solo suma llamadas */
       for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
         const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
         e.castShadow = e.receiveShadow = q !== 'luz';
         this.esc.add(e);
       }
-      l.p = l.n = l.c = [];
+      this.lo[q] = null;
     }
     this.nieva(2200);
   }
@@ -426,26 +430,46 @@ class Mundo {
       this.cq = new Int32Array(N * N);
       this.alt = new Float64Array(N * N).fill(NaN);
     }
-    const g = (this.cg = new Uint8Array(N * N));
-    for (const c of this.cols) {
-      if (c.no) continue;
-      const r = (c.t === 'c' ? c.r : hyp(c.hx, c.hz)) + 0.5;
-      for (let i = Math.max(0, Math.floor(c.x - r + h)); i <= Math.min(N - 1, c.x + r + h); i++)
-        for (let j = Math.max(0, Math.floor(c.z - r + h)); j <= Math.min(N - 1, c.z + r + h); j++) {
-          const X = i - h + 0.5,
-            Z = j - h + 0.5,
-            k = i * N + j;
-          if (g[k]) continue;
-          /* el terreno no cambia: la altura de cada celda se mira una sola vez */
-          let y = this.alt[k];
-          if (y !== y) y = this.alt[k] = this.h(X, Z);
-          if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
-          const a = X - c.x,
-            b = Z - c.z;
-          if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
-            g[k] = 1;
-        }
-    }
+    this.cg = new Uint8Array(N * N);
+    for (const c of this.cols) this.marca(c, 0, N - 1, 0, N - 1);
+  }
+  /** Apunta en la rejilla las casillas que tapa `c`, sin salir de las que se dan. */
+  marca(c, i0, i1, j0, j1) {
+    if (c.no) return;
+    const N = this.tam | 0,
+      h = N >> 1,
+      g = this.cg,
+      r = (c.t === 'c' ? c.r : hyp(c.hx, c.hz)) + 0.5,
+      iN = Math.min(i1, c.x + r + h),
+      jN = Math.min(j1, c.z + r + h);
+    for (let i = Math.max(i0, Math.floor(c.x - r + h)); i <= iN; i++)
+      for (let j = Math.max(j0, Math.floor(c.z - r + h)); j <= jN; j++) {
+        const X = i - h + 0.5,
+          Z = j - h + 0.5,
+          k = i * N + j;
+        if (g[k]) continue;
+        /* el terreno no cambia: la altura de cada celda se mira una sola vez */
+        let y = this.alt[k];
+        if (y !== y) y = this.alt[k] = this.h(X, Z);
+        if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
+        const a = X - c.x,
+          b = Z - c.z;
+        if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
+          g[k] = 1;
+      }
+  }
+  /** Se ha puesto o quitado `c` en plena partida: rehace solo sus casillas. La rejilla entera daría un tirón. */
+  rehaz(c) {
+    if (!this.cg) return;
+    const N = this.tam | 0,
+      h = N >> 1,
+      r = (c.t === 'c' ? c.r : hyp(c.hx, c.hz)) + 0.5,
+      i0 = Math.max(0, Math.floor(c.x - r + h)),
+      i1 = Math.min(N - 1, Math.floor(c.x + r + h)),
+      j0 = Math.max(0, Math.floor(c.z - r + h)),
+      j1 = Math.min(N - 1, Math.floor(c.z + r + h));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) this.cg[i * N + j] = 0;
+    for (const q of this.cols) this.marca(q, i0, i1, j0, j1);
   }
   campo(x, z) {
     if (!this.cg) this.rejilla();
@@ -521,7 +545,9 @@ class Mundo {
     this.esc.traverse((o) => {
       if (o.geometry && !o.userData.comun) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
-      if (o.material && !c.has(o.material)) o.material.dispose();
+      if (!o.material || c.has(o.material)) return;
+      o.material.map?.dispose(); // la letra de los carteles
+      render.suelta(o.material);
     });
     this.sol.shadow.map && this.sol.shadow.map.dispose();
   }

@@ -32,11 +32,11 @@ function mapaRiesgo(J, d) {
     n = ruido(d.sem),
     tema = d.tema,
     h = (x, z) => {
-      const k = suave(8, 22, hyp(x, z));
-      return (
-        (n.fbm(x * 0.028, z * 0.028, 3) * 2 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 2.2) * k +
-        suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z))) * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 9)
-      );
+      const k = suave(8, 22, hyp(x, z)),
+        b = suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z)));
+      let y = k && (n.fbm(x * 0.028, z * 0.028, 3) * 2 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 2.2) * k;
+      if (b) y += b * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 9);
+      return y;
     },
     w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27, trozo: 30 }));
   w.margen = 12.5;

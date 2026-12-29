@@ -312,7 +312,7 @@ class Cosas {
     T.m.position.copy(T.p);
     const c = { k: 'trineo', D: COSAS.trineo, r: COSAS.trineo.r, p: T.p, m: T.m, viva: true };
     c.col = J.w.cil(T.p.x, T.p.z, COSAS.trineo.choca, T.p.y - 1, T.p.y + 1.6);
-    J.w.cg = null;
+    J.w.rehaz(c.col);
     this.l.push(c);
     J.sacude(0.4);
     J.polvo(T.p, 40, 2);

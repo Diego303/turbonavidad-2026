@@ -2,7 +2,7 @@
 
 Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Dos modos: la historia, 15 niveles en 4 actos, y Riesgo de Nieve, sin final. Aspecto de tebeo.
 
-**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué), `docs/MODOS.md` (la ruleta de la historia y Riesgo de Nieve) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit.
+**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué), `docs/MODOS.md` (la ruleta de la historia y Riesgo de Nieve) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit. `tests/modos.test.js` compara las tablas de `MODOS.md` con el código.
 
 Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural. La única excepción son los retratos de los diálogos (`src/ui/retratos/`).
 
@@ -61,7 +61,9 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **Dos destinos de color.** La escena se dibuja en color + normales. Todo `ShaderMaterial` propio dentro de la escena debe declarar y escribir `gN`: si es transparente, empieza con `SIN_N` y acaba con `gN=vec4(0.);`. Si falta, WebGL falla o salen basuras.
 - **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
-- **Romper algo** = `w.saca(col)`. Eso borra el mapa de rutas y se recalcula solo.
+- **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
+- **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.
+- **Nada se compila a media partida.** `render.calienta` prepara al cargar todo lo que hay en la escena, aunque esté oculto. Lo que se crea después con un material nuevo va también en `muestras()` (`materiales.js`), y los materiales se sueltan con `render.suelta`, no con `dispose`: así repetir no recompila.
 - **Muros altos cerca de cámara** se recortan alrededor de Cardo (`GLSL_CORTA`). Un material nuevo del escenario tiene que incluirlo (`matG` ya lo hace).
 - **Los avisos rojos del suelo van opacos y marcados como luz** (`gN=vec4(.5,.5,1.,1.)`). Transparentes, el pase de tebeo los vuelve rosas o azules sobre la nieve.
 - **Una habilidad loca se puede cortar a la mitad.** `quitaLoc` tiene que dejar a Cardo y a los guardias como estaban: hay una prueba para las ocho.

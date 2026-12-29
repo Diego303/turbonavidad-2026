@@ -2,60 +2,107 @@
 import * as T from 'three';
 import { TAU, lerp, rng, ruido, v3 } from '../nucleo/util.js';
 
+/** Junta piezas en una sola malla. Escribe en tablas que crecen solas: es lo que más pesa al cargar un nivel. */
 class Lote {
-  /* junta piezas en una sola malla */
-  constructor() {
-    this.p = [];
-    this.n = [];
-    this.c = [];
+  constructor(cabe = 900) {
+    this.i = 0; // números escritos en cada tabla
+    this.p = new Float32Array(cabe);
+    this.n = new Float32Array(cabe);
+    this.c = new Float32Array(cabe);
     this.k = new T.Color();
   }
-  add(g, m, col, sy) {
-    if (g.index) g = g.toNonIndexed();
-    const P = g.attributes.position,
-      N = g.attributes.normal,
-      C = g.attributes.color,
-      a = v3(),
-      nm = new T.Matrix3().getNormalMatrix(m);
-    this.k.set(col || '#fff');
-    for (let i = 0; i < P.count; i++) {
-      a.fromBufferAttribute(P, i).applyMatrix4(m);
-      this.p.push(a.x, a.y, a.z);
-      a.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      this.n.push(a.x, a.y, a.z);
-      if (C) this.c.push(C.getX(i) * this.k.r, C.getY(i) * this.k.g, C.getZ(i) * this.k.b);
-      else this.c.push(this.k.r, this.k.g, this.k.b);
+  hueco(n) {
+    if (this.i + n <= this.p.length) return;
+    const N = Math.max(this.i + n, this.p.length * 2);
+    for (const q of ['p', 'n', 'c']) {
+      const a = new Float32Array(N);
+      a.set(this[q].subarray(0, this.i));
+      this[q] = a;
     }
+  }
+  add(g, m, col) {
+    if (g.index) g = SUELTA.get(g) || (SUELTA.set(g, g.toNonIndexed()), SUELTA.get(g));
+    const P = g.attributes.position.array,
+      N = g.attributes.normal.array,
+      C = g.attributes.color?.array,
+      l = P.length,
+      e = m.elements,
+      q = _n.getNormalMatrix(m).elements,
+      k = this.k.set(col || '#fff');
+    this.hueco(l);
+    const { p, n, c } = this;
+    let i = this.i;
+    for (let j = 0; j < l; j += 3, i += 3) {
+      let x = P[j],
+        y = P[j + 1],
+        z = P[j + 2];
+      p[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      p[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      p[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      x = N[j];
+      y = N[j + 1];
+      z = N[j + 2];
+      const a = q[0] * x + q[3] * y + q[6] * z,
+        b = q[1] * x + q[4] * y + q[7] * z,
+        d = q[2] * x + q[5] * y + q[8] * z,
+        h = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+      n[i] = a * h;
+      n[i + 1] = b * h;
+      n[i + 2] = d * h;
+      c[i] = C ? C[j] * k.r : k.r;
+      c[i + 1] = C ? C[j + 1] * k.g : k.g;
+      c[i + 2] = C ? C[j + 2] * k.b : k.b;
+    }
+    this.i = i;
     return this;
   }
   geo() {
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('position', new T.BufferAttribute(this.p.slice(0, this.i), 3));
+    g.setAttribute('normal', new T.BufferAttribute(this.n.slice(0, this.i), 3));
+    g.setAttribute('color', new T.BufferAttribute(this.c.slice(0, this.i), 3));
     return g;
   }
   /** La misma geometría repartida en baldosas de `l` metros según dónde cae cada triángulo. */
   trozos(l) {
     const { p, n, c } = this,
       m = new Map();
-    for (let i = 0; i < p.length; i += 9) {
+    for (let i = 0; i < this.i; i += 9) {
       const k = Math.floor((p[i] + p[i + 3] + p[i + 6]) / (3 * l)) * 1000 + Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / (3 * l));
       let t = m.get(k);
       if (!t) m.set(k, (t = new Lote()));
-      for (let j = i; j < i + 9; j++) {
-        t.p.push(p[j]);
-        t.n.push(n[j]);
-        t.c.push(c[j]);
+      t.hueco(9);
+      for (let j = i; j < i + 9; j++, t.i++) {
+        t.p[t.i] = p[j];
+        t.n[t.i] = n[j];
+        t.c[t.i] = c[j];
       }
     }
     return [...m.values()].map((t) => t.geo());
   }
 }
+const _n = new T.Matrix3();
+/** Las piezas con índice, ya desplegadas. */
+const SUELTA = new WeakMap();
+/** Una pieza de cada medida, compartida por todo el que la pida: no se modifica nunca, se hace `.clone()`. */
+const MOLDES = new Map();
+const molde =
+  (t, f) =>
+  (...a) => {
+    const k = t + a.join();
+    let g = MOLDES.get(k);
+    if (!g) {
+      if (MOLDES.size > 3000) MOLDES.clear(); // las de medida al azar no se acumulan partida tras partida
+      MOLDES.set(k, (g = f(...a)));
+      g.userData.molde = true;
+    }
+    return g;
+  };
 const M4 = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1, sy = s, sz = s) =>
   new T.Matrix4().compose(v3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), v3(s, sy, sz));
-const CAJA = (w, h, d, b = 0.03) => {
-  /* caja con cantos biselados para que cojan luz */ const g = new T.BoxGeometry(w, h, d, 1, 1, 1);
+/** Caja con cantos biselados para que cojan luz. */
+const CAJA = molde('caja', (w, h, d, b = 0.03) => {
+  const g = new T.BoxGeometry(w, h, d, 1, 1, 1);
   if (Math.min(w, h, d) < b * 3) return g;
   const s = new T.Shape(),
     x = w / 2 - b,
@@ -68,9 +115,9 @@ const CAJA = (w, h, d, b = 0.03) => {
   const e = new T.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1, steps: 1 });
   e.translate(0, 0, -(d - b * 2) / 2);
   return e;
-};
-const CIL = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n, 1),
-  ESF = (r, a = 12, b = 8) => new T.SphereGeometry(r, a, b),
+});
+const CIL = molde('cil', (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n, 1)),
+  ESF = molde('esf', (r, a = 12, b = 8) => new T.SphereGeometry(r, a, b)),
   CAPS = (r, l, n = 8) => new T.CapsuleGeometry(r, l, 3, n);
 function ROCA(s, sem) {
   const g = new T.IcosahedronGeometry(1, 2),
@@ -138,4 +185,4 @@ function PINO(sem, alto, ancho, pisos, tronco) {
   return g;
 }
 
-export { CAJA, CAPS, CIL, ESF, Lote, M4, PINO, ROCA };
+export { CAJA, CAPS, CIL, ESF, Lote, M4, MOLDES, PINO, ROCA };

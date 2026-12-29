@@ -37,11 +37,10 @@ function solar(J, d, { alto = () => 0, apagado, faroles = true, cerrado = true, 
   const r = (J.r = rng(d.sem)),
     n = ruido(d.sem),
     B = MURO,
-    h = (x, z) =>
-      alto(x, z, n) +
-      suave(B + 1, B + 26, Math.max(Math.abs(x), Math.abs(z))) *
-        (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) *
-        (Math.abs(x) < 6 && z > 0 ? 0.15 : 1),
+    h = (x, z) => {
+      const b = suave(B + 1, B + 26, Math.max(Math.abs(x), Math.abs(z)));
+      return alto(x, z, n) + (b && b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1));
+    },
     w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
   w.margen = 4;
   w.humos = [];

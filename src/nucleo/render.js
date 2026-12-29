@@ -73,6 +73,8 @@ vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(v
 vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
+/** Un material de cada programa ya compilado. */
+const VIVOS = new Map();
 const render = (() => {
   let R = null,
     lien = null,
@@ -228,6 +230,19 @@ const render = (() => {
       cam.updateProjectionMatrix();
     },
     /** Cambia los pases finales al estilo dado (se compilan una vez). */
+    /** Compila lo que hay en la escena, se vea o no, y `mas`, lo que saldrá luego: si no, hay un tirón la primera vez de cada cosa. */
+    calienta(escena, mas) {
+      R.setRenderTarget(main);
+      R.compile(escena, cam);
+      R.compile(mas, cam, escena);
+    },
+    /** Suelta un material, menos el último que use cada programa: sin ninguno, WebGL lo borra y al repetir hay que compilarlo otra vez. */
+    suelta(m) {
+      const k = R?.properties.get(m).currentProgram?.cacheKey,
+        v = VIVOS.get(k);
+      if (k && !v) VIVOS.set(k, m);
+      else if (v !== m) m.dispose();
+    },
     estilo(e) {
       est = e;
       if (!progs.has(e.id))

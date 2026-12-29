@@ -1,7 +1,7 @@
 /** Materiales con grano procedural y nieve posada. Los números que cambia cada estilo viven en UM. */
 import * as T from 'three';
 import { TI, hayDOM, v3 } from '../nucleo/util.js';
-import { ID, conId } from '../nucleo/render.js';
+import { ID, SIN_N, conId, render } from '../nucleo/render.js';
 
 const UM = {
   ti: TI,
@@ -124,6 +124,27 @@ const siluM = new T.ShaderMaterial({
 /** Material básico que brilla (ojos, brasas, bombillas). */
 const brilla = (c, e = {}) => conId(new T.MeshBasicMaterial({ color: c, toneMapped: false, ...e }), ID.luz);
 
+/** Un dibujo plano, recortado y marcado como luz: se ve igual de día que de noche. */
+const matDibujo = (t) =>
+  new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { t: { value: t } },
+    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:
+      SIN_N +
+      'varying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb*2.3,1.);gN=vec4(.5,.5,1.,1.);}',
+  });
+let _mu;
+/** Lo que sale a media partida y no está en la escena al cargar, para compilarlo antes. No se destruye. */
+const muestras = () => {
+  if (_mu) return _mu;
+  _mu = new T.Group();
+  const g = new T.PlaneGeometry(1, 1);
+  g.setAttribute('color', new T.BufferAttribute(new Float32Array(12).fill(1), 3));
+  for (const m of [MAT.nieve, matDibujo(null)]) _mu.add(new T.Mesh(g, m));
+  _mu.children.forEach((m) => (m.receiveShadow = true));
+  return _mu;
+};
 /** Suelo: nieve con relieve fino, destellos y las huellas que le estampa Rastro. */
 function matNieve(ras) {
   const m = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.82, vertexColors: true });
@@ -250,7 +271,7 @@ class Rastro {
     this.ms &&
       this.ms.forEach((m) => {
         m.geometry.dispose();
-        m.material.dispose();
+        render.suelta(m.material);
       });
   }
 }
@@ -274,4 +295,4 @@ const HALO = () => {
   return _h;
 };
 
-export { HALO, MAT, Rastro, UM, brilla, lucM, matNieve, siluM };
+export { HALO, MAT, Rastro, UM, brilla, lucM, matDibujo, matNieve, muestras, siluM };
