@@ -5,6 +5,7 @@ const E_COMIC = {
   nom: 'Tebeo',
   frase: 'Tinta gruesa, trama y golpes de color',
   mira: '#c4161f',
+  miraK: 3.4, // la mira se pinta como luz: este brillo compensa el tono que le da el pase
   gordo: 1.12,
   cabeza: 1.16,
   luz: {
@@ -34,7 +35,7 @@ const E_COMIC = {
   humo: [0.75, 0.8, 0.92],
   pases: [
     `
-    vec3 plano(vec2 p){vec3 c=C(p);float l=lum(c)+1e-3;vec3 k=c/l;float id=I(p);bool per=id>.5&&id<.9,ni=id>.1&&id<.3;float t=l*mix(.55,1.,ao(p));if(per)t=t*2.1+.06;float s=smoothstep(.27,.30,t),m=smoothstep(.62,.66,t);vec3 kn=mix(vec3(1.),k,.42);vec3 so=ni?vec3(.36,.50,.86):sat(k,per?1.1:.62)*(per?vec3(.30,.26,.40):vec3(.17,.15,.30)),me=ni?vec3(.80,.89,1.)*mix(vec3(1.),kn,.6):sat(k,1.25)*(per?vec3(.66,.60,.62):vec3(.50,.47,.50)),al=ni?min(vec3(1.),vec3(1.)*kn/max(kn.r,max(kn.g,kn.b))*1.04):sat(k,1.15)*vec3(.86,.81,.74);if(ni){m=smoothstep(.92,.98,t+(fbm(W(p).xz*.5)-.5)*.5);}vec3 r=mix(so,me,s);r=mix(r,al,m);if(id>.9)r=min(sat(c,1.1)*.42,vec3(1.));if(id<.1)r=pow(min(c,vec3(1.)),vec3(.6));return min(r,vec3(1.));}
+    vec3 plano(vec2 p){vec3 c=C(p);float l=lum(c)+1e-3;vec3 k=c/l;float id=I(p);bool per=id>.5&&id<.9,ni=id>.1&&id<.3;float t=l*mix(.55,1.,ao(p));if(per)t=t*2.1+.06;float s=smoothstep(.27,.30,t),m=smoothstep(.62,.66,t);vec3 kn=mix(vec3(1.),k,.42);vec3 so=ni?vec3(.36,.50,.86):sat(k,per?1.1:.34)*(per?vec3(.30,.26,.40):vec3(.20,.18,.27)),me=ni?vec3(.80,.89,1.)*mix(vec3(1.),kn,.6):sat(k,1.25)*(per?vec3(.66,.60,.62):vec3(.50,.47,.50)),al=ni?min(vec3(1.),vec3(1.)*kn/max(kn.r,max(kn.g,kn.b))*1.04):sat(k,1.15)*vec3(.86,.81,.74);if(ni){m=smoothstep(.92,.98,t+(fbm(W(p).xz*.5)-.5)*.5);}vec3 r=mix(so,me,s);r=mix(r,al,m);if(id>.9)r=min(sat(c,1.1)*.42,vec3(1.));if(id<.1)r=pow(min(c,vec3(1.)),vec3(.6));return min(r,vec3(1.));}
     void main(){vec2 p=ondaT(u);float g=max(1.,esc);vec2 wo=(vec2(rv(gl_FragCoord.xy/g/26.),rv(gl_FragCoord.xy/g/26.+40.))-.5)*1.6*g/re;vec3 c=plano(p);float l=lum(C(p))*mix(.5,1.,ao(p)),id=I(p);
       /* trama a 45 grados en la media sombra */vec2 q=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(4.6*g);float d=length(fract(q)-.5),t=smoothstep(.62,.18,l)*.62;float pt=smoothstep(t+.08,t-.08,d);if(id>.1&&id<.9)c=mix(c,c*(id<.3?vec3(.62,.74,.98):vec3(.45,.42,.62)),pt*step(.2,l)*.75);
       float b=max(borde(p+wo,1.5*g),borde(p+wo*.4,.8*g)*.9);float gz=(id>.5&&id<.9)?1.:.92;c=mix(c,vec3(.055,.04,.10),b*gz);

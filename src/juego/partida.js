@@ -165,10 +165,11 @@ class Partida {
       return o;
     });
     this.mira = capa(
-      new T.RingGeometry(0.2, 0.32, 28).rotateX(-Math.PI / 2),
-      { c: { value: new T.Color(3, 3, 3) } },
+      new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+      { c: { value: new T.Color(3, 3, 3) }, r: { value: 0.26 }, f: { value: 0 } },
       VSP,
-      'uniform vec3 c;void main(){gl_FragColor=vec4(c,.95);gN=vec4(0.);}',
+      /* se marca como luz para que ningún estilo la mezcle con lo que tiene debajo; `f`: fijada en un enemigo, se abre en cuatro arcos */
+      'varying vec3 q;uniform vec3 c;uniform float r,f;void main(){float d=length(q.xz),a=fract(atan(q.x,q.z)/1.5708);if(abs(d-r)>.055+.015*f||(f>.5&&abs(a-.5)<.2))discard;gl_FragColor=vec4(c,1.);gN=vec4(.5,.5,1.,1.);}',
     );
     this.mira.material.depthTest = false;
     this.mira.renderOrder = 9;
@@ -1260,7 +1261,7 @@ class Partida {
     this.fl.intensity = this.flT > 0 ? (this.flI * this.flT) / this.flM : 0;
     this.lj.intensity = this.w.kJ * 9;
     this.lj.position.set(j.c.p.x + 0.8, j.c.p.y + 2.6, j.c.p.z + 0.8);
-    this.dibuja();
+    this.dibuja(dt);
     this.camara(dt, al);
     this.w.frame(this.cine || this.titulo ? this.focoC : j.b.p);
     this.tension = amor(this.tension, this.malos.some((m) => !m.ko && m.est === 'caza') ? 1 : 0, 0.7, dt);
@@ -1296,7 +1297,7 @@ class Partida {
     $('hRs').textContent = j.lt.toFixed(1).replace('.', ',');
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
   }
-  dibuja() {
+  dibuja(dt) {
     const t = this.tropa,
       j = this.jug,
       w = this.w;
@@ -1387,12 +1388,17 @@ class Partida {
     if (this.miC !== G.estilo) {
       this.miC = G.estilo;
       for (const o of [this.mira, this.lin]) o.material.uniforms.c.value.set(G.estilo.mira || '#fff').multiplyScalar(G.estilo.mira ? 1 : 3);
+      this.mira.material.uniforms.c.value.multiplyScalar(G.estilo.miraK || 0.7);
     }
     this.lin.visible = ap && this.w && true;
     if (ap) {
-      this.tm = Math.max(0, (this.tm || 0) - 1 / 60);
-      this.mira.position.set(this.mir.x, w.h(this.mir.x, this.mir.z) + 0.14, this.mir.z);
-      this.mira.scale.setScalar(1 + (this.tm / 0.16) * 0.9);
+      this.tm = Math.max(0, (this.tm || 0) - dt);
+      const M = this.mira.material.uniforms,
+        e = this.mirE && !this.mirE.ko ? this.mirE : null;
+      M.f.value = e ? 1 : 0;
+      M.r.value = amor(M.r.value, e ? 0.8 * e.c.esc : 0.26, 24, dt);
+      this.mira.position.set(this.mir.x, (e ? e.b.p.y : w.h(this.mir.x, this.mir.z)) + 0.14, this.mir.z);
+      this.mira.scale.setScalar(1 + (this.tm / 0.16) * (e ? 0.3 : 0.9));
       const o = _a.set(j.c.p.x, j.c.p.y + 1, j.c.p.z).clone(),
         f = v3(this.mir.x - o.x, 0, this.mir.z - o.z),
         L = f.length();
@@ -1552,6 +1558,7 @@ class Partida {
   /** Punto del suelo al que apunta el jugador, venga del ratón, del mando o del dedo. */
   apunta(p, dt) {
     const y = p.y + 1;
+    this.mirE = null;
     if (E.tac || (E.pad && !(E.ax || E.ay))) {
       const [x, z, m] = rumbo(YAW_CAM);
       let e = null,
@@ -1564,6 +1571,7 @@ class Partida {
             e = q;
           }
         }
+      this.mirE = e;
       const o = e ? e.b.p : m > 0.2 ? _a.set(p.x + x * 5, y, p.z + z * 5) : null;
       if (o) {
         this.mir.x = amor(this.mir.x, o.x, 22, dt);
@@ -1594,6 +1602,7 @@ class Partida {
         e = m;
       }
     }
+    this.mirE = e;
     if (e) this.mir.set(e.b.p.x, e.b.p.y + 1, e.b.p.z);
   }
   /** Flecha al objetivo más cercano, en el borde si queda fuera. */

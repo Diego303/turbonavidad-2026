@@ -81,6 +81,8 @@ En pantalla se ven más vivos que su color base, porque el estilo sube saturaci�
 
 No uses estos códigos para decorar.
 
+**La mira** es roja y con tinta. Suelta, es un aro pequeño; fijada en un enemigo, se abre en cuatro arcos alrededor de él. Se dibuja por encima de todo.
+
 ## 3. Línea
 
 - **Grosor:** unos 1,5 píxeles a 900 de alto; crece con la pantalla.
@@ -232,8 +234,5 @@ Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña 
 
 ## 13. Por mejorar
 
-- **El lazo de los regalos** se llena de tinta. Necesita menos piezas y más gruesas.
-- **Las casas en sombra** tiran a azul muy saturado y compiten con los guardias.
-- **La mira** se pierde un poco cuando apunta a los pies de un enemigo.
 - **Entre viñetas:** los cambios de nivel podrían pasar como páginas.
 - **Los diálogos** podrían llevar un retrato dibujado de quien habla.

@@ -5,8 +5,8 @@ import { NIVELES, nivel } from '../src/juego/niveles.js';
 
 const SEMILLAS = [1, 41, 777, 20261224];
 
-test('cada nivel tiene objetivos, salida y enemigos alcanzables', () => {
-  for (const sem of SEMILLAS)
+for (const sem of SEMILLAS)
+  test(`cada nivel tiene objetivos, salida y enemigos alcanzables, semilla ${sem}`, () => {
     for (let n = 1; n <= NIVELES.length; n++) {
       const j = monta(n, sem),
         p = j.jug.b.p,
@@ -30,7 +30,7 @@ test('cada nivel tiene objetivos, salida y enemigos alcanzables', () => {
       assert.ok(j.malos.length >= 6 && j.malos.length <= 26, `${id}: ${j.malos.length} enemigos`);
       for (const m of j.malos) assert.ok(Math.hypot(m.b.p.x - p.x, m.b.p.z - p.z) > 10, `${id}: enemigo pegado a la entrada`);
     }
-});
+  });
 
 test('la misma semilla da el mismo nivel', () => {
   const foto = (j) => JSON.stringify([j.w.cols.map((c) => [c.x, c.z]), j.malos.map((m) => [m.tipo, m.b.p.x, m.b.p.z])]);

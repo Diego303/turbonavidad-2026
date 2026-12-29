@@ -35,8 +35,10 @@ function regalo(J, x, z, que) {
     const L = new Lote();
     L.add(CAJA(0.78, 0.66, 0.78, 0.04), M4(0, 0.35, 0), '#d92632');
     L.add(CAJA(0.86, 0.16, 0.86, 0.03), M4(0, 0.7, 0), '#b81824');
-    for (const r of [0, Math.PI / 2]) L.add(CAJA(0.18, 0.8, 0.89, 0.02), M4(0, 0.4, 0, r), '#ffcf3a');
-    for (const s of [-1, 1]) L.add(new T.TorusGeometry(0.16, 0.055, 6, 12), M4(s * 0.17, 0.92, 0, 0, 0, s * 0.5), '#ffcf3a');
+    for (const r of [0, Math.PI / 2]) L.add(CAJA(0.26, 0.8, 0.89, 0.02), M4(0, 0.4, 0, r), '#ffcf3a');
+    /* lazo macizo: con agujeros se llena de tinta */
+    for (const s of [-1, 1]) L.add(ESF(0.2, 10, 7), M4(s * 0.24, 0.94, 0, 0, 0, s * 0.5, 1.25, 0.72, 0.85), '#ffcf3a');
+    L.add(ESF(0.13, 8, 6), M4(0, 0.88, 0), '#ffcf3a');
     _gr = L.geo();
   }
   const m = new T.Mesh(_gr, MAT.objeto);
