@@ -1,5 +1,6 @@
 /** Animación procedural (IK de dos huesos) y muñecos de trapo por Verlet. Sin clips: todo sale de la velocidad. */
 import * as T from 'three';
+import { FORMAS } from './trajes.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
 
@@ -29,7 +30,9 @@ class Cuerpo {
     this.vel = v3();
     this.esc = o.esc || 1;
     this.jug = !!o.jug;
-    this.pal = o.pal;
+    /* traje y proporciones: solo dibujo */
+    this.tipo = o.jug ? 'cardo' : o.tipo || 'tira';
+    this.f = FORMAS[this.tipo];
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;
     this.aire = 0;
@@ -37,7 +40,6 @@ class Cuerpo {
     this.at = 0;
     this.pata = 0;
     this.arma = o.arma || null;
-    this.dosM = false;
     this.apunta = 0;
     this.ma = null;
     this.sen = 0;
@@ -50,6 +52,7 @@ class Cuerpo {
   }
   posa(dt, w) {
     const s = this.esc,
+      F = this.f,
       sp = hyp(this.vel.x, this.vel.z),
       cy = Math.cos(this.yaw),
       sy = Math.sin(this.yaw),
@@ -67,7 +70,7 @@ class Cuerpo {
     const f = this.fase,
       mv = clamp(sp / 2.5, 0, 1) * (1 - this.aire),
       ag = this.agacha,
-      al = (0.93 - 0.42 * ag) * s + Math.abs(Math.sin(f)) * 0.05 * mv * s + Math.sin(TI.value * 2 + this.res.x) * 0.006;
+      al = (0.93 * F.alto - 0.42 * ag) * s + Math.abs(Math.sin(f)) * 0.05 * mv * s + Math.sin(TI.value * 2 + this.res.x) * 0.006;
     const L = (x, y, z, o) => o.set(this.p.x + x * cy + z * sy, this.p.y + y, this.p.z - x * sy + z * cy);
     const ix = this.inc.x,
       iz = this.inc.z;
@@ -77,9 +80,11 @@ class Cuerpo {
       j[1].x += sy * 0.18 * ag * (this.desl ? -1 : 1) * s;
       j[1].z += cy * 0.18 * ag * (this.desl ? -1 : 1) * s;
     }
-    j[2].set(j[1].x + ix * 0.15 * s, j[1].y + 0.2 * s, j[1].z + iz * 0.15 * s);
-    j[2].x += sy * 0.03 * s;
-    j[2].z += cy * 0.03 * s;
+    j[1].x += sy * F.enc * s;
+    j[1].z += cy * F.enc * s;
+    j[2].set(j[1].x + ix * 0.15 * s, j[1].y + (0.2 - F.enc * 0.35) * s, j[1].z + iz * 0.15 * s);
+    j[2].x += sy * (0.03 + F.enc * 0.6) * s;
+    j[2].z += cy * (0.03 + F.enc * 0.6) * s;
     const tw =
         Math.sin(f) * 0.16 * mv +
         (this.at > 0 ? -1.0 * Math.sin(this.at * Math.PI) * (this.at > 0.5 ? 1 : -0.6) : 0) +
@@ -90,7 +95,7 @@ class Cuerpo {
       [3, -1],
       [6, 1],
     ])
-      j[i].set(j[1].x + ct * 0.2 * k * s, j[1].y - 0.055 * s, j[1].z - st * 0.2 * k * s);
+      j[i].set(j[1].x + ct * 0.2 * F.hom * k * s, j[1].y - 0.055 * s, j[1].z - st * 0.2 * F.hom * k * s);
     const hw = Math.sin(f) * -0.1 * mv,
       ch = Math.cos(this.yaw + hw),
       sh = Math.sin(this.yaw + hw);
@@ -98,7 +103,7 @@ class Cuerpo {
       [9, -1],
       [12, 1],
     ])
-      j[i].set(j[0].x + ch * 0.1 * k * s, j[0].y - 0.03 * s, j[0].z - sh * 0.1 * k * s);
+      j[i].set(j[0].x + ch * 0.1 * F.cad * k * s, j[0].y - 0.03 * s, j[0].z - sh * 0.1 * F.cad * k * s);
     const dx = sp > 0.3 ? fx / sp : 0,
       dz = sp > 0.3 ? fz / sp : 1,
       del = _z.set(sy, 0, cy).clone();
@@ -109,7 +114,7 @@ class Cuerpo {
       const q = f + o,
         av = Math.sin(q) * zan * mv,
         le = Math.max(0, Math.cos(q)) * (0.1 + zan * 0.42) * mv;
-      let lx = k * (0.11 + 0.05 * ag) * s + dx * av,
+      let lx = k * (0.11 * F.cad + 0.05 * ag) * s + dx * av,
         ly = 0.09 * s + le,
         lz = dz * av + (1 - mv) * k * 0.05 * s;
       if (this.aire > 0) {
@@ -142,8 +147,8 @@ class Cuerpo {
       ik(
         j[h],
         j[t],
-        0.45 * s,
-        0.45 * s,
+        0.45 * F.alto * s,
+        0.45 * F.alto * s,
         _x
           .copy(del)
           .addScaledVector(_y.set(cy, 0, -sy), k * 0.12)
@@ -160,6 +165,9 @@ class Cuerpo {
         hy = (0.92 - 0.34 * ag) * s + Math.max(0, Math.sin(q)) * 0.24 * mv * s,
         hz = (Math.sin(q) * 0.4 * mv + 0.1) * s;
       if (mv > 0.4) hx = k * (0.27 - 0.05 * Math.sin(q)) * s;
+      /* con más hombro o más barriga, las manos se abren */
+      hx += k * 0.2 * (F.hom - 1) * s;
+      hy += 0.93 * (F.alto - 1) * s;
       if (this.aire > 0) {
         hx = lerp(hx, k * 0.52 * s, this.aire);
         hy = lerp(hy, 1.3 * s, this.aire);
@@ -170,11 +178,11 @@ class Cuerpo {
         const e = Math.sin(this.pitch) * 0.4;
         if (k > 0) {
           hx = lerp(hx, 0.13 * s, a);
-          hy = lerp(hy, (1.26 + e * 0.5) * s, a);
+          hy = lerp(hy, (1.26 + e * 0.5 + 0.93 * (F.alto - 1)) * s, a);
           hz = lerp(hz, 0.26 * s, a);
         } else {
           hx = lerp(hx, 0.06 * s, a);
-          hy = lerp(hy, (1.24 + e) * s, a);
+          hy = lerp(hy, (1.24 + e + 0.93 * (F.alto - 1)) * s, a);
           hz = lerp(hz, 0.52 * s, a);
         }
       }
@@ -204,8 +212,8 @@ class Cuerpo {
       ik(
         j[h],
         j[t],
-        0.29 * s,
-        0.28 * s,
+        0.29 * F.bra * s,
+        0.28 * F.bra * s,
         _x
           .set(-sy, -0.75, -cy)
           .addScaledVector(_y.set(cy, 0, -sy), k * 0.7)

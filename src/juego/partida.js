@@ -1223,7 +1223,7 @@ class Partida {
         q[i * 3 + 2] = p.z;
       });
       q[45] = m.yaw;
-      q[46] = m.ko ? 1 : m === this.jug ? (this.lanza ? 2 : this.bast ? 3 : 0) : m.c.arma === 'lanza' ? 2 : 4;
+      q[46] = m.ko ? 1 : m === this.jug ? (this.lanza ? 2 : this.bast ? 3 : 0) : COD[m.c.arma] || 0;
       return q;
     });
     R0.f.push({ A: A2, B: this.balas.map((b) => [b.k, b.p.clone(), b.v.clone(), b.d === this ? 1 : 0]) });
@@ -1343,7 +1343,6 @@ class Partida {
           (this.somb = new Cuerpo({
             jug: 1,
             esc: 0.94,
-            pal: ['#1d5f7a', '#174a60', '#174a60', '#fff', '#123a4c'].map((q) => new T.Color(q).multiplyScalar(1.6)),
           })),
         k = (1 - s.t) * 0.9;
       s.j.forEach((p, i) => c.j[i].lerpVectors(p, _b.copy(s.j[0]), k));
@@ -1476,8 +1475,8 @@ class Partida {
         ],
       ],
     ])
-      for (const [a, b] of l) t[n].put(entre(c.j[a], c.j[b], rx, s * 0.8, s * 0.8), c.pal[0]);
-    t.torsoJ.put(entre(c.j[0], c.j[1], rx, s * 0.85, s * 0.85), c.pal[0]);
+      for (const [a, b] of l) t[n].put(entre(c.j[a], c.j[b], rx, s * 0.8 * c.f.g[0], s * 0.8 * c.f.g[0]), FANT);
+    t.torsoJ.put(entre(c.j[0], c.j[1], rx, s * 0.85, s * 0.85), FANT);
   }
   ejeY(p) {
     _x.set(_y.z, 0, -_y.x);
@@ -1705,7 +1704,7 @@ class Partida {
     f.A.forEach((q, k) => {
       const c = (k ? this.malos[k - 1] : this.jug).c;
       if (!R0.c[k]) {
-        R0.c[k] = new Cuerpo({ jug: !k, esc: c.esc, pal: c.pal });
+        R0.c[k] = new Cuerpo({ jug: !k, esc: c.esc, tipo: c.tipo });
         R0.c[k].ojo.copy(c.ojo);
       }
       const g = R0.c[k];
@@ -1713,7 +1712,7 @@ class Partida {
       g.j.forEach((p, n) => p.set(q[n * 3], q[n * 3 + 1], q[n * 3 + 2]).lerp(_b.set(q2[n * 3], q2[n * 3 + 1], q2[n * 3 + 2]), fr));
       g.yaw = q[45] + ang(q[45], q2[45]) * fr;
       g.rag = q[46] === 1 ? {} : null;
-      g.arma = { 2: 'lanza', 3: 'baston', 4: 'pala' }[q[46]] || null;
+      g.arma = DECOD[q[46]] || null;
       t.dibuja(g);
       if (k && q[46] === 1 && !R0.ko[k]) {
         R0.ko[k] = 1;
@@ -1761,5 +1760,10 @@ class Partida {
   }
 }
 const _r = new T.Raycaster();
+/** Color de las imágenes residuales de Cardo. */
+const FANT = new T.Color('#1d5f7a').multiplyScalar(1.6);
+/** Código de cada arma en la repetición. */
+const COD = { lanza: 2, baston: 3, pala: 4, tubo: 5, maza: 6 };
+const DECOD = Object.fromEntries(Object.entries(COD).map(([k, v]) => [v, k]));
 
 export { H, Partida };

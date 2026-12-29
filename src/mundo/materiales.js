@@ -83,6 +83,8 @@ const MAT = {
   madera: matG({ ro: 0.88, fx: 3, fy: 9 }),
   piedra: matG({ ro: 0.92, fx: 4 }),
   metal: matG({ ro: 0.5, me: 0.35, fx: 5, nieve: 0.8, gr: 0.6, rim: 0.35 }),
+  /* armas: con la identidad de quien las lleva no se distinguirían del cuerpo */
+  arma: matG({ ro: 0.5, me: 0.2, fx: 5, nieve: 0, gr: 0.3, rim: 0.35, corta: false }),
   tela: matG({ ro: 0.9, fx: 18, gr: 0.4, nieve: 0, rim: 0.4 }),
   liso: matG({ ro: 0.5, nieve: 0, gr: 0.15, rim: 0.4 }),
   pino: matG({ ro: 0.95, nieve: 0, gr: 0.6, viento: 1, dos: 1, fx: 5 }),

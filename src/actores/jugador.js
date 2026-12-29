@@ -1,7 +1,6 @@
 /** Cardo: movimiento, finta y patada. El tiempo lento no le frena tanto como al resto (ver `K_LENTO`). */
 import { amor, clamp, hyp, v3 } from '../nucleo/util.js';
 import { Cuerpo } from './cuerpo.js';
-import { PALJ } from './enemigo.js';
 import { S } from '../nucleo/audio.js';
 import { FX } from '../nucleo/render.js';
 import { E } from '../nucleo/entrada.js';
@@ -28,7 +27,7 @@ class Jugador {
     this.b = { p: v3(x, J.w.h(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
     this.pp = this.b.p.clone();
     this.yaw = this.py = yaw;
-    this.c = new Cuerpo({ jug: 1, esc: 0.94, pal: PALJ, arma: 'baston' });
+    this.c = new Cuerpo({ jug: 1, esc: 0.94, arma: 'baston' });
     this.c.p.copy(this.b.p);
     this.agachado = false;
     this.dash = 0;

@@ -57,15 +57,18 @@ La nieve ocupa la mayor parte de la pantalla. Por eso es casi blanca y sin detal
 
 ### Un color por bando
 
-| Quién                 | Color base                   | Se reconoce por                |
-| --------------------- | ---------------------------- | ------------------------------ |
-| **Cardo**             | Verde `#2f4f36` y gorro rojo | El único gorro rojo del juego  |
-| Tirador, pala y vigía | Gris azulado `#24262e`       | Casco con cuernos y máscara    |
-| Mortero               | Ocre `#4a3d1c`               | Casco claro                    |
-| Bruto                 | Granate `#4a171a`            | El más grande, con casco óxido |
-| Quien queda tapado    | Silueta `#ff5a3c`            | Mancha roja sobre la pared     |
+Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el código y la lámina no se parecen, manda la lámina.
 
-En pantalla se ven más vivos que su color base, porque el estilo sube saturación y luz.
+| Quién              | Color base                           | Se reconoce por                                              |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------ |
+| **Cardo**          | Piel verde `#6f8f45`, chaqueta negra | Gorro y fajín rojos, barba blanca, hombros enormes           |
+| Tirador y vigía    | Azul pizarra `#4d6079`               | Abrigo largo, cuello de borrego, cuernos altos, trompa       |
+| Pala               | Azul oscuro `#3f5068`                | Flaco y encorvado, abrigo hecho jirones, cuernos cortos      |
+| Mortero            | Ocre `#b9782a`                       | Bajo y ancho, casco crema sin cuernos, bombas a la espalda   |
+| Bruto              | Granate `#7c2433`                    | El más grande: hombreras con pinchos, cuernos enormes y maza |
+| Quien queda tapado | Silueta `#ff5a3c`                    | Mancha roja sobre la pared                                   |
+
+Los visores de los guardias brillan: ámbar de ronda, rojo vivo cuando te persiguen.
 
 **Enemigo nuevo:** color propio, que no sea verde ni lleve gorro rojo, y una silueta distinta. Pruébalo en negro sobre blanco: si se confunde con otro, cambia la forma antes que el color.
 
@@ -104,6 +107,7 @@ Tres tonos con corte limpio: sombra, medio y luz.
 
 - **Sol bajo y lateral**, cálido (`#fff0d2`). Las sombras son largas, duras y ayudan a componer.
 - **Los personajes reciben el doble de luz** que el escenario. No es realista: es para verlos siempre.
+- **En los personajes, cada color guarda su valor:** la luz se corta en escalones, pero el negro sigue siendo negro y el blanco, papel. Así se distinguen chaqueta, camisa y barba.
 - **Farolas y fuego** tiñen la nieve de crema. Poca intensidad: la nieve se quema enseguida.
 
 ### Trama
@@ -113,6 +117,7 @@ Puntos a 45° en la media sombra, con celdas de unos 4,6 píxeles. Los puntos cr
 ## 5. Formas y proporciones
 
 - **Cabezas un 16 % más grandes** y brazos y piernas un 12 % más gruesos que el modelo base. Solo es dibujo: no cambia los choques.
+- **Cada personaje tiene sus proporciones** en `FORMAS`: hombros, cadera, piernas, espalda y grosor de cada miembro. También es solo dibujo.
 - **Siluetas simples.** Desde la cámara un personaje mide pocos centímetros. Se reconoce por gorro, casco, arma y tamaño.
 - **Construcción artesana:** madera torcida, nieve gruesa en los tejados, bordes biselados. Nada perfecto.
 - **Objetos que se usan:** entre un 15 y un 25 % más grandes de lo lógico.
@@ -211,14 +216,14 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 
 ## 11. Dónde se toca
 
-| Quiero cambiar…                     | Está en                                                      |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Luz, sombra, trama, grosor de tinta | `src/estilos/comic.js`                                       |
-| Proporciones de los personajes      | `gordo` y `cabeza`, en el mismo archivo                      |
-| Colores y formas de la interfaz     | `src/ui/estilos.css`, bloque `[data-estilo='comic']`         |
-| Colores de los personajes           | `PALJ`, `PALM`, `PALT` y `PALB`, en `src/actores/enemigo.js` |
-| Qué suena en cada golpe             | `Partida.baja`, en `src/juego/partida.js`                    |
-| Iconos de objetos                   | `ICONOS`, en `src/juego/objetos.js`                          |
+| Quiero cambiar…                                         | Está en                                              |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| Luz, sombra, trama, grosor de tinta                     | `src/estilos/comic.js`                               |
+| Proporciones de los personajes                          | `gordo` y `cabeza`, en el mismo archivo              |
+| Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']` |
+| Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`                              |
+| Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`            |
+| Iconos de objetos                                       | `ICONOS`, en `src/juego/objetos.js`                  |
 
 Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña o `'g'` si es grande. Para las líneas: `J.impacto(punto)`.
 

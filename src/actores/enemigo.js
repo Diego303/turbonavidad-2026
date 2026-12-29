@@ -12,16 +12,12 @@ import { S, rui } from '../nucleo/audio.js';
 import { mueve, seVen } from '../mundo/fisica.js';
 import { _a, _b, _c } from './rig.js';
 
-const PALM = [new T.Color('#24262e'), new T.Color('#1b1b21'), new T.Color('#33291f'), new T.Color('#4a4c55'), new T.Color('#121216')];
-const PALB = [new T.Color('#4a171a'), new T.Color('#21161a'), new T.Color('#33291f'), new T.Color('#6b3024'), new T.Color('#121216')];
-const PALT = [new T.Color('#4a3d1c'), new T.Color('#241f16'), new T.Color('#33291f'), new T.Color('#6b5a2a'), new T.Color('#121216')];
-const PALJ = [new T.Color('#2f4f36'), new T.Color('#33322c'), new T.Color('#4a3020'), new T.Color('#fff'), new T.Color('#1d1410')];
 const TIPOS = {
-  tira: { esc: 1.06, pal: PALM, arma: 'lanza', hp: 1, pt: 100 },
-  pala: { esc: 1.04, pal: PALM, arma: 'pala', hp: 1, pt: 100 },
-  bruto: { esc: 1.3, pal: PALB, arma: 'pala', hp: 2, pt: 250 },
-  mortero: { esc: 1.1, pal: PALT, arma: 'lanza', hp: 1, pt: 150 },
-  vigia: { esc: 1.04, pal: PALM, arma: 'lanza', hp: 1, pt: 150 },
+  tira: { esc: 1.06, arma: 'lanza', hp: 1, pt: 100 },
+  pala: { esc: 1.04, arma: 'pala', hp: 1, pt: 100 },
+  bruto: { esc: 1.3, arma: 'maza', hp: 2, pt: 250 },
+  mortero: { esc: 1.1, arma: 'tubo', hp: 1, pt: 150 },
+  vigia: { esc: 1.04, arma: 'lanza', hp: 1, pt: 150 },
 };
 const IA = {
   vista: 15.5,
@@ -42,7 +38,7 @@ class Malo {
     const t = TIPOS[tipo];
     this.J = J;
     this.tipo = tipo;
-    this.c = new Cuerpo({ esc: t.esc, pal: t.pal, arma: t.arma });
+    this.c = new Cuerpo({ esc: t.esc, tipo, arma: t.arma });
     this.b = { p: v3(x, J.w.h(x, z), z), v: v3(), r: tipo === 'bruto' ? 0.5 : 0.36, h: 1.8, suelo: true };
     this.est = 'ronda';
     this.ruta = ruta;
@@ -429,7 +425,7 @@ class Malo {
         0.1,
       );
     J.chispa(p, 16);
-    if (arma === 'lanza')
+    if (arma === 'lanza' || arma === 'tubo')
       J.sueltas.push({
         k: 'lanza',
         p: p.clone(),
@@ -443,4 +439,4 @@ class Malo {
   }
 }
 
-export { IA, Malo, PALJ };
+export { IA, Malo };

@@ -247,7 +247,7 @@ Son 18 y algunas se acumulan. **(plan)** Mejoras con contrapartida, rutas entre 
 | Los golpes suenan en la página      | Onomatopeyas y líneas de impacto                 |
 
 - **Proporciones:** cabezas y brazos algo más gruesos que en el modelo, para que las siluetas se lean desde lejos.
-- **Personajes:** Cardo es verde con gorro rojo; los guardias, azul oscuro; los morteros, ocre; los brutos, granate.
+- **Personajes:** según las láminas de [`personajes.jpg`](personajes.jpg). Cardo, piel verde, chaqueta negra y gorro rojo; los guardias, azul pizarra; los morteros, ocre; los brutos, granate. Cada tipo tiene cuerpo y arma propios.
 - **Tiempo lento:** líneas de velocidad desde los bordes y color de papel viejo.
 - **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
 - **Letra:** Bangers para títulos y golpes, Barlow Condensed para leer.
@@ -295,7 +295,7 @@ src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · generador · materiales · geo
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · particulas
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas
 ├─ juego/         partida (reglas) · gancho · objetos · niveles · mejoras · cine · guion
 ├─ estilos/       un archivo por aspecto + lista.js
 └─ ui/            menús y CSS
