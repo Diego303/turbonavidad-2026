@@ -249,6 +249,8 @@ class Cuerpo {
       this.jv = null;
       return;
     }
+    /* una explosión puede volver a mover a quien ya estaba quieto */
+    this.jv ||= this.j.map((p) => p.clone());
     let n = 0;
     while (r.ac >= 1 / 60 && n++ < 3) {
       r.ac -= 1 / 60;

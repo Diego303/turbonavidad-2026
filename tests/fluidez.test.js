@@ -84,3 +84,15 @@ test('un cuerpo que sale volando se dibuja sin saltos con el tiempo lento', () =
   }
   assert.ok(l.filter((d) => d < 0.004).length === 0, 'hay fotogramas en los que el cuerpo no avanza');
 });
+
+test('una explosión vuelve a mover a un caído que ya estaba quieto', () => {
+  const j = despeja(),
+    m = j.malos[0];
+  m.cae(new Vector3(1, 0, 0));
+  for (let i = 0; i < 360; i++) m.c.verlet(j.w, 1 / 60);
+  assert.equal(m.c.jv, null);
+  const p = m.c.j[0].clone();
+  j.empuja(m, p.clone().add(new Vector3(1, 0, 0)), 5);
+  for (let i = 0; i < 20; i++) m.c.verlet(j.w, 1 / 60);
+  assert.ok(m.c.jv && m.c.j[0].distanceTo(p) > 0.3);
+});
