@@ -289,7 +289,7 @@ body:has(.car) #hud {
 #labS {
   position: relative;
   margin-top: 8px;
-  padding: 6px 30px 7px 14px;
+  padding: 6px 46px 7px 14px;
   min-height: 40px;
   background: var(--ac);
   color: var(--ac-tx);

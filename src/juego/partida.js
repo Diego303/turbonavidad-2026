@@ -115,7 +115,10 @@ class Partida {
     const o = genera(this, this.def),
       w = this.w;
     if (this.mis.limpia) this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0));
+    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0), [
+      'tira',
+      ...this.malos.map((m) => m.tipo),
+    ]);
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
