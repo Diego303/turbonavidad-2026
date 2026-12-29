@@ -247,7 +247,7 @@ const EXTRA = {
             c.at = e.at / 0.3;
             c.pata = e.pa / 0.34;
             c.posa(dt, J.w);
-            J.fant(c);
+            J.tropa.estela(c);
           }
         },
       };

@@ -383,7 +383,7 @@ src/
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
 │                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas · jefes (Riesgo)
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas · jefes (Riesgo)
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · marcas
@@ -464,7 +464,7 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 
 **Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 
-Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo.
+Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja.
 
 ## 17. Rendimiento
 

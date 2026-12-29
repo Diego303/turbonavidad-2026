@@ -80,7 +80,7 @@ class Cuerpo {
     const f = this.fase,
       mv = clamp(sp / 2.5, 0, 1) * (1 - this.aire),
       ag = this.agacha,
-      al = (0.93 * F.alto - 0.42 * ag) * s + Math.abs(Math.sin(f)) * 0.05 * mv * s + Math.sin(TI.value * 2 + this.res.x) * 0.006;
+      al = (0.915 * F.alto - 0.42 * ag) * s + Math.abs(Math.sin(f)) * 0.05 * mv * s + Math.sin(TI.value * 2 + this.res.x) * 0.006;
     const L = (x, y, z, o) => o.set(this.p.x + x * cy + z * sy, this.p.y + y, this.p.z - x * sy + z * cy);
     const ix = this.inc.x,
       iz = this.inc.z;
@@ -128,7 +128,7 @@ class Cuerpo {
       const q = f + o,
         av = Math.sin(q) * zan * mv,
         le = Math.max(0, Math.cos(q)) * (0.1 + zan * 0.42) * mv;
-      let lx = k * (0.11 * F.cad + 0.05 * ag) * s + dx * av,
+      let lx = k * (0.105 * F.cad + F.pie * (1 - mv) + 0.05 * ag) * s + dx * av,
         ly = 0.09 * s + le,
         lz = dz * av + (1 - mv) * k * 0.05 * s;
       if (this.aire > 0) {
@@ -161,7 +161,7 @@ class Cuerpo {
         0.45 * F.alto * s,
         _x
           .copy(del)
-          .addScaledVector(_y.set(cy, 0, -sy), k * 0.12)
+          .addScaledVector(_y.set(cy, 0, -sy), k * (0.14 + F.pie * 4 * (1 - mv)))
           .clone(),
         j[r],
       );

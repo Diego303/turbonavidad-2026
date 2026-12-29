@@ -1580,7 +1580,7 @@ class Partida {
       s.j.forEach((p, i) => c.j[i].lerpVectors(p, _b.copy(s.j[0]), k));
       c.rag = {};
       c.esc = 0.94 * (1 - k * 0.9);
-      this.fant(c);
+      this.tropa.estela(c);
     }
     for (const b of this.balas) {
       if (b.m) continue;
@@ -1673,43 +1673,6 @@ class Partida {
       this.lin.scale.set(0.045, 1, Math.max(0.1, (q ? q.d : L) - 0.7));
       this.lin.rotation.y = Math.atan2(f.x, f.z);
     }
-  }
-  fant(c) {
-    const t = this.tropa.t,
-      s = c.esc,
-      rx = _c.subVectors(c.j[6], c.j[3]).clone().normalize();
-    for (const [n, l] of [
-      [
-        'brazoJ',
-        [
-          [3, 4],
-          [6, 7],
-        ],
-      ],
-      [
-        'anteJ',
-        [
-          [4, 5],
-          [7, 8],
-        ],
-      ],
-      [
-        'musloJ',
-        [
-          [9, 10],
-          [12, 13],
-        ],
-      ],
-      [
-        'espiJ',
-        [
-          [10, 11],
-          [13, 14],
-        ],
-      ],
-    ])
-      for (const [a, b] of l) t[n].put(entre(c.j[a], c.j[b], rx, s * 0.8 * c.f.g[0], s * 0.8 * c.f.g[0]), FANT);
-    t.torsoJ.put(entre(c.j[0], c.j[1], rx, s * 0.85, s * 0.85), FANT);
   }
   ejeY(p) {
     _x.set(_y.z, 0, -_y.x);
@@ -2020,7 +1983,6 @@ class Partida {
 const _r = new T.Raycaster();
 const ARRIBA = v3(0, 1, 0);
 /** Color de las imágenes residuales de Cardo. */
-const FANT = new T.Color('#1d5f7a').multiplyScalar(1.6);
 /** Código de cada arma en la repetición. */
 const COD = { lanza: 2, baston: 3, pala: 4, tubo: 5, maza: 6, baculo: 7, cencerro: 8, diapason: 9 };
 const DECOD = Object.fromEntries(Object.entries(COD).map(([k, v]) => [v, k]));

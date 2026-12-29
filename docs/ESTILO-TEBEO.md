@@ -117,6 +117,7 @@ Puntos a 45° en la media sombra, con celdas de unos 4,6 píxeles. Los puntos cr
 ## 5. Formas y proporciones
 
 - **Cabezas un 16 % más grandes** y brazos y piernas un 12 % más gruesos que el modelo base. Solo es dibujo: no cambia los choques.
+- **Los cuerpos se modelan por secciones** (`masa` en `modelo.js`): hombro, bíceps, codo, muñeca. Nada de tubos rectos ni de cortes planos en las articulaciones: cada miembro pasa un poco de sus extremos para que al doblarse no haga escalón. Las manos tienen dedos y siguen al antebrazo; las botas pisan planas.
 - **Cada personaje tiene sus proporciones** en `FORMAS`: hombros, cadera, piernas, espalda y grosor de cada miembro. También es solo dibujo.
 - **Siluetas simples.** Desde la cámara un personaje mide pocos centímetros. Se reconoce por gorro, casco, arma y tamaño.
 - **Construcción artesana:** madera torcida, nieve gruesa en los tejados, bordes biselados. Nada perfecto.
@@ -223,6 +224,8 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 | Proporciones de los personajes                          | `gordo` y `cabeza`, en el mismo archivo              |
 | Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']` |
 | Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`                              |
+| Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                            |
+| Cómo se modela: secciones, tubos, correas, pelo         | `src/actores/modelo.js`                              |
 | Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`            |
 | Iconos de objetos                                       | `ICONOS`, en `src/juego/objetos.js`                  |
 

@@ -95,9 +95,10 @@ const MAT = {
   objeto: matG({ nieve: 0, gr: 0.15, corta: false }),
   nieve: matG({ nieve: 0, gr: 0.3, corta: false, id: ID.nieve }),
   cuerda: matG({ nieve: 0, gr: 0.25, corta: false }),
-  malo: matG({ fx: 18, gr: 0.4, nieve: 0, id: ID.malo, corta: false }),
+  /* cuerpos: casi sin veta. Va pegada al mundo, y al andar resbalaba por encima del personaje como una mancha */
+  malo: matG({ fx: 18, gr: 0.1, nieve: 0, id: ID.malo, corta: false }),
   maloL: matG({ nieve: 0, gr: 0.15, id: ID.malo, corta: false }),
-  jug: matG({ fx: 18, gr: 0.4, nieve: 0, id: ID.jugador, corta: false }),
+  jug: matG({ fx: 18, gr: 0.1, nieve: 0, id: ID.jugador, corta: false }),
   jugL: matG({ nieve: 0, gr: 0.15, id: ID.jugador, corta: false }),
 };
 /** Material de los lotes de luz: brilla y también se recorta delante del jugador. */
