@@ -1119,7 +1119,7 @@ function cartel(J, x, z, l) {
     /* las letras llegan después que el juego la primera vez */
     document.fonts?.ready.then(pon);
     const q = new T.Mesh(new T.PlaneGeometry(2.1, 1.05), brilla(new T.Color(1.7, 1.65, 1.5), { map: tx }));
-    q.position.set(0, 1.35, 0.14); // más pegado a la madera salen motas
+    q.position.set(0, 1.35, 0.3); // a menos de 0,2 de la madera, el dibujo deja motas en el papel
     g.add(q);
   }
   g.position.set(x, y, z);
