@@ -1,4 +1,5 @@
 /** Frases sueltas de la radio. Una por final de nivel. */
+import { E, tecla } from '../nucleo/entrada.js';
 
 const FRASES = {
   mal: [
@@ -34,6 +35,25 @@ const VOCES = {
   14: [[20, 'Llevo semanas guardándolo. No me lo despiertes.']],
   jefe: ['Ven. Tengo carbón para ti.', 'Basta de juegos.', 'Dame eso. Es mío.'],
 };
+/** Lo que enseñan los carteles de los primeros niveles: [tecla, qué hace]. Uno o dos verbos por nivel; el 1, los de moverse. */
+function lecciones(niv) {
+  const T = (k, tac) => (E.tac ? tac : tecla(k));
+  return (
+    {
+      1: [
+        [E.tac ? 'Dedo izq.' : [tecla('ad'), tecla('iz'), tecla('at'), tecla('de')].join(' '), 'moverte'],
+        [E.tac ? 'Patada' : 'Clic der.', 'patada: vuela todo'],
+        [T('gancho', 'Gancho'), 'gancho: tira', 'y luego patea'],
+        [T('agacha', 'Agachar'), 'agáchate y', 'no te oyen'],
+      ],
+      2: [
+        [T('lento', 'Lento'), 'frena el tiempo'],
+        [T('finta', 'Finta'), 'atraviesa', 'los disparos'],
+      ],
+      3: [[T('objeto', 'Objeto'), 'usa lo que salga', 'de los regalos']],
+    }[niv] || []
+  );
+}
 /** Créditos, después del último nivel. */
 const CREDITOS = [
   ['TurboNavidad 2026', 'Una noche de trabajo de un duende jubilado'],
@@ -44,4 +64,4 @@ const CREDITOS = [
 ];
 const TONO = { Noel: 74, Cardo: 92, Voz: 64, Krampus: 52, Lumbre: 150, Pipa: 210 };
 
-export { CREDITOS, FINAL, FRASES, TONO, VOCES };
+export { CREDITOS, FINAL, FRASES, TONO, VOCES, lecciones };

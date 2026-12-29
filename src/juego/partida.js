@@ -8,14 +8,15 @@ import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js'
 import { Motas, Trozos } from '../actores/particulas.js';
 import { GANCHO, Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
-import { E, rumbo, toma } from '../nucleo/entrada.js';
+import { tecla, E, rumbo, toma } from '../nucleo/entrada.js';
 import { A, MUS, S, ahoga, rui } from '../nucleo/audio.js';
 import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { UM, siluM } from '../mundo/materiales.js';
 import { junto } from './mejoras.js';
-import { TONO, VOCES } from './guion.js';
+import { TONO, VOCES, lecciones } from './guion.js';
+import { cartel } from '../mundo/piezas.js';
 import { IA } from '../actores/enemigo.js';
 import { crea } from '../actores/especiales.js';
 
@@ -59,7 +60,7 @@ class Partida {
     this.vivo = false;
     this.pausa = false;
     this.cine = null;
-    this.hp = this.hpM = 1 + (this.m.vida || 0) + (this.m.abrigo ? 2 : 0);
+    this.hp = this.hpM = 1 + (this.m.vida || 0) + (this.m.abrigo ? 2 : 0) + (OP.dos && !run.reto ? 1 : 0);
     this.bast = this.bastM = Math.max(1, 3 + 2 * (this.m.bast || 0) - (this.m.cristal ? 1 : 0) + (def.bast || 0));
     this.lanza = 0;
     this.cdA = 0;
@@ -108,6 +109,7 @@ class Partida {
     this.flI = 0;
     this.ayudas();
     this.mis.empieza?.(this);
+    this.carteles();
     const a = o[0] || { x: 0, z: 0 },
       j = this.jug.b.p;
     this.vistas = [
@@ -125,6 +127,24 @@ class Partida {
       this.pintaObj();
       this.hud();
     }
+  }
+  /** Carteles que enseñan los controles en los tres primeros niveles, cada uno a su paso. */
+  carteles() {
+    const l = lecciones(this.niv),
+      j = this.jug.b.p,
+      w = this.w;
+    this.letreros = l.map((t, i) => {
+      /* a los lados del camino de entrada, alternando, donde no haya nada */
+      let x = 0,
+        z = 0;
+      for (let k = 0; k < 40; k++) {
+        x = j.x + (i % 2 ? 1 : -1) * (3.4 + (k % 5) * 0.8);
+        z = j.z - 4 - i * 4.6 - ((k / 5) | 0) * 0.7;
+        if (w.libre(x, z, 1.3)) break;
+      }
+      cartel(this, x, z, t);
+      return [x, z];
+    });
   }
   /** Mallas de apoyo: conos de visión, focos de torre, mira, anillo del reloj y avisos de mortero. */
   ayudas() {
@@ -161,9 +181,10 @@ class Partida {
       'varying vec2 u;varying vec3 q;void main(){u=uv;q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
     this.cono = capa(
       g,
-      { k: { value: new T.Vector4(1, 1, 1, 1) } },
-      'attribute vec4 co;varying vec4 v;void main(){v=co;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      'varying vec4 v;uniform vec4 k;void main(){gl_FragColor=v*k;gN=vec4(0.);}',
+      { k: { value: new T.Vector4(1, 1, 1, 1) }, tr: { value: 0 } },
+      'attribute vec4 co;varying vec4 v;varying vec2 o;void main(){v=co;o=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+      /* `tr`: rayado además del color; cruzado cuando el guardia sospecha (v.g baja) */
+      'varying vec4 v;varying vec2 o;uniform vec4 k;uniform float tr;void main(){vec4 c=v*k;if(tr>.5){float a=step(.55,fract((o.x+o.y)*.9)),b=step(.55,fract((o.x-o.y)*.9))*step(v.g,.6),r=max(a,b);c=mix(vec4(c.rgb,c.a*.35),vec4(.08,.06,.12,min(.85,v.a*2.+.3)),r);}gl_FragColor=c;gN=vec4(0.);}',
     );
     const disco = new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
       RADIAL =
@@ -367,11 +388,13 @@ class Partida {
     if (c && this.t > 2.6) {
       if (this.tiene && this.tiene.objeto && !s.objeto && this.objs.l.length)
         t = [
-          '<b>C</b> usa ' + OBJETOS[this.objs.l[0]].n.toLowerCase() + ': ' + OBJETOS[this.objs.l[0]].d.toLowerCase(),
+          `<b>${tecla('objeto')}</b> usa ` + OBJETOS[this.objs.l[0]].n.toLowerCase() + ': ' + OBJETOS[this.objs.l[0]].d.toLowerCase(),
           'Botón Objeto: ' + OBJETOS[this.objs.l[0]].d.toLowerCase(),
         ][E.tac ? 1 : 0];
-      else if (!s.lento && this.tension > 0.5) t = E.tac ? 'Botón Lento: 3 segundos de ventaja' : '<b>Q</b> frena el tiempo 3 segundos';
-      else if (!s.gancho) t = (E.tac ? 'Botón Gancho' : '<b>E</b> lanza el gancho') + ': lo ligero viene, a lo pesado vas tú';
+      else if (!s.lento && this.tension > 0.5)
+        t = E.tac ? 'Botón Lento: 3 segundos de ventaja' : `<b>${tecla('lento')}</b> frena el tiempo 3 segundos`;
+      else if (!s.gancho)
+        t = (E.tac ? 'Botón Gancho' : `<b>${tecla('gancho')}</b> lanza el gancho`) + ': lo ligero viene, a lo pesado vas tú';
     }
     if (t !== this.tip) {
       this.tip = t;
@@ -413,13 +436,13 @@ class Partida {
     if (this.lanza) s += `<b>${this.lanza}</b>`;
     $('hAm').innerHTML = s;
     $('hAm').classList.toggle('fuego', !!this.lanza);
-    if (!$('hG').firstElementChild?.matches('svg')) $('hG').innerHTML = icono('gancho') + '<kbd>E</kbd>';
+    if ($('hG').lastElementChild?.textContent !== tecla('gancho')) $('hG').innerHTML = icono('gancho') + `<kbd>${tecla('gancho')}</kbd>`;
     const O = this.objs;
     $('hO').innerHTML =
       Array.from(
         { length: O ? O.max : 1 },
         (_, i) => `<div class="${O && O.l[i] ? '' : 'no'}">${O && O.l[i] ? icono(O.l[i]) : ''}</div>`,
-      ).join('') + `<kbd>C</kbd>`;
+      ).join('') + `<kbd>${tecla('objeto')}</kbd>`;
     $('hHp').innerHTML =
       this.hpM > 1 ? Array.from({ length: this.hpM }, (_, i) => `<i class="${i < this.hp ? '' : 'no'}"></i>`).join('') : '';
   }
@@ -1674,6 +1697,7 @@ class Partida {
     g.setDrawRange(0, n);
     g.attributes.position.needsUpdate = g.attributes.co.needsUpdate = true;
     this.cono.visible = !this.cine;
+    this.cono.material.uniforms.tr.value = OP.trama ? 1 : 0;
     this.cono.material.uniforms.k.value.set(...(G.tc || [1, 1, 1, 1]));
   }
   /** Plano libre: mira a `p` desde el ángulo `a`, a distancia `d`. */

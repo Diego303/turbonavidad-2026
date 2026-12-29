@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { E, alterna, mando, olvida, toma } from '../src/nucleo/entrada.js';
+import { E, SERIE, asigna, alterna, ponTeclas, tecla, mando, olvida, toma } from '../src/nucleo/entrada.js';
 import { JUG } from '../src/actores/jugador.js';
 import { monta } from './ayuda.js';
 
@@ -60,4 +60,30 @@ test('mando: Start pausa una sola vez por pulsación y los botones del menú no 
   assert.equal(toma('finta', 1e4), true);
   assert.equal(E.jx, 1);
   olvida();
+});
+
+test('teclas: se cambian, se intercambian si chocan, y las de la interfaz no valen', () => {
+  assert.equal(tecla('finta'), 'Espacio');
+  assert.equal(asigna('gancho', 'Escape'), null);
+  const q = asigna('gancho', 'KeyQ');
+  assert.deepEqual([q.gancho, q.lento], ['KeyQ', 'KeyE']);
+  assert.equal(tecla('gancho'), 'Q');
+  ponTeclas({ gancho: 'KeyF', pata: 'KeyF' });
+  assert.equal(tecla('gancho'), 'E', 'dos en la misma: vuelven las de serie');
+  ponTeclas({ gancho: 7, otra: 'KeyP' });
+  assert.equal(new Set(Object.keys(SERIE).map(tecla)).size, Object.keys(SERIE).length);
+  ponTeclas();
+});
+
+test('los carteles enseñan los controles en los tres primeros niveles y no quedan encima de nada', () => {
+  for (const [n, k] of [
+    [1, 4],
+    [2, 2],
+    [3, 1],
+    [4, 0],
+  ]) {
+    const j = monta(n, 41);
+    assert.equal(j.letreros.length, k);
+    for (const [x, z] of j.letreros) assert.ok(j.w.libre(x, z, 0.9), `nivel ${n}: cartel encima de algo`);
+  }
 });

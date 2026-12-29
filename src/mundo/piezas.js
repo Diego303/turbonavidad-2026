@@ -1,7 +1,7 @@
 /** Catálogo de construcciones. Las estáticas van a los lotes del mundo; las que se rompen o se mueven llevan su propia malla. */
 import * as T from 'three';
 import { CAJA, CAPS, CIL, ESF, Lote, M4 } from './geo.js';
-import { TAU, TI, ang, hyp, lerp, pick2, rnd, v3 } from '../nucleo/util.js';
+import { TAU, TI, ang, hayDOM, hyp, lerp, pick2, rnd, v3 } from '../nucleo/util.js';
 import { MAT, brilla } from './materiales.js';
 import { S, ton } from '../nucleo/audio.js';
 import { _a } from '../actores/rig.js';
@@ -1050,6 +1050,54 @@ function reloj(J, x, z, alCoger) {
   J.sueltos.push(b);
   return b;
 }
+/**
+ * Cartel de madera clavado en la nieve, de cara a la cámara. `l`: líneas; la primera, grande (la tecla).
+ * No estorba ni gasta azar: el pueblo sale igual con él o sin él.
+ */
+function cartel(J, x, z, l) {
+  const w = J.w,
+    y = w.piso(x, z),
+    L = new Lote();
+  for (const s of [-1, 1]) L.add(CAJA(0.12, 1.5, 0.12, 0.02), M4(s * 0.8, 0.7, 0), '#4a3222');
+  L.add(CAJA(2.3, 1.16, 0.12, 0.03), M4(0, 1.35, 0.04), '#7a5533');
+  L.add(CAJA(2.42, 0.14, 0.26, 0.05), M4(0, 1.98, 0.04), '#eef4ff');
+  const g = new T.Group(),
+    m = new T.Mesh(L.geo(), MAT.objeto);
+  m.castShadow = true;
+  g.add(m);
+  if (hayDOM) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const k = c.getContext('2d'),
+      pon = () => {
+        k.fillStyle = '#fffdf2';
+        k.fillRect(0, 0, 512, 256);
+        k.textAlign = 'center';
+        l.forEach((s, i) => {
+          let q = i ? (l.length > 2 ? 72 : 88) : 112;
+          do k.font = `${i ? 600 : 400} ${q}px ${i ? "'Barlow Condensed'" : 'Bangers'}, sans-serif`;
+          while (k.measureText(s).width > 480 && (q -= 4) > 20);
+          k.fillStyle = i ? '#14101f' : '#c81e28';
+          k.fillText(s, 256, i ? 112 + i * (l.length > 2 ? 64 : 88) : 106);
+        });
+        tx.needsUpdate = true;
+      },
+      tx = new T.CanvasTexture(c);
+    tx.colorSpace = T.SRGBColorSpace;
+    tx.anisotropy = 4;
+    pon();
+    /* las letras llegan después que el juego la primera vez */
+    document.fonts?.ready.then(pon);
+    const q = new T.Mesh(new T.PlaneGeometry(2.1, 1.05), brilla(new T.Color(1.7, 1.65, 1.5), { map: tx }));
+    q.position.set(0, 1.35, 0.115);
+    g.add(q);
+  }
+  g.position.set(x, y, z);
+  g.rotation.y = Math.PI / 4;
+  g.scale.setScalar(1.45);
+  w.esc.add(g);
+}
 /** Farola apagada que se enciende de un golpe. `t`: lo que le queda; `prende` lo pone la misión. */
 function faro(J, x, z) {
   const w = J.w,
@@ -1108,6 +1156,7 @@ export {
   bidon,
   cajones,
   carta,
+  cartel,
   casa,
   conte,
   faro,

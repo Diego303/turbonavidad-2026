@@ -2,6 +2,7 @@
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
 import { ESTILOS, ponEstilo } from '../estilos/lista.js';
+import { asigna, ponTeclas, tecla } from '../nucleo/entrada.js';
 import { A, S } from '../nucleo/audio.js';
 import { render } from '../nucleo/render.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
@@ -29,17 +30,17 @@ const aviso = (s) => {
   clearTimeout(aviso.t);
   aviso.t = setTimeout(() => a.classList.remove('v'), 1300);
 };
-const TECLAS = [
-  ['WASD', 'moverte'],
+const TECLAS = () => [
+  [['ad', 'iz', 'at', 'de'].map(tecla).join(' '), 'moverte'],
   ['Ratón', 'apuntar'],
   ['Clic', 'lanzar bastón o disparar'],
-  ['Clic derecho o F', 'patada; devuelve las brasas'],
-  ['E', 'gancho: lo ligero viene, a lo pesado vas'],
-  ['C', 'usar el objeto que lleves'],
-  ['Espacio', 'finta; atraviesas los disparos'],
-  ['Q', 'tiempo lento, 3 segundos'],
-  ['Mayús', 'agacharte y pasar inadvertido'],
-  ['R', 'repetir al momento'],
+  [`Clic derecho o ${tecla('pata')}`, 'patada; devuelve las brasas'],
+  [tecla('gancho'), 'gancho: lo ligero viene, a lo pesado vas'],
+  [tecla('objeto'), 'usar el objeto que lleves'],
+  [tecla('finta'), 'finta; atraviesas los disparos'],
+  [tecla('lento'), 'tiempo lento, 3 segundos'],
+  [tecla('agacha'), 'agacharte y pasar inadvertido'],
+  [tecla('otra'), 'repetir al momento'],
 ];
 const TOQUES = [
   ['Dedo izquierdo', 'moverte; apuntas solo'],
@@ -78,7 +79,7 @@ function pintaMenu(cur) {
     q.dia === r.reto && q.mejor ? `Tu marca, ${reloj(q.mejor)}` : `${NIVELES[r.niv - 1].nom}, nivel ${r.niv}`;
   $('desp').lastElementChild.textContent = q.g === 1 ? '1 galleta' : `${q.g} galletas`;
   const t = matchMedia('(pointer:coarse)').matches;
-  $('tec').innerHTML = (t ? TOQUES : TECLAS).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+  $('tec').innerHTML = (t ? TOQUES : TECLAS()).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
   marcaEstilo();
   setTimeout(() => (cur ? s : j).focus({ preventScroll: true }), 60);
 }
@@ -92,13 +93,15 @@ function marcaEstilo() {
 
 function pausa(on) {
   const c = capa(
-    `<div class="pa"><h2>En pausa</h2><div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label></div><p class="sub">Aspecto</p><div class="ees">${ESTILOS.map((e) => `<button data-a="est" data-id="${e.id}">${e.nom}</button>`).join('')}</div><div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button><button class="bo s" data-a="repite">Repetir nivel</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+    `<div class="pa"><h2>En pausa</h2><div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label><label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label></div><p class="sub">Aspecto</p><div class="ees">${ESTILOS.map((e) => `<button data-a="est" data-id="${e.id}">${e.nom}</button>`).join('')}</div><div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button><button class="bo s" data-a="repite">Repetir nivel</button><button class="bo s" data-a="teclas">Teclas</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
   );
   marcaEstilo();
   c.oninput = () => {
     OP.vol = +$('oV').value;
     OP.ayuda = +$('oA').value;
     OP.tiembla = $('oT').checked;
+    OP.trama = $('oC').checked;
+    OP.dos = $('oD').checked;
     mem.set('op2', OP);
     if (A.sal) A.sal.gain.value = A.mudo ? 0 : OP.vol;
   };
@@ -175,6 +178,70 @@ function pintaReto(q, on) {
     on,
   );
 }
+const ACCIONES = {
+  ad: 'Arriba',
+  at: 'Abajo',
+  iz: 'Izquierda',
+  de: 'Derecha',
+  pata: 'Patada',
+  gancho: 'Gancho',
+  objeto: 'Objeto',
+  finta: 'Finta',
+  lento: 'Tiempo lento',
+  agacha: 'Agacharse',
+  otra: 'Repetir',
+};
+/** Cambiar teclas: se elige una acción y se pulsa la tecla nueva. */
+function pintaTeclas(sale) {
+  const c = capa(
+    `<div class="pa"><h2>Teclas</h2><p class="fr">Elige una acción y pulsa su tecla nueva. Si ya la usaba otra, se cambian.</p><div class="ops dos te">${Object.keys(
+      ACCIONES,
+    )
+      .map((k) => `<button class="op" data-a="pon" data-k="${k}"><i>${tecla(k)}</i><span>${ACCIONES[k]}</span></button>`)
+      .join(
+        '',
+      )}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="serie">Como venían</button></div></div>`,
+  );
+  const otra = (k) => {
+    mem.set('op2', OP);
+    pintaTeclas(sale);
+    if (k) setTimeout(() => $('capa').querySelector(`[data-k=${k}]`)?.focus(), 70);
+  };
+  acciones(c, {
+    sale,
+    serie() {
+      OP.teclas = null;
+      ponTeclas();
+      otra();
+    },
+    pon(b) {
+      const k = b.dataset.k,
+        oye = (e) => {
+          /* antes que nadie: la tecla que se elige no debe hacer nada más */
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          fuera();
+          if (e.code !== 'Escape') {
+            const q = asigna(k, e.code);
+            q ? (OP.teclas = q) : aviso('Esa tecla no se puede usar');
+          }
+          otra(k);
+        },
+        raton = () => {
+          fuera();
+          otra(k);
+        },
+        fuera = () => {
+          removeEventListener('keydown', oye, true);
+          removeEventListener('mousedown', raton, true);
+        };
+      b.firstElementChild.textContent = 'Pulsa una tecla';
+      b.setAttribute('aria-pressed', true);
+      addEventListener('keydown', oye, true);
+      addEventListener('mousedown', raton, true);
+    },
+  });
+}
 function creditos(on) {
   const c = capa(
     `<div class="pa"><h2>Feliz Navidad</h2><dl class="cred">${CREDITOS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="fi"><button class="bo" data-esc data-a="sale">Volver al título</button></div></div>`,
@@ -189,4 +256,19 @@ function mejora(l, n, mej, cb) {
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
 
-export { aviso, caminos, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaDespensa, pintaMenu, pintaReto, quita };
+export {
+  aviso,
+  caminos,
+  capa,
+  creditos,
+  final,
+  marcaEstilo,
+  mejora,
+  montaMenu,
+  pausa,
+  pintaDespensa,
+  pintaMenu,
+  pintaReto,
+  pintaTeclas,
+  quita,
+};

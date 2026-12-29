@@ -341,8 +341,9 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 - **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
 - **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
+- **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
-- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. **(plan)** Teclas configurables y conos con trama para daltonismo.
+- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En la pausa se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
 
 ## 12. Arquitectura
 
@@ -450,7 +451,7 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 
 | Clave    | Contenido                                                                                                 |
 | -------- | --------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor y aspecto                                                              |
+| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas, gorro y aspecto                           |
 | `mudo`   | Sonido quitado                                                                                            |
 | `rec-N`  | Mejor tiempo del nivel N                                                                                  |
 | `max`    | Nivel más alto alcanzado                                                                                  |

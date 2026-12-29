@@ -83,11 +83,13 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 
 ## Fase 5. Lanzamiento
 
-- [ ] Aprendizaje dentro del nivel 1, con carteles en la nieve
-- [ ] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
+- [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3
+- [x] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
 - [ ] Decidir si los otros seis aspectos se quedan como extra o se borran
-- [ ] Imagen para compartir y ficha en itch.io (vale la misma carpeta `dist`)
-- [ ] Descarga inicial por debajo de 1 MB comprimido
+- [x] Imagen para compartir (`public/compartir.jpg`) y textos de la ficha ([`FICHA.md`](FICHA.md))
+- [ ] Poner la dirección completa en `og:image` de `index.html` cuando se sepa la definitiva: casi ninguna red admite rutas relativas
+- [ ] Subir la ficha a itch.io (vale la misma carpeta `dist`)
+- [x] Descarga inicial por debajo de 1 MB comprimido: 361 KB en tebeo
 
 **Hecho cuando** alguien que no conoces llega al nivel 5 en su móvil o portátil.
 

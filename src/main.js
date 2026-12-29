@@ -23,6 +23,7 @@ import {
   pintaDespensa,
   pintaMenu,
   pintaReto,
+  pintaTeclas,
   quita,
 } from './ui/ui.js';
 import { Cine } from './juego/cine.js';
@@ -171,19 +172,23 @@ function pausar() {
   j.pausa = true;
   $('avi').classList.remove('v');
   ahoga(1);
-  pausa({
-    sigue() {
-      quita();
-      j.pausa = false;
-      olvida();
-      ahoga(0);
-      ta = performance.now();
-    },
-    repite() {
-      arranca(false);
-    },
-    sale: titulo,
-  });
+  const abre = () =>
+    pausa({
+      teclas: () => pintaTeclas(abre),
+      sigue() {
+        quita();
+        j.hud();
+        j.pausa = false;
+        olvida();
+        ahoga(0);
+        ta = performance.now();
+      },
+      repite() {
+        arranca(false);
+      },
+      sale: titulo,
+    });
+  abre();
 }
 function resultado(j) {
   const t = j.t,

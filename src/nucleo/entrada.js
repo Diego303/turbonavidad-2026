@@ -1,25 +1,69 @@
 /** Teclado, ratón, mando y táctil. Las pulsaciones se guardan unos ms para que ninguna se pierda. */
-import { $, hayDOM, hyp } from './util.js';
+import { $, OP, hayDOM, hyp } from './util.js';
 
 const E = { k: {}, b: {}, rx: 0, ry: 0, bot: [0, 0, 0], tac: false, jx: 0, jy: 0, pad: null, ax: 0, ay: 0 };
-const TEC = {
-  KeyW: 'ad',
-  ArrowUp: 'ad',
-  KeyS: 'at',
-  ArrowDown: 'at',
-  KeyA: 'iz',
-  ArrowLeft: 'iz',
-  KeyD: 'de',
-  ArrowRight: 'de',
-  Space: 'finta',
-  ShiftLeft: 'agacha',
-  ShiftRight: 'agacha',
-  KeyF: 'pata',
-  KeyE: 'gancho',
-  KeyC: 'objeto',
-  KeyQ: 'lento',
-  KeyR: 'otra',
+/** Tecla de serie de cada acción. Las flechas y el otro Mayús valen siempre, salvo que se les dé otro uso. */
+const SERIE = {
+  ad: 'KeyW',
+  at: 'KeyS',
+  iz: 'KeyA',
+  de: 'KeyD',
+  pata: 'KeyF',
+  gancho: 'KeyE',
+  objeto: 'KeyC',
+  finta: 'Space',
+  lento: 'KeyQ',
+  agacha: 'ShiftLeft',
+  otra: 'KeyR',
 };
+const EXTRA = { ArrowUp: 'ad', ArrowDown: 'at', ArrowLeft: 'iz', ArrowRight: 'de', ShiftRight: 'agacha' };
+/** Teclas que ya son de la interfaz. */
+const FIJAS = new Set(['Escape', 'KeyM', 'KeyP', 'Enter', 'Tab']);
+let TEC = {},
+  SUYA = {};
+/** Pone las teclas del jugador; lo que falte o no valga, de serie. */
+function ponTeclas(q = {}) {
+  SUYA = {};
+  for (const k in SERIE) SUYA[k] = typeof q?.[k] === 'string' && !FIJAS.has(q[k]) ? q[k] : SERIE[k];
+  /* dos acciones en la misma tecla dejarían una sin usar */
+  if (new Set(Object.values(SUYA)).size < Object.keys(SERIE).length) SUYA = { ...SERIE };
+  TEC = { ...EXTRA };
+  for (const k in SUYA) TEC[SUYA[k]] = k;
+}
+/** Asigna una tecla. Si era de otra acción, se las cambian. Devuelve las que quedan, o null si esa no se puede usar. */
+function asigna(accion, code) {
+  if (FIJAS.has(code) || !code) return null;
+  const q = { ...SUYA },
+    otra = Object.keys(q).find((k) => q[k] === code);
+  if (otra) q[otra] = q[accion];
+  q[accion] = code;
+  ponTeclas(q);
+  return q;
+}
+const NOMBRES = {
+  Space: 'Espacio',
+  ShiftLeft: 'Mayús',
+  ShiftRight: 'Mayús der.',
+  ControlLeft: 'Ctrl',
+  ControlRight: 'Ctrl der.',
+  AltLeft: 'Alt',
+  AltRight: 'Alt Gr',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  Backspace: 'Borrar',
+  Semicolon: 'Ñ',
+  Comma: ',',
+  Period: '.',
+  CapsLock: 'Bloq Mayús',
+};
+/** Cómo se llama en pantalla la tecla de una acción. */
+const tecla = (k) => {
+  const c = SUYA[k];
+  return NOMBRES[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
+};
+ponTeclas(OP.teclas);
 const pulsa = (k) => {
   E.k[k] = 1;
   E.b[k] = performance.now();
@@ -231,4 +275,4 @@ function mandoMenu(m, b) {
   if (b[1]) m.querySelector('[data-esc]')?.click();
 }
 
-export { E, alterna, conecta, mando, olvida, pulsa, rumbo, suelta, toma };
+export { SERIE, asigna, ponTeclas, tecla, E, alterna, conecta, mando, olvida, pulsa, rumbo, suelta, toma };
