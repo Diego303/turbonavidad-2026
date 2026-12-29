@@ -51,7 +51,7 @@ Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNIC
 
 ## Aspecto
 
-**Tebeo (`comic`) es el estilo del juego.** Lo nuevo se diseña y se revisa ahí. Los otros seis siguen en la pausa y no deben romperse, pero no se afinan. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`: se piden siempre y cada estilo decide si las pinta.
+**Tebeo (`comic`) es el estilo del juego.** Lo nuevo se diseña y se revisa ahí. Los otros seis siguen en la pausa y no deben romperse, pero no se afinan. Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`: se piden siempre y cada estilo decide si las pinta.
 
 ## Trampas conocidas
 
