@@ -323,12 +323,30 @@ Son 24 y algunas se acumulan.
 
 ## 10. Sonido
 
-Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No hay archivos.
+Todo se sintetiza: no hay archivos. Los efectos, en el momento con Web Audio; la música, con un sintetizador propio que la graba mientras se juega.
 
-- **Música:** base electrónica con cascabeles. Va de 116 a 132 pulsos por minuto según la misión y añade capas cuando te descubren.
-- **Tiempo lento:** un filtro ahoga la mezcla, la música se frena y un tictac cuenta lo que queda.
+- **Tiempo lento:** un filtro ahoga la mezcla, la música gira más despacio (baja también de tono, como un disco) y un tictac cuenta lo que queda. Al caer, el disco se frena.
+- **Los avisos mandan:** la música va fuera del compresor de los efectos y se agacha un instante cuando te apuntan, te descubren o algo explota.
+- **Volumen:** en la pausa hay uno general y otro solo de la música, con el nombre de la que suena. La M quita todo. Con la pestaña oculta no suena nada.
 - **Voces:** un tono distinto por personaje, sin palabras.
 - **Información:** el aviso de disparo, la bomba que cae y la recarga del reloj tienen sonido propio.
+
+### La banda sonora
+
+Seis villancicos de dominio público pasados a modo menor y a techno duro. Van en los dos modos.
+
+| Clave      | Canción           | De dónde sale                                     | Género                      | Pulsos |
+| ---------- | ----------------- | ------------------------------------------------- | --------------------------- | ------ |
+| `acero`    | Cascabel de acero | Jingle Bells, Pierpont, 1857                      | Techno duro con retumbo     | 150    |
+| `carillon` | Carillón          | Shchedryk, Leontóvich, 1916                       | Drum and bass               | 174    |
+| `carbon`   | Carbón            | God Rest Ye Merry, Gentlemen, tradicional inglesa | Hardcore industrial         | 165    |
+| `fum`      | Fum, fum, fum     | Fum, fum, fum, tradicional catalana               | Ácido con voz de robot      | 145    |
+| `azucar`   | Azúcar            | Danza del hada de azúcar, Chaikovski, 1892        | Break con un bajo que habla | 160    |
+| `reyes`    | Tres reyes        | We Three Kings, Hopkins, 1857                     | Galope a doce por ocho      | 152    |
+
+- **Cuál suena.** Al azar, de una bolsa: no se repite ninguna hasta que han salido las seis, ni la última de una vuelta con la primera de la siguiente. Mapa nuevo (nivel o etapa de Riesgo), canción nueva. Repetir el mapa no la cambia: vuelve a entrar desde el golpe.
+- **Va con la partida.** Tres estados: `espera` (se habla o se ha terminado), `ronda` (nadie te ha visto) y `caza` (te persiguen). Subir de tensión entra en medio compás; bajar espera a cerrar la frase de cuatro.
+- **Cómo se hace.** `estudio` graba la canción por pistas en un hilo aparte y `cabina` las mezcla en el hilo del sonido. Por eso no se corta al cargar un mapa ni le quita tiempo al dibujo. Siempre hay una grabada de más. Primero llega lo justo para empezar y después las pistas de persecución. Si el navegador no puede, se juega sin música.
 
 ## 11. Interfaz y controles
 
@@ -361,6 +379,7 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
+├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
 │                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas · jefes (Riesgo)
@@ -478,7 +497,7 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 
 | Clave    | Contenido                                                                                                                  |
 | -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                                     |
+| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                              |
 | `mudo`   | Sonido quitado                                                                                                             |
 | `rec-N`  | Mejor tiempo del nivel N                                                                                                   |
 | `max`    | Nivel más alto alcanzado                                                                                                   |

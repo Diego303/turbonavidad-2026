@@ -68,6 +68,7 @@ const CREDITOS = [
   ['Con', 'Cardo, Pipa, Lumbre y Papá Noel'],
   ['Y', 'Krampus, que venía a por el reloj'],
   ['Los carboneros', 'Ya están en casa. Con agujetas'],
+  ['Música', 'Villancicos de siempre, a 160 por minuto'],
   ['Hecho con', 'Three.js, código y nada de nieve de verdad'],
 ];
 /** La frase suelta tras el nivel. Desde el 8 ya se sabe quién es la Voz. */

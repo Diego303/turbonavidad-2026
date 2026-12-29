@@ -164,4 +164,4 @@ El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 
 - La curva solo la ha probado un bot, que esquiva mejor que una persona. Empieza por `RIE` y `DIFICIL`.
 - Aquí no salen el del escudo, el cencerro ni el perro de nieve.
-- Quedan sin hacer: desbloqueos, más de un personaje, guardar a media partida y música propia del modo.
+- Quedan sin hacer: desbloqueos, más de un personaje y guardar a media partida.

@@ -2,7 +2,7 @@
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
 import { asigna, ponTeclas, tecla } from '../nucleo/entrada.js';
-import { A, S } from '../nucleo/audio.js';
+import { MUS, S, volumen } from '../nucleo/audio.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
 import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
@@ -102,16 +102,17 @@ function pintaMenu(cur) {
 /** `rie`: la partida de Riesgo, si es ese modo. Enseña lo que se lleva y, en vez de repetir, deja terminar. */
 function pausa(on, rie) {
   const c = capa(
-    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${llevas(rie.R)}` : ''}<div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label>${rie ? '' : `<label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label>`}</div><div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="teclas">Teclas</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
+    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${llevas(rie.R)}` : ''}<div class="aj"><label for="oV">Volumen</label><input id="oV" type="range" min="0" max="1" step=".05" value="${OP.vol}"><label for="oM">Música</label><input id="oM" type="range" min="0" max="1" step=".05" value="${OP.mus}"><label for="oA">Ayuda al apuntar</label><input id="oA" type="range" min="0" max="2" step=".1" value="${OP.ayuda}"><label class="c"><input type="checkbox" id="oT" ${OP.tiembla ? 'checked' : ''}>La cámara tiembla con los golpes</label><label class="c"><input type="checkbox" id="oC" ${OP.trama ? 'checked' : ''}>Lo que ven los guardias, también con rayas</label>${rie ? '' : `<label class="c"><input type="checkbox" id="oD" ${OP.dos ? 'checked' : ''}>Aguantas un golpe más, desde el próximo intento</label>`}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="teclas">Teclas</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
   );
   c.oninput = () => {
     OP.vol = +$('oV').value;
+    OP.mus = +$('oM').value;
     OP.ayuda = +$('oA').value;
     OP.tiembla = $('oT').checked;
     OP.trama = $('oC').checked;
     if (!rie) OP.dos = $('oD').checked;
     mem.set('op2', OP);
-    if (A.sal) A.sal.gain.value = A.mudo ? 0 : OP.vol;
+    volumen();
   };
   c.onclick = (e) => {
     const b = e.target.closest('[data-a]');

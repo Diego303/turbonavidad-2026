@@ -98,6 +98,8 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 - [ ] Ver si la ruleta hace demasiado fácil algún nivel de la historia
 - [x] Medir fotogramas en Riesgo con hasta 27 enemigos vivos: unos 60 en gráfica integrada
 - [ ] Medirlos en una partida larga de Riesgo
+- [x] Banda sonora: seis villancicos en techno duro, al azar en los dos modos y al paso de la partida
+- [ ] Escucharla jugando y ajustar volúmenes: `MEZCLA` en `audio.js` y los decibelios de cada pista en `canciones.js`
 
 **Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
 

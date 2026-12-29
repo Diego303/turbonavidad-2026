@@ -29,6 +29,7 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                                                                                                                                                                   |
 | `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pase), `ritmo` (resolución que aguanta el equipo)                                                                                                                                                                                                         |
+| `src/musica/`  | `canciones` (las seis partituras y su mezcla), `sinte` (instrumentos), `estudio` (las graba en un hilo aparte), `cabina` (las mezcla en el hilo del sonido según la partida), `musica` (cuál suena en cada mapa)                                                                                                                                        |
 | `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`, `celdas` (qué cabe en cada celda), `mapaRiesgo`, `piezas-riesgo`, `senales` (avisos del suelo y cúpulas), `cromos` (iconos en 3D)                                                                          |
 | `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `turnos` (copias de lo que cambia en cada fotograma), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas`, `jefes` (los de Riesgo)                                                      |
 | `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso); `locuras`, `ruleta` y `laboratorio` (habilidades locas); `riesgo`, `cosas`, `botin`, `efectos` y `marcas` (Riesgo de Nieve) |
@@ -71,6 +72,9 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **En las pruebas no se dibuja,** así que los cuerpos caídos no avanzan. Uno tumbado con `'boom'` o `'patada'` se queda en el aire derribando a quien pase: usa `'fuego'`.
 - **Al añadir luces**, `w.luzP`, nunca `PointLight`: una de Three obliga a compilar todo otra vez. Van en una tabla de `LUCES` (16) y solo las que se ven. Cada una encarece todos los píxeles: pocas y puntuales. Farolas sin luz real: `farola(w, x, z, color, 0)`.
 - **Lo que cambia en cada fotograma va por turnos** (`Turnos`, `Tanda`). Escribir en un búfer que la gráfica aún está leyendo para todo el juego hasta que acaba. Quien crea uno lo suelta con `fin()`.
+- **`musica.js` solo lo importa `main.js`.** Pide un hilo y un módulo de sonido con rutas de Vite, y en Node no existen. El juego le habla por `MUS` (`ten`, `k`, `vivo`), en `audio.js`.
+- **Las muestras de `sinte.js` se comparten.** El mismo golpe con las mismas medidas es la misma muestra: nadie la modifica después de recibirla.
+- **Un aviso nuevo tiene que oírse con la música puesta:** llama a `aparta` en `audio.js`.
 - **En el marcador se escribe con `pon`,** que no toca la página si el valor es el mismo.
 - **El rendimiento se mide con la gráfica real y en ventana,** no solo con el cálculo. La primera carga, con un perfil de navegador nuevo: el de siempre ya lo tiene todo compilado.
 
@@ -82,6 +86,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - Habilidades locas: `LOCURAS` en `locuras.js`; ritmo de la ruleta: `RULETA` en `ruleta.js`
 - Riesgo de Nieve: `RIE` y `DIFICIL` en `riesgo.js`; objetos: `BOTIN` en `botin.js` y `EFE` en `efectos.js`; cofres y altares: `COSAS` en `cosas.js`; jefes: `JEFES` y `ATA` en `jefes.js`
 - Vista, oído y puntería enemiga: `IA` en `enemigo.js`
+- Música: notas, forma y volumen de cada pista en `canciones.js`; cuándo cambia de estado, `CABINA` en `cabina.js`; cuánto pesa frente a los efectos, `MEZCLA` en `audio.js`
 - Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
 - Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
 - Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio. La de Riesgo, `Riesgo.coef`
@@ -90,8 +95,8 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 
 - Nombres cortos en español, como los que hay. Comentarios solo para lo que el código no dice.
 - Textos del juego en español de España, frases cortas y secas. Cardo habla poco. Nada de mayúsculas sostenidas ni signos de exclamación de más.
-- Personajes propios o de folclore de dominio público (Krampus). No uses personajes, música ni marcas de otros.
+- Personajes propios o de folclore de dominio público (Krampus). No uses personajes, música ni marcas de otros: los villancicos de la banda sonora son todos de dominio público.
 
 ## Probar a mano
 
-`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`) y enseña el contador de fotogramas.
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`, `cancion(clave)`) y enseña el contador de fotogramas.

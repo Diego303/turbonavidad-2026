@@ -6,7 +6,8 @@ import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
 import { FX, cam, render } from './nucleo/render.js';
 import { Ritmo } from './nucleo/ritmo.js';
 import { piezas } from './actores/rig.js';
-import { A, MUS, S, afina, ahoga, audio } from './nucleo/audio.js';
+import { A, MUS, S, afina, ahoga, audio, volumen } from './nucleo/audio.js';
+import { calla, enchufa, ponme, pulso, suena } from './musica/musica.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
 import { E, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
@@ -125,8 +126,12 @@ function arranca(intro) {
   const empieza = (j) => {
     quita();
     lista();
-    MUS.on = 1;
-    MUS.bpm = j.mis.bpm;
+    /* cada mapa, su canción. Repetir no la cambia: vuelve a entrar desde el golpe */
+    MUS.vivo = !(intro && def.voz);
+    MUS.k = 1;
+    MUS.ten = 0;
+    enchufa(); // por si se ha empezado antes de que saliera la plaza
+    suena(def.lab ? 'lab' : rie ? `riesgo ${RUN.sem} ${def.etapa}` : `nivel ${def.niv} ${RUN.sem}`);
     const ya = () => {
       j.vivo = true;
       if (!def.lab) j.grande(j.obj[0].t, 1.9);
@@ -217,7 +222,7 @@ function titulo() {
   limpia();
   document.body.classList.remove('jug', 'lab', 'riesgo');
   document.body.classList.add('menu', 'prep');
-  MUS.on = 0;
+  calla();
   trasPintar(plaza);
 }
 /** La plaza que se ve detrás del menú. El menú ya funciona: si entretanto se ha empezado a jugar, no hace falta. */
@@ -239,10 +244,19 @@ function plaza() {
     lista();
   });
   /* mientras la gráfica compila no hay nada en pantalla: buen momento para lo que da un tirón */
-  setTimeout(afina);
+  setTimeout(() => {
+    afina();
+    enchufa();
+  });
+}
+/** Aquí no se juega: la música se queda en el fondo hasta que se vuelva. */
+function calma() {
+  MUS.vivo = false;
+  pulso();
 }
 G.termina = (j) => {
   j.vivo = false;
+  calma();
   $('hV').hidden = true;
   /* lo que se dice al terminar, antes de la repetición y la nota */
   if (j.fin === 'bien' && j.def.vozFin && !j.hablado) {
@@ -415,6 +429,7 @@ function bucle(t) {
   const j = G.J;
   if (!j || j.pausa || j.prep || cargando || document.hidden) return;
   cuadro(clamp(dr, 0.0005, 0.05));
+  if (!j.titulo) pulso();
   if (mide) mide(dr);
   if (ritmo.mira(dr * 1e3)) escala();
 }
@@ -436,7 +451,7 @@ const ENT = {
     if (e.code === 'KeyM' && !e.repeat) {
       A.mudo = !A.mudo;
       mem.set('mudo', A.mudo);
-      if (A.sal) A.sal.gain.value = A.mudo ? 0 : OP.vol;
+      volumen();
       aviso(A.mudo ? 'Sin sonido' : 'Con sonido');
       return true;
     }
@@ -485,6 +500,8 @@ $('pau').onclick = pausar;
 addEventListener('resize', () => render.mide());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar();
+  /* nadie quiere techno saliendo de una pestaña que no ve */
+  if (A.on) document.hidden ? A.ctx.suspend() : A.ctx.resume();
 });
 OP.gorro = despensa().gorro;
 montaMenu({ juega, continua, riesgo: abreRiesgo, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
@@ -516,6 +533,11 @@ if (location.search.includes('prueba')) {
     arranca,
     juega,
     riesgo,
+    /* cancion('fum'): acero, carillon, carbon, fum, azucar o reyes */
+    cancion: ponme,
+    A,
+    MUS,
+    S,
     render,
     cam,
     TI,

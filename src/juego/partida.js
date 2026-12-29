@@ -1491,7 +1491,9 @@ class Partida {
     this.w.frame(this.cine || this.titulo ? this.focoC : j.b.p);
     this.tension = amor(this.tension, this.malos.some((m) => !m.ko && m.est === 'caza') ? 1 : 0, 0.7, dt);
     MUS.ten = this.vivo ? clamp(0.14 + this.tension * 0.8, 0, 1) : 0.05;
-    MUS.k = 1 - 0.45 * FX.lento;
+    /* al caer, el disco se va frenando */
+    MUS.k = this.fin === 'mal' ? 0.45 : 1 - 0.45 * FX.lento;
+    MUS.vivo = this.vivo;
     if (A.vie) A.vie.gain.setTargetAtTime(A.mudo ? 0 : 0.045, A.ctx.currentTime, 0.2);
     for (const f of this.flo) {
       f.t -= dt;
