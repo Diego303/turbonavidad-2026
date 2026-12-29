@@ -1,0 +1,339 @@
+/** Animación procedural (IK de dos huesos) y muñecos de trapo por Verlet. Sin clips: todo sale de la velocidad. */
+import * as T from 'three';
+import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
+import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+
+/* rodilla/codo: dos huesos hacia un objetivo */
+function ik(a, t, l1, l2, pista, m) {
+  _a.subVectors(t, a);
+  let d = _a.length();
+  const L = l1 + l2 - 0.005;
+  if (d > L) {
+    t.copy(a).addScaledVector(_a, L / d);
+    d = L;
+  }
+  _a.normalize();
+  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
+    y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  _b.copy(pista).addScaledVector(_a, -pista.dot(_a)).normalize();
+  m.copy(a).addScaledVector(_a, x).addScaledVector(_b, y);
+}
+class Cuerpo {
+  constructor(o = {}) {
+    this.j = Array.from({ length: 15 }, () => v3());
+    this.p = v3();
+    this.yaw = 0;
+    this.giraC = 0;
+    this.pitch = 0;
+    this.fase = rnd(TAU);
+    this.vel = v3();
+    this.esc = o.esc || 1;
+    this.jug = !!o.jug;
+    this.pal = o.pal;
+    this.ojo = new T.Color(6, 0.5, 0.12);
+    this.agacha = 0;
+    this.aire = 0;
+    this.inc = v3();
+    this.at = 0;
+    this.pata = 0;
+    this.arma = o.arma || null;
+    this.dosM = false;
+    this.apunta = 0;
+    this.ma = null;
+    this.sen = 0;
+    this.boca = null;
+    this.rag = null;
+    this.golpeA = 0;
+    this.ult = v3();
+    this.res = v3();
+  }
+  posa(dt, w) {
+    const s = this.esc,
+      sp = hyp(this.vel.x, this.vel.z),
+      cy = Math.cos(this.yaw),
+      sy = Math.sin(this.yaw),
+      j = this.j;
+    /* aceleración → inclinación con muelle: da peso */
+    const ax = (this.vel.x - this.ult.x) / Math.max(dt, 0.004),
+      az = (this.vel.z - this.ult.z) / Math.max(dt, 0.004);
+    this.ult.copy(this.vel);
+    this.inc.x = amor(this.inc.x, clamp(ax * 0.012, -0.35, 0.35) + this.vel.x * 0.017, 9, dt);
+    this.inc.z = amor(this.inc.z, clamp(az * 0.012, -0.35, 0.35) + this.vel.z * 0.017, 9, dt);
+    const fz = this.vel.x * sy + this.vel.z * cy,
+      fx = this.vel.x * cy - this.vel.z * sy,
+      zan = clamp(sp * 0.105, 0, 0.62) * s;
+    this.fase += ((sp * dt) / (zan * 2 + 0.22)) * Math.PI * 0.92;
+    const f = this.fase,
+      mv = clamp(sp / 2.5, 0, 1) * (1 - this.aire),
+      ag = this.agacha,
+      al = (0.93 - 0.42 * ag) * s + Math.abs(Math.sin(f)) * 0.05 * mv * s + Math.sin(TI.value * 2 + this.res.x) * 0.006;
+    const L = (x, y, z, o) => o.set(this.p.x + x * cy + z * sy, this.p.y + y, this.p.z - x * sy + z * cy);
+    const ix = this.inc.x,
+      iz = this.inc.z;
+    L(0, al - this.sen * 0.0, 0, j[0]);
+    j[1].set(j[0].x + ix * 0.55 * s, j[0].y + (0.49 - 0.06 * ag) * s, j[0].z + iz * 0.55 * s);
+    if (ag > 0.3) {
+      j[1].x += sy * 0.18 * ag * (this.desl ? -1 : 1) * s;
+      j[1].z += cy * 0.18 * ag * (this.desl ? -1 : 1) * s;
+    }
+    j[2].set(j[1].x + ix * 0.15 * s, j[1].y + 0.2 * s, j[1].z + iz * 0.15 * s);
+    j[2].x += sy * 0.03 * s;
+    j[2].z += cy * 0.03 * s;
+    const tw =
+        Math.sin(f) * 0.16 * mv +
+        (this.at > 0 ? -1.0 * Math.sin(this.at * Math.PI) * (this.at > 0.5 ? 1 : -0.6) : 0) +
+        (this.apunta > 0 ? -0.5 * this.apunta : 0),
+      ct = Math.cos(this.yaw + tw),
+      st = Math.sin(this.yaw + tw);
+    for (const [i, k] of [
+      [3, -1],
+      [6, 1],
+    ])
+      j[i].set(j[1].x + ct * 0.2 * k * s, j[1].y - 0.055 * s, j[1].z - st * 0.2 * k * s);
+    const hw = Math.sin(f) * -0.1 * mv,
+      ch = Math.cos(this.yaw + hw),
+      sh = Math.sin(this.yaw + hw);
+    for (const [i, k] of [
+      [9, -1],
+      [12, 1],
+    ])
+      j[i].set(j[0].x + ch * 0.1 * k * s, j[0].y - 0.03 * s, j[0].z - sh * 0.1 * k * s);
+    const dx = sp > 0.3 ? fx / sp : 0,
+      dz = sp > 0.3 ? fz / sp : 1,
+      del = _z.set(sy, 0, cy).clone();
+    for (const [h, r, t, k, o] of [
+      [9, 10, 11, -1, 0],
+      [12, 13, 14, 1, Math.PI],
+    ]) {
+      const q = f + o,
+        av = Math.sin(q) * zan * mv,
+        le = Math.max(0, Math.cos(q)) * (0.1 + zan * 0.42) * mv;
+      let lx = k * (0.11 + 0.05 * ag) * s + dx * av,
+        ly = 0.09 * s + le,
+        lz = dz * av + (1 - mv) * k * 0.05 * s;
+      if (this.aire > 0) {
+        const a = this.aire;
+        lx = lerp(lx, k * 0.13 * s, a);
+        ly = lerp(ly, (k > 0 ? 0.36 : 0.2) * s + clamp(-this.vel.y * 0.012, -0.1, 0.12), a);
+        lz = lerp(lz, (k > 0 ? 0.22 : -0.24) * s, a);
+      }
+      if (this.desl) {
+        lz = k > 0 ? 0.72 * s : 0.42 * s;
+        ly = k > 0 ? 0.14 * s : 0.2 * s;
+        lx = k * 0.14 * s;
+      }
+      if (this.pata > 0 && k > 0) {
+        const e = Math.sin(clamp(this.pata, 0, 1) * Math.PI);
+        lz = lerp(lz, 0.92 * s, e);
+        ly = lerp(ly, 1.02 * s, e);
+        lx = lerp(lx, 0.05 * s, e);
+      }
+      if (this.sentado) {
+        const q2 = this.sentado[k > 0 ? 1 : 0];
+        L(...q2, j[t]);
+      } else {
+        L(lx, ly, lz, j[t]);
+        if (!this.aire && w && mv < 0.5 && !this.desl) {
+          const g = w.h(j[t].x, j[t].z) + 0.09 * s;
+          if (Math.abs(g - this.p.y) < 0.35) j[t].y = Math.max(j[t].y, g);
+        }
+      }
+      ik(
+        j[h],
+        j[t],
+        0.45 * s,
+        0.45 * s,
+        _x
+          .copy(del)
+          .addScaledVector(_y.set(cy, 0, -sy), k * 0.12)
+          .clone(),
+        j[r],
+      );
+    }
+    for (const [h, r, t, k] of [
+      [3, 4, 5, -1],
+      [6, 7, 8, 1],
+    ]) {
+      const q = f + (k > 0 ? 0 : Math.PI);
+      let hx = k * 0.3 * s,
+        hy = (0.92 - 0.34 * ag) * s + Math.max(0, Math.sin(q)) * 0.24 * mv * s,
+        hz = (Math.sin(q) * 0.4 * mv + 0.1) * s;
+      if (mv > 0.4) hx = k * (0.27 - 0.05 * Math.sin(q)) * s;
+      if (this.aire > 0) {
+        hx = lerp(hx, k * 0.52 * s, this.aire);
+        hy = lerp(hy, 1.3 * s, this.aire);
+        hz = lerp(hz, 0.05 * s, this.aire);
+      }
+      const a = this.apunta;
+      if (a > 0) {
+        const e = Math.sin(this.pitch) * 0.4;
+        if (k > 0) {
+          hx = lerp(hx, 0.13 * s, a);
+          hy = lerp(hy, (1.26 + e * 0.5) * s, a);
+          hz = lerp(hz, 0.26 * s, a);
+        } else {
+          hx = lerp(hx, 0.06 * s, a);
+          hy = lerp(hy, (1.24 + e) * s, a);
+          hz = lerp(hz, 0.52 * s, a);
+        }
+      }
+      if (this.at > 0 && k > 0) {
+        const e = 1 - this.at;
+        /* carga atrás y latigazo */ const u = e < 0.28 ? e / 0.28 : 1,
+          v = e < 0.28 ? 0 : suave(0.28, 0.62, e);
+        hx = lerp(lerp(hx, 0.34 * s, u), 0.02 * s, v);
+        hy = lerp(lerp(hy, 1.72 * s, u), 1.12 * s, v);
+        hz = lerp(lerp(hz, -0.38 * s, u), 0.72 * s, v);
+      }
+      if (this.golpeA > 0 && k > 0) {
+        const e = 1 - this.golpeA,
+          v = suave(0.45, 0.75, e);
+        hx = lerp(0.5 * s, -0.25 * s, v);
+        hy = lerp(1.75 * s, 0.8 * s, v);
+        hz = lerp(-0.1 * s, 0.75 * s, v);
+      }
+      if (this.ma && this.ma[k > 0 ? 1 : 0]) {
+        const o = this.ma[k > 0 ? 1 : 0];
+        j[t].copy(o);
+      } else {
+        L(hx, hy, hz, j[t]);
+        j[t].x += ix * 0.4 * s;
+        j[t].z += iz * 0.4 * s;
+      }
+      ik(
+        j[h],
+        j[t],
+        0.29 * s,
+        0.28 * s,
+        _x
+          .set(-sy, -0.75, -cy)
+          .addScaledVector(_y.set(cy, 0, -sy), k * 0.7)
+          .clone(),
+        j[r],
+      );
+    }
+  }
+  /* cae como un muñeco: verlet con palos */
+  suelta(dir, f, arriba = 3, pt = 1) {
+    this.rag = { v: this.j.map((p) => p.clone()), L: HUESOS.map(([a, b]) => this.j[a].distanceTo(this.j[b])), t: 0 };
+    const d = 1 / 60;
+    for (let i = 0; i < 15; i++) {
+      const k = i === pt ? 1.5 : i < 9 ? 1 : 0.62,
+        q = this.rag.v[i];
+      q.x -= (this.vel.x * 0.7 + dir.x * f * k + rnd(-0.8, 0.8)) * d;
+      q.y -= (arriba * k + rnd(-0.5, 0.9)) * d;
+      q.z -= (this.vel.z * 0.7 + dir.z * f * k + rnd(-0.8, 0.8)) * d;
+    }
+  }
+  verlet(w, dt) {
+    const r = this.rag;
+    r.t += dt;
+    r.ac = (r.ac || 0) + dt;
+    if (r.t > 4.5) return;
+    let n = 0;
+    while (r.ac >= 1 / 60 && n++ < 3) {
+      r.ac -= 1 / 60;
+      const j = this.j,
+        v = r.v;
+      for (let i = 0; i < 15; i++) {
+        const a = j[i],
+          b = v[i],
+          x = a.x,
+          y = a.y,
+          z = a.z;
+        a.x += (x - b.x) * 0.992;
+        a.y += (y - b.y) * 0.992 - 22 / 3600;
+        a.z += (z - b.z) * 0.992;
+        b.set(x, y, z);
+      }
+      for (let it = 0; it < 5; it++) {
+        HUESOS.forEach(([a, b], i) => {
+          const p = j[a],
+            q = j[b],
+            x = q.x - p.x,
+            y = q.y - p.y,
+            z = q.z - p.z,
+            d = Math.sqrt(x * x + y * y + z * z) || 0.001,
+            e = ((d - r.L[i]) / d) * 0.5;
+          p.x += x * e;
+          p.y += y * e;
+          p.z += z * e;
+          q.x -= x * e;
+          q.y -= y * e;
+          q.z -= z * e;
+        });
+        for (const [a, b, m] of [
+          [9, 11, 0.4],
+          [12, 14, 0.4],
+          [3, 5, 0.25],
+          [6, 8, 0.25],
+          [0, 2, 0.6],
+          [10, 13, 0.12],
+        ]) {
+          const p = j[a],
+            q = j[b],
+            d = p.distanceTo(q);
+          if (d < m * this.esc && d > 0.001) {
+            const e = ((d - m * this.esc) / d) * 0.5;
+            _a.subVectors(q, p).multiplyScalar(e);
+            p.add(_a);
+            q.sub(_a);
+          }
+        }
+        for (let i = 0; i < 15; i++) {
+          const p = j[i],
+            y = w.h(p.x, p.z) + (i === 2 ? 0.13 : i < 2 ? 0.12 : 0.06);
+          if (p.y < y) {
+            if (!it && i === 0 && v[i].y - p.y > 0.09 && G.J) G.J.polvo(p, 5);
+            p.y = y;
+            v[i].x = lerp(v[i].x, p.x, 0.34);
+            v[i].z = lerp(v[i].z, p.z, 0.34);
+          }
+        }
+      }
+      if (r.t < 2.4)
+        for (const i of [0, 1, 2, 11, 14]) {
+          const p = j[i];
+          w.cerca(p.x, p.z, 0.2, (c) => {
+            if (p.y < c.y0 || c.dos) return;
+            let nx, nz, d;
+            if (c.t === 'c') {
+              const a = p.x - c.x,
+                e = p.z - c.z;
+              d = hyp(a, e) || 0.01;
+              if (d > c.r + 0.12) return;
+              nx = a / d;
+              nz = e / d;
+              d = c.r + 0.12 - d;
+            } else {
+              const a = p.x - c.x,
+                e = p.z - c.z,
+                lx = a * c.c - e * c.s,
+                lz = a * c.s + e * c.c,
+                ix = c.hx + 0.12 - Math.abs(lx),
+                iz = c.hz + 0.12 - Math.abs(lz);
+              if (ix < 0 || iz < 0) return;
+              if (p.y > c.y1 - 0.3) {
+                if (p.y < c.y1 + 0.1) p.y = c.y1 + 0.1;
+                return;
+              }
+              if (ix < iz) {
+                nx = Math.sign(lx) * c.c;
+                nz = -Math.sign(lx) * c.s;
+                d = ix;
+              } else {
+                nx = Math.sign(lz) * c.s;
+                nz = Math.sign(lz) * c.c;
+                d = iz;
+              }
+            }
+            if (p.y > c.y1) return;
+            p.x += nx * d;
+            p.z += nz * d;
+          });
+        }
+    }
+  }
+}
+
+export { Cuerpo };

@@ -1,0 +1,272 @@
+/**
+ * Tubería de render:
+ *   escena → color + normales + identidad (MRT) + profundidad
+ *          → oclusión ambiental → resplandor → pases del estilo activo → pantalla
+ * Cada estilo (src/estilos) aporta su GLSL y sus números; aquí no hay nada específico de ninguno.
+ */
+import * as T from 'three';
+import { TI } from './util.js';
+
+const FX = { dano: 0, lento: 0, neg: 0, vel: 0, onda: 9, foco: new T.Vector3(0.5, 0.5, 20), gol: new T.Vector3(0.5, 0.5, 0) };
+const cam = new T.PerspectiveCamera(37, 1, 0.5, 900);
+/** Identidad de cada píxel, guardada en el alfa de la normal. Los estilos la usan para tratar distinto nieve, objetos y personajes. */
+const ID = { fondo: 0, nieve: 0.2, objeto: 0.4, malo: 0.6, jugador: 0.8, luz: 1 };
+
+/* Todos los materiales de Three escriben además su normal en el segundo destino. */
+T.ShaderChunk.fog_pars_fragment += '\nlayout(location=1) out highp vec4 gN;uniform float uId;';
+T.ShaderChunk.opaque_fragment += '\n#if defined(STANDARD)\ngN=vec4(normal*.5+.5,uId);\n#else\ngN=vec4(.5,.5,1.,uId);\n#endif';
+/** Asigna la identidad a un material de Three. */
+const conId = (m, id) => {
+  const a = m.onBeforeCompile;
+  m.onBeforeCompile = function (s, r) {
+    a && a.call(this, s, r);
+    s.uniforms.uId = { value: id };
+  };
+  const k = m.customProgramCacheKey;
+  m.customProgramCacheKey = function () {
+    return k.call(this) + '|' + id;
+  };
+  return m;
+};
+/** Cabecera para los ShaderMaterial propios que se mezclan: no tocan la normal que haya debajo. */
+const SIN_N = 'layout(location=1) out highp vec4 gN;\n';
+
+const GLSL_COMUN = `
+precision highp float;in vec2 u;out vec4 sal;
+uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,cn,cf,esc;uniform vec3 foco,gol;uniform mat4 iVP,VP,iP;
+float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return rv(p)*.5+rv(p*2.1)*.27+rv(p*4.3)*.15+rv(p*8.7)*.08;}
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float Z(vec2 p){float d=texture(tD,p).r*2.-1.;return 2.*cn*cf/(cf+cn-d*(cf-cn));}
+vec3 N(vec2 p){return normalize(texture(tN,p).xyz*2.-1.+1e-4);}
+float I(vec2 p){return texture(tN,p).a;}
+bool es(float a,float b){return abs(a-b)<.08;}
+vec3 W(vec2 p){vec4 q=iVP*vec4(p*2.-1.,texture(tD,p).r*2.-1.,1.);return q.xyz/q.w;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 sat(vec3 c,float k){return max(vec3(0.),mix(vec3(lum(c)),c,k));}
+vec3 C(vec2 p){return texture(tC,p).rgb;}
+float ao(vec2 p){return texture(tA,p).r;}
+float vin(float a,float b){vec2 d=(u-.5)*vec2(re.x/re.y,1.);return 1.-smoothstep(a,b,length(d));}
+/* contorno por profundidad, normal e identidad; w en píxeles */
+float borde(vec2 p,float w){vec2 e=w/re;float z=Z(p),a=Z(p+vec2(e.x,0.)),b=Z(p-vec2(e.x,0.)),c=Z(p+vec2(0.,e.y)),d=Z(p-vec2(0.,e.y));
+  float lz=(abs(a+b-2.*z)+abs(c+d-2.*z))/z;vec3 n=N(p);float ln=(2.-dot(n,N(p+vec2(e.x,0.)))-dot(n,N(p+vec2(0.,e.y))));
+  float i=I(p),li=step(.1,abs(i-I(p+vec2(e.x,0.))))+step(.1,abs(i-I(p+vec2(0.,e.y))))+step(.1,abs(i-I(p-vec2(e.x,0.))))+step(.1,abs(i-I(p-vec2(0.,e.y))));
+  return clamp(smoothstep(.012,.03,lz)+smoothstep(.35,.9,ln)*.9+li,0.,1.);}
+/* onda del tiempo lento: anillo que nace en el jugador */
+vec2 ondaT(vec2 p){vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
+vec3 fin(vec3 c,vec3 sangre){float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
+`;
+
+const render = (() => {
+  let R = null,
+    lien = null,
+    main,
+    media,
+    ds = [],
+    us = [],
+    aux,
+    ancho = 1,
+    alto = 1,
+    escR = 1,
+    W = 1,
+    Hh = 1;
+  const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    q = new T.Mesh(new T.PlaneGeometry(2, 2)),
+    sc = new T.Scene();
+  q.frustumCulled = false;
+  sc.add(q);
+  const U = {
+    tC: { value: null },
+    tN: { value: null },
+    tD: { value: null },
+    tB: { value: null },
+    tA: { value: null },
+    tP: { value: null },
+    re: { value: new T.Vector2(1, 1) },
+    ti: { value: 0 },
+    dano: { value: 0 },
+    lento: { value: 0 },
+    neg: { value: 0 },
+    vel: { value: 0 },
+    onda: { value: 9 },
+    cn: { value: 0.5 },
+    cf: { value: 900 },
+    esc: { value: 1 },
+    foco: { value: FX.foco },
+    gol: { value: FX.gol },
+    iVP: { value: new T.Matrix4() },
+    VP: { value: new T.Matrix4() },
+    iP: { value: new T.Matrix4() },
+  };
+  const VS = 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const mat = (fs, un = {}) =>
+    new T.RawShaderMaterial({
+      glslVersion: T.GLSL3,
+      vertexShader: 'precision highp float;in vec3 position;in vec2 uv;' + VS,
+      fragmentShader: GLSL_COMUN + fs,
+      uniforms: { ...U, ...un },
+      depthTest: false,
+      depthWrite: false,
+    });
+  const o = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+  /* oclusión ambiental (Alchemy) a media resolución */
+  const mA = mat(`vec3 P(vec2 p){vec4 q=iP*vec4(p*2.-1.,texture(tD,p).r*2.-1.,1.);return q.xyz/q.w;}
+    void main(){vec3 p=P(u),n=N(u);float g=h1(gl_FragCoord.xy)*6.283,s=0.,R0=1.5,k=re.y*.5/(-p.z)*2.9;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=g+f*6.283*3.;vec2 o=vec2(cos(a),sin(a))*f*R0*k/re;vec3 d=P(u+o)-p;float dd=dot(d,d);s+=max(0.,dot(n,d)-.02-.0009*-p.z)/(dd+.08)*step(dd,R0*R0*2.2);}sal=vec4(clamp(1.-s*.20,0.,1.));}`);
+  const mAb = mat(
+    `uniform vec2 dir;void main(){float z=Z(u),s=0.,w=0.;for(int i=-3;i<4;i++){vec2 p=u+dir*float(i);float k=exp(-abs(Z(p)-z)*2.2);s+=texture(tP,p).r*k;w+=k;}sal=vec4(s/w);}`,
+    { dir: { value: new T.Vector2() } },
+  );
+  const mB = mat(
+    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec3 c=min(texture(tP,u+vec2(i,j)*px).rgb,vec3(24.));float w=(i==0?2.:1.)*(j==0?2.:1.);if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b)));s+=c*w;}sal=vec4(s/16.,1.);}`,
+    { px: { value: new T.Vector2() }, k: { value: 0 } },
+  );
+  const mU = mat(
+    `uniform vec2 px;uniform sampler2D tQ;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){float w=(i==0?2.:1.)*(j==0?2.:1.);s+=texture(tQ,u+vec2(i,j)*px).rgb*w;}sal=vec4(texture(tP,u).rgb+s/16.*.95,1.);}`,
+    { px: { value: new T.Vector2() }, tQ: { value: null } },
+  );
+  const pasa = (m, rt) => {
+    q.material = m;
+    R.setRenderTarget(rt);
+    R.render(sc, oc);
+  };
+  const progs = new Map();
+  let est = null;
+  const libera = () => {
+    [main, media, aux, ...(U._ao || []), ...ds, ...us].forEach((r) => {
+      if (r) {
+        r.depthTexture && r.depthTexture.dispose();
+        r.dispose();
+      }
+    });
+  };
+  return {
+    get R() {
+      return R;
+    },
+    get escala() {
+      return escR;
+    },
+    get alto() {
+      return alto;
+    },
+    W: () => W,
+    H: () => Hh,
+    monta(c) {
+      lien = c;
+      R = new T.WebGLRenderer({ canvas: lien, antialias: false, powerPreference: 'high-performance', stencil: false });
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = T.PCFSoftShadowMap;
+      R.toneMapping = T.NoToneMapping;
+      R.outputColorSpace = T.LinearSRGBColorSpace;
+      R.info.autoReset = false;
+      this.mide();
+    },
+    escalaA(v) {
+      escR = v;
+      this.mide();
+    },
+    mide() {
+      if (!R) return;
+      W = innerWidth;
+      Hh = innerHeight;
+      const d = Math.min(devicePixelRatio || 1, 1.5) * escR;
+      ancho = Math.max(2, Math.round(W * d));
+      alto = Math.max(2, Math.round(Hh * d));
+      R.setPixelRatio(1);
+      R.setSize(ancho, alto, false);
+      libera();
+      const dt = new T.DepthTexture(ancho, alto, T.UnsignedIntType);
+      main = new T.WebGLRenderTarget(ancho, alto, {
+        type: T.HalfFloatType,
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+        count: 2,
+        samples: 4,
+        depthBuffer: true,
+        depthTexture: dt,
+      });
+      main.textures[1].minFilter = main.textures[1].magFilter = T.NearestFilter;
+      const a = ancho >> 1 || 1,
+        b = alto >> 1 || 1,
+        r8 = { ...o, type: T.UnsignedByteType };
+      U._ao = [new T.WebGLRenderTarget(a, b, r8), new T.WebGLRenderTarget(a, b, r8)];
+      aux = new T.WebGLRenderTarget(ancho, alto, o);
+      ds = [];
+      us = [];
+      let x = ancho,
+        y = alto;
+      for (let i = 0; i < 5; i++) {
+        x = Math.max(2, x >> 1);
+        y = Math.max(2, y >> 1);
+        ds.push(new T.WebGLRenderTarget(x, y, o));
+        us.push(new T.WebGLRenderTarget(x, y, o));
+      }
+      U.re.value.set(ancho, alto);
+      U.esc.value = alto / 900;
+      cam.aspect = W / Hh;
+      cam.updateProjectionMatrix();
+    },
+    /** Cambia los pases finales al estilo dado (se compilan una vez). */
+    estilo(e) {
+      est = e;
+      if (!progs.has(e.id))
+        progs.set(
+          e.id,
+          e.pases.map((g) => mat(g)),
+        );
+    },
+    pinta(escena) {
+      R.info.reset();
+      cam.updateMatrixWorld();
+      U.VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      U.iVP.value.copy(U.VP.value).invert();
+      U.iP.value.copy(cam.projectionMatrixInverse);
+      U.cn.value = cam.near;
+      U.cf.value = cam.far;
+      U.ti.value = TI.value % 100;
+      for (const k of ['dano', 'lento', 'neg', 'vel', 'onda']) U[k].value = FX[k];
+      R.setRenderTarget(main);
+      R.render(escena, cam);
+      U.tC.value = main.textures[0];
+      U.tN.value = main.textures[1];
+      U.tD.value = main.depthTexture;
+      const [a, b] = U._ao;
+      U.tA.value = null;
+      pasa(mA, a);
+      U.tP.value = a.texture;
+      mAb.uniforms.dir.value.set(1 / a.width, 0);
+      pasa(mAb, b);
+      U.tP.value = b.texture;
+      mAb.uniforms.dir.value.set(0, 1 / a.height);
+      pasa(mAb, a);
+      U.tA.value = a.texture;
+      let s = main.textures[0];
+      U.tB.value = null;
+      for (let i = 0; i < 5; i++) {
+        U.tP.value = s;
+        mB.uniforms.px.value.set(0.5 / ds[i].width, 0.5 / ds[i].height);
+        mB.uniforms.k.value = i ? 0 : 1;
+        pasa(mB, ds[i]);
+        s = ds[i].texture;
+      }
+      let t = ds[4].texture;
+      for (let i = 3; i >= 0; i--) {
+        U.tP.value = ds[i].texture;
+        mU.uniforms.tQ.value = t;
+        mU.uniforms.px.value.set(1 / ds[i + 1].width, 1 / ds[i + 1].height);
+        pasa(mU, us[i]);
+        t = us[i].texture;
+      }
+      U.tB.value = t;
+      const p = progs.get(est.id);
+      for (let i = 0; i < p.length; i++) {
+        const u = i === p.length - 1;
+        U.tP.value = i ? aux.texture : null;
+        pasa(p[i], u ? null : aux);
+      }
+    },
+  };
+})();
+
+export { FX, ID, SIN_N, cam, conId, render };

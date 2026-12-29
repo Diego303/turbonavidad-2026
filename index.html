@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubilado contra Krampus."
+    />
+    <meta name="theme-color" content="#070d1a" />
+    <title>TurboNavidad 2026</title>
+    <link rel="icon" href="./icono.svg" type="image/svg+xml" />
+  </head>
+  <body class="menu" data-estilo="comic">
+    <canvas id="c" aria-label="Juego"></canvas>
+    <main id="menu">
+      <div class="por">
+        <h1>
+          <span>Turbo<small>2026</small></span
+          ><span>Navidad</span>
+        </h1>
+        <p>Un duende mercenario, jubilado, vuelve al trabajo. Un golpe para cada uno, él incluido.</p>
+        <button class="bo" id="jugar">Jugar</button>
+      </div>
+      <ul id="tec"></ul>
+    </main>
+    <div id="hud">
+      <div id="hN"></div>
+      <ul id="hObj"></ul>
+      <div id="hT"></div>
+      <div id="hB">
+        <div id="hR" title="Tiempo lento"><b id="hRs"></b></div>
+        <div id="hG"></div>
+        <div id="hO"></div>
+        <div id="hAm"></div>
+        <div id="hHp"></div>
+      </div>
+      <div id="gran" role="status"></div>
+      <div id="gui"><i></i><span></span></div>
+      <div id="tip" role="status"></div>
+      <div id="flo"></div>
+      <div id="bts">
+        <button data-k="lento">Lento</button><button data-k="objeto">Objeto</button><button data-k="finta">Finta</button>
+        <button data-k="gancho">Gancho</button><button data-k="pata">Patada</button><button class="g" data-k="b0">Lanzar</button>
+      </div>
+      <button id="pau" aria-label="Pausa"></button>
+    </div>
+    <div id="pal"><i></i></div>
+    <div id="cine" hidden>
+      <div id="cQ"></div>
+      <div id="cTxt"></div>
+      <button id="cS">Saltar</button>
+    </div>
+    <div id="capa" hidden></div>
+    <div id="avi" role="status"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

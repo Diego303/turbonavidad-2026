@@ -1,0 +1,256 @@
+/** Sonido sintetizado: no hay archivos de audio. `A.fil` es el filtro que ahoga todo al ralentizar el tiempo. */
+import { OP, hayDOM, lerp, mem, rnd } from './util.js';
+
+const A = { ctx: null, sal: null, eco: null, rui: null, vie: null, fil: null, mudo: mem.get('mudo', false) };
+function audio() {
+  if (!hayDOM) return null;
+  if (!A.ctx) {
+    try {
+      A.ctx = new AudioContext();
+    } catch {
+      return null;
+    }
+    const c = A.ctx,
+      k = c.createDynamicsCompressor();
+    k.threshold.value = -14;
+    k.connect(c.destination);
+    A.sal = c.createGain();
+    A.sal.gain.value = A.mudo ? 0 : OP.vol;
+    A.fil = c.createBiquadFilter();
+    A.fil.type = 'lowpass';
+    A.fil.frequency.value = 18000;
+    A.fil.Q.value = 0.6;
+    A.sal.connect(A.fil).connect(k);
+    const cv = c.createConvolver(),
+      n = (c.sampleRate * 1.6) | 0,
+      b = c.createBuffer(2, n, c.sampleRate);
+    for (let q = 0; q < 2; q++) {
+      const d = b.getChannelData(q);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+    }
+    cv.buffer = b;
+    A.eco = c.createGain();
+    A.eco.gain.value = 0.5;
+    A.eco.connect(cv).connect(A.sal);
+    A.rui = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = A.rui.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(),
+      f = c.createBiquadFilter();
+    A.vie = c.createGain();
+    s.buffer = A.rui;
+    s.loop = true;
+    f.type = 'bandpass';
+    f.frequency.value = 420;
+    f.Q.value = 0.6;
+    A.vie.gain.value = 0;
+    s.connect(f).connect(A.vie).connect(A.sal);
+    s.start();
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  return A.ctx;
+}
+const ton = (f, d, v, tipo = 'sine', f2 = 0, t0 = 0, e = 0.2) => {
+  if (!A.ctx || A.mudo) return;
+  const t = A.ctx.currentTime + t0,
+    o = A.ctx.createOscillator(),
+    g = A.ctx.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(v, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0004, t + d);
+  o.connect(g);
+  g.connect(A.sal);
+  if (e) {
+    const w = A.ctx.createGain();
+    w.gain.value = e;
+    g.connect(w).connect(A.eco);
+  }
+  o.start(t);
+  o.stop(t + d + 0.02);
+};
+const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
+  if (!A.ctx || A.mudo) return;
+  const t = A.ctx.currentTime + t0,
+    s = A.ctx.createBufferSource(),
+    b = A.ctx.createBiquadFilter(),
+    g = A.ctx.createGain();
+  s.buffer = A.rui;
+  s.playbackRate.value = rnd(0.9, 1.12);
+  b.type = tipo;
+  b.Q.value = q;
+  b.frequency.setValueAtTime(f, t);
+  if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.0004, t + d);
+  s.connect(b).connect(g);
+  g.connect(A.sal);
+  if (e) {
+    const w = A.ctx.createGain();
+    w.gain.value = e;
+    g.connect(w).connect(A.eco);
+  }
+  s.start(t, rnd(1.4));
+  s.stop(t + d + 0.02);
+};
+/** Ahoga o abre el sonido global (0 = normal, 1 = tiempo lento). */
+const ahoga = (k) => {
+  if (A.fil) A.fil.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+};
+const S = {
+  paso(v = 1) {
+    rui(0.09, 0.13 * v, rnd(700, 1000), 'lowpass', 240, 0, 0.05);
+    rui(0.05, 0.05 * v, rnd(2600, 3600), 'bandpass', 0, 0.012, 0);
+  },
+  finta() {
+    rui(0.2, 0.17, 420, 'bandpass', 2100);
+  },
+  lanza() {
+    rui(0.16, 0.16, 900, 'bandpass', 3400);
+    ton(500, 0.1, 0.03, 'triangle', 900);
+  },
+  golpe() {
+    rui(0.09, 0.34, 1500, 'lowpass', 300);
+    ton(150, 0.16, 0.34, 'sine', 46);
+    ton(900, 0.05, 0.05, 'square', 300);
+  },
+  patada() {
+    rui(0.12, 0.3, 800, 'lowpass', 160);
+    ton(110, 0.2, 0.36, 'sine', 38);
+  },
+  clava() {
+    rui(0.05, 0.22, 2400, 'bandpass');
+    ton(330, 0.09, 0.12, 'triangle', 180);
+  },
+  rebota() {
+    ton(1900, 0.12, 0.08, 'triangle', 900, 0, 0.6);
+    rui(0.04, 0.2, 4200);
+  },
+  madera(v = 1) {
+    for (let i = 0; i < 4; i++) {
+      rui(0.05, 0.2 * v, rnd(700, 2200), 'bandpass', 300, i * 0.022, 0.2, 2);
+    }
+    ton(130, 0.12, 0.2 * v, 'triangle', 60);
+  },
+  cristal() {
+    for (let i = 0; i < 5; i++) ton(rnd(2200, 5200), rnd(0.08, 0.25), 0.035, 'sine', 0, i * 0.014, 0.5);
+    rui(0.12, 0.16, 5000, 'highpass');
+  },
+  baja() {
+    ton(1318, 0.5, 0.06, 'sine', 0, 0, 0.9);
+    ton(1976, 0.6, 0.045, 'sine', 0, 0.05, 0.9);
+    ton(2663, 0.4, 0.02, 'sine', 0, 0.05, 0.9);
+  },
+  disparo(v = 1) {
+    rui(0.14, 0.22 * v, 900, 'lowpass', 160);
+    ton(190, 0.16, 0.16 * v, 'sawtooth', 50);
+  },
+  carga(v = 1) {
+    ton(260, 0.4, 0.035 * v, 'sawtooth', 760);
+  },
+  boom(v = 1) {
+    ton(95, 0.8, 0.6 * v, 'sine', 26, 0, 0.6);
+    rui(0.7, 0.5 * v, 1400, 'lowpass', 70, 0, 0.7);
+    rui(0.12, 0.25 * v, 4000, 'highpass');
+  },
+  petardo() {
+    for (let i = 0; i < 9; i++) rui(0.05, rnd(0.08, 0.2), rnd(1500, 5000), 'bandpass', 0, rnd(0.05, 0.7), 0.5);
+  },
+  dano() {
+    ton(140, 0.3, 0.3, 'sawtooth', 45);
+    rui(0.2, 0.25, 500, 'lowpass');
+  },
+  coge() {
+    ton(620, 0.07, 0.07, 'triangle');
+    ton(930, 0.1, 0.07, 'triangle', 0, 0.05);
+  },
+  meta() {
+    [523, 784, 1046, 1568].forEach((f, i) => ton(f, 0.6, 0.07, 'triangle', 0, i * 0.08, 0.8));
+  },
+  falla() {
+    [330, 262, 196, 131].forEach((f, i) => ton(f, 0.5, 0.09, 'sawtooth', 0, i * 0.12, 0.5));
+  },
+  radio() {
+    rui(0.12, 0.09, 2600, 'bandpass', 0, 0, 0, 4);
+    ton(1750, 0.05, 0.03, 'square', 0, 0.02, 0);
+  },
+  voz(g) {
+    ton(g * rnd(0.85, 1.2), rnd(0.05, 0.09), 0.045, 'sawtooth', g * rnd(0.7, 1), 0, 0.12);
+    rui(0.05, 0.018, g * 9);
+  },
+  alerta() {
+    ton(880, 0.09, 0.09, 'square');
+    ton(1175, 0.14, 0.09, 'square', 0, 0.09);
+  },
+  duda() {
+    ton(520, 0.12, 0.06, 'triangle', 640);
+  },
+  lentoSi() {
+    ton(520, 1.1, 0.2, 'sine', 58, 0, 0.8);
+    ton(1040, 0.9, 0.05, 'triangle', 90, 0, 0.8);
+    rui(0.7, 0.12, 2400, 'bandpass', 160);
+  },
+  lentoNo() {
+    ton(70, 0.45, 0.16, 'sine', 460, 0, 0.6);
+    rui(0.4, 0.1, 200, 'bandpass', 3000);
+  },
+  tictac(a) {
+    ton(a ? 1500 : 1150, 0.035, 0.12, 'square', 0, 0, 0.5);
+  },
+  lleno() {
+    ton(1046, 0.3, 0.04, 'sine', 0, 0, 0.8);
+    ton(1568, 0.4, 0.035, 'sine', 0, 0.07, 0.8);
+  },
+  tic() {
+    ton(420, 0.05, 0.06, 'square', 300, 0, 0);
+  },
+  gancho() {
+    rui(0.22, 0.2, 700, 'bandpass', 2600, 0, 0.1, 2);
+    rui(0.1, 0.12, 300, 'lowpass', 900);
+  },
+  engancha(g) {
+    rui(0.05, 0.32, 1900, 'bandpass');
+    for (let i = 0; i < 5; i++) rui(0.03, 0.1, rnd(500, 900), 'bandpass', 0, 0.03 + i * 0.022, 0.05, 8);
+    ton(g ? 90 : 140, 0.22, 0.26, 'triangle', g ? 190 : 420, 0.02);
+  },
+  cascabel(v = 1) {
+    for (let i = 0; i < 6; i++) ton(rnd(3000, 4600), 0.12, 0.05 * v, 'triangle', 0, i * 0.055, 0.6);
+  },
+  muelle() {
+    ton(140, 0.5, 0.3, 'triangle', 900);
+    ton(280, 0.4, 0.12, 'square', 1500, 0.03);
+  },
+  silba(v = 1) {
+    ton(1500, 0.7, 0.05 * v, 'sine', 420, 0, 0.3);
+  },
+};
+/* Música: base electrónica con cascabeles; `ten` (0..1) sube la intensidad. */
+const MUS = { on: 0, t: 0, i: 0, ten: 0, raiz: 41, bpm: 122, k: 1 };
+if (hayDOM)
+  setInterval(() => {
+    if (!MUS.on || !A.ctx || A.mudo || document.hidden || A.ctx.state !== 'running') return;
+    const s = 60 / (MUS.bpm * MUS.k) / 4;
+    if (MUS.t < A.ctx.currentTime) MUS.t = A.ctx.currentTime + 0.05;
+    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+    while (MUS.t < A.ctx.currentTime + 0.3) {
+      const i = MUS.i++,
+        p = i % 16,
+        c = [0, 0, -4, -2][(i >> 5) % 4],
+        t0 = MUS.t - A.ctx.currentTime,
+        k = MUS.ten;
+      MUS.t += s;
+      if (p % 4 === 2 || (k > 0.5 && p % 2 === 0)) rui(0.05, 0.035 + 0.03 * k, 8200, 'highpass', 0, t0, 0.1);
+      if (k > 0.25 && (p === 0 || p === 8 || (k > 0.7 && p === 10))) ton(120, 0.2, 0.34 * Math.min(1, k + 0.2), 'sine', 38, t0, 0.02);
+      if (k > 0.45 && p % 8 === 4) rui(0.13, 0.15 * k, 1900, 'bandpass', 900, t0, 0.3);
+      const b = [0, 0, 12, 0, 0, 7, 0, 10, 0, 0, 12, 0, 3, 0, 7, 5][p];
+      if (p % 2 === 0 || k > 0.55) ton(hz(MUS.raiz + c + b - 12), 0.13, 0.07 + 0.06 * k, 'sawtooth', 0, t0, 0.05);
+      if (i % 4 === 0) {
+        const m = [12, 15, 19, 24, 22, 19, 15, 17][(i >> 2) % 8];
+        if (k < 0.9 || p % 8 === 0) ton(hz(MUS.raiz + c + m + 12), 0.5, 0.022 + 0.016 * k, 'sine', 0, t0, 0.8);
+      }
+    }
+  }, 90);
+
+export { A, MUS, S, ahoga, audio, rui, ton };

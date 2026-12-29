@@ -1,0 +1,117 @@
+# Plan de implementación
+
+Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa están en [`DISENO-TECNICO.md`](DISENO-TECNICO.md).
+
+## Estado
+
+- [x] Motor: paso fijo, colisiones, caídas, partículas y sonido sintetizado
+- [x] Bastón, patada, finta, sigilo y tiempo lento de 3 s
+- [x] Gancho de cuerda con regla de pesos
+- [x] 4 objetos y 18 mejoras
+- [x] 5 tipos de enemigo y 3 misiones
+- [x] Campaña de 15 niveles en 4 actos, con historia y dificultad creciente
+- [x] Aspecto de tebeo
+- [x] Teclado y ratón, mando y táctil
+- [x] Pruebas automáticas y despliegue a GitHub Pages
+- [ ] Probado por personas y medido en equipos reales
+- [ ] Misión propia en cada nivel
+- [ ] Krampus
+- [ ] Final
+
+## Fase 0. Ponerlo en línea
+
+1. Crea en GitHub el repositorio vacío `turbonavidad-2026`, público (en cuentas gratuitas, Pages lo exige).
+2. En la carpeta del proyecto, que ya trae las ramas `master` y `develop`:
+   ```bash
+   git remote add origin git@github.com:TU_USUARIO/turbonavidad-2026.git
+   git push -u origin master develop
+   ```
+3. En _Settings → Pages → Build and deployment_, elige _Source: GitHub Actions_. Deja `master` como rama por defecto: el entorno `github-pages` solo admite despliegues desde ella.
+4. Si el primer despliegue falló porque Pages aún no estaba activo, relánzalo en _Actions → Producción → Run workflow_.
+
+**Hecho cuando** `https://TU_USUARIO.github.io/turbonavidad-2026/` carga el juego.
+
+## Fase 1. Afinar el tacto
+
+Antes de añadir nada. Es la fase que decide si el juego es bueno.
+
+- [ ] Medir fotogramas por segundo en un portátil con gráfica integrada, un sobremesa y un móvil
+- [ ] Sesión con 3 a 5 personas, sin explicarles nada. Apuntar dónde caen, si usan Q y E, y si patean cosas
+- [ ] Ajustar `JUG`, `COMBATE`, `GANCHO` e `IA` con lo observado
+- [ ] Botón de agacharse en el móvil y pausa con el mando
+- [ ] Guardar la partida en curso para seguir otro día
+
+**Hecho cuando** va a 60 fps en el equipo de referencia y quien prueba usa el gancho y el tiempo lento sin que se lo digan.
+
+## Fase 2. Que cada partida sea distinta
+
+- [ ] Mejoras con contrapartida: más de una cosa a cambio de menos de otra
+- [ ] Combinaciones que se noten, por ejemplo cinturón de plomo con botas de herrero
+- [ ] Elegir entre dos niveles siguientes, con premio distinto
+- [ ] Galletas: moneda permanente para desbloquear objetos iniciales y gorros
+- [ ] Reto diario con la semilla de la fecha
+
+**Hecho cuando** dos partidas seguidas piden jugar de otra manera.
+
+## Fase 3. Los 15 niveles con su propia misión
+
+Cada misión es una entrada nueva en `MISION` y un caso en `generador.js`. El campo `idea` de `niveles.js` ya la describe. Se hacen por tandas, de más a menos aprovechables:
+
+| Tanda | Niveles                                        | Qué hay que construir                                                       | Se reutiliza                  |
+| ----- | ---------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
+| A     | 3 Vecinos, 9 Cazador                           | Oleadas con entradas marcadas y una casa con aguante                        | Sirve para el jefe            |
+| B     | 4 Correo perdido, 11 Pueblo sin luces          | Objetivos que se cogen o encienden, con cuenta atrás visible                | Variantes de las jaulas       |
+| C     | 6 Pan de jengibre, 12 Ventisca                 | Visión reducida: luz solo alrededor de Cardo y ruidos dibujados en pantalla | Una sola técnica para los dos |
+| D     | 5 La aduana, 7 El afinador                     | Dos formas de ganar; enemigo que hay que traer vivo con el gancho           | Estados nuevos de `Malo`      |
+| E     | 8 Quién habla, 10 Lo que se llevó, 14 La jaula | Escenarios a mano: torre, cámara del reloj y montaña                        | Nueva cuadrícula fija         |
+| F     | 13 El convoy                                   | Escenario que se mueve; saltar entre camiones con el gancho                 | Lo más caro: al final         |
+
+**Hecho cuando** ningún nivel se confunde con otro si te quitan el título.
+
+## Fase 4. Krampus y el final
+
+- [ ] **Krampus**, nivel 15, en tres fases y una mecánica en cada una:
+  1. Lanza carbón ardiendo: devolverlo a patadas
+  2. Se blinda: traer el escenario contra él con el gancho y los petardos
+  3. Roba el tiempo lento: hay que ganárselo con esquivas justas
+- [ ] Aparece antes: su sombra en el 9 y su voz sobre el escenario desde el 8
+- [ ] 3 enemigos nuevos, uno por acto desde el segundo: escudo, cencerro y perro de nieve
+- [ ] Escena final y créditos
+
+**Hecho cuando** se puede empezar, acabar y entender la historia sin leer nada fuera del juego.
+
+## Fase 5. Lanzamiento
+
+- [ ] Aprendizaje dentro del nivel 1, con carteles en la nieve
+- [ ] Teclas configurables, conos con trama para daltonismo y opción de dos golpes
+- [ ] Decidir si los otros seis aspectos se quedan como extra o se borran
+- [ ] Imagen para compartir y ficha en itch.io (vale la misma carpeta `dist`)
+- [ ] Descarga inicial por debajo de 1 MB comprimido
+
+**Hecho cuando** alguien que no conoces llega al nivel 5 en su móvil o portátil.
+
+## Trabajo diario
+
+```bash
+git switch develop
+# cambios
+npm run verifica
+git commit -am "feat: lo que sea" && git push      # GitHub comprueba, no publica
+
+# para publicar
+git switch master && git merge --no-ff develop
+git tag v0.3.0 && git push --tags origin master     # se despliega solo
+git switch develop
+```
+
+Si algo sale mal en producción: `git revert -m 1 <fusión>` en `master` y push. Vuelve la versión anterior en cuanto acaba el despliegue.
+
+## Riesgos
+
+| Riesgo                           | Qué hacer                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| Va lento en gráficas integradas  | Ya baja la resolución solo. Si no basta: sombras a 1024 y oclusión con 8 muestras    |
+| Demasiados verbos para empezar   | Presentarlos de uno en uno: nivel 1 patada y gancho, 2 tiempo lento, 3 objetos       |
+| El gancho lo resuelve todo       | Subir la recarga antes que bajar el alcance. El escudo y el bruto lo limitan         |
+| Los pueblos se sienten repetidos | La tanda E da tres escenarios a mano; después, celdas nuevas antes que reglas nuevas |
+| El convoy se come el calendario  | Va el último. Si no llega, el nivel 13 conserva la misión actual                     |

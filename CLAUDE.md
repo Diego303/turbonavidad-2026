@@ -1,0 +1,81 @@
+# TurboNavidad 2026
+
+Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Campaña de 15 niveles en 4 actos, con aspecto de tebeo.
+
+**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit.
+
+Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural.
+
+## Comandos
+
+- `npm run dev`: desarrollo en http://localhost:5173
+- `npm test`: pruebas de generador, física y combate en Node, sin navegador
+- `npm run verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
+- `npm run formato`: aplica Prettier
+
+## Ramas y despliegue
+
+- Se trabaja en `develop` (o en ramas `feat/…`, `fix/…` que salen de ella). CI comprueba, no publica.
+- `master` es producción: cada push se publica solo en GitHub Pages (`.github/workflows/deploy.yml`).
+- No hagas push a `master` ni fusiones `develop` en `master` sin que te lo pidan.
+- `base: './'` en `vite.config.js` es a propósito: funciona en `usuario.github.io/<repo>/`. No uses rutas que empiecen por `/`.
+
+## Mapa del código
+
+| Carpeta        | Qué hay                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                     |
+| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)      |
+| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador`, `materiales`, `geo` |
+| `src/actores/` | `jugador`, `enemigo`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `particulas`                |
+| `src/juego/`   | `partida` (reglas y simulación), `gancho`, `objetos`, `niveles`, `mejoras`, `cine`, `guion`               |
+| `src/estilos/` | Un archivo por aspecto visual + `lista.js`                                                                |
+| `src/ui/`      | HTML de menús y CSS                                                                                       |
+
+Detalle de estilos en `docs/ESTILOS.md`, diseño completo en `docs/DISENO-TECNICO.md`, fases en `docs/PLAN.md`.
+
+## Reglas que no se rompen
+
+1. **La mecánica no sabe qué estilo hay.** Nada en `juego/`, `actores/` o `mundo/fisica.js` pregunta por el estilo activo. Un estilo nuevo solo toca `src/estilos/` y las variables CSS.
+2. **Paso fijo.** La simulación avanza a 1/120 s en `Partida.paso`. Nada de reglas en `frame`: ahí solo se dibuja e interpola.
+3. **Dos relojes.** `dt` del mundo se frena con el tiempo lento; `Jugador.reloj` usa tiempo real. Lo que hace Cardo se multiplica por `JUG.lentoJug`.
+4. **Azar con semilla** (`J.r`, `rng`) para todo lo que forme parte del nivel. `rnd`/`Math.random` solo para efectos. Misma semilla, mismo mapa: hay una prueba.
+5. **Todo objetivo tiene que ser alcanzable.** Si tocas `generador.js` o `piezas.js`, ejecuta las pruebas: recorren los 15 niveles con 4 semillas.
+6. **Nunca se queda uno sin forma de ganar.** Los bastones vuelven solos a los 9 s y los vigías caen de una patada a la torre. Mantén esa garantía con enemigos nuevos.
+7. **Leer antes que lucir.** En cualquier estilo tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
+8. **El gancho tiene una sola regla:** lo ligero viene, a lo pesado va Cardo. Todo enemigo u objeto nuevo declara de qué lado está (`pesa` en `Gancho.busca`) y las flechas lo avisan antes de lanzar. La cuerda (`Soga`) es solo dibujo.
+9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga.
+
+## Aspecto
+
+**Tebeo (`comic`) es el estilo del juego.** Lo nuevo se diseña y se revisa ahí. Los otros seis siguen en la pausa y no deben romperse, pero no se afinan. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`: se piden siempre y cada estilo decide si las pinta.
+
+## Trampas conocidas
+
+- **Un material, un tipo de malla.** Compartir material entre `InstancedMesh` y `Mesh` normales las dejó en negro. Objetos sueltos con `MAT.objeto`.
+- **Geometría sin color de vértices sale negra.** Pásala por `pinta(geo, () => '#fff')` antes de meterla en una `Tanda`.
+- **Dos destinos de color.** La escena se dibuja en color + normales. Todo `ShaderMaterial` propio dentro de la escena debe declarar y escribir `gN`: si es transparente, empieza con `SIN_N` y acaba con `gN=vec4(0.);`. Si falta, WebGL falla o salen basuras.
+- **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
+- **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
+- **Romper algo** = `w.saca(col)`. Eso borra el mapa de rutas y se recalcula solo.
+- **Muros altos cerca de cámara** se recortan alrededor de Cardo (`GLSL_CORTA`). Un material nuevo del escenario tiene que incluirlo (`matG` ya lo hace).
+- **Al añadir luces**, pocas y puntuales: cada `PointLight` encarece todos los píxeles. Farolas sin luz real: `farola(w, x, z, color, 0)`.
+
+## Cómo se afina
+
+- Movimiento, finta y tiempo lento: `JUG` en `jugador.js`
+- Armas y patada: `COMBATE` en `partida.js`; cámara: `CAM`
+- Gancho: `GANCHO` en `gancho.js`; objetos: `OBJETOS` y `Objetos` en `objetos.js`
+- Vista, oído y puntería enemiga: `IA` en `enemigo.js`
+- Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
+- Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio
+
+## Estilo de código y de texto
+
+- Nombres cortos en español, como los que hay. Comentarios solo para lo que el código no dice.
+- Textos del juego en español de España, frases cortas y secas. Cardo habla poco. Nada de mayúsculas sostenidas ni signos de exclamación de más.
+- Personajes propios o de folclore de dominio público (Krampus). No uses personajes, música ni marcas de otros.
+
+## Probar a mano
+
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `cambia(estilo)`). `#hora`, `#neon`… abre directamente en ese estilo.

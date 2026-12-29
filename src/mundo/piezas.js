@@ -1,0 +1,903 @@
+/** Catálogo de construcciones. Las estáticas van a los lotes del mundo; las que se rompen o se mueven llevan su propia malla. */
+import * as T from 'three';
+import { CAJA, CAPS, CIL, ESF, Lote, M4 } from './geo.js';
+import { TAU, TI, ang, hyp, lerp, pick2, rnd, v3 } from '../nucleo/util.js';
+import { MAT, brilla } from './materiales.js';
+import { S, ton } from '../nucleo/audio.js';
+import { _a } from '../actores/rig.js';
+import { SIN_N } from '../nucleo/render.js';
+
+/** Punto local (a,b) de un objeto en (x,z) girado `yaw`. */
+const L2 = (x, z, yaw, a, b) => {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return [x + a * c + b * s, z - a * s + b * c];
+};
+const pieza = (w, lo, g, x, y, z, yaw, col, rx = 0, rz = 0, s = 1) => {
+  w.lo[lo].add(g, M4(x, y, z, yaw, rx, rz, s), col);
+};
+const NIEVE = '#dfe8f8';
+const LUCES = [new T.Color(7, 0.9, 0.4), new T.Color(7, 4.6, 1.3), new T.Color(0.8, 5, 1.6), new T.Color(0.8, 2.2, 8)];
+
+function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
+  const y = w.h(x, z);
+  pieza(w, 'metal', CIL(0.05, 0.08, alto, 8), x, y + alto / 2, z, 0, '#1b1c21');
+  pieza(w, 'metal', CIL(0.16, 0.2, 0.3, 8), x, y + 0.15, z, 0, '#1b1c21');
+  pieza(w, 'metal', CAJA(0.38, 0.06, 0.38), x, y + alto + 0.36, z, 0.5, '#1b1c21');
+  pieza(w, 'piedra', CAJA(0.4, 0.09, 0.4, 0.03), x, y + alto + 0.43, z, 0.5, NIEVE);
+  pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, new T.Color(c).multiplyScalar(6));
+  pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
+  pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+  if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
+  w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
+  w.cono(x, y + alto + 0.1, z, c, 2.7);
+  w.cil(x, z, 0.12, y - 1, y + alto);
+}
+function bidon(w, x, z, luz = true) {
+  const y = w.h(x, z);
+  pieza(w, 'metal', CIL(0.32, 0.3, 0.92, 12), x, y + 0.46, z, 0, '#3a2a24');
+  for (const k of [0.25, 0.65]) pieza(w, 'metal', new T.TorusGeometry(0.32, 0.02, 5, 14), x, y + k, z, 0, '#241a17', Math.PI / 2);
+  pieza(w, 'luz', CIL(0.27, 0.27, 0.04, 12), x, y + 0.86, z, 0, new T.Color(5, 1.5, 0.25));
+  w.cil(x, z, 0.34, y - 1, y + 0.92);
+  if (luz) w.luzP(x, y + 1.5, z, '#ff8a3e', 10, 12);
+  w.halo(x, y + 1.1, z, '#ff7a2e', 2.8, 0.45);
+  w.fuegos.push([x, y + 0.9, z]);
+}
+/** Surcos de carro a lo largo de una polilínea. */
+function rodadas(w, pts) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b] = pts[i],
+      [c, d] = pts[i + 1],
+      l = hyp(c - a, d - b),
+      yaw = Math.atan2(c - a, d - b);
+    for (let s = 0; s < l; s += 0.55)
+      for (const k of [-0.75, 0.75])
+        w.ras.pon(lerp(a, c, s / l) + Math.cos(yaw) * k, lerp(b, d, s / l) - Math.sin(yaw) * k, 0.5, 1.7, yaw, 0.7);
+  }
+}
+/** Pisadas viejas: hacen que el pueblo parezca vivido. */
+function pisadas(w, r, a, b) {
+  const l = hyp(b[0] - a[0], b[1] - a[1]),
+    yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  for (let s = 0, k = 1; s < l; s += 0.62, k = -k)
+    w.ras.pon(
+      lerp(a[0], b[0], s / l) + Math.cos(yaw) * 0.13 * k + (r() - 0.5) * 0.1,
+      lerp(a[1], b[1], s / l) - Math.sin(yaw) * 0.13 * k,
+      0.3,
+      0.46,
+      yaw,
+      0.5 + r() * 0.3,
+    );
+}
+/** Guirnalda de bombillas que cuelga entre dos puntos. */
+function luces(w, a, b, cae = 1.2) {
+  const m = v3((a.x + b.x) / 2, (a.y + b.y) / 2 - cae * 2, (a.z + b.z) / 2),
+    c = new T.QuadraticBezierCurve3(a, m, b),
+    n = Math.max(8, Math.round(a.distanceTo(b) / 0.9));
+  let p = c.getPoint(0);
+  for (let i = 1; i <= n; i++) {
+    const q = c.getPoint(i / n),
+      d = p.distanceTo(q);
+    w.lo.liso.add(
+      CIL(0.018, 0.018, d, 3),
+      new T.Matrix4().compose(
+        p.clone().lerp(q, 0.5),
+        new T.Quaternion().setFromUnitVectors(v3(0, 1, 0), q.clone().sub(p).normalize()),
+        v3(1, 1, 1),
+      ),
+      '#16201a',
+    );
+    w.lo.luz.add(ESF(0.085, 6, 5), M4(q.x, q.y - 0.1, q.z), LUCES[i % 4]);
+    p = q;
+  }
+}
+function valla(w, x0, z0, x1, z1, h = 1.9) {
+  const l = hyp(x1 - x0, z1 - z0),
+    n = Math.max(1, Math.round(l / 2)),
+    yaw = Math.atan2(-(z1 - z0), x1 - x0);
+  for (let i = 0; i <= n; i++) {
+    const x = lerp(x0, x1, i / n),
+      z = lerp(z0, z1, i / n),
+      y = w.h(x, z);
+    pieza(w, 'madera', CIL(0.02, 0.11, h + 0.7, 7), x, y + h / 2, z, i, '#4d3524');
+  }
+  for (let i = 0; i < n; i++) {
+    const xa = lerp(x0, x1, (i + 0.5) / n),
+      za = lerp(z0, z1, (i + 0.5) / n),
+      y = w.h(xa, za);
+    for (let k = 0; k < 5; k++) {
+      const [a, b] = L2(xa, za, yaw, -0.8 + k * 0.4, 0);
+      pieza(w, 'madera', CIL(0.03, 0.09, h + (k % 2) * 0.2, 6), a, y + h / 2, b, k, k % 2 ? '#5b4029' : '#4a3222');
+    }
+    pieza(w, 'madera', CAJA(l / n + 0.1, 0.12, 0.1, 0.02), xa, y + h * 0.62, za, yaw, '#5b4029');
+  }
+  w.caja((x0 + x1) / 2, (z0 + z1) / 2, l / 2, 0.14, yaw, -4, 5);
+}
+function conte(w, x, z, yaw, col = '#5a1a1c', n = 1) {
+  const y = w.h(x, z);
+  for (let k = 0; k < n; k++) {
+    const g = yaw + (k ? 0.06 : 0);
+    pieza(w, 'metal', CAJA(6, 2.5, 2.4, 0.05), x, y + 1.25 + k * 2.52, z, g, col);
+    for (let i = 0; i < 13; i++)
+      for (const s of [-1, 1]) {
+        const [a, b] = L2(x, z, g, -2.76 + i * 0.46, s * 1.22);
+        pieza(w, 'metal', CAJA(0.2, 2.3, 0.07, 0.02), a, y + 1.25 + k * 2.52, b, g, col);
+      }
+    for (const s of [-1, 1]) {
+      const [a, b] = L2(x, z, g, 3.02, s * 0.55);
+      pieza(w, 'metal', CIL(0.03, 0.03, 2.2, 6), a, y + 1.25 + k * 2.52, b, 0, '#8b9097');
+    }
+  }
+  w.caja(x, z, 3, 1.25, yaw, y - 1, y + 2.5 * n);
+}
+function tienda(w, x, z, yaw, col = '#3a3f34') {
+  const y = w.h(x, z);
+  for (const k of [-1, 1]) {
+    const [a, b] = L2(x, z, yaw, 0, k * 1.05),
+      [c, d] = L2(x, z, yaw, 0, k * 0.62);
+    w.lo.tela.add(CAJA(4.6, 0.07, 2.9, 0.02), M4(a, y + 1.15, b, yaw, k * 0.86), col);
+    w.lo.piedra.add(CAJA(4.6, 0.14, 1.7, 0.05), M4(c, y + 1.72, d, yaw, k * 0.86), NIEVE);
+  }
+  for (const k of [-1, 1]) {
+    const [a, b] = L2(x, z, yaw, k * 2.25, 0);
+    pieza(w, 'madera', CIL(0.05, 0.05, 2.3, 6), a, y + 1.1, b, 0, '#4a3222');
+  }
+  const [e, f] = L2(x, z, yaw, 2.1, 0);
+  pieza(w, 'luz', CAJA(0.02, 0.9, 0.7), e, y + 0.6, f, yaw, new T.Color(2.4, 1.1, 0.35));
+  w.caja(x, z, 2.3, 1.5, yaw, y - 1, y + 2);
+}
+/** Torre de vigilancia. Devuelve la altura de la tarima. */
+function torre(w, x, z, alto) {
+  const y = w.h(x, z),
+    a = 1.7;
+  for (const [i, k] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    pieza(
+      w,
+      'madera',
+      CIL(0.13, 0.18, alto + 0.5, 8),
+      x + i * a * 0.92,
+      y + alto / 2 - 0.2,
+      z + k * a * 0.92,
+      0,
+      '#4a3222',
+      k * 0.03,
+      -i * 0.03,
+    );
+    w.cil(x + i * a * 0.92, z + k * a * 0.92, 0.2, y - 1, y + alto - 0.3);
+  }
+  for (let h = 2.4; h < alto - 1; h += 2.7)
+    for (const [p, q, r] of [
+      [0, -1, 0],
+      [0, 1, 0],
+      [-1, 0, 1],
+      [1, 0, 1],
+    ]) {
+      const l = hyp(a * 2, 2.5);
+      for (const s of [-1, 1])
+        w.lo.madera.add(
+          CIL(0.06, 0.06, l, 6),
+          M4(x + p * a * 0.94, y + h, z + q * a * 0.94, r ? Math.PI / 2 : 0, 0, s * Math.atan2(a * 2, 2.5)),
+          '#4a3222',
+        );
+    }
+  pieza(w, 'madera', CAJA(a * 2.3, 0.22, a * 2.3), x, y + alto, z, 0, '#5d4029');
+  pieza(w, 'piedra', CAJA(a * 2.3, 0.1, a * 0.7, 0.04), x, y + alto + 0.14, z - a * 0.78, 0, NIEVE);
+  w.caja(x, z, a * 1.15, a * 1.15, 0, y + alto - 0.2, y + alto + 0.12, { torre: 1 });
+  for (const [p, q, r] of [
+    [0, -1, 0],
+    [0, 1, 0],
+    [-1, 0, 1],
+    [1, 0, 1],
+  ])
+    for (const h of [0.45, 0.9])
+      pieza(
+        w,
+        'madera',
+        CIL(0.05, 0.05, a * 2.2, 6),
+        x + p * a * 1.08,
+        y + alto + h,
+        z + q * a * 1.08,
+        r ? Math.PI / 2 : 0,
+        '#5d4029',
+        0,
+        Math.PI / 2,
+      );
+  for (let i = 0; i < 9; i++) pieza(w, 'madera', CIL(0.035, 0.035, 0.7, 5), x + a * 1.2, y + 0.4 + i * 0.48, z, 0, '#6b4a2c', Math.PI / 2);
+  return y + alto + 0.12;
+}
+/** Casa de pueblo: ventanas encendidas, tejado nevado, chimenea, corona y porche. */
+function casa(w, x, z, yaw, r) {
+  const y = w.h(x, z),
+    A = 3.7,
+    B = 2.7,
+    H = 3,
+    pi = 0.6,
+    col = pick2(r, ['#5a2a22', '#33413f', '#5c4326', '#3d3550', '#6a4a30']),
+    P = (a, b) => L2(x, z, yaw, a, b),
+    vig = '#2c1d14';
+  pieza(w, 'piedra', CAJA(A * 2 + 0.3, 0.7, B * 2 + 0.3, 0.06), x, y + 0.2, z, yaw, '#5a6070');
+  pieza(w, 'madera', CAJA(A * 2, H, B * 2, 0.05), x, y + H / 2, z, yaw, col);
+  for (const [a, b] of [
+    [-A, -B],
+    [A, -B],
+    [-A, B],
+    [A, B],
+  ]) {
+    const [p, q] = P(a, b);
+    pieza(w, 'madera', CAJA(0.24, H, 0.24), p, y + H / 2, q, yaw, vig);
+  }
+  for (const k of [-1, 1]) {
+    const [p, q] = P(0, k * (B + 0.03));
+    pieza(w, 'madera', CAJA(A * 2, 0.18, 0.12), p, y + H - 0.1, q, yaw, vig);
+  }
+  /* hastiales y tejado con nieve gruesa que asoma por el alero */
+  const hi = B * Math.tan(pi);
+  {
+    const s = new T.Shape();
+    s.moveTo(-B, 0);
+    s.lineTo(B, 0);
+    s.lineTo(0, hi);
+    s.closePath();
+    const g = new T.ExtrudeGeometry(s, { depth: A * 2 - 0.1, bevelEnabled: false });
+    g.translate(0, 0, -A + 0.05);
+    g.rotateY(Math.PI / 2);
+    w.lo.madera.add(g, M4(x, y + H, z, yaw), col);
+  }
+  const l = (B + 0.75) / Math.cos(pi);
+  for (const k of [-1, 1]) {
+    const [p, q] = P(0, (k * (B + 0.75)) / 2),
+      yy = y + H + hi - ((B + 0.75) * Math.tan(pi)) / 2;
+    w.lo.madera.add(CAJA(A * 2 + 1.1, 0.14, l), M4(p, yy + 0.08, q, yaw, k * pi), '#2b1c16');
+    w.lo.piedra.add(CAJA(A * 2 + 1.2, 0.46, l + 0.1, 0.16), M4(p, yy + 0.36, q, yaw, k * pi), NIEVE);
+    for (let i = 0; i < 15; i++) {
+      const [c, d] = P(-A - 0.4 + (i / 14) * (A * 2 + 0.8), k * (B + 0.78)),
+        h = 0.14 + r() * 0.3;
+      pieza(w, 'liso', new T.ConeGeometry(0.035, h, 5), c, y + H + hi - (B + 0.75) * Math.tan(pi) - h / 2, d, 0, '#bfe0f5', Math.PI);
+    }
+  }
+  {
+    const [p, q] = P(-A * 0.5, -B * 0.45);
+    pieza(w, 'piedra', CAJA(0.85, 2.6, 0.85, 0.06), p, y + H + hi * 0.75, q, yaw, '#6a5a55');
+    pieza(w, 'piedra', CAJA(1, 0.22, 1, 0.05), p, y + H + hi * 0.75 + 1.35, q, yaw, NIEVE);
+    w.humos.push([p, y + H + hi * 0.75 + 1.5, q]);
+  }
+  /* ventanas: marco, cruz, alféizar con nieve */
+  const vent = (a, b, g, on) => {
+    const [p, q] = P(a, b),
+      G2 = yaw + g;
+    const O = (u, v, k) => {
+      const [c, d] = L2(p, q, G2, u, k);
+      return [c, y + 1.85 + v, d];
+    };
+    const put = (lo, geo, u, v, k, c) => {
+      const [e, f, h] = O(u, v, k);
+      pieza(w, lo, geo, e, f, h, G2, c);
+    };
+    put('luz', CAJA(0.95, 1.15, 0.05, 0.01), 0, 0, 0.02, on ? new T.Color(3.2, 1.65, 0.55) : new T.Color(0.05, 0.08, 0.14));
+    for (const s of [-1, 1]) {
+      put('madera', CAJA(0.12, 1.4, 0.12, 0.02), s * 0.53, 0, 0.05, vig);
+      put('madera', CAJA(0.42, 1.25, 0.06, 0.01), s * 0.82, 0, 0.05, '#7d1f22');
+    }
+    put('madera', CAJA(1.2, 0.12, 0.12, 0.02), 0, 0.64, 0.05, vig);
+    put('madera', CAJA(1.3, 0.1, 0.24, 0.02), 0, -0.64, 0.1, vig);
+    put('piedra', CAJA(1.25, 0.12, 0.22, 0.05), 0, -0.55, 0.12, NIEVE);
+    put('madera', CAJA(0.05, 1.15, 0.07, 0.01), 0, 0, 0.05, vig);
+    put('madera', CAJA(0.95, 0.05, 0.07, 0.01), 0, 0.05, 0.05, vig);
+  };
+  for (const a of [-2.35, 2.35]) {
+    vent(a, B, 0, r() < 0.75);
+    vent(a, -B, Math.PI, r() < 0.5);
+  }
+  vent(A, 0, Math.PI / 2, r() < 0.7);
+  vent(-A, 0, -Math.PI / 2, r() < 0.7);
+  {
+    const [p, q] = P(0, B + 0.05);
+    pieza(w, 'madera', CAJA(1.2, 2.2, 0.12, 0.03), p, y + 1.4, q, yaw, '#7d1f22');
+    const [c, d] = P(0, B + 0.15);
+    w.lo.tela.add(new T.TorusGeometry(0.27, 0.085, 7, 16), M4(c, y + 1.85, d, yaw), '#23502f');
+    pieza(w, 'tela', CAJA(0.2, 0.14, 0.08, 0.02), c, y + 1.58, d, yaw, '#b3121f');
+    const [e, f] = P(0, B + 0.75);
+    pieza(w, 'piedra', CAJA(1.9, 0.3, 1.2, 0.05), e, y + 0.12, f, yaw, '#6a7080');
+    const [g, h] = P(1, B + 0.3);
+    pieza(w, 'luz', CAJA(0.15, 0.22, 0.15), g, y + 2.2, h, yaw, new T.Color(7, 3.6, 1));
+    w.halo(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
+  }
+  for (let i = 0; i < 17; i++) {
+    const [a, b] = P(-A - 0.3 + (i / 16) * (A * 2 + 0.6), B + 0.86);
+    pieza(
+      w,
+      'luz',
+      ESF(0.075, 6, 5),
+      a,
+      y + H + hi - (B + 0.75) * Math.tan(pi) - 0.1 - Math.abs(Math.sin(i * 0.9)) * 0.13,
+      b,
+      0,
+      LUCES[i % 4],
+    );
+  }
+  w.caja(x, z, A + 0.05, B + 0.05, yaw, y - 2, y + 5.4);
+}
+function puesto(w, x, z, t, r) {
+  const y = w.h(x, z),
+    c = pick2(r, ['#8a1720', '#1f4a34', '#7a5a1c']);
+  pieza(w, 'madera', CAJA(3, 1, 1.3, 0.03), x, y + 0.5, z, t, '#5a3a22');
+  pieza(w, 'madera', CAJA(3.2, 0.08, 1.5, 0.02), x, y + 1.04, z, t, '#6b4a2c');
+  for (const s of [-1, 1])
+    for (const k of [-0.6, 0.6]) {
+      const [e, f] = L2(x, z, t, s * 1.45, k);
+      pieza(w, 'madera', CIL(0.05, 0.06, 2.5, 6), e, y + 1.25, f, 0, '#4a3222');
+    }
+  for (let i = 0; i < 6; i++) {
+    const [e, f] = L2(x, z, t, -1.4 + i * 0.56, 0);
+    w.lo.tela.add(CAJA(0.56, 0.07, 2, 0.02), M4(e, y + 2.52, f, t, 0.2), i % 2 ? '#d8cfc0' : c);
+  }
+  w.lo.piedra.add(CAJA(3.4, 0.2, 1.5, 0.08), M4(x, y + 2.68, z, t, 0.2), NIEVE);
+  for (let i = 0; i < 5; i++) {
+    const [e, f] = L2(x, z, t, -1.1 + i * 0.55, 0.2);
+    pieza(
+      w,
+      'liso',
+      i % 2 ? ESF(0.13, 8, 6) : CAJA(0.26, 0.26, 0.26, 0.03),
+      e,
+      y + 1.2,
+      f,
+      i,
+      ['#b3121f', '#d8b25a', '#2e5c40', '#c8d3e8', '#8a3a1c'][i],
+    );
+  }
+  for (let i = 0; i < 7; i++) {
+    const [e, f] = L2(x, z, t, -1.5 + i * 0.5, 1.02);
+    pieza(w, 'luz', ESF(0.07, 6, 5), e, y + 2.24, f, 0, LUCES[(i + 1) % 4]);
+  }
+  w.caja(x, z, 1.55, 0.7, t, y - 2, y + 1.08);
+}
+/** Fuente helada con carámbanos y agua detenida. */
+function fuente(w, x, z) {
+  const y = w.h(x, z);
+  pieza(w, 'piedra', CIL(2.3, 2.5, 0.75, 20), x, y + 0.3, z, 0, '#5b6474');
+  pieza(w, 'liso', CIL(2.05, 2.05, 0.06, 20), x, y + 0.69, z, 0, '#9fd2ee');
+  pieza(w, 'piedra', CIL(0.3, 0.45, 1.7, 10), x, y + 1.3, z, 0, '#5b6474');
+  pieza(w, 'piedra', CIL(1.05, 0.5, 0.35, 16), x, y + 2.1, z, 0, '#5b6474');
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * TAU,
+      h = 0.6 + ((i * 7) % 5) * 0.16;
+    pieza(
+      w,
+      'liso',
+      new T.ConeGeometry(0.09, h, 5),
+      x + Math.cos(a) * 1.02,
+      y + 2.15 - h / 2,
+      z + Math.sin(a) * 1.02,
+      0,
+      '#bfe6fa',
+      Math.PI,
+    );
+  }
+  pieza(w, 'liso', new T.ConeGeometry(0.4, 1.1, 7), x, y + 2.75, z, 0, '#bfe6fa');
+  w.cil(x, z, 2.45, y - 1, y + 0.75);
+  w.cil(x, z, 0.5, y - 1, y + 3);
+}
+/** El gran árbol de la plaza, con espiral de luces y estrella. */
+function arbolon(w, x, z) {
+  const y = w.h(x, z),
+    alto = 12.5;
+  const V = ['#0c2a1b', '#123822', '#1a4a2c'],
+    tr = [],
+    cl = [],
+    r = w.r;
+  for (let i = 0; i < 16; i++) {
+    const f = i / 15,
+      R0 = lerp(4, 0.45, Math.pow(f, 0.85)),
+      Y = y + 1.1 + f * (alto - 1.6),
+      n = Math.round(lerp(46, 16, f)),
+      al = 1.5;
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * TAU + i,
+        a1 = ((k + 1) / n) * TAU + i,
+        am = (a0 + a1) / 2,
+        q = R0 * (0.93 + r() * 0.16),
+        a = [x + Math.cos(a0) * R0 * 0.34, Y + al, z + Math.sin(a0) * R0 * 0.34],
+        b = [x + Math.cos(a1) * R0 * 0.34, Y + al, z + Math.sin(a1) * R0 * 0.34],
+        c = [x + Math.cos(a1) * R0 * 0.86, Y + 0.28, z + Math.sin(a1) * R0 * 0.86],
+        d = [x + Math.cos(a0) * R0 * 0.86, Y + 0.28, z + Math.sin(a0) * R0 * 0.86],
+        e = [x + Math.cos(am) * q, Y - 0.3 - r() * 0.2, z + Math.sin(am) * q];
+      const h = r() < 0.2 ? '#b9c6d8' : pick2(r, V),
+        h2 = r() < 0.5 ? h : pick2(r, V);
+      for (const [t, u] of [
+        [[b, a, d], V[0]],
+        [[b, d, c], h2],
+        [[c, d, e], h],
+      ]) {
+        const [p0, p1, p2] = t,
+          ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]);
+        for (const p of ny < 0 ? [p0, p2, p1] : t) tr.push(...p);
+        const o = new T.Color(u);
+        for (let m = 0; m < 3; m++) cl.push(o.r, o.g, o.b);
+      }
+    }
+  }
+  {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(tr, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+    g.computeVertexNormals();
+    w.lo.tela.add(g, M4());
+  }
+  pieza(w, 'madera', CIL(0.42, 0.55, 2.4, 10), x, y + 0.9, z, 0, '#3a2618');
+  for (let i = 0; i < 150; i++) {
+    const f = i / 150,
+      a = f * TAU * 7,
+      R0 = lerp(3.95, 0.35, Math.pow(f, 0.9)),
+      Y = y + 1.55 + f * (alto - 1.7);
+    pieza(w, 'luz', ESF(0.1, 6, 5), x + Math.cos(a) * R0, Y, z + Math.sin(a) * R0, 0, LUCES[i % 4]);
+    if (i % 4 === 1)
+      pieza(
+        w,
+        'liso',
+        ESF(0.2, 9, 7),
+        x + Math.cos(a + 0.2) * R0 * 0.98,
+        Y - 0.35,
+        z + Math.sin(a + 0.2) * R0 * 0.98,
+        0,
+        ['#b3121f', '#d8a63a', '#cfd8e6'][(i >> 2) % 3],
+      );
+  }
+  {
+    const s = new T.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + Math.PI / 2,
+        q = i % 2 ? 0.32 : 0.8;
+      i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+    }
+    const g = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 1 });
+    w.lo.luz.add(g, M4(x, y + alto + 1.2, z, Math.PI / 4), new T.Color(8, 5.4, 1.5));
+  }
+  w.halo(x, y + alto + 1.2, z, '#ffd070', 6, 0.55);
+  w.luzP(x + 4.8, y + 5.5, z + 4.8, '#ffb560', 34, 20);
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4,
+      d = 1.5 + (i % 3) * 0.75,
+      s = 0.35 + (i % 4) * 0.13,
+      X = x + Math.cos(a) * d,
+      Z = z + Math.sin(a) * d;
+    pieza(w, 'liso', CAJA(s, s * 0.8, s, 0.03), X, y + s * 0.4, Z, a, ['#8f1220', '#1f4a34', '#c9a04a', '#33507a'][i % 4]);
+    pieza(w, 'liso', CAJA(s * 1.04, s * 0.82, s * 0.18, 0.01), X, y + s * 0.4, Z, a, '#e8dcc0');
+  }
+  w.cil(x, z, 2.3, y - 1, y + 9);
+  w.cil(x, z, 3.1, y + 1.3, y + 5, { fant: 1 });
+}
+/** Torre del reloj. Devuelve las dos agujas para que la partida las mueva con el tiempo del mundo. */
+function reloje(w, x, z) {
+  const y = w.h(x, z),
+    H = 10.5;
+  pieza(w, 'piedra', CAJA(4.6, H, 4.6, 0.12), x, y + H / 2 - 0.3, z, 0, '#4b5262');
+  for (const s of [-1, 1])
+    for (const k of [-1, 1])
+      for (let i = 0; i < 9; i++)
+        pieza(
+          w,
+          'piedra',
+          CAJA(i % 2 ? 0.8 : 0.5, 0.95, i % 2 ? 0.5 : 0.8, 0.05),
+          x + s * 2.2,
+          y + 0.4 + i * 1.12,
+          z + k * 2.2,
+          0,
+          '#5f6879',
+        );
+  pieza(w, 'piedra', CAJA(5.3, 0.5, 5.3, 0.1), x, y + H, z, 0, '#3b4150');
+  pieza(w, 'piedra', CAJA(5.4, 0.2, 5.4, 0.08), x, y + H + 0.32, z, 0, NIEVE);
+  {
+    const g = new T.ConeGeometry(3.7, 4.6, 4, 1);
+    g.rotateY(Math.PI / 4);
+    w.lo.piedra.add(g, M4(x, y + H + 2.7, z), '#2c313e');
+    const g2 = new T.ConeGeometry(2.4, 3, 4, 1);
+    g2.rotateY(Math.PI / 4);
+    w.lo.piedra.add(g2, M4(x, y + H + 3.75, z), NIEVE);
+  }
+  const ag = [];
+  for (const [g, X, Z] of [
+    [0, 0, 2.36],
+    [Math.PI / 2, 2.36, 0],
+  ]) {
+    const c = CIL(1.55, 1.55, 0.08, 36);
+    c.rotateX(Math.PI / 2);
+    w.lo.luz.add(c, M4(x + X, y + 7.7, z + Z, g), new T.Color(1.5, 1.25, 0.8));
+    w.lo.metal.add(new T.TorusGeometry(1.6, 0.1, 6, 36), M4(x + X, y + 7.7, z + Z, g), '#c9a04a');
+    const G2 = new T.Group();
+    G2.position.set(x + X, y + 7.7, z + Z);
+    G2.rotation.y = g;
+    for (let i = 0; i < 12; i++) {
+      const m = new T.Mesh(CAJA(0.09, i % 3 ? 0.2 : 0.38, 0.04, 0.005), brilla('#14161c'));
+      m.position.set(Math.sin((i / 12) * TAU) * 1.25, Math.cos((i / 12) * TAU) * 1.25, 0.06);
+      m.rotation.z = (-i / 12) * TAU;
+      G2.add(m);
+    }
+    [1.12, 0.75].forEach((l, i) => {
+      const a = new T.Group(),
+        m = new T.Mesh(CAJA(i ? 0.14 : 0.09, l, 0.05, 0.005), brilla('#0c0d11'));
+      m.position.y = l / 2 - 0.1;
+      a.add(m);
+      a.position.z = 0.09 + i * 0.03;
+      G2.add(a);
+      ag.push(a);
+    });
+    w.esc.add(G2);
+  }
+  w.luzP(x + 5.5, y + 6, z + 5.5, '#ffdca0', 26, 20);
+  {
+    const [p, q] = [x, z + 2.32];
+    pieza(w, 'madera', CAJA(1.4, 2.4, 0.14, 0.03), p, y + 1.1, q, 0, '#3a2418');
+  }
+  w.caja(x, z, 2.4, 2.4, 0, y - 1, y + 14);
+  return ag;
+}
+/** Muñeco de nieve: pura decoración, pero para una bala. */
+function muneco(w, x, z, t) {
+  const y = w.h(x, z);
+  for (const [r, h] of [
+    [0.55, 0.42],
+    [0.4, 1.12],
+    [0.28, 1.62],
+  ])
+    pieza(w, 'piedra', ESF(r, 14, 10), x, y + h, z, t, '#e4ecfa');
+  const [a, b] = L2(x, z, t, 0, 0.36);
+  pieza(w, 'liso', new T.ConeGeometry(0.05, 0.34, 7), a, y + 1.62, b, t, '#d8691c', Math.PI / 2);
+  for (const s of [-1, 1]) {
+    const [c, d] = L2(x, z, t, s * 0.1, 0.26);
+    pieza(w, 'liso', ESF(0.03, 6, 5), c, y + 1.7, d, 0, '#101014');
+    const [e, f] = L2(x, z, t, s * 0.62, 0);
+    w.lo.madera.add(CIL(0.02, 0.03, 0.8, 5), M4(e, y + 1.3, f, t, 0, -s * 1), '#3a2618');
+  }
+  pieza(w, 'tela', new T.TorusGeometry(0.28, 0.07, 7, 14), x, y + 1.38, z, t, '#b3121f', Math.PI / 2);
+  pieza(w, 'tela', CIL(0.2, 0.22, 0.34, 12), x, y + 2, z, t, '#1a1a20');
+  pieza(w, 'tela', CIL(0.34, 0.34, 0.04, 14), x, y + 1.84, z, t, '#1a1a20');
+  w.cil(x, z, 0.5, y - 1, y + 1.9);
+}
+/** Reno. `luz` le pone la nariz roja. */
+function reno(esc = 1, luz) {
+  const L = new Lote(),
+    k = '#4a3224',
+    o = '#6a4a34';
+  L.add(CAPS(0.27, 0.8, 9), M4(0, 1.15, 0, 0, Math.PI / 2), k);
+  L.add(ESF(0.29, 10, 8), M4(0, 1.2, 0.42), k);
+  L.add(CAPS(0.13, 0.55, 7), M4(0, 1.55, 0.66, 0, 0.55), o);
+  L.add(CAPS(0.105, 0.26, 7), M4(0, 1.86, 0.93, 0, 1.35), k);
+  L.add(ESF(0.05, 7, 5), M4(0, 1.82, 1.15), luz ? '#ff2a1a' : '#17110e');
+  for (const s of [-1, 1]) {
+    for (const q of [-0.38, 0.4]) {
+      L.add(CIL(0.055, 0.04, 0.62, 6), M4(s * 0.15, 0.82, q, 0, q > 0 ? 0.08 : -0.1), k);
+      L.add(CIL(0.036, 0.032, 0.56, 6), M4(s * 0.15, 0.3, q), o);
+      L.add(CIL(0.05, 0.055, 0.09, 6), M4(s * 0.15, 0.04, q), '#17110e');
+    }
+    L.add(new T.ConeGeometry(0.045, 0.17, 5), M4(s * 0.15, 1.98, 0.84, 0, 0, -s * 1.2), o);
+    const C = '#a98a66';
+    L.add(CIL(0.017, 0.026, 0.42, 5), M4(s * 0.13, 2.16, 0.8, 0, -0.35, -s * 0.45), C);
+    L.add(CIL(0.014, 0.018, 0.4, 5), M4(s * 0.27, 2.47, 0.77, 0, 0.2, -s * 0.1), C);
+    L.add(CIL(0.01, 0.014, 0.24, 4), M4(s * 0.17, 2.3, 0.9, 0, 0.9, -s * 0.3), C);
+    L.add(CIL(0.01, 0.014, 0.22, 4), M4(s * 0.33, 2.42, 0.86, 0, 0.8, -s * 0.6), C);
+  }
+  L.add(new T.ConeGeometry(0.07, 0.2, 6), M4(0, 1.33, -0.66, 0, -1.9), '#d9d2c4');
+  L.add(new T.TorusGeometry(0.16, 0.03, 6, 12), M4(0, 1.42, 0.6, 0, 1.1), '#8f0f1a');
+  L.add(ESF(0.05, 7, 5), M4(0, 1.27, 0.73), '#d8b25a');
+  const m = new T.Mesh(L.geo(), MAT.objeto);
+  m.castShadow = m.receiveShadow = true;
+  m.scale.setScalar(esc);
+  return m;
+}
+
+/* ───── objetos vivos: {p, r, viva, golpe(), act(dt)} ───── */
+/** Jaula con reno. Al abrirla, el reno corre a la salida. */
+function jaula(J, x, z, i) {
+  const w = J.w,
+    y = w.h(x, z),
+    L = new Lote(),
+    g = new T.Group();
+  for (let q = 0; q < 9; q++)
+    for (const s of [-1, 1]) {
+      L.add(CIL(0.035, 0.035, 2.1, 5), M4(-1.3 + q * 0.325, 1.1, s * 1.3), '#6a6e76');
+      L.add(CIL(0.035, 0.035, 2.1, 5), M4(s * 1.3, 1.1, -1.3 + q * 0.325), '#6a6e76');
+    }
+  for (const q of [0.1, 2.15])
+    for (const s of [-1, 1]) {
+      L.add(CAJA(2.7, 0.1, 0.1, 0.01), M4(0, q, s * 1.3), '#3a3d44');
+      L.add(CAJA(0.1, 0.1, 2.7, 0.01), M4(s * 1.3, q, 0), '#3a3d44');
+    }
+  const m = new T.Mesh(L.geo(), MAT.metal);
+  m.castShadow = true;
+  g.add(m);
+  const lu = new T.Mesh(ESF(0.13, 8, 6), brilla(new T.Color(0.8, 6, 2.4)));
+  lu.position.y = 2.35;
+  g.add(lu);
+  const re = reno(0.95, i === 0);
+  re.rotation.y = J.r() * TAU;
+  re.position.set(x, y, z);
+  g.position.set(x, y, z);
+  w.esc.add(re, g);
+  const col = w.caja(x, z, 1.35, 1.35, 0, y - 1, y + 2.2),
+    ha = w.halo(x, y + 2.35, z, '#38ff9a', 3, 0.4);
+  const d = { p: v3(x, y + 0.9, z), r: 1.7, viva: true, col };
+  d.golpe = (dir) => {
+    if (!d.viva) return;
+    d.viva = false;
+    w.saca(col);
+    g.visible = false;
+    if (ha) ha.visible = false;
+    S.cristal();
+    S.golpe();
+    for (let q = 0; q < 3; q++) ton(700 + q * 160, 0.3, 0.05, 'triangle', 0, q * 0.1, 0.6);
+    J.chispa(d.p, 34, [2, 7, 4]);
+    for (let q = 0; q < 16; q++)
+      J.tr.pon(
+        v3(x + rnd(-1.3, 1.3), y + rnd(0.3, 2), z + rnd(-1.3, 1.3)),
+        v3(rnd(-3, 3) + (dir ? dir.x * 7 : 0), rnd(2, 7), rnd(-3, 3) + (dir ? dir.z * 7 : 0)),
+        [0.06, rnd(0.5, 1.3), 0.06],
+        '#6a6e76',
+      );
+    J.sacude(0.3);
+    J.oyen(d.p, 14);
+    J.cumple(0);
+  };
+  d.act = (t) => {
+    if (!d.viva) {
+      if (!re.visible) return;
+      const q = J.sal.p,
+        a = Math.atan2(q.x - re.position.x, q.z - re.position.z),
+        dir = w.libre(re.position.x + Math.sin(re.rotation.y) * 2, re.position.z + Math.cos(re.rotation.y) * 2, 0.6) ? a : a + 1.3;
+      d.v = Math.min(13, (d.v || 0) + t * 14);
+      re.rotation.y += ang(re.rotation.y, dir) * Math.min(1, t * 6);
+      re.position.x += Math.sin(re.rotation.y) * d.v * t;
+      re.position.z += Math.cos(re.rotation.y) * d.v * t;
+      d.f = (d.f || 0) + t * d.v * 1.1;
+      re.position.y = w.h(re.position.x, re.position.z) + Math.abs(Math.sin(d.f)) * 0.5;
+      re.rotation.x = Math.cos(d.f) * 0.13;
+      if ((d.pas = (d.pas || 0) + d.v * t) > 1) {
+        d.pas = 0;
+        w.ras.pon(re.position.x, re.position.z, 0.4, 0.5, 0, 0.9);
+        J.polvo(re.position, 2);
+      }
+      if (Math.abs(re.position.z) > 47 || Math.abs(re.position.x) > 47) re.visible = false;
+    } else {
+      re.rotation.x = Math.sin(TI.value * 1.3 + i) * 0.02;
+      lu.scale.setScalar(0.8 + 0.3 * Math.sin(TI.value * 4 + i));
+    }
+  };
+  J.vivos.push(d);
+  return d;
+}
+/** Antena de escucha: se tumba al romperla. */
+function antena(J, x, z, i) {
+  const w = J.w,
+    y = w.h(x, z),
+    g = new T.Group(),
+    L = new Lote(),
+    al = 5.2;
+  L.add(CIL(0.05, 0.09, al, 6), M4(0, al / 2, 0), '#777c86');
+  for (let k = 0; k < 6; k++)
+    for (const s of [0, 1])
+      L.add(CIL(0.025, 0.025, 1.1 - k * 0.1, 4), M4(0, al * 0.55 + k * 0.36, 0, k * 0.4 + s * 1.57, 0, Math.PI / 2), '#8b909a');
+  L.add(CAJA(1, 1.1, 0.7, 0.05), M4(0, 0.55, 0), '#4a4f45');
+  L.add(CAJA(0.7, 0.5, 0.06, 0.01), M4(0, 0.72, 0.36), '#16181a');
+  const m = new T.Mesh(L.geo(), MAT.metal);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  const lz = new T.Mesh(ESF(0.12, 8, 6), brilla(new T.Color(12, 0.6, 0.4)));
+  lz.position.y = al + 0.05;
+  const pa = new T.Mesh(new T.PlaneGeometry(0.6, 0.38), brilla(new T.Color(0.7, 3.4, 1.2)));
+  pa.position.set(0, 0.73, 0.4);
+  g.add(lz, pa);
+  g.position.set(x, y, z);
+  g.rotation.y = J.r() * TAU;
+  w.esc.add(g);
+  const ha = w.halo(x, y + al, z, '#ff3a26', 3.6, 0.6),
+    col = w.cil(x, z, 0.55, y - 0.2, y + 1.2);
+  const d = { p: v3(x, y + 0.8, z), r: 1.1, viva: true, col };
+  d.golpe = () => {
+    if (!d.viva) return;
+    d.viva = false;
+    w.saca(col);
+    pa.visible = lz.visible = false;
+    if (ha) ha.visible = false;
+    S.cristal();
+    S.boom(0.5);
+    J.destello(d.p, '#7fd0ff', 90, 0.3);
+    J.chispa(d.p, 46, [3, 6, 11]);
+    J.sacude(0.4);
+    d.cae = 0;
+    J.oyen(d.p, 16);
+    J.cumple(0);
+  };
+  d.act = (t) => {
+    if (d.viva) lz.scale.setScalar(0.7 + 0.5 * Math.max(0, Math.sin(TI.value * 3 + x)));
+    else if (d.cae < 1.5) {
+      d.v = (d.v || 0.3) + t * 3.4;
+      d.cae = Math.min(1.5, d.cae + d.v * t);
+      g.rotation.z = d.cae;
+      const q = _a.set(x - Math.cos(g.rotation.y) * 3, 0, z + Math.sin(g.rotation.y) * 3);
+      q.y = w.h(q.x, q.z);
+      if (d.cae >= 1.5) {
+        S.golpe();
+        J.sacude(0.25);
+        J.polvo(q, 26);
+        w.ras.pon(q.x, q.z, 1, 5, g.rotation.y + Math.PI / 2, 0.8);
+        for (const e of J.malos) if (!e.ko && hyp(e.b.p.x - q.x, e.b.p.z - q.z) < 1.8) e.cae(v3(0, 0, 1), 4, 2, 'objeto', 2);
+      } else if (Math.random() < 0.4) J.chispa(d.p, 1, [3, 6, 11]);
+    }
+  };
+  J.vivos.push(d);
+  return d;
+}
+/** Caja de petardos: explota si la disparas y resbala si la pateas. */
+let _gp, _gc;
+function petardos(J, x, z) {
+  const w = J.w,
+    y = w.h(x, z);
+  if (!_gp) {
+    const L = new Lote();
+    L.add(CAJA(0.8, 0.6, 0.6, 0.03), M4(0, 0.3, 0), '#8a171b');
+    for (const k of [-0.26, 0.26]) L.add(CAJA(0.09, 0.64, 0.64, 0.01), M4(k, 0.3, 0), '#c9a04a');
+    for (let i = 0; i < 6; i++)
+      L.add(
+        CIL(0.06, 0.06, 0.34, 7),
+        M4(-0.25 + (i % 3) * 0.25, 0.68, -0.12 + (i > 2 ? 0.24 : 0), 0, 0.1 * (i - 2), 0.06 * i),
+        ['#b3121f', '#d8b25a', '#2e5c40'][i % 3],
+      );
+    _gp = L.geo();
+  }
+  const m = new T.Mesh(_gp, MAT.liso);
+  m.userData.comun = true;
+  m.castShadow = m.receiveShadow = true;
+  m.position.set(x, y, z);
+  m.rotation.y = J.r() * TAU;
+  w.esc.add(m);
+  const b = {
+    tipo: 'petardo',
+    p: v3(x, y, z),
+    v: v3(),
+    m,
+    r: 0.45,
+    h: 0.8,
+    col: w.cil(x, z, 0.42, y - 1, y + 0.75),
+    gir: 0,
+    mov: false,
+    t: 0,
+  };
+  J.sueltos.push(b);
+  return b;
+}
+/** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
+function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
+  const w = J.w,
+    y = w.h(x, z) + y0;
+  if (!_gc) {
+    const L = new Lote();
+    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), '#6b4a2c');
+    for (const k of [-1, 1]) {
+      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), '#4a321e');
+      for (const q of [-1, 1]) {
+        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), '#4a321e');
+      }
+      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), '#553a22');
+      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), '#553a22');
+    }
+    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), NIEVE);
+    _gc = L.geo();
+  }
+  const m = new T.Mesh(_gc, MAT.madera);
+  m.userData.comun = true;
+  m.castShadow = m.receiveShadow = true;
+  m.scale.setScalar(s);
+  m.position.set(x, y, z);
+  m.rotation.y = yaw;
+  w.esc.add(m);
+  const b = {
+    tipo: 'cajon',
+    p: v3(x, y, z),
+    v: v3(),
+    m,
+    r: s * 0.6,
+    h: s,
+    s,
+    col: w.caja(x, z, s / 2, s / 2, yaw, y - 0.1, y + s),
+    sobre: null,
+  };
+  J.sueltos.push(b);
+  return b;
+}
+/** Montón de tres cajones y uno encima. */
+function cajones(J, x, z, r) {
+  const t = r() * 3;
+  const l = [
+    [-0.58, -0.4],
+    [0.6, -0.3],
+    [0, 0.74],
+  ].map(([a, b]) => cajon(J, ...L2(x, z, t, a, b), t + r() * 0.3));
+  if (r() < 0.6) l[0].sobre = l[1].sobre = cajon(J, ...L2(x, z, t, 0, -0.35), t + r() * 0.4, 1.06);
+}
+/** Salida: columna de luz. */
+function salida(J, x, z, r = 2.8) {
+  const y = J.w.h(x, z),
+    m = new T.Mesh(
+      new T.CylinderGeometry(r, r, 7, 32, 1, true),
+      new T.ShaderMaterial({
+        transparent: true,
+        side: T.DoubleSide,
+        depthWrite: false,
+        uniforms: { ti: TI },
+        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          SIN_N +
+          'varying vec2 u;uniform float ti;void main(){float a=pow(clamp(1.-u.y,0.,1.),2.6)*(.6+.4*sin(u.x*50.+ti*3.));gl_FragColor=vec4(vec3(.2,1.7,.8),a*.75);gN=vec4(0.);}',
+      }),
+    );
+  m.position.set(x, y + 3.4, z);
+  m.visible = false;
+  J.w.esc.add(m);
+  return {
+    p: v3(x, y, z),
+    r,
+    on: false,
+    abre() {
+      m.visible = true;
+      this.on = true;
+    },
+    toca(q) {
+      return this.on && hyp(q.x - x, q.z - z) < r;
+    },
+  };
+}
+/** Carta a Papá Noel: coleccionable. Da una mejora extra para elegir. */
+function carta(J, x, z) {
+  const L = new Lote();
+  L.add(CAJA(0.62, 0.42, 0.04, 0.01), M4(), '#efe6d2');
+  for (const s of [-1, 1]) L.add(CAJA(0.36, 0.025, 0.05, 0.005), M4(s * 0.15, 0.08, 0.01, 0, 0, -s * 0.6), '#b8a98a');
+  L.add(ESF(0.07, 8, 6), M4(0, -0.02, 0.03), '#b3121f');
+  const m = new T.Mesh(L.geo(), MAT.objeto),
+    y = J.w.h(x, z);
+  m.castShadow = true;
+  m.position.set(x, y + 0.9, z);
+  J.w.esc.add(m);
+  const ha = J.w.halo(x, y + 0.9, z, '#ffd98a', 2.2, 0.35);
+  J.carta = {
+    p: v3(x, y + 0.9, z),
+    act() {
+      m.rotation.y = TI.value * 1.8;
+      m.position.set(this.p.x, this.p.y + 0.05 + Math.sin(TI.value * 2.4) * 0.12, this.p.z);
+      if (ha) ha.position.copy(m.position);
+    },
+    quita() {
+      m.visible = false;
+      if (ha) ha.visible = false;
+    },
+  };
+}
+
+export {
+  L2,
+  antena,
+  arbolon,
+  bidon,
+  cajones,
+  carta,
+  casa,
+  conte,
+  farola,
+  fuente,
+  jaula,
+  luces,
+  muneco,
+  petardos,
+  pieza,
+  pisadas,
+  puesto,
+  reloje,
+  rodadas,
+  salida,
+  tienda,
+  torre,
+  valla,
+};
