@@ -155,27 +155,28 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
 class Tropa {
-  constructor(w, n = 26) {
+  /** `nj`: cuántos cuerpos como el de Cardo, contando sus sombras. */
+  constructor(w, n = 26, nj = 8) {
     piezas();
     this.w = w;
     this.n = n;
     const M = MAT.malo,
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
     this.t = {
-      torsoJ: B(PZ.torso.cardo, 8, MAT.jug),
-      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), 8, MAT.jugL),
+      torsoJ: B(PZ.torso.cardo, nj, MAT.jug),
+      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), nj, MAT.jugL),
       brazo: B(PZ.brazo, n * 2),
       ante: B(PZ.ante, n * 2),
       muslo: B(PZ.muslo, n * 2),
       espi: B(PZ.espi, n * 2),
       mano: B(PZ.mano, n * 2),
       bota: B(PZ.bota, n * 2, MAT.maloL),
-      brazoJ: B(PZ.brazo, 16, MAT.jug),
-      anteJ: B(PZ.ante, 16, MAT.jug),
-      musloJ: B(PZ.muslo, 16, MAT.jug),
-      espiJ: B(PZ.espi, 16, MAT.jug),
-      manoJ: B(PZ.mano, 16, MAT.jug),
-      botaJ: B(PZ.bota, 16, MAT.jugL),
+      brazoJ: B(PZ.brazo, nj * 2, MAT.jug),
+      anteJ: B(PZ.ante, nj * 2, MAT.jug),
+      musloJ: B(PZ.muslo, nj * 2, MAT.jug),
+      espiJ: B(PZ.espi, nj * 2, MAT.jug),
+      manoJ: B(PZ.mano, nj * 2, MAT.jug),
+      botaJ: B(PZ.bota, nj * 2, MAT.jugL),
       baston: B(PZ.baston, 60, MAT.jugL),
     };
     for (const k in PZ.arma) this.t[k] = B(PZ.arma[k], k === 'lanza' ? n + 10 : n, MAT.arma);

@@ -5,6 +5,7 @@
  *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
  *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
  *   patea(d, ya)  qué más se puede patear: devuelve a cuántas cosas ha dado
+ *   engancha(m)  el gancho ha agarrado a un enemigo
  *   sola  sin la ruleta de habilidades      seguida  partida larga: se ataca manteniendo pulsado, sin frenazo al caer el último ni repetición
  *   pupa(n, de, quien)  si devuelve true, el golpe ya está contado a su manera
  */

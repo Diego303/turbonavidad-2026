@@ -217,7 +217,7 @@ class Gancho {
   suelta(cd = GANCHO.recarga) {
     if (this.est !== 'vuelve') this.rec = { p: this.tp.clone(), t: 0.16 };
     this.est = 'libre';
-    this.cd = cd * (this.J.m.resorte ? 0.6 : 1) * (this.J.m.barco ? 1.6 : 1);
+    this.cd = cd * this.J.kGan * (this.J.m.resorte ? 0.6 : 1) * (this.J.m.barco ? 1.6 : 1);
     this.q = null;
     this.J.jug.tir = null;
   }
@@ -358,6 +358,7 @@ class Gancho {
       J.jug.arco = { a, b: d, t: 0, T: Math.max(0.22, a.distanceTo(d) / GANCHO.lleva) };
       return this.suelta(0.45);
     }
+    if (q.t === 'malo') J.mis.engancha?.(J, q.o);
     if (q.pesa) {
       this.est = 'lleva';
       J.jug.dash = 0;

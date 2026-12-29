@@ -1090,7 +1090,7 @@ function usaLoc(J, f) {
     if (J.gancho.est !== 'libre') J.gancho.suelta();
     J.pata = J.jug.dash = 0;
   }
-  J.locCd = (J.rie ? d.cdR : d.cd) || 0;
+  J.locCd = (J.rie ? J.rie.recarga : d.cd) || 0;
   return true;
 }
 /** Lo que quedó en marcha de habilidades ya retiradas. */

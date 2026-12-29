@@ -167,10 +167,12 @@ const remata = (j) => {
     m.cae(DE, 9, 3, 'patada', 0);
   }
 };
+/* el jefe se hace daño solo al embestir contra lo que haya: aquí se le mantiene entero */
 const cargar = (j, c, s, d = 4) =>
   anda(j, s, (i) => {
     if (i % 20 === 0) junto(j, c.p, d);
     j.inv = 1;
+    for (const m of j.rie.jefes) m.vida = m.vidaM;
   });
 
 test('etapa de baliza: cúpula y jefe, las dos cosas; luego el trineo lleva a la siguiente', () => {

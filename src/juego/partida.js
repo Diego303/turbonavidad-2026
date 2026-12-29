@@ -64,7 +64,7 @@ class Partida {
     this.kVel = this.kZoom = 1;
     /* Riesgo de Nieve, si es lo que se juega, y lo que cambia de tacto: cada cuánto se pega, cuándo vuelven los bastones, qué reloj da una baja, plano y rótulos a la vez */
     this.rie = null;
-    this.kCad = this.kPlano = 1;
+    this.kCad = this.kPlano = this.kGan = 1;
     this.vuelve = COMBATE.vuelve;
     this.porBaja = 0.6;
     this.kLanza = 1; // de cuántos caídos sale una lanza
@@ -112,7 +112,7 @@ class Partida {
     const o = genera(this, this.def),
       w = this.w;
     if (this.mis.limpia) this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14);
+    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0));
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
@@ -1097,7 +1097,7 @@ class Partida {
         f.applyAxisAngle(ARRIBA, a * 0.5);
       }
       if (this.loc?.mando?.(x, z, f, dt, dj)) return olvidaAcc();
-      if (E.b.finta && j.fd <= 0 && toma('finta', 170)) j.finta(x, z, f);
+      if (E.b.finta && j.puede && toma('finta', 170)) j.finta(x, z, f);
       const o = v3(j.b.p.x + f.x * 0.3, j.b.p.y + (j.agachado ? 0.8 : 1.05), j.b.p.z + f.z * 0.3);
       if (toma('pata', 160) || toma('b2', 160)) this.patea(f);
       else if (toma('gancho', 170)) this.gancho.lanza(o, f);

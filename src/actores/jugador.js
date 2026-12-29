@@ -15,6 +15,7 @@ const JUG = {
   finta: 22,
   fintaT: 0.17,
   fintaR: 0.75,
+  fintaX: 1.3,
   lentoT: 3,
   lentoR: 7.5,
   lentoMundo: 0.2,
@@ -32,6 +33,8 @@ class Jugador {
     this.agachado = false;
     this.dash = 0;
     this.fd = 0;
+    /* fintas de más: cuántas quedan, cuántas caben y lo que falta para la siguiente */
+    this.fx = this.fxM = this.fxT = 0;
     this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
     this.patT = 0;
     this.atT = 0;
@@ -129,6 +132,10 @@ class Jugador {
   }
   /** Lo que corre aunque Cardo no ande: finta, margen de esquiva, vuelo del gancho y gestos. */
   esperas(dt) {
+    if (this.fx < this.fxM && (this.fxT -= dt) <= 0) {
+      this.fx++;
+      this.fxT = JUG.fintaX;
+    }
     this.fd -= dt;
     this.casi -= dt;
     this.vuelo = Math.max(0, (this.vuelo || 0) - dt);
@@ -154,8 +161,16 @@ class Jugador {
       this.vuelo = GANCHO.impulso;
     }
   }
+  /** ¿Puede hacer una finta ya? Las de más solo se gastan si a la normal le falta un rato. */
+  get puede() {
+    return this.fd <= 0 || (this.fx > 0 && this.dash <= 0 && this.fd > 0.12);
+  }
   finta(wx, wz, f) {
-    if (this.fd > 0 || this.arco) return false;
+    if (!this.puede || this.arco) return false;
+    if (this.fd > 0) {
+      this.fx--;
+      this.fxT = JUG.fintaX;
+    }
     let a = wx,
       b = wz;
     if (hyp(a, b) < 0.1) {
