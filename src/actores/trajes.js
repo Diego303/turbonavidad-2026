@@ -522,4 +522,4 @@ FORMAS.vigia = FORMAS.tira;
 /** Qué torso y cabeza lleva cada uno. */
 const TRAJE = { cardo: 'cardo', tira: 'tira', vigia: 'tira', pala: 'pala', mortero: 'mortero', bruto: 'bruto' };
 
-export { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta };
+export { ARMAS, C, CABEZAS, FORMAS, TORSOS, TRAJE, casco, cinturon, forma, jirones, junta, mascara, par, pinta, tela, tubo };

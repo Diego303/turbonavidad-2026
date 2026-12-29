@@ -28,7 +28,7 @@ import { CIL } from './geo.js';
 import { MISION } from '../juego/misiones.js';
 import { PLANOS } from './planos.js';
 import { Jugador } from '../actores/jugador.js';
-import { Malo } from '../actores/enemigo.js';
+import { crea } from '../actores/especiales.js';
 import { regalo } from '../juego/objetos.js';
 
 const CELDA = 14.5,
@@ -44,14 +44,26 @@ const patrulla = (r, x, z, a) => {
 };
 /** Qué guardia toca en el puesto `i`. */
 const quien = (i, niv) =>
-  niv > 1 && i % (niv > 5 ? 6 : 7) === 5 ? 'bruto' : niv > 1 && i % 6 === 4 ? 'mortero' : i % 4 === 2 ? 'pala' : 'tira';
+  niv >= 13 && i % 7 === 3
+    ? 'perro'
+    : niv >= 9 && i % 12 === 8
+      ? 'cencerro'
+      : niv >= 5 && i % 9 === 7
+        ? 'escudo'
+        : niv > 1 && i % (niv > 5 ? 6 : 7) === 5
+          ? 'bruto'
+          : niv > 1 && i % 6 === 4
+            ? 'mortero'
+            : i % 4 === 2
+              ? 'pala'
+              : 'tira';
 /** Reparte guardias: los vigías a sus torres, dos por zona importante y el resto por `cel`. Nunca pegados a la entrada. */
 function puebla(J, d, n, zona, cel, a = 5.5) {
   const r = J.r,
     w = J.w,
     j = J.jug.b.p;
   for (const t of J.torres) {
-    const m = new Malo(J, t[0], t[1], 'vigia');
+    const m = crea(J, t[0], t[1], 'vigia');
     m.b.p.y = t[2];
     m.base = [t[0], t[1], t[2]];
     m.c.p.copy(m.b.p);
@@ -67,7 +79,7 @@ function puebla(J, d, n, zona, cel, a = 5.5) {
       [x, z] = w.hueco(r, c.x, c.z + (i % 2 ? 4 : -4), a, 0.9);
     if (hyp(x - j.x, z - j.z) <= 15 || J.malos.some((m) => hyp(m.b.p.x - x, m.b.p.z - z) < 3)) continue;
     const t = quien(i, d.niv);
-    new Malo(
+    crea(
       J,
       x,
       z,

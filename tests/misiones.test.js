@@ -82,3 +82,179 @@ test('a oscuras y con ventisca los guardias ven menos', () => {
   const j = monta(12, 41);
   assert.ok(j.vistaK < 1 && j.ruidos);
 });
+
+/* ── niveles a mano ── */
+const ancla = (j, i) => {
+  const q = j.anclas[i],
+    p = j.jug.b.p,
+    f = new Vector3(q.p.x - p.x, 0, q.p.z - p.z).normalize();
+  j.gancho.cd = 0;
+  assert.ok(j.gancho.lanza(new Vector3(p.x, p.y + 1, p.z), f));
+  assert.equal(j.gancho.q?.o, q, `el gancho no elige la argolla ${i}`);
+  anda(j, 1.1);
+  assert.ok(p.distanceTo(q.sube) < 1.6, `argolla ${i}: acaba a ${p.distanceTo(q.sube)}`);
+  assert.ok(p.y > q.sube.y - 0.3, `argolla ${i}: se cae`);
+};
+
+test('torre: de argolla en argolla se llega arriba y se calla la voz', () => {
+  const j = monta(8, 41);
+  j.malos.forEach(tumba);
+  j.jug.b.p.set(0, 0, 14);
+  for (let i = 0; i < 4; i++) {
+    ancla(j, i);
+    j.vivos[i].golpe(F);
+  }
+  assert.ok(j.jug.b.p.y > 12);
+  assert.equal(j.fin, 'bien');
+});
+
+test('convoy: se avanza con el gancho; al que se cae se lo lleva la carretera, pero puede volver a subir', () => {
+  const j = monta(13, 41);
+  assert.ok(j.malos.length >= 10 && j.malos.every((m) => m.b.p.y > 1.5));
+  j.malos.forEach(tumba);
+  const p = j.jug.b.p;
+  for (let i = 1; i < 5; i++) {
+    p.set(j.w.plats[i - 1].x, 1.7, j.w.plats[i - 1].z - 4.6);
+    ancla(j, i);
+  }
+  j.vivos[0].golpe(F);
+  assert.equal(j.fin, 'bien');
+  const k = monta(13, 41);
+  k.malos.forEach(tumba);
+  k.jug.b.p.set(4.5, 0, 24);
+  anda(k, 0.5);
+  assert.ok(k.jug.b.p.z > 28);
+  k.jug.b.p.set(3, 0, 36);
+  ancla(k, 0);
+  k.jug.b.p.set(5, 0, 36);
+  anda(k, 1);
+  assert.equal(k.fin, 'mal');
+});
+
+test('aduana: sin que te vean se sale; si te ven, hay que acabar con todos', () => {
+  const a = monta(5, 41);
+  a.malos.forEach((m) => (m.piensa = () => {}));
+  a.jug.b.p.copy(a.sal.p);
+  anda(a, 0.1);
+  assert.equal(a.fin, 'bien');
+  const b = monta(5, 41);
+  b.malos.forEach((m) => (m.piensa = () => {}));
+  b.vivo = true;
+  b.malos[3].alerta(false);
+  b.jug.b.p.copy(b.sal.p);
+  anda(b, 0.2);
+  assert.equal(b.fin, undefined);
+  b.malos.forEach(tumba);
+  anda(b, 0.2);
+  assert.equal(b.fin, 'bien');
+});
+
+test('afinador: no cae a golpes, se ata con el gancho y te sigue hasta la salida', () => {
+  const j = monta(7, 41),
+    a = j.afin,
+    p = j.jug.b.p;
+  j.malos.forEach((m) => m !== a && tumba(m));
+  a.cae(F.clone(), 9, 3, 'baston');
+  a.cae(F.clone(), 9, 3, 'boom');
+  assert.ok(!a.ko);
+  p.set(0, 0, 30);
+  a.b.p.set(0, j.w.h(0, 23), 23);
+  a.b.v.set(0, 0, 0);
+  a.atur = 3;
+  j.vivo = true;
+  assert.ok(j.gancho.lanza(new Vector3(p.x, p.y + 1, p.z), F));
+  assert.equal(j.gancho.q.o, a);
+  anda(j, 1.2);
+  assert.ok(a.atado && j.obj[0].h);
+  anda(j, 1.5, () => {
+    p.x = Math.max(-5, p.x - 6 * DT);
+  });
+  assert.ok(a.b.p.distanceTo(p) < 6, `se queda a ${a.b.p.distanceTo(p)}`);
+  p.copy(j.sal.p);
+  anda(j, 2);
+  assert.equal(j.fin, 'bien');
+});
+
+test('reloj: sin tiempo lento hasta recuperarlo, y entonces te buscan todos', () => {
+  const j = monta(10, 41);
+  j.vivo = true;
+  j.jug.alterna();
+  j.jug.reloj(5);
+  assert.ok(!j.jug.lento && j.jug.lt === 0);
+  j.vivos[0].golpe(F);
+  j.sueltos.find((s) => s.tipo === 'reloj').coge();
+  assert.equal(j.jug.lt, j.jug.ltM);
+  j.jug.alterna();
+  assert.ok(j.jug.lento);
+  j.jug.alterna();
+  /* junto al reloj: en la entrada, la salida recién abierta acabaría la partida */
+  j.jug.b.p.set(0, j.w.h(0, 3), 3);
+  j.inv = 99;
+  anda(j, 4);
+  assert.equal(j.fin, undefined);
+  assert.ok(j.malos.filter((m) => !m.ko).every((m) => m.est === 'caza'));
+});
+
+test('la jaula: tres candados y se termina al llegar arriba', () => {
+  const j = monta(14, 41);
+  j.malos.forEach(tumba);
+  assert.ok(j.jug.b.p.y < 1 && j.sal.p.y > 7, 'es cuesta arriba');
+  j.vivo = true;
+  j.vivos.forEach((v) => v.golpe(F));
+  j.jug.b.p.copy(j.sal.p);
+  anda(j, 0.1);
+  assert.equal(j.fin, 'bien');
+  assert.ok(j.def.vozFin.length);
+});
+
+/* ── enemigos nuevos ── */
+const solo = (tipo) => {
+  const j = monta(1, 41);
+  j.malos.forEach(tumba);
+  j.w.cols.forEach((c) => (c.no = true));
+  j.sueltos.forEach((s) => (s.no = true));
+  const p = j.jug.b.p,
+    m = j.entra(tipo, new Vector3(p.x, 0, p.z - 7));
+  j.vivo = true;
+  m.b.p.set(p.x, j.w.h(p.x, p.z - 7), p.z - 7);
+  m.yaw = 0;
+  return { j, m, p };
+};
+
+test('escudo: de frente no entra nada; por la espalda o tras el gancho, cae', () => {
+  const a = solo('escudo').m;
+  a.cae(new Vector3(0, 0, -1), 9, 3, 'baston');
+  assert.ok(!a.ko);
+  a.cae(new Vector3(0, 0, 1), 9, 3, 'baston');
+  assert.ok(a.ko);
+  const { j, m, p } = solo('escudo');
+  assert.ok(j.gancho.lanza(new Vector3(p.x, p.y + 1, p.z), F));
+  anda(j, 0.7);
+  assert.equal(m.c.escudo, false);
+  m.cae(new Vector3(0, 0, -1), 9, 3, 'patada');
+  assert.ok(m.ko);
+});
+
+test('cencerro: huye, alerta a los demás y pide refuerzos', () => {
+  const { j, m, p } = solo('cencerro');
+  const otro = j.entra('tira', new Vector3(p.x + 5, 0, p.z - 16));
+  otro.yaw = Math.PI;
+  const n = j.malos.length;
+  m.alerta(false);
+  anda(j, 3.5);
+  assert.ok(Math.hypot(m.b.p.x - p.x, m.b.p.z - p.z) > 9);
+  assert.equal(otro.est, 'caza');
+  assert.ok(j.malos.length > n, 'llegan refuerzos');
+});
+
+test('perro: sigue las huellas, y agachado no se dejan', () => {
+  const { j, m, p } = solo('perro');
+  m.yaw = Math.PI;
+  m.b.p.set(p.x, 0, p.z - 20);
+  for (let i = 0; i < 12; i++) j.rastro.push({ x: p.x, z: p.z - 18 + i * 1.4, t: i * 0.1 });
+  j.t = 2;
+  anda(j, 0.6);
+  assert.notEqual(m.est, 'ronda');
+  anda(j, 3);
+  assert.ok(m.b.p.distanceTo(p) < 13);
+});

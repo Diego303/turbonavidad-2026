@@ -122,6 +122,12 @@ function cambia(id) {
 
 G.termina = (j) => {
   j.vivo = false;
+  /* lo que se dice al terminar, antes de la repetición y la nota */
+  if (j.fin === 'bien' && j.def.vozFin && !j.hablado) {
+    j.hablado = true;
+    new Cine(j, j.def.vozFin, () => G.termina(j));
+    return;
+  }
   if (j.fin === 'bien' && j.gra.f.length > 60 && !calmo) {
     $('gran').classList.remove('va');
     j.empiezaRep();

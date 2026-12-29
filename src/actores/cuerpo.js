@@ -1,6 +1,7 @@
 /** Animación procedural (IK de dos huesos) y muñecos de trapo por Verlet. Sin clips: todo sale de la velocidad. */
 import * as T from 'three';
 import { FORMAS } from './trajes.js';
+import './trajes-especiales.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
 

@@ -165,13 +165,27 @@ class Gancho {
         mira(_x.set(m.b.p.x, m.b.p.y + 1, m.b.p.z).clone(), 0.5, {
           t: 'malo',
           o: m,
-          pesa: m.tipo === 'bruto' && !J.m.plomo,
+          pesa: m.pesa && !(J.m.plomo && m.tipo === 'bruto'),
           p: () => _y.set(m.b.p.x, m.b.p.y + 1, m.b.p.z),
         });
     for (const s of J.sueltos)
       if (!s.no && !s.mov)
         mira(v3(s.p.x, s.p.y + 0.5, s.p.z), s.r, { t: 'suelto', o: s, col: s.col, peor: 0.15, p: () => _y.set(s.p.x, s.p.y + 0.5, s.p.z) });
     for (const v of J.vivos) if (v.viva) mira(v.p, v.r * 0.8, { t: 'vivo', o: v, col: v.col, pesa: true, p: () => v.p });
+    /* argollas para subir: se ven desde abajo y no hay nada que las tape */
+    for (const q of J.anclas) {
+      const a = q.p.x - o.x,
+        b = q.p.z - o.z,
+        l = hyp(a, b),
+        c = Math.acos(clamp((a * f.x + b * f.z) / (l || 1), -1, 1)),
+        lim = GANCHO.cono * 1.6 * (OP.ayuda ?? 1) + Math.atan2(0.6, l);
+      if (l < 1.3 || l > this.al || c > lim || Math.abs(q.p.y - o.y) > 6.5) continue;
+      const n = c / lim + l * 0.03 + 0.1;
+      if (n < mm) {
+        mm = n;
+        me = { t: 'ancla', o: q, pesa: true, p: () => q.p, l };
+      }
+    }
     if (!J.lanza) for (const s of J.sueltas) if (!s.vac && !s.f) mira(s.p, 0.4, { t: 'arma', o: s, peor: 0.1, p: () => s.p });
     if (J.bast < J.bastM) for (const c of J.clav) mira(c.p, 0.3, { t: 'baston', o: c, peor: 0.35, p: () => c.p });
     if (J.carta) mira(J.carta.p, 0.5, { t: 'carta', o: J.carta, p: () => J.carta.p });
@@ -318,7 +332,7 @@ class Gancho {
         J.sacude(0.12);
         return this.suelta();
       }
-      j.tir = { x: dx / l, z: dz / l, y: J.w.h(b.p.x, b.p.z) + 0.75 * Math.min(1, l / 3) };
+      j.tir = { x: dx / l, z: dz / l, y: J.w.piso(b.p.x, b.p.z, b.p.y) + 0.75 * Math.min(1, l / 3) };
     }
   }
   /** La punta ha llegado: decide quién se mueve. */
@@ -333,6 +347,14 @@ class Gancho {
     const dir = v3(o.x - p.x, 0, o.z - p.z),
       l = dir.length() || 1;
     dir.multiplyScalar(1 / l);
+    if (q.t === 'ancla') {
+      const b = J.jug.b,
+        a = b.p.clone(),
+        d = q.o.sube.clone();
+      J.jug.dash = 0;
+      J.jug.arco = { a, b: d, t: 0, T: Math.max(0.22, a.distanceTo(d) / GANCHO.lleva) };
+      return this.suelta(0.45);
+    }
     if (q.pesa) {
       this.est = 'lleva';
       J.jug.dash = 0;
@@ -421,7 +443,7 @@ class Gancho {
             z = o.z + (dz / l) * d;
           _m.makeRotationY(a)
             .scale(_z.setScalar(1.15))
-            .setPosition(x, J.w.h(x, z) + 0.25, z);
+            .setPosition(x, J.w.piso(x, z, o.y) + 0.25, z);
           this.fl.put(_m, _k.set(q.pesa ? '#ff6a10' : '#12c85e').multiplyScalar(2.8));
         }
       }
@@ -431,4 +453,4 @@ class Gancho {
   }
 }
 
-export { GANCHO, Gancho };
+export { GANCHO, Gancho, Soga };

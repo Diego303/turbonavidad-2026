@@ -190,7 +190,11 @@ El sigilo ayuda pero no obliga: que te vean no hace perder.
 
 **Reparto de turnos.** Solo unos pocos pueden disparar a la vez: 2 en el nivel 1 y hasta 5 en el 15. Así la dificultad sube sin que el fuego sea injusto.
 
-**(plan)** Cencerro, que llama refuerzos; perro de nieve, que sigue tus huellas; escudo, que solo cae por detrás o con el gancho.
+Desde el segundo acto se suman tres con reglas propias (`especiales.js`):
+
+- **Escudo** (nivel 5): de frente no le entra ni el bastón ni la patada. Cae por detrás, con una explosión o la bola, o después de que el gancho le arranque el escudo.
+- **Cencerro** (nivel 9): no pelea. Huye, despierta a todos a 26 m cada 4 s y pide dos refuerzos como mucho.
+- **Perro de nieve** (nivel 13): sigue las huellas de los últimos 16 s. Agachado no las dejas.
 
 **(plan)** Krampus, en tres fases: devolver lo que lanza, mover el escenario contra él y aguantar con el tiempo lento.
 
@@ -198,39 +202,45 @@ El sigilo ayuda pero no obliga: que te vean no hace perder.
 
 Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
 
-| Misión       | Cómo se gana                                                                | Cómo se pierde, además de caer |
-| ------------ | --------------------------------------------------------------------------- | ------------------------------ |
-| **Corral**   | Abrir tres jaulas y salir                                                   |                                |
-| **Antenas**  | Tumbar tres antenas y salir                                                 |                                |
-| **Plaza**    | No dejar a nadie en pie                                                     |                                |
-| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                    | La casa recibe 12 golpes       |
-| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho          | Se acaba el tiempo             |
-| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                               |                                |
-| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                            |                                |
-| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s         |                                |
-| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan |                                |
+| Misión       | Cómo se gana                                                                                   | Cómo se pierde, además de caer |
+| ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                                      |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                                    |                                |
+| **Plaza**    | No dejar a nadie en pie                                                                        |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                       | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                             | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                  |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                               |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                            |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                    |                                |
+| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos |                                |
+| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                        |                                |
+| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Caer no hace daño          |                                |
+| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                 |                                |
+| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. El suelo te arrastra a 11 m/s        | Quedarse atrás                 |
+| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                     |                                |
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
 - **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase de todos los estilos. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
-| Nº  | Acto          | Nombre           | Misión hoy | Misión propia (plan)                             | Enemigos |
-| --- | ------------- | ---------------- | ---------- | ------------------------------------------------ | -------- |
-| 1   | La casa vacía | El corral        | Corral     | La actual                                        | 8        |
-| 2   | La casa vacía | Antenas          | Antenas    | La actual, junto a tu cabaña                     | 9        |
-| 3   | La casa vacía | Vecinos          | Vecinos    | Hecha                                            | 12       |
-| 4   | La casa vacía | Correo perdido   | Correo     | Hecha                                            | 11       |
-| 5   | La voz        | La aduana        | Antenas    | Cruzar sin dejar a nadie, o sin que nadie te vea | 13       |
-| 6   | La voz        | Pan de jengibre  | Cantina    | Hecha                                            | 16       |
-| 7   | La voz        | El afinador      | Corral     | Atrapar vivo a un viejo compañero                | 15       |
-| 8   | La voz        | Quién habla      | Antenas    | Subir a la torre de la voz                       | 16       |
-| 9   | Krampus       | Cazador          | Cazador    | Hecha                                            | 19       |
-| 10  | Krampus       | Lo que se llevó  | Corral     | Recuperar el reloj sin tiempo lento              | 18       |
-| 11  | Krampus       | Pueblo sin luces | Farolas    | Hecha                                            | 20       |
-| 12  | Krampus       | Ventisca         | Ventisca   | Hecha                                            | 23       |
-| 13  | Nochebuena    | El convoy        | Corral     | Saltar de camión en camión con el gancho         | 22       |
-| 14  | Nochebuena    | La jaula         | Antenas    | Llegar hasta Papá Noel                           | 23       |
-| 15  | Nochebuena    | Nochebuena       | Plaza      | Krampus                                          | 26       |
+| Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
+| --- | ------------- | ---------------- | ---------- | ---------------------------- | -------- |
+| 1   | La casa vacía | El corral        | Corral     | La actual                    | 8        |
+| 2   | La casa vacía | Antenas          | Antenas    | La actual, junto a tu cabaña | 9        |
+| 3   | La casa vacía | Vecinos          | Vecinos    | Hecha                        | 12       |
+| 4   | La casa vacía | Correo perdido   | Correo     | Hecha                        | 11       |
+| 5   | La voz        | La aduana        | Aduana     | Hecha                        | 13       |
+| 6   | La voz        | Pan de jengibre  | Cantina    | Hecha                        | 16       |
+| 7   | La voz        | El afinador      | Afinador   | Hecha                        | 15       |
+| 8   | La voz        | Quién habla      | Torre      | Hecha                        | 16       |
+| 9   | Krampus       | Cazador          | Cazador    | Hecha                        | 19       |
+| 10  | Krampus       | Lo que se llevó  | Reloj      | Hecha                        | 18       |
+| 11  | Krampus       | Pueblo sin luces | Farolas    | Hecha                        | 20       |
+| 12  | Krampus       | Ventisca         | Ventisca   | Hecha                        | 23       |
+| 13  | Nochebuena    | El convoy        | Convoy     | Hecha                        | 14       |
+| 14  | Nochebuena    | La jaula         | Jaula      | Hecha                        | 23       |
+| 15  | Nochebuena    | Nochebuena       | Plaza      | Krampus                      | 26       |
 
 **Curva.** De nivel a nivel sube el número de enemigos, bajan sus pausas entre disparos (del 115 % al 72 %) y crecen los turnos. Todo sale de `nivel()` en `niveles.js`.
 

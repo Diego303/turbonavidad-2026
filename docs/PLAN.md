@@ -8,7 +8,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Bastón, patada, finta, sigilo y tiempo lento de 3 s
 - [x] Gancho de cuerda con regla de pesos
 - [x] 4 objetos y 18 mejoras
-- [x] 5 tipos de enemigo y 3 misiones
+- [x] 8 tipos de enemigo y 15 misiones
 - [x] Campaña de 15 niveles en 4 actos, con historia y dificultad creciente
 - [x] Aspecto de tebeo
 - [x] Teclado y ratón, mando y táctil
@@ -56,7 +56,7 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
 ## Fase 3. Los 15 niveles con su propia misión
 
-Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano, va en `mundo/planos.js`. Hechas: tandas A, B y C. Se hacen por tandas, de más a menos aprovechables:
+Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano, va en `mundo/planos.js`. Hechas todas las tandas; falta el nivel 15, que es Krampus (fase 4):
 
 | Tanda | Niveles                                        | Qué hay que construir                                                       | Se reutiliza                  |
 | ----- | ---------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
@@ -76,7 +76,7 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
   2. Se blinda: traer el escenario contra él con el gancho y los petardos
   3. Roba el tiempo lento: hay que ganárselo con esquivas justas
 - [ ] Aparece antes: su sombra en el 9 y su voz sobre el escenario desde el 8
-- [ ] 3 enemigos nuevos, uno por acto desde el segundo: escudo, cencerro y perro de nieve
+- [x] 3 enemigos nuevos, uno por acto desde el segundo: escudo, cencerro y perro de nieve
 - [ ] Escena final y créditos
 
 **Hecho cuando** se puede empezar, acabar y entender la historia sin leer nada fuera del juego.
@@ -115,4 +115,3 @@ Si algo sale mal en producción: `git revert -m 1 <fusión>` en `main` y push. V
 | Demasiados verbos para empezar   | Presentarlos de uno en uno: nivel 1 patada y gancho, 2 tiempo lento, 3 objetos       |
 | El gancho lo resuelve todo       | Subir la recarga antes que bajar el alcance. El escudo y el bruto lo limitan         |
 | Los pueblos se sienten repetidos | La tanda E da tres escenarios a mano; después, celdas nuevas antes que reglas nuevas |
-| El convoy se come el calendario  | Va el último. Si no llega, el nivel 13 conserva la misión actual                     |

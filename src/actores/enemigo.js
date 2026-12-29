@@ -3,6 +3,7 @@
  *   tira     lanzabrasas, mantiene distancia         pala     corre y golpea
  *   bruto    blindado, aguanta un golpe              mortero  lanza bombas en arco: marca el suelo
  *   vigia    en lo alto de una torre, con foco
+ * Los que tienen reglas propias (escudo, cencerro, perro, el Afinador) están en especiales.js, y Krampus en krampus.js.
  * Estados: ronda → sospecha → caza → (ko)
  */
 import * as T from 'three';
@@ -15,7 +16,12 @@ import { _a, _b, _c } from './rig.js';
 const TIPOS = {
   tira: { esc: 1.06, arma: 'lanza', hp: 1, pt: 100 },
   pala: { esc: 1.04, arma: 'pala', hp: 1, pt: 100 },
-  bruto: { esc: 1.3, arma: 'maza', hp: 2, pt: 250 },
+  bruto: { esc: 1.3, arma: 'maza', hp: 2, pt: 250, vel: 4.6, al: 2.4, golpe: 0.72 },
+  escudo: { esc: 1.12, arma: null, hp: 1, pt: 200, vel: 4.3, gira: 3.2 },
+  cencerro: { esc: 1.05, arma: 'cencerro', hp: 1, pt: 200 },
+  perro: { esc: 1.15, arma: null, hp: 1, pt: 150, vel: 8.4, al: 1.7, golpe: 0.5 },
+  afin: { esc: 0.98, arma: 'diapason', hp: 1, pt: 0 },
+  krampus: { esc: 1.62, arma: 'baculo', hp: 9, pt: 1000 },
   mortero: { esc: 1.1, arma: 'tubo', hp: 1, pt: 150 },
   vigia: { esc: 1.04, arma: 'lanza', hp: 1, pt: 150 },
 };
@@ -38,8 +44,9 @@ class Malo {
     const t = TIPOS[tipo];
     this.J = J;
     this.tipo = tipo;
+    this.T = t;
     this.c = new Cuerpo({ esc: t.esc, tipo, arma: t.arma });
-    this.b = { p: v3(x, J.w.h(x, z), z), v: v3(), r: tipo === 'bruto' ? 0.5 : 0.36, h: 1.8, suelo: true };
+    this.b = { p: v3(x, J.w.piso(x, z), z), v: v3(), r: tipo === 'bruto' ? 0.5 : 0.36, h: 1.8, suelo: true };
     this.est = 'ronda';
     this.ruta = ruta;
     this.ri = 0;
@@ -59,6 +66,10 @@ class Malo {
     this.c.p.copy(this.b.p);
     this.c.yaw = this.yaw;
     this.c.posa(0.016, J.w);
+  }
+  /** Para el gancho: ¿pesa más que Cardo? */
+  get pesa() {
+    return this.tipo === 'bruto' || this.tipo === 'krampus';
   }
   ojo(o) {
     return o.set(this.b.p.x, this.b.p.y + 1.65 * this.c.esc, this.b.p.z);
@@ -198,7 +209,14 @@ class Malo {
       else this.est = 'ronda';
     } else {
       mira = aj;
-      if (T1 || M) {
+      const h = this.huida?.();
+      if (this.huida) {
+        if (h && this.atur <= 0) {
+          [wx, wz] = h;
+          vel = 5.6;
+          mira = Math.atan2(wx, wz);
+        }
+      } else if (T1 || M) {
         if (this.los && d < (V ? 34 : IA.tiro * (M ? 1.2 : 1))) {
           const D = IA.dist + (M ? 4 : 0),
             r = V ? 0 : d > D + 4 ? 1 : d < D - 3.5 ? -1 : 0;
@@ -242,8 +260,7 @@ class Malo {
           }
         }
       } else {
-        const B = this.tipo === 'bruto',
-          al = B ? 2.4 : 2;
+        const al = this.T.al || 2;
         if (this.gA > 0) {
           this.gA -= dt;
           const k = this.gA / this.gT;
@@ -261,7 +278,7 @@ class Malo {
         } else {
           this.cd -= dt;
           if (d < al && Math.abs(dy) < 1.7 && this.cd <= 0 && this.atur <= 0) {
-            this.gA = this.gT = B ? 0.72 : 0.58;
+            this.gA = this.gT = this.T.golpe || 0.58;
             this.gd = 0;
           } else if (d > 1.35) {
             if ((this.los && d < 8) || !w.baja(b.p.x, b.p.z, _c)) {
@@ -271,7 +288,7 @@ class Malo {
               wx = _c.x;
               wz = _c.z;
             }
-            vel = B ? 4.6 : 6.9;
+            vel = this.T.vel || 6.9;
           }
         }
       }
@@ -308,9 +325,15 @@ class Malo {
         b.v.x += b.pared.z * this.lado * 3;
         b.v.z -= b.pared.x * this.lado * 3;
       }
+      /* los que van subidos a algo no se bajan solos */
+      const P = this.plat;
+      if (P && !(this.empu > 0)) {
+        b.p.x = clamp(b.p.x, P[0], P[1]);
+        b.p.z = clamp(b.p.z, P[2], P[3]);
+      }
     } else b.v.set(0, 0, 0);
     if (mira === null && vel > 0.3) mira = Math.atan2(wx, wz);
-    if (mira !== null) this.yaw += clamp(ang(this.yaw, mira), -1, 1) * Math.min(1, dt * (this.est === 'caza' ? 10 : 4));
+    if (mira !== null) this.yaw += clamp(ang(this.yaw, mira), -1, 1) * Math.min(1, dt * (this.est === 'caza' ? this.T.gira || 10 : 4));
     c.p.copy(b.p);
     c.vel.copy(b.v);
     c.yaw = this.yaw;
@@ -418,7 +441,7 @@ class Malo {
       j = J.jug,
       o = this.boca3(),
       t = v3(j.b.p.x + j.b.v.x * 0.45, 0, j.b.p.z + j.b.v.z * 0.45);
-    t.y = J.w.h(t.x, t.z);
+    t.y = J.w.piso(t.x, t.z, j.b.p.y);
     const T0 = 1.15,
       g = 17,
       v = v3((t.x - o.x) / T0, (t.y - o.y) / T0 + (g * T0) / 2, (t.z - o.z) / T0);

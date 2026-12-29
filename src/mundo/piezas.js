@@ -740,7 +740,7 @@ function antena(J, x, z, i) {
 let _gp, _gc;
 function petardos(J, x, z) {
   const w = J.w,
-    y = w.h(x, z);
+    y = w.piso(x, z);
   if (!_gp) {
     const L = new Lote();
     L.add(CAJA(0.8, 0.6, 0.6, 0.03), M4(0, 0.3, 0), '#8a171b');
@@ -777,7 +777,7 @@ function petardos(J, x, z) {
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
-    y = w.h(x, z) + y0;
+    y = w.piso(x, z) + y0;
   if (!_gc) {
     const L = new Lote();
     L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), '#6b4a2c');
@@ -850,6 +850,10 @@ function salida(J, x, z, r = 2.8) {
       m.visible = true;
       this.on = true;
     },
+    cierra() {
+      m.visible = false;
+      this.on = false;
+    },
     toca(q) {
       return this.on && hyp(q.x - x, q.z - z) < r;
     },
@@ -862,7 +866,7 @@ function carta(J, x, z) {
   for (const s of [-1, 1]) L.add(CAJA(0.36, 0.025, 0.05, 0.005), M4(s * 0.15, 0.08, 0.01, 0, 0, -s * 0.6), '#b8a98a');
   L.add(ESF(0.07, 8, 6), M4(0, -0.02, 0.03), '#b3121f');
   const m = new T.Mesh(L.geo(), MAT.objeto),
-    y = J.w.h(x, z);
+    y = J.w.piso(x, z);
   m.castShadow = true;
   m.position.set(x, y + 0.9, z);
   J.w.esc.add(m);
@@ -881,6 +885,68 @@ function carta(J, x, z) {
   };
 }
 
+/**
+ * Trasto que se rompe de un golpe: `L` es su geometría (origen en el suelo). Cuenta para el primer objetivo.
+ * `o`: { y altura del suelo, r, alto, luz: [x, y, z, color] de una bombilla, col: false si no estorba, roto() }
+ */
+function trasto(J, x, z, L, o = {}) {
+  const w = J.w,
+    y = o.y ?? w.piso(x, z),
+    g = new T.Group(),
+    m = new T.Mesh(L.geo(), MAT.metal),
+    r = o.r || 1.1;
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  g.position.set(x, y, z);
+  g.rotation.y = o.yaw || 0;
+  let ha;
+  if (o.luz) {
+    const b = new T.Mesh(ESF(0.13, 8, 6), brilla(new T.Color(o.luz[3]).multiplyScalar(7)));
+    b.position.set(...o.luz.slice(0, 3));
+    g.add(b);
+    ha = w.halo(x + o.luz[0], y + o.luz[1], z + o.luz[2], o.luz[3], 3, 0.5);
+  }
+  w.esc.add(g);
+  const d = { p: v3(x, y + 0.9, z), r, viva: true, col: o.col === false ? null : w.cil(x, z, r * 0.6, y - 0.2, y + (o.alto || 1.4)) };
+  d.golpe = (dir) => {
+    if (!d.viva) return;
+    d.viva = false;
+    w.saca(d.col);
+    g.visible = false;
+    if (ha) ha.visible = false;
+    S.cristal();
+    S.boom(0.4);
+    J.destello(d.p, '#ffd070', 80, 0.3);
+    J.chispa(d.p, 40, [7, 5, 2]);
+    for (let q = 0; q < 14; q++)
+      J.tr.pon(
+        v3(x + rnd(-0.6, 0.6), y + rnd(0.3, 1.6), z + rnd(-0.6, 0.6)),
+        v3(rnd(-4, 4) + (dir ? dir.x * 6 : 0), rnd(2, 8), rnd(-4, 4) + (dir ? dir.z * 6 : 0)),
+        [rnd(0.1, 0.5), 0.08, rnd(0.1, 0.3)],
+        q % 2 ? '#6c7079' : '#5a3a22',
+      );
+    J.sacude(0.35);
+    J.oyen(d.p, 14);
+    o.roto?.();
+    J.cumple(0);
+  };
+  d.act = () => {};
+  J.vivos.push(d);
+  return d;
+}
+/** Argolla para el gancho: engancharla sube a Cardo a `sube`. */
+function argolla(J, x, y, z, sube) {
+  const L = new Lote();
+  L.add(new T.TorusGeometry(0.3, 0.075, 7, 16), M4(0, 0, 0), '#ffcf3a');
+  L.add(CAJA(0.16, 0.3, 0.16, 0.02), M4(0, 0.38, 0), '#3f4148');
+  const m = new T.Mesh(L.geo(), MAT.objeto);
+  m.position.set(x, y, z);
+  m.rotation.y = Math.PI / 4;
+  m.castShadow = true;
+  J.w.esc.add(m);
+  J.w.halo(x, y, z, '#ffcf3a', 1.8, 0.4);
+  J.anclas.push({ p: v3(x, y, z), sube });
+}
 /** Hoguera grande: alumbra el velo y marca dónde están las sacas. */
 function hoguera(w, x, z) {
   const y = w.h(x, z);
@@ -933,6 +999,54 @@ function saca(J, x, z) {
     J.texto('Correo a salvo', v3(b.p.x, b.p.y + 1.2, b.p.z));
     J.cumple(0);
   };
+  J.sueltos.push(b);
+  return b;
+}
+/** El reloj de Papá Noel en su peana, bajo una campana de cristal. Roto el cristal, pesa poco: se coge o se trae. */
+function reloj(J, x, z, alCoger) {
+  const w = J.w,
+    y = w.h(x, z),
+    P = new Lote(),
+    R = new Lote();
+  P.add(CIL(0.9, 1.1, 0.5, 12), M4(0, 0.25, 0), '#4b5262');
+  P.add(CIL(0.5, 0.7, 0.45, 12), M4(0, 0.7, 0), '#8a6a28');
+  const pe = new T.Mesh(P.geo(), MAT.metal);
+  R.add(CIL(0.42, 0.42, 0.14, 20), M4(0, 0.5, 0, 0, Math.PI / 2), '#e0a92e');
+  R.add(CIL(0.34, 0.34, 0.16, 20), M4(0, 0.5, 0, 0, Math.PI / 2), '#f4ecd8');
+  R.add(CAJA(0.04, 0.26, 0.18, 0.005), M4(0, 0.6, 0), '#14101f');
+  R.add(CAJA(0.18, 0.04, 0.18, 0.005), M4(0.08, 0.5, 0), '#14101f');
+  R.add(new T.TorusGeometry(0.12, 0.035, 6, 12), M4(0, 1.02, 0), '#e0a92e');
+  const re = new T.Mesh(R.geo(), MAT.objeto);
+  pe.position.set(x, y, z);
+  re.scale.setScalar(1.3);
+  re.position.set(x, y + 0.95, z);
+  re.rotation.y = Math.PI / 4;
+  pe.castShadow = re.castShadow = true;
+  const cam = new T.Mesh(ESF(0.95, 16, 10), brilla(new T.Color(0.7, 0.95, 1.2), { transparent: true, opacity: 0.28, depthWrite: false }));
+  cam.position.set(x, y + 1.6, z);
+  w.esc.add(pe, re, cam);
+  const ha = w.halo(x, y + 1.6, z, '#ffd98a', 4.5, 0.6),
+    b = { tipo: 'reloj', p: v3(x, y + 0.95, z), v: v3(), m: re, r: 0.6, h: 0.9, s: 1, col: null, no: true };
+  b.coge = () => {
+    if (b.no) return;
+    b.no = true;
+    re.visible = false;
+    if (ha) ha.visible = false;
+    J.texto('El reloj', v3(b.p.x, b.p.y + 1, b.p.z));
+    alCoger();
+  };
+  const d = { p: v3(x, y + 1, z), r: 1.3, viva: true, col: w.cil(x, z, 1, y - 1, y + 0.95), act() {} };
+  d.golpe = () => {
+    if (!d.viva) return;
+    d.viva = false;
+    cam.visible = false;
+    b.no = false;
+    S.cristal();
+    J.chispa(cam.position, 40, [4, 6, 8]);
+    J.sacude(0.3);
+    J.oyen(d.p, 12);
+  };
+  J.vivos.push(d);
   J.sueltos.push(b);
   return b;
 }
@@ -989,6 +1103,7 @@ export {
   L2,
   antena,
   arbolon,
+  argolla,
   bandera,
   bidon,
   cajones,
@@ -1006,11 +1121,13 @@ export {
   pieza,
   pisadas,
   puesto,
+  reloj,
   reloje,
   rodadas,
   saca,
   salida,
   tienda,
   torre,
+  trasto,
   valla,
 };

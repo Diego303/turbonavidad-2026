@@ -24,7 +24,7 @@ const JUG = {
 class Jugador {
   constructor(J, x, z, yaw) {
     this.J = J;
-    this.b = { p: v3(x, J.w.h(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
+    this.b = { p: v3(x, J.w.piso(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
     this.pp = this.b.p.clone();
     this.yaw = this.py = yaw;
     this.c = new Cuerpo({ jug: 1, esc: 0.94, arma: 'baston' });
@@ -45,7 +45,10 @@ class Jugador {
   /** Activa o corta el tiempo lento. Se puede cortar antes para guardar lo que quede. */
   alterna() {
     const J = this.J;
-    if (this.lento) {
+    if (J.sinReloj) {
+      S.tic();
+      J.texto('Sin reloj', this.c.j[2]);
+    } else if (this.lento) {
       this.lento = false;
       S.lentoNo();
     } else if (this.lt > 0.45) {
@@ -72,6 +75,7 @@ class Jugador {
     this.agachado = !!E.k.agacha && this.dash <= 0;
     b.h = this.agachado ? 1 : 1.5;
     this.vuelo = Math.max(0, (this.vuelo || 0) - dt);
+    if (this.arco) return this.sube(dt);
     if (this.tir) {
       b.v.x = this.tir.x * GANCHO.lleva;
       b.v.z = this.tir.z * GANCHO.lleva;
@@ -112,6 +116,11 @@ class Jugador {
         const a = Math.atan2(b.v.x, b.v.z),
           k = this.pl ? 0.13 : -0.13;
         w.ras.pon(b.p.x + Math.cos(a) * k, b.p.z - Math.sin(a) * k, 0.36, 0.5, a, 1);
+        /* huellas que siguen los perros; agachado no se dejan */
+        if (!this.agachado) {
+          J.rastro.push({ x: b.p.x, z: b.p.z, t: J.t });
+          if (J.rastro.length > 40) J.rastro.shift();
+        }
         S.paso(this.agachado ? 0.25 : clamp(sp / 8, 0.3, 1));
         if (!this.agachado && sp > 5) J.oyen(b.p, 4.6);
       }
@@ -119,8 +128,27 @@ class Jugador {
     this.atT = Math.max(0, this.atT - dt);
     this.patT = Math.max(0, this.patT - dt);
   }
+  /** Subida con el gancho a una argolla: parábola de un punto a otro, sin choques por el camino. */
+  sube(dt) {
+    const A = this.arco,
+      b = this.b,
+      k = (A.t = Math.min(1, A.t + dt / A.T));
+    b.p.lerpVectors(A.a, A.b, k);
+    b.p.y += Math.sin(k * Math.PI) * 1.1;
+    b.v.subVectors(A.b, A.a).multiplyScalar(1 / A.T);
+    b.suelo = false;
+    if ((this.sm = (this.sm || 0) - dt) < 0) {
+      this.sm = 0.03;
+      this.sombra();
+    }
+    if (k >= 1) {
+      this.arco = null;
+      b.v.multiplyScalar(0.2).setY(0);
+      this.vuelo = GANCHO.impulso;
+    }
+  }
   finta(wx, wz, f) {
-    if (this.fd > 0) return false;
+    if (this.fd > 0 || this.arco) return false;
     let a = wx,
       b = wz;
     if (hyp(a, b) < 0.1) {
@@ -139,6 +167,10 @@ class Jugador {
     this.J.polvo(this.b.p, 14);
     this.J.w.ras.pon(this.b.p.x, this.b.p.z, 0.7, 1.5, Math.atan2(a, b), 0.8);
     return true;
+  }
+  /** Suma tiempo lento, si lleva el reloj. */
+  suma(s) {
+    if (!this.J.sinReloj) this.lt = Math.min(this.ltM, this.lt + s);
   }
   /** Imagen residual para la finta y el tiempo lento. */
   sombra() {
@@ -160,7 +192,7 @@ class Jugador {
         this.lento = false;
         S.lentoNo();
       }
-    } else if (this.lt < this.ltM) {
+    } else if (this.lt < this.ltM && !this.J.sinReloj) {
       this.lt = Math.min(this.ltM, this.lt + (dt * this.ltM) / (JUG.lentoR * (this.J.m.cuerda ? 0.7 : 1)));
       if (this.lt >= this.ltM && !this.lleno) {
         this.lleno = true;

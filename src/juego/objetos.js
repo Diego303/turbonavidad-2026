@@ -30,7 +30,7 @@ let _gr;
 /** Regalo cerrado: se abre andando encima, a patadas o trayéndolo con el gancho. */
 function regalo(J, x, z, que) {
   const w = J.w,
-    y = w.h(x, z);
+    y = w.piso(x, z);
   if (!_gr) {
     const L = new Lote();
     L.add(CAJA(0.78, 0.66, 0.78, 0.04), M4(0, 0.35, 0), '#d92632');

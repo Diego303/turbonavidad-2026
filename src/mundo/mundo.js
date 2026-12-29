@@ -23,6 +23,7 @@ class Mundo {
     this.fuegos = [];
     this.claros = [];
     this.ver = 0;
+    this.plats = [];
     this.ras = new Rastro(o.tam);
     this.esc.fog = new T.FogExp2('#000', 0.01);
     this.esc.background = new T.Color('#000');
@@ -234,6 +235,16 @@ class Mundo {
       if (d < r) ok = false;
     });
     return ok;
+  }
+  /** Altura a la que se pisa en (x, z): el suelo o la plataforma (`plats`) más alta que quede por debajo de `y`. */
+  piso(x, z, y = 1e9) {
+    let f = this.h(x, z);
+    for (const c of this.plats) {
+      const a = x - c.x,
+        b = z - c.z;
+      if (!c.no && c.y1 > f && c.y1 < y + 0.7 && Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(a * c.s + b * c.c) < c.hz) f = c.y1;
+    }
+    return f;
   }
   hueco(r, x, z, a, rad = 0.8) {
     for (let i = 0; i < 40; i++) {

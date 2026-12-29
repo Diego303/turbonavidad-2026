@@ -7,7 +7,11 @@
  */
 import { bandera, casa, faro, hoguera, antena, jaula, saca } from '../mundo/piezas.js';
 import { S } from '../nucleo/audio.js';
-import { hyp, v3 } from '../nucleo/util.js';
+import { crea } from '../actores/especiales.js';
+import { Cuerpo } from '../actores/cuerpo.js';
+import { Soga } from './gancho.js';
+import { reloj } from '../mundo/piezas.js';
+import { TI, hyp, v3 } from '../nucleo/util.js';
 
 /* ── oleadas: sirven para la casa, el cazador y Krampus ── */
 /** Tres sitios de la empalizada por los que entran, marcados con banderas. */
@@ -248,6 +252,130 @@ const MISION = {
       J.velo = { r: 8.5, noche: false, luces: [] };
       J.vistaK = 0.5;
       J.ruidos = true;
+    },
+  },
+
+  /* 5. Dos formas de ganar: que no te vean, o que no quede nadie para contarlo. */
+  aduana: {
+    t: 'Cruza la aduana sin que te vean',
+    n: 1,
+    plano: 'aduana',
+    bpm: 108,
+    empieza: (J) => J.sal.abre(),
+    paso(J) {
+      const vivos = J.malos.filter((m) => !m.ko).length;
+      if (!J.pillado && J.vistos) {
+        J.pillado = true;
+        J.sal.cierra();
+        J.obj[0] = { t: 'Te han visto: no dejes a nadie en pie', n: J.malos.length, v: J.bajas };
+        J.pintaObj();
+        J.grande('Te han visto', 1.5);
+      }
+      if (!vivos || (!J.pillado && J.sal.toca(J.jug.b.p))) J.gana();
+    },
+    baja(J) {
+      if (J.pillado) J.cumple(0);
+    },
+    guia: (J) => (J.pillado ? J.malos.filter((m, _, l) => !m.ko && l.filter((q) => !q.ko).length < 5).map((m) => m.b.p) : [J.sal.p]),
+  },
+
+  /* 7. Al Afinador no se le tumba: se le ata con el gancho y se le lleva a la salida. */
+  afinador: {
+    t: 'Atrapa vivo al Afinador con el gancho',
+    n: 1,
+    celdas: 0,
+    fin: 'Llévalo a la entrada',
+    bpm: 126,
+    pone(J) {
+      const [x, z] = J.w.hueco(J.r, 0, -19, 5, 0.9);
+      J.afin = crea(J, x, z, 'afin');
+    },
+    empieza(J) {
+      J.atadura = new Soga(J, 9);
+    },
+    sale: (J) => hyp(J.afin.b.p.x - J.jug.b.p.x, J.afin.b.p.z - J.jug.b.p.z) < 7,
+    frame(J) {
+      const s = J.atadura,
+        a = J.afin;
+      s.z();
+      if (a.atado && !J.jug.c.rag) s.pon(J.jug.c.j[5], a.c.j[1], 1.06);
+      s.f();
+    },
+    guia: (J) => (J.obj[0].h ? null : [J.afin.b.p]),
+  },
+
+  /* 8. Arriba con el gancho, de argolla en argolla. */
+  torre: {
+    t: 'Sube a la torre y calla la voz',
+    n: 4,
+    plano: 'torre',
+    bpm: 128,
+    /* primero lo que esté más abajo: es el camino */
+    guia: (J) =>
+      J.vivos
+        .filter((v) => v.viva)
+        .slice(0, 1)
+        .map((v) => v.p),
+  },
+
+  /* 10. Sin tiempo lento hasta recuperar el reloj; después, todos lo saben. */
+  reloj: {
+    t: 'Recupera el reloj',
+    n: 1,
+    fin: 'Vuelve a la entrada',
+    plano: 'camara',
+    bpm: 120,
+    empieza(J) {
+      J.sinReloj = true;
+      J.jug.lt = 0;
+      reloj(J, 0, 0, () => {
+        J.sinReloj = false;
+        J.jug.lt = J.jug.ltM;
+        J.cumple(0);
+        S.lentoSi();
+        for (const m of J.malos) if (!m.ko) J.luego(0.6 + hyp(m.b.p.x, m.b.p.z) * 0.05, () => m.alerta(false));
+      });
+    },
+    guia: (J) => (J.obj[0].h ? null : [v3(0, J.w.h(0, 0), 0)]),
+  },
+
+  /* 13. El paisaje corre y los remolques no: caerse a la carretera es quedarse atrás. */
+  convoy: {
+    t: 'Llega a la cabeza y suelta el enganche',
+    n: 1,
+    plano: 'convoy',
+    bpm: 140,
+    paso(J, dt) {
+      const b = J.jug.b;
+      if (b.suelo && b.p.y < J.w.h(b.p.x, b.p.z) + 0.4) {
+        b.p.z += 11 * dt;
+        if (Math.random() < 0.3) J.polvo(b.p, 2);
+        if (b.p.z > 40) J.pierde('El convoy se ha ido sin ti');
+      }
+    },
+    frame(J) {
+      J.paisaje.position.z = (TI.value * 17) % J.tramo;
+    },
+  },
+
+  /* 14. Tres candados cuesta arriba y, al final, quien no quiere salir. */
+  jaula: {
+    t: 'Rompe los tres candados',
+    n: 3,
+    fin: 'Llega hasta la jaula',
+    plano: 'monte',
+    bpm: 130,
+    empieza(J) {
+      const c = (J.noel = new Cuerpo({ tipo: 'noel', esc: 1.12 }));
+      c.p.copy(J.preso);
+      c.posa(0.016, J.w);
+    },
+    frame(J, dt) {
+      const c = J.noel,
+        p = J.jug.b.p;
+      c.yaw = Math.atan2(p.x - c.p.x, p.z - c.p.z);
+      c.posa(dt, J.w);
+      J.extras = [c];
     },
   },
 };

@@ -14,7 +14,8 @@ import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { UM, siluM } from '../mundo/materiales.js';
-import { IA, Malo } from '../actores/enemigo.js';
+import { IA } from '../actores/enemigo.js';
+import { crea } from '../actores/especiales.js';
 
 const H = 1 / 120;
 /** Reglas de combate. Cambia aquí el tacto, no en medio del código. */
@@ -38,6 +39,9 @@ class Partida {
     this.flo = [];
     this.cola = [];
     /* lo que ponen las misiones: avisos en el suelo, cuenta atrás, barra de aguante y velo de oscuridad o ventisca */
+    this.anclas = [];
+    this.rastro = [];
+    this.sinReloj = false;
     this.marcas = [];
     this.cuenta = null;
     this.barra = null;
@@ -202,11 +206,26 @@ class Partida {
   /** Entra un guardia nuevo en plena partida. */
   entra(tipo, p) {
     const [x, z] = this.w.hueco(Math.random, p.x, p.z, 1.2, 0.6),
-      m = new Malo(this, x, z, tipo);
+      m = crea(this, x, z, tipo);
     m.yaw = m.py = Math.atan2(-x, -z);
     m.pp = m.b.p.clone();
     this.polvo(m.b.p, 16);
     return m;
+  }
+  /** Un guardia más, por donde no se le vea venir. */
+  refuerzo(tipo = 'pala') {
+    if (this.malos.length >= this.tropa.n - 2) return;
+    const j = this.jug.b.p,
+      w = this.w;
+    for (let i = 0; i < 30; i++) {
+      const a = rnd(TAU),
+        x = j.x + Math.cos(a) * 20,
+        z = j.z + Math.sin(a) * 20;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 35 || !w.libre(x, z, 0.9) || w.dist(x, z) > 60000) continue;
+      if (this.mis.limpia) this.obj[0].n++;
+      this.pintaObj();
+      return this.avisa(v3(x, w.h(x, z), z), 1.6, () => this.entra(tipo, v3(x, 0, z)).alerta(false));
+    }
   }
   /** Se pierde sin que Cardo caiga: la misión ya no tiene arreglo. */
   pierde(motivo) {
@@ -778,7 +797,7 @@ class Partida {
     const j = this.jug;
     if (j.esq) return;
     j.esq = true;
-    j.lt = Math.min(j.ltM, j.lt + 1);
+    j.suma(1);
     this.texto('Por los pelos', v3(j.b.p.x, j.b.p.y + 1.6, j.b.p.z));
     S.lleno();
     this.frena(0.12, 0.2);
@@ -820,9 +839,7 @@ class Partida {
     if (frase) this.texto(frase, p);
     else if (sigilo && (como === 'patada' || como === 'puño')) this.texto('Sin ruido', p);
     else if (this.combo > 1) this.texto('×' + this.combo, p);
-    if (j.lento) {
-      j.lt = Math.min(j.ltM, j.lt + (this.m.segundo ? 0.5 : 0));
-    } else j.lt = Math.min(j.ltM, j.lt + 0.6);
+    j.suma(j.lento ? (this.m.segundo ? 0.5 : 0) : 0.6);
     m.como = como;
     const on = {
       patada: '¡PATAPLAF!',
@@ -942,7 +959,7 @@ class Partida {
           this.carta = null;
         }
       }
-      if (this.obj[1] && this.obj[0].h && this.sal.toca(j.b.p)) this.cumple(1);
+      if (this.obj[1] && this.obj[0].h && this.sal.toca(j.b.p) && (this.mis.sale?.(this) ?? true)) this.cumple(1);
       this.graba(dt);
     }
   }
@@ -1018,7 +1035,7 @@ class Partida {
           if (y > y0 - 0.1 && y < y0 + al + 0.2 && hyp(px + D.x * tt - e.b.p.x, pz + D.z * tt - e.b.p.z) < 0.5 * e.c.esc) {
             q = e;
             const cab = y > y0 + al - 0.36,
-              bl = e.hp > 1;
+              bl = e.hp > 1 || e.tipo === 'afin' || !!e.tapa?.(D);
             if (b.boom) {
               this.explota({ p: e.b.p.clone() }, 3.4, 1.6);
             }
@@ -1142,7 +1159,7 @@ class Partida {
   }
   tiraBaston(p, D) {
     this.clav.push({
-      p: v3(p.x - D.x * 0.6, this.w.h(p.x, p.z) + 0.35, p.z - D.z * 0.6),
+      p: v3(p.x - D.x * 0.6, this.w.piso(p.x, p.z, p.y) + 0.35, p.z - D.z * 0.6),
       d: v3(D.x * 0.3, -1, D.z * 0.3).normalize(),
       t: 0,
     });
@@ -1156,7 +1173,7 @@ class Partida {
       s.v.y -= 15 * dt;
       s.p.addScaledVector(s.v, dt);
       s.r += s.w * dt;
-      const y = w.h(s.p.x, s.p.z) + 0.08;
+      const y = w.piso(s.p.x, s.p.z, s.p.y) + 0.08;
       if (s.p.y < y) {
         s.p.y = y;
         if (s.v.y < -2) {
@@ -1170,7 +1187,7 @@ class Partida {
     for (const s of this.sueltos)
       if (s.mov && !s.no) {
         s.v.y -= 20 * dt;
-        const b = { p: s.p, v: s.v, r: s.r * 0.8, h: s.h, suelo: s.p.y - w.h(s.p.x, s.p.z) < 0.05, pared: null };
+        const b = { p: s.p, v: s.v, r: s.r * 0.8, h: s.h, suelo: s.p.y - w.piso(s.p.x, s.p.z, s.p.y) < 0.05, pared: null };
         const v0 = hyp(s.v.x, s.v.z),
           d0 = v3(s.v.x, 0, s.v.z).normalize();
         mueve(w, b, dt, { paso: 0.1, pega: 0 });
@@ -1410,6 +1427,7 @@ class Partida {
       w = this.w;
     t.z();
     for (const m of this.malos) t.dibuja(m.c);
+    if (this.extras) for (const c of this.extras) t.dibuja(c);
     j.c.arma = this.lanza ? 'lanza' : this.bast > 0 ? 'baston' : null;
     t.dibuja(j.c);
     for (const s of j.som) {
@@ -1485,7 +1503,7 @@ class Partida {
       const i = this.ag.indexOf(a);
       a.rotation.z = -TI.value * (i % 2 ? 0.05 : 0.6);
     }
-    this.anillo.position.set(j.c.p.x, w.h(j.c.p.x, j.c.p.z) + 0.1, j.c.p.z);
+    this.anillo.position.set(j.c.p.x, w.piso(j.c.p.x, j.c.p.z, j.c.p.y) + 0.1, j.c.p.z);
     const A2 = this.anillo.material.uniforms;
     A2.k.value = j.lt / j.ltM;
     A2.a.value = v ? Math.max(FX.lento, j.lt < j.ltM ? 0.35 : 0) : 0;
@@ -1504,7 +1522,7 @@ class Partida {
         e = this.mirE && !this.mirE.ko ? this.mirE : null;
       M.f.value = e ? 1 : 0;
       M.r.value = amor(M.r.value, e ? 0.8 * e.c.esc : 0.26, 24, dt);
-      this.mira.position.set(this.mir.x, (e ? e.b.p.y : w.h(this.mir.x, this.mir.z)) + 0.14, this.mir.z);
+      this.mira.position.set(this.mir.x, (e ? e.b.p.y : w.piso(this.mir.x, this.mir.z, j.c.p.y)) + 0.14, this.mir.z);
       this.mira.scale.setScalar(1 + (this.tm / 0.16) * (e ? 0.3 : 0.9));
       const o = _a.set(j.c.p.x, j.c.p.y + 1, j.c.p.z).clone(),
         f = v3(this.mir.x - o.x, 0, this.mir.z - o.z),
@@ -1595,7 +1613,7 @@ class Partida {
           [o.x + Math.sin(a1) * m.rr[i + 1], o.z + Math.cos(a1) * m.rr[i + 1], 1 - (m.rr[i + 1] / al) * 0.9],
         ]) {
           p[n * 3] = q[0];
-          p[n * 3 + 1] = w.h(q[0], q[1]) + 0.11;
+          p[n * 3 + 1] = w.piso(q[0], q[1], m.c.p.y) + 0.11;
           p[n * 3 + 2] = q[1];
           c[n * 4] = R0;
           c[n * 4 + 1] = G2;
@@ -1839,7 +1857,7 @@ const _r = new T.Raycaster();
 /** Color de las imágenes residuales de Cardo. */
 const FANT = new T.Color('#1d5f7a').multiplyScalar(1.6);
 /** Código de cada arma en la repetición. */
-const COD = { lanza: 2, baston: 3, pala: 4, tubo: 5, maza: 6 };
+const COD = { lanza: 2, baston: 3, pala: 4, tubo: 5, maza: 6, baculo: 7, cencerro: 8, diapason: 9 };
 const DECOD = Object.fromEntries(Object.entries(COD).map(([k, v]) => [v, k]));
 
 export { H, Partida };

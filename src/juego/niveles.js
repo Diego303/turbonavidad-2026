@@ -1,58 +1,69 @@
 /**
- * Los 15 niveles, en cuatro actos. Las misiones están en `misiones.js`;
- * `idea` guarda la misión propia de los niveles que aún usan una prestada (docs/PLAN.md, fase 3).
+ * Los 15 niveles, en cuatro actos. Las misiones están en `misiones.js` y los mapas a mano, en `mundo/planos.js`.
  */
 import { lerp } from '../nucleo/util.js';
 
-const N = (acto, nom, mision, idea, voz) => ({ acto, nom, mision, idea, voz });
+/** `voz`: conversación antes de empezar; `vozFin`: la de después de ganarlo. */
+const N = (acto, nom, mision, voz, vozFin) => ({ acto, nom, mision, voz, vozFin });
 const ACTOS = ['La casa vacía', 'La voz', 'Krampus', 'Nochebuena'];
 const NIVELES = [
-  N(1, 'El corral', 'corral', '', [
+  N(1, 'El corral', 'corral', [
     ['Pipa', 'Tienen a los renos en jaulas. Tres, repartidas por el pueblo.'],
     ['Voz', 'Escucho todo lo que decís. Por si no lo sabíais.'],
     ['Cardo', 'Lo sabíamos. Cierra bien la puerta esta noche.'],
     ['Voz', '¿Por qué?'],
     ['Cardo', 'Para que me haga ilusión abrirla.'],
   ]),
-  N(1, 'Antenas', 'antenas', 'Cortar la señal que escucha tu cabaña'),
-  N(1, 'Vecinos', 'vecinos', ''),
-  N(1, 'Correo perdido', 'correo', ''),
-  N(2, 'La aduana', 'antenas', 'Cruzar sin dejar a nadie en pie, o sin que nadie te vea', [
+  N(1, 'Antenas', 'antenas'),
+  N(1, 'Vecinos', 'vecinos'),
+  N(1, 'Correo perdido', 'correo'),
+  N(2, 'La aduana', 'aduana', [
     ['Voz', 'Once inviernos jubilado. Y sigues entrando por la puerta principal.'],
     ['Cardo', 'Es la única que tiene felpudo.'],
   ]),
-  N(2, 'Pan de jengibre', 'cantina', ''),
-  N(2, 'El afinador', 'corral', 'Atrapar vivo con el gancho a un viejo compañero'),
-  N(2, 'Quién habla', 'antenas', 'Subir a la torre desde la que habla la voz', [
+  N(2, 'Pan de jengibre', 'cantina'),
+  N(2, 'El afinador', 'afinador', [
+    ['Pipa', 'El Afinador fue de los nuestros. Ahora afina las antenas.'],
+    ['Cardo', 'Lo quiero vivo.'],
+    ['Pipa', 'Pues usa la cuerda. Corre mucho.'],
+  ]),
+  N(2, 'Quién habla', 'torre', [
     ['Voz', 'Has roto mis antenas, mis jaulas y mi paciencia.'],
     ['Cardo', 'Me quedaba la tarde libre.'],
     ['Voz', 'Nunca me has preguntado cómo me llamo.'],
     ['Cardo', 'No quería ser maleducado.'],
     ['Krampus', 'Krampus. Y tengo a tu jefe sentado delante.'],
   ]),
-  N(3, 'Cazador', 'cazador', ''),
-  N(3, 'Lo que se llevó', 'corral', 'Recuperar el reloj sin tiempo lento', [
-    ['Lumbre', 'Ese reloj que llevas no es tuyo.'],
+  N(3, 'Cazador', 'cazador'),
+  N(3, 'Lo que se llevó', 'reloj', [
+    ['Krampus', 'Mírate la muñeca, Cardo.'],
+    ['Lumbre', 'El reloj. Ese reloj no era tuyo.'],
     ['Cardo', 'Es suyo. Me lo dejó el día que me fui.'],
-    ['Krampus', 'Así reparte el mundo en una noche. Lo quiero de vuelta.'],
+    ['Krampus', 'Así reparte el mundo en una noche. Ahora es mío.'],
   ]),
-  N(3, 'Pueblo sin luces', 'farolas', ''),
-  N(3, 'Ventisca', 'ventisca', ''),
-  N(4, 'El convoy', 'corral', 'Saltar de camión en camión con el gancho'),
-  N(4, 'La jaula', 'antenas', 'Llegar hasta Papá Noel, que no quiere salir', [
+  N(3, 'Pueblo sin luces', 'farolas'),
+  N(3, 'Ventisca', 'ventisca'),
+  N(4, 'El convoy', 'convoy', [
+    ['Pipa', 'Cinco remolques, camino del monte. No van a parar.'],
+    ['Cardo', '¿Dónde está el enganche?'],
+    ['Pipa', 'En el primero. Tú estás en el último.'],
+  ]),
+  N(4, 'La jaula', 'jaula', null, [
     ['Noel', 'Has tardado.'],
     ['Cardo', 'Once inviernos. ¿Por qué no has salido? Esa jaula la abres tú con un suspiro.'],
     ['Noel', 'Mientras yo esté aquí, él está aquí. Y no en las casas.'],
     ['Cardo', 'Eras el cebo.'],
     ['Noel', 'Y tú el que siempre viene.'],
   ]),
-  N(4, 'Nochebuena', 'plaza', 'Krampus, cara a cara', [
+  N(4, 'Nochebuena', 'plaza', [
     ['Krampus', 'Podrías haberte quedado en la cama.'],
     ['Cardo', 'Me despertaste.'],
   ]),
 ];
 /** Misiones que piden acabar con todos: llevan dos guardias más. */
 const LLENOS = ['plaza', 'vecinos', 'cantina', 'cazador', 'ventisca'];
+/** En un remolque no cabe tanta gente. */
+const TOPE = { convoy: 14 };
 /** Todo lo que cambia con el nivel. La dificultad sale de aquí y de ningún otro sitio. */
 function nivel(n, sem) {
   const q = NIVELES[(n - 1) % NIVELES.length],
@@ -61,7 +72,7 @@ function nivel(n, sem) {
     ...q,
     niv: n,
     sem: (sem + n * 7919) | 0,
-    enemigos: Math.min(26, 8 + Math.round((n - 1) * 1.15) + (LLENOS.includes(q.mision) ? 2 : 0)),
+    enemigos: Math.min(TOPE[q.mision] ?? 26, 8 + Math.round((n - 1) * 1.15) + (LLENOS.includes(q.mision) ? 2 : 0)),
     cad: lerp(1.15, 0.72, k),
     turnos: Math.min(5, 2 + ((n / 4) | 0)),
     rangos: [45, 75, 120].map((t) => t * (1 + k * 0.7)),

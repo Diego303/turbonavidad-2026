@@ -3,6 +3,7 @@ import * as T from 'three';
 import { G, TAU, v3 } from '../nucleo/util.js';
 import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
 import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
+import { SIN_VISOR } from './trajes-especiales.js';
 import { MAT, brilla, siluM } from '../mundo/materiales.js';
 
 /* ───────────────── personajes: 15 articulaciones ─────────────────
@@ -156,6 +157,7 @@ class Tropa {
   constructor(w, n = 26) {
     piezas();
     this.w = w;
+    this.n = n;
     const M = MAT.malo,
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
     this.t = {
@@ -240,7 +242,7 @@ class Tropa {
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
     t[J ? 'cabJ' : 'cab-' + tr].put(_m, '#fff');
-    if (!J && !c.rag) t.ojos.put(_m, c.ojo);
+    if (!J && !c.rag && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],
       [6, 7, 8],
@@ -263,6 +265,14 @@ class Tropa {
       _m.makeBasis(_x.multiplyScalar(sb), _y.multiplyScalar(sb), _z.multiplyScalar(sb)).setPosition(j[d]);
       t['bota' + X].put(_m, P[5]);
     }
+    if (c.escudo && !c.rag) {
+      _z.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+      _x.set(_z.z, 0, -_z.x);
+      _y.set(0, 1, 0);
+      _a.lerpVectors(j[5], j[1], 0.35).addScaledVector(_z, 0.3 * s);
+      _m.makeBasis(_x.multiplyScalar(s), _y.multiplyScalar(s), _z.multiplyScalar(s)).setPosition(_a);
+      t.escudo.put(_m, '#fff');
+    }
     if (c.arma && !c.rag) {
       const A = j[8];
       if (c.arma === 'baston') {
@@ -273,7 +283,7 @@ class Tropa {
         t.baston.put(_m, '#fff');
       } else {
         const a = c.yaw + (c.gA || 0),
-          p = c.pitch + (c.pA || 0);
+          p = c.arma === 'baculo' || c.arma === 'cencerro' ? 0 : c.pitch + (c.pA || 0);
         _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
         _x.set(Math.cos(a), 0, -Math.sin(a));
         _y.crossVectors(_z, _x);
