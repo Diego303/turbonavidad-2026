@@ -17,7 +17,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Misión propia en cada nivel
 - [x] Krampus
 - [x] Final
-- [x] Repaso completo: un bot que juega con los controles, sin trampas, gana los 15 niveles; la campaña se ha recorrido seguida en el navegador hasta los créditos
+- [x] Repaso completo: un bot que juega con los controles, sin trampas, gana los 15 niveles. En el navegador se ha recorrido el paso de un nivel a otro hasta los créditos, por tramos y dando cada nivel por ganado
 
 ## Fase 0. Ponerlo en línea
 
