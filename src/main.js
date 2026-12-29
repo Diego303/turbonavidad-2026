@@ -26,7 +26,7 @@ import {
   quita,
 } from './ui/ui.js';
 import { Cine } from './juego/cine.js';
-import { FINAL, FRASES, TONO } from './juego/guion.js';
+import { TONO, frase } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
 import { RUTAS, cruce, retoDe } from './juego/rutas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
@@ -59,6 +59,7 @@ function limpia() {
   }
   document.body.classList.remove('encine');
   $('gui').style.opacity = 0;
+  $('hV').hidden = true;
   $('tip').classList.remove('v');
   $('gran').classList.remove('va');
   ahoga(0);
@@ -145,6 +146,7 @@ function titulo() {
 }
 G.termina = (j) => {
   j.vivo = false;
+  $('hV').hidden = true;
   /* lo que se dice al terminar, antes de la repetición y la nota */
   if (j.fin === 'bien' && j.def.vozFin && !j.hablado) {
     j.hablado = true;
@@ -214,8 +216,7 @@ function resultado(j) {
   const mejs = j.conCarta || ruta?.doble ? 2 : 1;
   if (bien && !RUN.reto) mem.set('max', Math.max(mem.get('max', 1), Math.min(NIVELES.length, d.niv + 1)));
   if (bien && !RUN.reto) d.niv < NIVELES.length ? guarda({ ...RUN, objetos: j.objs.l }, mejs) : borra();
-  const l = FRASES[bien ? 'bien' : 'mal'],
-    fr = bien && !RUN.reto && d.niv >= NIVELES.length ? FINAL : l[(d.niv + j.bajas) % l.length];
+  const fr = frase(d.niv, bien, j.bajas);
   for (let i = 0; i < 9; i++) setTimeout(() => S.voz(TONO[fr[0]]), i * 80);
   final(
     { bien, ra, t, re, nueva, j, fr, R: R0, acaba: d.niv >= NIVELES.length, galletas, reto: RUN.reto },

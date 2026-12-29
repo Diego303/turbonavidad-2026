@@ -172,7 +172,9 @@ class Gancho {
     for (const s of J.sueltos)
       if (!s.no && !s.mov)
         mira(v3(s.p.x, s.p.y + 0.5, s.p.z), s.r, { t: 'suelto', o: s, col: s.col, peor: 0.15, p: () => _y.set(s.p.x, s.p.y + 0.5, s.p.z) });
-    for (const v of J.vivos) if (v.viva) mira(v.p, v.r * 0.8, { t: 'vivo', o: v, col: v.col, pesa: true, p: () => v.p });
+    /* a lo que está muy arriba o muy abajo no se llega volando en llano */
+    for (const v of J.vivos)
+      if (v.viva && Math.abs(v.p.y - o.y) < 2.5) mira(v.p, v.r * 0.8, { t: 'vivo', o: v, col: v.col, pesa: true, p: () => v.p });
     /* argollas para subir: se ven desde abajo y no hay nada que las tape */
     for (const q of J.anclas) {
       const a = q.p.x - o.x,
@@ -180,7 +182,7 @@ class Gancho {
         l = hyp(a, b),
         c = Math.acos(clamp((a * f.x + b * f.z) / (l || 1), -1, 1)),
         lim = GANCHO.cono * 1.6 * (OP.ayuda ?? 1) + Math.atan2(0.6, l);
-      if (l < 1.3 || l > this.al || c > lim || Math.abs(q.p.y - o.y) > 6.5) continue;
+      if (l < 1.3 || l > this.al || c > lim || Math.abs(q.p.y - o.y) > 6.5 || !q.mira()) continue;
       const n = c / lim + l * 0.03 + 0.1;
       if (n < mm) {
         mm = n;

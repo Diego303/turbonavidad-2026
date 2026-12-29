@@ -14,6 +14,7 @@ const { MEJORAS, PAREJAS, completa, junto } = await import('../src/juego/mejoras
 const { RUTAS, cruce, retoDe } = await import('../src/juego/rutas.js');
 const { DESPENSA, apuntaReto, despensa, premio, suma, toca } = await import('../src/juego/despensa.js');
 const { GORROS } = await import('../src/actores/trajes.js');
+const { CIERRE, TONO, frase } = await import('../src/juego/guion.js');
 const { mem } = await import('../src/nucleo/util.js');
 const { guarda, recupera } = await import('../src/juego/guardado.js');
 const con = (mej, ruta) => {
@@ -100,4 +101,16 @@ test('reto: el mismo para todos ese día, distinto al siguiente, y solo paga una
   const otra = apuntaReto(a.reto, 60);
   assert.deepEqual([otra.galletas, otra.nueva, otra.mejor], [0, false, 50]);
   assert.ok(apuntaReto(a.reto, 40).nueva);
+});
+
+test('la historia se entiende sin leer nada fuera: cada nivel tiene conversación y cierre, y Krampus no vuelve a ser la Voz', () => {
+  assert.equal(CIERRE.length, NIVELES.length);
+  NIVELES.forEach((n, i) => {
+    assert.ok(n.voz?.length >= 2, `el nivel ${i + 1} empieza sin decir nada`);
+    const l = [frase(i + 1, true, 0), ...[0, 1, 2, 3, 4, 5].map((b) => frase(i + 1, false, b)), ...(i > 7 ? n.voz : [])];
+    for (const [q, s] of l) {
+      assert.ok(TONO[q] && s);
+      if (i >= 7) assert.notEqual(q, 'Voz', `nivel ${i + 1}`);
+    }
+  });
 });

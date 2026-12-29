@@ -6,9 +6,19 @@ import { OBJETOS } from './objetos.js';
 import { RUTAS } from './rutas.js';
 
 const CLAVE = 'curso';
-/** `pend`: mejoras que quedan por elegir, si el nivel ya está ganado; 3, si solo falta elegir camino. `pag`: último nivel cobrado en galletas. */
+/** `fase`: hasta dónde se ha llegado con Krampus. `pend`: mejoras que quedan por elegir, si el nivel ya está ganado; 3, si solo falta elegir camino. `pag`: último nivel cobrado en galletas. */
 const guarda = (run, pend = 0) =>
-  mem.set(CLAVE, { v: 1, niv: run.niv, sem: run.sem, mej: run.mej, objetos: run.objetos || [], ruta: run.ruta, pag: run.pag, pend });
+  mem.set(CLAVE, {
+    v: 1,
+    niv: run.niv,
+    sem: run.sem,
+    mej: run.mej,
+    objetos: run.objetos || [],
+    ruta: run.ruta,
+    pag: run.pag,
+    fase: run.fase,
+    pend,
+  });
 const borra = () => mem.set(CLAVE, null);
 /** Devuelve `{ run, pend }`, o null si no hay nada que continuar. */
 function recupera() {
@@ -24,6 +34,7 @@ function recupera() {
   const run = { niv: q.niv, sem: q.sem, mej, objetos };
   if (Object.hasOwn(RUTAS, q.ruta ?? '')) run.ruta = q.ruta;
   if (Number.isInteger(q.pag)) run.pag = q.pag;
+  if (q.fase === 2 || q.fase === 3) run.fase = q.fase;
   return { run, pend };
 }
 

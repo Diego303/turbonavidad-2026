@@ -11,7 +11,20 @@ import { mueve, seVen } from '../mundo/fisica.js';
 import { petardos } from '../mundo/piezas.js';
 import { VOCES } from '../juego/guion.js';
 
-const JEFE = { vida: 3, carbon: 15, cadencia: 2, aviso: 0.6, barrido: 3.4, embiste: 15, repone: 6, petardos: 4 };
+const JEFE = {
+  vida: 3,
+  carbon: 15,
+  cadencia: 2,
+  aviso: 0.6,
+  barrido: 3.4,
+  embiste: 15,
+  repone: 6,
+  petardos: 4,
+  casi: 3.2,
+  regalo: 0.6,
+  tropieza: 1.2,
+  busca: 2,
+};
 const TRASTOS = new Set(['boom', 'bola', 'objeto', 'domino']);
 const PISTA = ['', 'Devuélvele el carbón', 'Blindado: usa explosivos', 'Solo en tiempo lento'];
 
@@ -26,6 +39,8 @@ class Krampus extends Malo {
     this.rep = 0;
     this.hace = null;
     this.n = 0;
+    this.nada = 0;
+    this.arco = null;
     this.est = 'caza';
   }
   alerta() {
@@ -41,7 +56,7 @@ class Krampus extends Malo {
     const J = this.J,
       si = this.duele(como);
     this.por = null;
-    if (this.ko || this.inm > 0) return;
+    if (this.ko || this.inm > 0 || this.arco) return;
     this.b.v.x += dir.x * (si ? 7 : 2);
     this.b.v.z += dir.z * (si ? 7 : 2);
     J.chispa(this.ojo(v3()), si ? 26 : 8);
@@ -81,8 +96,14 @@ class Krampus extends Malo {
   cambia(f) {
     const J = this.J,
       j = J.jug;
-    this.fase = f;
+    this.fase = J.run.fase = f;
     this.vida = JEFE.vida;
+    /* cada fase se empieza entero */
+    if (J.hp < J.hpM) {
+      J.hp = J.hpM;
+      J.hud();
+    }
+    this.barra();
     this.inm = 1.6;
     this.cd = 2.2;
     ton(70, 1.2, 0.3, 'sawtooth', 40);
@@ -122,8 +143,69 @@ class Krampus extends Malo {
       });
     }
   }
+  /** Cardo le ha esquivado por los pelos: en la fase 3 vale por más tiempo lento. */
+  casi() {
+    const J = this.J,
+      j = J.jug;
+    if (j.esq) return;
+    J.esquiva();
+    if (this.fase === 3) j.suma(JEFE.regalo, true);
+  }
+  /** Salta cerca de Cardo, con aviso en el suelo. Es también su salida si se queda encajado o le pierde de vista. */
+  salta() {
+    const J = this.J,
+      w = J.w,
+      j = J.jug.b.p;
+    for (let i = 0; i < 40; i++) {
+      const a = rnd(6.2832),
+        l = rnd(4.5, 7),
+        x = j.x + Math.sin(a) * l,
+        z = j.z + Math.cos(a) * l;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 33 || !w.libre(x, z, 1.1) || w.dist(x, z) > 60000) continue;
+      const b = v3(x, w.h(x, z), z);
+      this.arco = { a: this.b.p.clone(), b, t: 0 };
+      this.hace = null;
+      this.nada = 0;
+      this.c.golpeA = 0;
+      J.avisa(b, 1, () => {});
+      ton(110, 0.6, 0.2, 'sawtooth', 220);
+      return true;
+    }
+    return false;
+  }
+  vuela(dt) {
+    const J = this.J,
+      A = this.arco,
+      p = this.b.p,
+      c = this.c,
+      j = J.jug.b.p,
+      k = Math.min(1, (A.t += dt));
+    p.lerpVectors(A.a, A.b, k);
+    p.y += Math.sin(k * Math.PI) * 5;
+    this.b.v.subVectors(A.b, A.a).setY(0);
+    this.yaw += ang(this.yaw, Math.atan2(j.x - p.x, j.z - p.z)) * Math.min(1, dt * 7);
+    c.aire = 1;
+    c.p.copy(p);
+    c.vel.copy(this.b.v);
+    c.yaw = this.yaw;
+    if (k < 1) return;
+    this.arco = null;
+    this.b.v.set(0, 0, 0);
+    this.cd = Math.max(this.cd, 0.7);
+    J.ono('¡PUM!', p, 'g');
+    J.polvo(p, 30);
+    J.sacude(0.6);
+    S.boom(0.4);
+    const d = hyp(j.x - p.x, j.z - p.z);
+    if (d < JEFE.casi && J.jug.casi > 0) this.casi();
+    else if (d < 2.2) J.pupa(1, p);
+  }
   piensa(dt) {
     if (this.ko) return super.piensa(dt);
+    if (this.arco) {
+      this.inm -= dt;
+      return this.vuela(dt);
+    }
     const J = this.J,
       b = this.b,
       c = this.c,
@@ -149,7 +231,10 @@ class Krampus extends Malo {
         vel = JEFE.embiste;
         ag = 14;
         mira = Math.atan2(h.x, h.z);
-        if (!h.dio && d < 1.7) {
+        if (!h.dio && d < JEFE.casi && J.jug.casi > 0) {
+          h.dio = h.falla = true;
+          this.casi();
+        } else if (!h.dio && d < 1.7) {
           h.dio = true;
           J.pupa(1, b.p);
         }
@@ -161,7 +246,14 @@ class Krampus extends Malo {
           J.ono('¡PUMBA!', b.p, 'g');
           J.polvo(b.p, 24);
           S.madera();
-        } else if (h.t > h.av + 0.95) this.acaba();
+        } else if (h.t > h.av + (h.falla ? 0.6 : 0.95)) {
+          /* si le han esquivado, tropieza: es el hueco para pegarle */
+          if (h.falla) {
+            this.atur = JEFE.tropieza;
+            J.polvo(b.p, 14);
+          }
+          this.acaba();
+        }
       } else {
         c.golpeA = Math.max(0.36, 1 - (h.t / h.av) * 0.64);
         if (h.k === 'embiste') {
@@ -179,7 +271,7 @@ class Krampus extends Malo {
       c.golpeA = Math.max(0, c.golpeA - dt * 3);
       if (this.atur <= 0) {
         const ve = seVen(J.w, this.ojo(v3()), v3(j.x, j.y + 1.2, j.z));
-        if (d > 9 || (this.fase > 1 && d > 5)) {
+        if (d > 9 || !ve || (this.fase > 1 && d > 5)) {
           /* baja por el mapa de distancias: rodea casas y árbol */
           if (J.w.baja(b.p.x, b.p.z, _q)) [wx, wz] = [_q.x, _q.z];
           else [wx, wz] = [dx / d, dz / d];
@@ -189,6 +281,10 @@ class Krampus extends Malo {
           vel = 2.6;
         }
         if (this.cd <= 0 && ve && J.vivo && !J.fin) this.elige(d);
+        /* encajado, o sin verte un rato: salta */
+        const quieto = vel > 0 && hyp(b.v.x, b.v.z) < 0.7;
+        this.nada = quieto || !ve || d > 18 ? this.nada + dt : Math.max(0, this.nada - dt * 2);
+        if (this.nada > JEFE.busca && !this.hace && !this.salta()) this.nada = 0;
       }
     }
     b.v.x = amor(b.v.x, wx * vel, ag, dt);
@@ -242,6 +338,7 @@ class Krampus extends Malo {
     J.ono('¡FUSS!', this.b.p, 'g');
     J.polvo(this.b.p, 20);
     J.sacude(0.3);
+    if (d < JEFE.barrido + 1 && J.jug.casi > 0) return this.casi();
     const de = Math.abs(ang(this.yaw, Math.atan2(j.x - this.b.p.x, j.z - this.b.p.z)));
     if (d < JEFE.barrido && de < 1.3) J.pupa(1, this.b.p);
   }

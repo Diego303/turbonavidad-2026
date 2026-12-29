@@ -10,17 +10,25 @@ const FRASES = {
     ['Lumbre', 'Respira. Otra vez.'],
     ['Voz', 'Lo he oído desde aquí.'],
   ],
-  bien: [
-    ['Cardo', 'Pues ya no estoy jubilado.'],
-    ['Cardo', 'Tres renos. Cero preguntas.'],
-    ['Pipa', 'He visto cosas menos delicadas en una serrería.'],
-    ['Lumbre', 'Y eso que venías solo a mirar.'],
-    ['Voz', 'Tengo más guardias.'],
-    ['Cardo', 'Que se abriguen.'],
-  ],
 };
-/** Lo último que se oye al terminar el nivel 15. */
-const FINAL = ['Cardo', 'Feliz Navidad. Y ahora, a la cama.'];
+/** Lo último que se oye al terminar cada nivel, en orden. */
+const CIERRE = [
+  ['Cardo', 'Tres renos. Cero preguntas.'],
+  ['Pipa', 'He visto cosas menos delicadas en una serrería.'],
+  ['Lumbre', 'Y eso que venías solo a mirar.'],
+  ['Cardo', 'Pues ya no estoy jubilado.'],
+  ['Voz', 'Tengo más guardias.'],
+  ['Cardo', 'Les he dejado la cena a medias.'],
+  ['Pipa', 'Ya canta. La voz sale de la torre.'],
+  ['Lumbre', 'Krampus. Creía que era un cuento para asustar.'],
+  ['Pipa', 'Ese de ahí arriba no era un guardia.'],
+  ['Cardo', 'Se lo guardo. Hasta que se lo devuelva.'],
+  ['Lumbre', 'Se han asomado tres ventanas.'],
+  ['Cardo', 'Que se abriguen.'],
+  ['Pipa', 'La leña se queda. Tú sigue subiendo.'],
+  ['Noel', 'Baja tú primero. Te está esperando.'],
+  ['Cardo', 'Feliz Navidad. Y ahora, a la cama.'],
+];
 /** Krampus por los altavoces, desde que dice quién es: [segundo, frase]. `jefe`: una por fase. */
 const VOCES = {
   8: [
@@ -62,6 +70,12 @@ const CREDITOS = [
   ['Los carboneros', 'Ya están en casa. Con agujetas'],
   ['Hecho con', 'Three.js, código y nada de nieve de verdad'],
 ];
+/** La frase suelta tras el nivel. Desde el 8 ya se sabe quién es la Voz. */
+function frase(niv, bien, bajas) {
+  if (bien) return CIERRE[(niv - 1) % CIERRE.length];
+  const [q, s] = FRASES.mal[(niv + bajas) % FRASES.mal.length];
+  return [q === 'Voz' && niv >= 8 ? 'Krampus' : q, s];
+}
 const TONO = { Noel: 74, Cardo: 92, Voz: 64, Krampus: 52, Lumbre: 150, Pipa: 210 };
 
-export { CREDITOS, FINAL, FRASES, TONO, VOCES, lecciones };
+export { CIERRE, CREDITOS, TONO, VOCES, frase, lecciones };

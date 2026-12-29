@@ -96,6 +96,27 @@ const ancla = (j, i) => {
   assert.ok(p.y > q.sube.y - 0.3, `argolla ${i}: se cae`);
 };
 
+/** Deja saltar a la segunda tanda de la plataforma `i` y la tumba. La argolla siguiente no se abre hasta entonces. */
+const relevo = (j, i) => {
+  const c = j.w.plats[i],
+    q = j.anclas[i + 1],
+    n = j.malos.length,
+    p = j.jug.b.p.clone();
+  assert.ok(!q.on, `la argolla ${i + 1} ya estaba abierta`);
+  anda(j, 1.8);
+  const l = j.malos.slice(n);
+  assert.equal(l.length, 2, `plataforma ${i}: no salta la segunda tanda`);
+  for (const m of l) {
+    assert.ok(Math.abs(m.b.p.y - c.y1) < 0.4, `cae a ${m.b.p.y}, no a ${c.y1}`);
+    assert.ok(m.b.p.x > c.x - c.hx && m.b.p.x < c.x + c.hx && m.b.p.z > c.z - c.hz && m.b.p.z < c.z + c.hz);
+  }
+  assert.ok(!q.on);
+  l.forEach(tumba);
+  anda(j, 0.1);
+  assert.ok(q.on, `la argolla ${i + 1} no se abre`);
+  j.jug.b.p.copy(p);
+};
+
 test('torre: de argolla en argolla se llega arriba y se calla la voz', () => {
   const j = monta(8, 41);
   j.malos.forEach(tumba);
@@ -103,9 +124,52 @@ test('torre: de argolla en argolla se llega arriba y se calla la voz', () => {
   for (let i = 0; i < 4; i++) {
     ancla(j, i);
     j.vivos[i].golpe(F);
+    if (i < 3) relevo(j, i);
   }
   assert.ok(j.jug.b.p.y > 12);
   assert.equal(j.fin, 'bien');
+});
+
+test('torre: ni las patadas ni las explosiones pasan de una altura a otra', () => {
+  const j = monta(8, 41),
+    p = j.jug.b.p,
+    [a, , c] = j.w.plats,
+    en = (q) => j.malos.filter((m) => !m.ko && Math.abs(m.b.p.y - q.y1) < 0.5).length,
+    n = en(c);
+  assert.ok(n > 0);
+  p.set(a.x, a.y1, a.z);
+  j.vivo = true;
+  for (const f of [F, F.clone().negate(), new Vector3(1, 0, 0), new Vector3(-1, 0, 0)]) {
+    j.pataH = new Set();
+    j.pataHaz(f);
+  }
+  assert.ok(!j.vivos[0].viva, 'la de su altura sí se rompe');
+  assert.ok(j.vivos[2].viva);
+  /* una bomba contra el techo revienta debajo */
+  j.explota({ p: new Vector3(c.x, c.y1 - 0.3, c.z) });
+  anda(j, 0.2);
+  assert.equal(en(c), n);
+  assert.ok(j.vivos[2].viva);
+  j.explota({ p: new Vector3(c.x, c.y1, c.z) });
+  anda(j, 0.2);
+  assert.ok(en(c) < n, 'en su altura sí alcanza');
+});
+
+test('convoy: al guardia que cae a la carretera se lo lleva; el que cambia de remolque se queda en él', () => {
+  const j = monta(13, 41),
+    [m, k] = j.malos.filter((q) => q.plat === j.w.plats[1].lim);
+  m.b.p.set(5, 0, 5);
+  k.b.p.set(j.w.plats[2].x, 1.72, j.w.plats[2].z);
+  j.jug.b.p.set(j.w.plats[0].x, 1.7, j.w.plats[0].z);
+  anda(j, 0.3);
+  assert.ok(m.b.p.z > 7, `sigue en ${m.b.p.z}`);
+  assert.ok(Math.abs(k.b.p.z - j.w.plats[2].z) < 5.4, 'vuelve de un salto a su remolque');
+  anda(j, 14);
+  assert.ok(m.ko, `sigue de pie en ${m.b.p.z}`);
+});
+
+test('afinador: no vigila, así que no se le dibuja cono', () => {
+  assert.equal(monta(7, 41).afin.est, 'caza');
 });
 
 test('convoy: se avanza con el gancho; al que se cae se lo lleva la carretera, pero puede volver a subir', () => {
@@ -115,6 +179,7 @@ test('convoy: se avanza con el gancho; al que se cae se lo lleva la carretera, p
   const p = j.jug.b.p;
   for (let i = 1; i < 5; i++) {
     p.set(j.w.plats[i - 1].x, 1.7, j.w.plats[i - 1].z - 4.6);
+    if (i > 1) relevo(j, i - 1);
     ancla(j, i);
   }
   j.vivos[0].golpe(F);

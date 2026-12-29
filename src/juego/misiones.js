@@ -8,7 +8,7 @@
 import * as T from 'three';
 import { VOCES } from './guion.js';
 import { brilla } from '../mundo/materiales.js';
-import { bandera, casa, faro, hoguera, antena, jaula, reloj, saca } from '../mundo/piezas.js';
+import { bandera, casa, faro, hoguera, antena, jaula, reloj, saca, despejada, vacia } from '../mundo/piezas.js';
 import { S } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
 import { Cuerpo } from '../actores/cuerpo.js';
@@ -82,7 +82,6 @@ const MISION = {
     bpm: 124,
     pone: (J, o) => o.forEach((c, i) => antena(J, c.x, c.z, i)),
   },
-  plaza: { t: 'No dejes a nadie en pie', limpia: true, celdas: 0, bpm: 132 },
 
   /* 3. Una casa con aguante. Los guardias van a por ella hasta que te ven. */
   vecinos: {
@@ -328,10 +327,12 @@ const MISION = {
     bpm: 128,
     /* primero lo que esté más abajo: es el camino */
     guia: (J) =>
+      tramo(J) ||
       J.vivos
         .filter((v) => v.viva)
         .slice(0, 1)
         .map((v) => v.p),
+    paso: abreTramos,
   },
 
   /* 10. Sin tiempo lento hasta recuperar el reloj; después, todos lo saben. */
@@ -368,7 +369,24 @@ const MISION = {
         if (Math.random() < 0.3) J.polvo(b.p, 2);
         if (b.p.z > 40) J.pierde('El convoy se ha ido sin ti');
       }
+      /* lo que cae a la carretera también se queda atrás */
+      const z = 11 * dt,
+        suelo = (p) => p.y < J.w.h(p.x, p.z) + 0.7;
+      for (const m of J.malos) {
+        const g = m.c.rag,
+          p = g ? m.c.j[0] : m.b.p;
+        if (!suelo(p) || m.lejos) continue;
+        if (g) for (let i = 0; i < 15; i++) ((m.c.j[i].z += z), (g.v[i].z += z));
+        else m.b.p.z += z;
+        if (p.z < 42) continue;
+        m.lejos = true;
+        if (!m.ko) m.cae(v3(0, 0, 1), 4, 2, 'torre');
+      }
+      for (const q of J.clav) if (!q.e && suelo(q.p)) q.p.z += z;
+      for (const q of J.sueltas) if (q.q && suelo(q.p)) q.p.z += z;
+      abreTramos(J);
     },
+    guia: (J) => tramo(J) || J.vivos.filter((v) => v.viva).map((v) => v.p),
     frame(J) {
       J.paisaje.position.z = (TI.value * 17) % J.tramo;
     },
@@ -394,12 +412,15 @@ const MISION = {
       J.jefe = crea(J, x, z, 'krampus');
     },
     empieza(J) {
+      /* al repetir se sigue por la fase a la que se había llegado */
+      if (J.run.fase > 1) J.luego(0.8, () => J.jefe.cambia(J.run.fase));
+      else J.luego(1.5, () => J.dice('Krampus', VOCES.jefe[0]));
       J.jefe.barra();
-      J.luego(1.5, () => J.dice('Krampus', VOCES.jefe[0]));
     },
     baja(J, m) {
       if (m !== J.jefe) return;
       J.robado = false;
+      J.run.fase = 0;
       J.cumple(0);
       /* la escena final: Papá Noel llega andando hasta Cardo */
       const p = J.jug.b.p,
@@ -447,6 +468,64 @@ const MISION = {
     },
   },
 };
+/** Las argollas se miran a menudo: así se abren en cuanto cae el último, no al apuntarles. */
+function abreTramos(J) {
+  const c = tabla(J);
+  if (c?.rel && vacia(J, c)) releva(J, c);
+  for (const q of J.anclas) q.mira();
+}
+/** La plataforma en la que está subido Cardo. */
+function tabla(J) {
+  const p = J.jug.b.p;
+  return J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx + 0.3 && Math.abs(p.z - q.z) < q.hz + 0.3 && Math.abs(p.y - q.y1) < 1.2);
+}
+/** Segunda tanda: al vaciar una plataforma saltan a ella los de `rel`, con aviso, por las esquinas más lejanas. */
+function releva(J, c) {
+  const p = J.jug.b.p,
+    [a, b, e, f] = c.lim,
+    tipos = c.rel,
+    da = (x, z) => -hyp(x - p.x, z - p.z),
+    libre = (x, z) =>
+      !J.w.cols.some(
+        (k) =>
+          !k.no &&
+          k !== c &&
+          k.y1 > c.y1 + 0.3 &&
+          k.y0 < c.y1 + 1 &&
+          Math.abs(x - k.x) < (k.hx ?? k.r) + 0.4 &&
+          Math.abs(z - k.z) < (k.hz ?? k.r) + 0.4,
+      ),
+    sitios = [];
+  for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) sitios.push([a + ((b - a) * i) / 4, e + ((f - e) * k) / 4]);
+  sitios.sort((u, v) => da(...u) - da(...v));
+  c.rel = null;
+  c.entran = tipos.length;
+  const ya = [];
+  for (const t of tipos) {
+    const s = sitios.find(([x, z]) => libre(x, z) && ya.every(([u, v]) => hyp(u - x, v - z) > 1.7)) || sitios[ya.length];
+    ya.push(s);
+    J.avisa(v3(s[0], c.y1, s[1]), 1, () => {
+      c.entran--;
+      const m = crea(J, s[0], s[1], t);
+      m.b.p.y = c.y1 + 0.6;
+      m.pp = m.b.p.clone();
+      m.c.p.copy(m.b.p);
+      m.c.posa(0.016, J.w);
+      m.plat = c.lim;
+      m.yaw = m.py = Math.atan2(p.x - s[0], p.z - s[1]);
+      m.alerta(false);
+      J.polvo(m.b.p, 16);
+    });
+  }
+}
+/** Dónde está lo que falta para abrir el tramo siguiente, si Cardo está subido a uno que aún está cerrado. */
+function tramo(J) {
+  const c = tabla(J);
+  if (!c || despejada(J, c)) return null;
+  return J.malos
+    .filter((m) => !m.ko && Math.abs(m.b.p.x - c.x) < c.hx + 0.3 && Math.abs(m.b.p.z - c.z) < c.hz + 0.3 && Math.abs(m.b.p.y - c.y1) < 1.2)
+    .map((m) => m.b.p);
+}
 /** Silueta con cuernos, plana sobre la nieve. */
 function sombra(w) {
   const f = new T.Shape();

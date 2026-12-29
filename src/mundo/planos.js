@@ -11,6 +11,7 @@ import {
   carta,
   casa,
   conte,
+  despejada,
   farola,
   hoguera,
   petardos,
@@ -310,15 +311,25 @@ const PLANOS = {
                   '#4a3222',
                 );
               }
-            w.plats.push(w.caja(x, z, a, a, 0, y - 0.26, y));
+            const c = w.caja(x, z, a, a, 0, y - 0.26, y);
+            /* por dónde se mueve quien esté encima, sin meterse en el tronco de la torre */
+            c.lim = [x ? 3 : x - a + 0.4, x + a - 0.4, z ? 3 : z - a + 0.4, z + a - 0.4];
+            w.plats.push(c);
           }
         },
       });
     /* de cada altura a la siguiente; la argolla cuelga del canto que se ve desde abajo */
+    /* segunda tanda de cada altura: salta al caer la primera */
+    [
+      ['pala', 'tira'],
+      ['tira', 'escudo'],
+      ['bruto', 'pala'],
+    ].forEach((q, i) => (w.plats[i].rel = q));
+    const sigue = (i) => () => despejada(J, w.plats[i]) && !J.vivos[i].viva;
     argolla(J, 0, 3.5, 8.4, v3(0, 3.05, 6.4));
-    argolla(J, 8.4, 6.7, 2, v3(6.4, 6.25, 0));
-    argolla(J, 2, 9.9, 8.4, v3(0, 9.45, 6.4));
-    argolla(J, 3.3, 13, 3.3, v3(1.4, 12.65, 1.4));
+    argolla(J, 8.4, 6.7, 2, v3(6.4, 6.25, 0), sigue(0));
+    argolla(J, 2, 9.9, 8.4, v3(0, 9.45, 6.4), sigue(1));
+    argolla(J, 3.3, 13, 3.3, v3(1.4, 12.65, 1.4), sigue(2));
     for (const [x, y, z] of [
       [0, 3.5, 8.4],
       [8.4, 6.7, 2],
@@ -396,16 +407,25 @@ const PLANOS = {
       [16, -22],
       [-16, -22],
     ].map(([x, z]) => ({ x, z }));
-    puebla(J, d, d.enemigos - 3, cel.slice(0, 4), cel, 4.5);
-    /* uno por altura, esperando arriba */
-    pl.slice(0, 3).forEach(([x, z, y, a], i) => {
-      const m = crea(J, x + (x ? 1.4 : 1.2), z + (z ? -0.6 : 1.2), i === 1 ? 'tira' : 'pala');
-      m.b.p.y = y;
-      m.c.p.copy(m.b.p);
-      m.plat = [x - a + 0.4, x + a - 0.4, z - a + 0.4, z + a - 0.4];
-      if (z) m.plat[2] = 3;
-      else m.plat[0] = 3;
-    });
+    /* la mitad larga espera arriba; abajo, los justos para que llegar al pie no sea gratis */
+    const arriba = [
+      ['pala', 'tira', 'tira'],
+      ['tira', 'pala', 'mortero'],
+      ['escudo', 'tira', 'pala'],
+      ['bruto', 'tira'],
+    ];
+    puebla(J, d, d.enemigos - 11, cel.slice(0, 3), cel, 4.5);
+    pl.forEach(([x, z, y, a], i) =>
+      arriba[i].forEach((t, k) => {
+        /* lejos del canto por el que sube Cardo */
+        const lado = [-1.5, 1.6, 0.1][k],
+          m = crea(J, x ? 3.6 + k * 0.5 : lado, z ? 3.6 + k * 0.5 : x ? lado : -1 - k * 0.8, t);
+        m.b.p.y = y;
+        m.c.p.copy(m.b.p);
+        m.c.posa(0.016, w);
+        m.plat = w.plats[i].lim;
+      }),
+    );
     remata(J, d, cel);
     return [{ x: 0, z: 4 }];
   },
@@ -595,7 +615,10 @@ const PLANOS = {
             }
             for (const s of [-1, 1]) pieza(w, 'metal', CAJA(A * 2, 0.7, 0.16, 0.03), x, H - 0.35, z + s * LZ, 0, col);
             if (i < N - 1) pieza(w, 'metal', CIL(0.09, 0.09, 4.8, 6), (x + cx(i + 1)) / 2, 0.95, z - 7.7, 0, '#3a3d44', Math.PI / 2);
-            w.plats.push(w.caja(x, z, A, LZ, 0, -1, H));
+            const c = w.caja(x, z, A, LZ, 0, -1, H);
+            c.lim = [x - A + 0.4, x + A - 0.4, z - LZ + 0.4, z + LZ - 0.4];
+            c.rel = [null, ['pala', 'tira'], ['tira', 'escudo'], ['pala', 'bruto'], null][i];
+            w.plats.push(c);
           }
           /* cabeza tractora */
           const z = cz(N - 1) - 8.4;
@@ -609,7 +632,15 @@ const PLANOS = {
           w.caja(0, z, 2.2, 2.3, 0, -1, 4.4);
         },
       });
-    for (let i = 0; i < N; i++) argolla(J, cx(i), H + 0.75, cz(i) + LZ + 0.25, v3(cx(i), H + 0.05, cz(i) + LZ - 1.4));
+    for (let i = 0; i < N; i++)
+      argolla(
+        J,
+        cx(i),
+        H + 0.75,
+        cz(i) + LZ + 0.25,
+        v3(cx(i), H + 0.05, cz(i) + LZ - 1.4),
+        i > 1 ? () => despejada(J, w.plats[i - 1]) : null,
+      );
     for (let i = 0; i < N; i++) pieza(w, 'metal', CIL(0.05, 0.07, 1.4, 6), cx(i) + 0.42, H + 0.6, cz(i) + LZ, 0, '#3f4148');
     /* carga: algo que patear en cada remolque */
     for (let i = 1; i < N; i++) {
@@ -632,7 +663,7 @@ const PLANOS = {
         z = cz(k) + (r() - 0.6) * 7;
       if (J.malos.some((m) => hyp(m.b.p.x - x, m.b.p.z - z) < 1.6)) continue;
       const m = crea(J, x, z, ['tira', 'pala', 'escudo', 'tira', 'bruto', 'pala', 'tira', 'mortero'][(J.malos.length * 3 + k) % 8]);
-      m.plat = [cx(k) - A + 0.4, cx(k) + A - 0.4, cz(k) - LZ + 0.4, cz(k) + LZ - 0.4];
+      m.plat = w.plats[k].lim;
       m.yaw = clamp(m.yaw, -0.6, 0.6);
     }
     /* el paisaje: un tramo que se repite cada 48 m */

@@ -80,7 +80,7 @@ Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuen
 
 ### Cómo se cuenta
 
-Con conversaciones de radio de dos a seis frases antes de los niveles 1, 5, 7, 8, 10, 13 y 15 y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Tras cada nivel suena una frase suelta. Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
+Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
 
 Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 
@@ -200,14 +200,17 @@ Desde el segundo acto se suman tres con reglas propias (`especiales.js`):
 
 Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega con otra, lo dice (`krampus.js`, números en `JEFE`).
 
-| Fase | Qué hace                                                         | Cómo se le hace daño                                                |
-| ---- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1    | Lanza carbón a 15 m/s; con dos golpes menos o uno, tres a la vez | Devolvérselo de una patada                                          |
-| 2    | Se blinda y embiste. Contra una pared, se aturde 1,3 s           | Petardos, bola, trastos y otros guardias                            |
-| 3    | Te quita el tiempo lento: no se recarga solo                     | Una esquiva justa devuelve 1 s; mientras dura, vale cualquier golpe |
+| Fase | Qué hace                                                                               | Cómo se le hace daño                                                         |
+| ---- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1    | Lanza carbón a 15 m/s; con dos golpes menos o uno, tres a la vez                       | Devolvérselo de una patada                                                   |
+| 2    | Se blinda y embiste. Contra una pared, se aturde 1,3 s; si le esquivas, tropieza 1,2 s | Petardos, bola, trastos y otros guardias                                     |
+| 3    | Te quita el tiempo lento: no se recarga solo                                           | Esquivarle por los pelos devuelve 1,6 s; mientras dura, vale cualquier golpe |
 
 - Todo ataque avisa al menos 0,6 s antes con «!». De cerca, barre con el báculo a 3,4 m.
 - **Siempre hay con qué:** en la fase 2 caen petardos cada 6 s si hay menos de cuatro a mano, y en la 3 no deja de atacar.
+- **Esquivar por los pelos** a Krampus es fintar con él, su báculo o su carbón encima. Tiene 0,32 s de margen, algo más que la finta.
+- Si se queda encajado o pasa 2 s sin verte, salta a tu lado con 1 s de aviso.
+- **Cada fase se empieza entero**, y al caer se repite desde la fase a la que se había llegado. Se guarda con la partida.
 - Entra con 8 guardias y pide dos más en cada cambio de fase.
 - Pesa: el gancho lleva a Cardo hasta él.
 
@@ -215,26 +218,27 @@ Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega
 
 Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
 
-| Misión       | Cómo se gana                                                                                   | Cómo se pierde, además de caer |
-| ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Corral**   | Abrir tres jaulas y salir                                                                      |                                |
-| **Antenas**  | Tumbar tres antenas y salir                                                                    |                                |
-| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                       | La casa recibe 12 golpes       |
-| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                             | Se acaba el tiempo             |
-| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                  |                                |
-| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                               |                                |
-| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                            |                                |
-| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                    |                                |
-| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos |                                |
-| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                        |                                |
-| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Caer no hace daño          |                                |
-| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                 |                                |
-| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. El suelo te arrastra a 11 m/s        | Quedarse atrás                 |
-| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                     |                                |
-| **Jefe**     | Acabar con Krampus                                                                             |                                |
+| Misión       | Cómo se gana                                                                                                            | Cómo se pierde, además de caer |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                                                               |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                                                             |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                                | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                      | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                           |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                        |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                     |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                             |                                |
+| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                          |                                |
+| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                                 |                                |
+| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Cada altura se abre al vaciarla. Caer no hace daño  |                                |
+| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                          |                                |
+| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. Cada remolque se abre al vaciarlo. El suelo arrastra a 11 m/s | Quedarse atrás                 |
+| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                              |                                |
+| **Jefe**     | Acabar con Krampus                                                                                                      |                                |
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
+- **Alturas** (torre y convoy): la argolla siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
 - **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
 | Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
@@ -445,16 +449,16 @@ El objetivo **no está medido aún en equipos reales**: es lo primero de la fase
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                    |
-| `mudo`   | Sonido quitado                                                                                            |
-| `rec-N`  | Mejor tiempo del nivel N                                                                                  |
-| `max`    | Nivel más alto alcanzado                                                                                  |
-| `sabe`   | Consejos ya aprendidos                                                                                    |
-| `jugado` | Si ya ha jugado alguna vez                                                                                |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino y lo que falte por elegir. Se revisa al leerla |
-| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                         |
+| Clave    | Contenido                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                                     |
+| `mudo`   | Sonido quitado                                                                                                             |
+| `rec-N`  | Mejor tiempo del nivel N                                                                                                   |
+| `max`    | Nivel más alto alcanzado                                                                                                   |
+| `sabe`   | Consejos ya aprendidos                                                                                                     |
+| `jugado` | Si ya ha jugado alguna vez                                                                                                 |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla |
+| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                          |
 
 ## 19. Pruebas y despliegue
 
@@ -465,5 +469,4 @@ En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y
 ## 20. Límites conocidos
 
 - La dificultad la han probado bots, no personas.
-- Las tres misiones se repiten hasta la fase 3 del plan, y el nivel 15 todavía no tiene a Krampus en persona.
 - Al continuar una partida se vuelve al principio del nivel, no al punto exacto.

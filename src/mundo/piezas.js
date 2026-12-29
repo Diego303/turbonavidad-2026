@@ -934,19 +934,48 @@ function trasto(J, x, z, L, o = {}) {
   J.vivos.push(d);
   return d;
 }
-/** Argolla para el gancho: engancharla sube a Cardo a `sube`. */
-function argolla(J, x, y, z, sube) {
-  const L = new Lote();
-  L.add(new T.TorusGeometry(0.3, 0.075, 7, 16), M4(0, 0, 0), '#ffcf3a');
-  L.add(CAJA(0.16, 0.3, 0.16, 0.02), M4(0, 0.38, 0), '#3f4148');
-  const m = new T.Mesh(L.geo(), MAT.objeto);
-  m.position.set(x, y, z);
-  m.rotation.y = Math.PI / 4;
-  m.castShadow = true;
-  J.w.esc.add(m);
-  J.w.halo(x, y, z, '#ffcf3a', 1.8, 0.4);
-  J.anclas.push({ p: v3(x, y, z), sube });
+/** Vacía y sin nadie por saltar a ella (`rel`: segunda tanda pendiente; `entran`: los que están en el aire). */
+const despejada = (J, c) => !c.rel && !c.entran && vacia(J, c);
+/**
+ * Argolla para el gancho: engancharla sube a Cardo a `sube`. Con `abre`, empieza cerrada (roja y con un aspa) y se
+ * abre para siempre la primera vez que `abre()` diga que sí.
+ */
+function argolla(J, x, y, z, sube, abre) {
+  const pinta = (col, aspa) => {
+      const L = new Lote();
+      L.add(new T.TorusGeometry(0.3, 0.075, 7, 16), M4(0, 0, 0), col);
+      L.add(CAJA(0.16, 0.3, 0.16, 0.02), M4(0, 0.38, 0), '#3f4148');
+      if (aspa) for (const s of [-1, 1]) L.add(CAJA(0.62, 0.11, 0.11, 0.02), M4(0, 0, 0, 0, 0, s * 0.785), col);
+      const m = new T.Mesh(L.geo(), MAT.objeto);
+      m.position.set(x, y, z);
+      m.rotation.y = Math.PI / 4;
+      m.castShadow = true;
+      J.w.esc.add(m);
+      return m;
+    },
+    si = pinta('#ffcf3a'),
+    no = abre ? pinta('#d3202c', true) : null,
+    ha = J.w.halo(x, y, z, '#ffcf3a', 1.8, 0.4),
+    q = { p: v3(x, y, z), sube, on: !abre };
+  si.visible = q.on;
+  if (ha) ha.visible = q.on;
+  q.mira = () => {
+    if (q.on || !abre()) return q.on;
+    q.on = si.visible = true;
+    no.visible = false;
+    if (ha) ha.visible = true;
+    S.cerrojo ? S.cerrojo() : S.meta();
+    J.texto('Abierta', q.p);
+    J.destello(q.p, '#ffd070', 60, 0.3);
+    return true;
+  };
+  J.anclas.push(q);
 }
+/** ¿No queda nadie en pie encima de la plataforma `c`? */
+const vacia = (J, c) =>
+  !J.malos.some(
+    (m) => !m.ko && Math.abs(m.b.p.x - c.x) < c.hx + 0.3 && Math.abs(m.b.p.z - c.z) < c.hz + 0.3 && Math.abs(m.b.p.y - c.y1) < 1.6,
+  );
 /** Hoguera grande: alumbra el velo y marca dónde están las sacas. */
 function hoguera(w, x, z) {
   const y = w.h(x, z);
@@ -1090,7 +1119,7 @@ function cartel(J, x, z, l) {
     /* las letras llegan después que el juego la primera vez */
     document.fonts?.ready.then(pon);
     const q = new T.Mesh(new T.PlaneGeometry(2.1, 1.05), brilla(new T.Color(1.7, 1.65, 1.5), { map: tx }));
-    q.position.set(0, 1.35, 0.115);
+    q.position.set(0, 1.35, 0.14); // más pegado a la madera salen motas
     g.add(q);
   }
   g.position.set(x, y, z);
@@ -1157,6 +1186,8 @@ export {
   cajones,
   carta,
   cartel,
+  despejada,
+  vacia,
   casa,
   conte,
   faro,

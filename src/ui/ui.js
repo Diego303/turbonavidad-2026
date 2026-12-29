@@ -46,9 +46,16 @@ const TOQUES = [
   ['Agachar', 'se queda puesto hasta que lo vuelves a tocar'],
 ];
 const acciones = (c, on) => {
+  let t0 = performance.now();
   c.onclick = (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
+    /* con teclado no se elige nada hasta soltar un momento: quien pasa el diálogo a golpe de espacio no elige a ciegas */
+    const t = performance.now();
+    if (!e.detail && b.dataset.a !== 'repite' && t - t0 < 450) {
+      t0 = t;
+      return;
+    }
     const f = on[b.dataset.a];
     if (f) {
       c.onclick = null;

@@ -168,6 +168,7 @@ class Afinador extends Malo {
   constructor(...a) {
     super(...a);
     this.canta = 3;
+    this.est = 'caza'; // no vigila: sin cono de visión
   }
   alerta() {
     this.est = 'caza';

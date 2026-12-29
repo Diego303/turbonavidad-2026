@@ -17,6 +17,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Misión propia en cada nivel
 - [x] Krampus
 - [x] Final
+- [x] Repaso completo: un bot que juega con los controles, sin trampas, gana los 15 niveles; la campaña se ha recorrido seguida en el navegador hasta los créditos
 
 ## Fase 0. Ponerlo en línea
 
@@ -37,6 +38,7 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
 - [ ] Medir fotogramas por segundo en un portátil con gráfica integrada, un sobremesa y un móvil
 - [ ] Sesión con 3 a 5 personas, sin explicarles nada. Apuntar dónde caen, si usan Q y E, y si patean cosas
+- [ ] Mirar sobre todo a Krampus: es lo más duro con diferencia. A un bot con reflejos de persona le cuesta entre 1 y más de 15 intentos
 - [ ] Ajustar `JUG`, `COMBATE`, `GANCHO` e `IA` con lo observado
 - [x] Botón de agacharse en el móvil y pausa con el mando
 - [x] Guardar la partida en curso para seguir otro día

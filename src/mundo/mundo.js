@@ -236,6 +236,11 @@ class Mundo {
     });
     return ok;
   }
+  /** ¿Hay una plataforma entre los puntos `a` y `b`? Los golpes y las explosiones no atraviesan su suelo. */
+  separa(a, b) {
+    const en = (c, p) => Math.abs(p.x - c.x) < c.hx && Math.abs(p.z - c.z) < c.hz;
+    return this.plats.some((c) => a.y > c.y1 !== b.y > c.y1 && (en(c, a) || en(c, b)));
+  }
   /** Altura a la que se pisa en (x, z): el suelo o la plataforma (`plats`) más alta que quede por debajo de `y`. */
   piso(x, z, y = 1e9) {
     let f = this.h(x, z);

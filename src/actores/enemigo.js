@@ -74,6 +74,12 @@ class Malo {
   ojo(o) {
     return o.set(this.b.p.x, this.b.p.y + 1.65 * this.c.esc, this.b.p.z);
   }
+  /** Límites de la plataforma que tiene debajo, o null si está en el suelo. */
+  donde() {
+    const p = this.b.p,
+      c = this.J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
+    return c ? [c.x - c.hx + 0.4, c.x + c.hx - 0.4, c.z - c.hz + 0.4, c.z + c.hz - 0.4] : null;
+  }
   /** Pasa a perseguir; si grita, avisa a los que estén cerca. */
   alerta(grita = true) {
     if (this.ko || this.est === 'caza') return;
@@ -326,7 +332,8 @@ class Malo {
         b.v.z -= b.pared.x * this.lado * 3;
       }
       /* los que van subidos a algo no se bajan solos */
-      const P = this.plat;
+      let P = this.plat;
+      if (P && (b.p.x < P[0] - 0.6 || b.p.x > P[1] + 0.6 || b.p.z < P[2] - 0.6 || b.p.z > P[3] + 0.6)) P = this.plat = this.donde();
       if (P && !(this.empu > 0)) {
         b.p.x = clamp(b.p.x, P[0], P[1]);
         b.p.z = clamp(b.p.z, P[2], P[3]);

@@ -614,6 +614,8 @@ class Partida {
         const a = p.x - o.x,
           b = p.z - o.z,
           l = hyp(a, b);
+        /* lo que está en otra altura no se patea: la torre tiene plataformas una encima de otra */
+        if (Math.abs((p.y ?? o.y) - o.y) > 2.2) return false;
         return l < al + r && (l < 0.8 || (a * d.x + b * d.z) / l > 0.35);
       };
     let n = 0;
@@ -799,23 +801,26 @@ class Partida {
       );
     this.w.ras.pon(p.x, p.z, r * 1.1, r * 1.1, 0, 1);
     for (let i = 0; i < 10; i++) this.tr.pon(p, v3(rnd(-7, 7), rnd(4, 11), rnd(-7, 7)), [rnd(0.2, 0.6), 0.05, 0.12], '#5a3a22');
+    /* lo que revienta contra un techo se queda debajo */
+    const o0 = o.p.clone().setY(o.p.y + 0.15),
+      tapa = (q) => this.w.separa(o0, _b.copy(q).setY(q.y + 0.3));
     this.luego(0.05, () => {
       for (const e of this.malos)
         if (!e.ko) {
           const d = e.b.p.distanceTo(p);
-          if (d < r) e.cae(v3(e.b.p.x - p.x, 0, e.b.p.z - p.z).normalize(), 15 * (1 - d / r / 1.6), 7.5, 'boom', 0);
+          if (d < r && !tapa(e.b.p)) e.cae(v3(e.b.p.x - p.x, 0, e.b.p.z - p.z).normalize(), 15 * (1 - d / r / 1.6), 7.5, 'boom', 0);
         }
       for (const e of this.malos) if (e.ko && e.c.rag && e.c.rag.t > 0.3) this.empuja(e, p, r);
       for (const s of this.sueltos)
-        if (!s.no && s !== o && s.p.distanceTo(p) < r) {
+        if (!s.no && s !== o && s.p.distanceTo(p) < r && !tapa(s.p)) {
           const d = v3(s.p.x - p.x, 0, s.p.z - p.z).normalize();
           s.coge ? 0 : s.tipo === 'cajon' ? this.rompe(s, d) : this.luego(rnd(0.06, 0.16), () => this.explota(s));
         }
-      for (const q of this.vivos) if (q.viva && q.p.distanceTo(p) < r + q.r - 1) q.golpe();
+      for (const q of this.vivos) if (q.viva && q.p.distanceTo(p) < r + q.r - 1 && !tapa(q.p)) q.golpe();
       const j = this.jug;
       if (this.vivo) {
         const d = j.b.p.distanceTo(p);
-        if (d < r + 1) {
+        if (d < r + 1 && !tapa(j.b.p)) {
           const k = 1 - d / (r + 1);
           _a.subVectors(j.b.p, p).setY(0).normalize();
           j.b.v.x += _a.x * 15 * k;
@@ -1149,7 +1154,7 @@ class Partida {
           py = b.p.y + D.y * l * 0.5,
           pz = b.p.z + D.z * l * 0.5,
           d = hyp(px - c.p.x, py - clamp(py, c.p.y + 0.2, c.p.y + c.h), pz - c.p.z);
-        if (d < 0.62 && j.dash > 0) this.esquiva();
+        if (b.carbon ? d < 1.5 && j.casi > 0 : d < 0.62 && j.dash > 0) b.carbon ? b.d.casi() : this.esquiva();
         else if (d < 0.34 && !j.tir) {
           q = j;
           this.pupa(1, b.p);

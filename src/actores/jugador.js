@@ -32,6 +32,7 @@ class Jugador {
     this.agachado = false;
     this.dash = 0;
     this.fd = 0;
+    this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
     this.patT = 0;
     this.atT = 0;
     this.pasoN = 0;
@@ -72,6 +73,7 @@ class Jugador {
       m = hyp(wx, wz);
     this.pp.copy(b.p);
     this.fd -= dt;
+    this.casi -= dt;
     this.agachado = !!E.k.agacha && this.dash <= 0;
     b.h = this.agachado ? 1 : 1.5;
     this.vuelo = Math.max(0, (this.vuelo || 0) - dt);
@@ -159,6 +161,7 @@ class Jugador {
     this.b.v.x = (a / m) * JUG.finta;
     this.b.v.z = (b / m) * JUG.finta;
     this.dash = JUG.fintaT;
+    this.casi = 0.32;
     this.fd = JUG.fintaR * (this.J.m.dash ? 0.6 : 1) * (this.J.m.campana ? 0.5 : 1);
     this.sm = 0;
     this.esq = false;

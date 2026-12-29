@@ -239,10 +239,10 @@ class Objetos {
             q.n++;
           }
         for (const o of J.sueltos)
-          if (!o.no && !o.coge && hyp(o.p.x - b.p.x, o.p.z - b.p.z) < q.r + o.r)
+          if (!o.no && !o.coge && Math.abs(o.p.y - b.p.y) < 2 && hyp(o.p.x - b.p.x, o.p.z - b.p.z) < q.r + o.r)
             o.tipo === 'cajon' ? J.rompe(o, v3(dx, 0, dz)) : J.explota(o);
         for (const v of J.vivos)
-          if (v.viva && hyp(v.p.x - b.p.x, v.p.z - b.p.z) < q.r + v.r) {
+          if (v.viva && Math.abs(v.p.y - b.p.y) < 2.2 && hyp(v.p.x - b.p.x, v.p.z - b.p.z) < q.r + v.r) {
             v.golpe(v3(dx, 0, dz));
             this.revienta(q);
           }
@@ -282,7 +282,12 @@ class Objetos {
       if (q.k === 'sorpresa') {
         if (!q.s) {
           q.m.scale.y = 1 + (q.t < 0.5 ? 0 : Math.sin(q.t * 9) * 0.05);
-          if (q.t > 0.5 && J.malos.some((e) => !e.ko && e.tipo !== 'vigia' && hyp(e.b.p.x - q.p.x, e.b.p.z - q.p.z) < 1.35)) {
+          if (
+            q.t > 0.5 &&
+            J.malos.some(
+              (e) => !e.ko && e.tipo !== 'vigia' && Math.abs(e.b.p.y - q.p.y) < 1.5 && hyp(e.b.p.x - q.p.x, e.b.p.z - q.p.z) < 1.35,
+            )
+          ) {
             q.s = 1;
             q.t = 0;
             J.ono('¡BOING!', q.p);
