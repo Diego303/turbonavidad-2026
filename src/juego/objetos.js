@@ -49,6 +49,7 @@ function regalo(J, x, z, que) {
   m.rotation.y = J.r() * TAU;
   w.esc.add(m);
   const b = { tipo: 'regalo', que, p: v3(x, y, z), v: v3(), m, r: 0.55, h: 0.8, s: 0.8, col: null };
+  b.coge = () => J.objs.coge(b);
   J.sueltos.push(b);
   return b;
 }
@@ -206,8 +207,7 @@ class Objetos {
     const J = this.J,
       w = J.w;
     this.lleno -= dt;
-    for (const s of J.sueltos)
-      if (s.tipo === 'regalo' && !s.no && !s.mov && J.vivo && hyp(s.p.x - J.jug.b.p.x, s.p.z - J.jug.b.p.z) < 1.15) this.coge(s);
+    for (const s of J.sueltos) if (s.coge && !s.no && !s.mov && J.vivo && hyp(s.p.x - J.jug.b.p.x, s.p.z - J.jug.b.p.z) < 1.15) s.coge();
     for (const q of this.a) {
       q.t += dt;
       if (q.k === 'bola') {
@@ -239,7 +239,7 @@ class Objetos {
             q.n++;
           }
         for (const o of J.sueltos)
-          if (!o.no && o.tipo !== 'regalo' && hyp(o.p.x - b.p.x, o.p.z - b.p.z) < q.r + o.r)
+          if (!o.no && !o.coge && hyp(o.p.x - b.p.x, o.p.z - b.p.z) < q.r + o.r)
             o.tipo === 'cajon' ? J.rompe(o, v3(dx, 0, dz)) : J.explota(o);
         for (const v of J.vivos)
           if (v.viva && hyp(v.p.x - b.p.x, v.p.z - b.p.z) < q.r + v.r) {

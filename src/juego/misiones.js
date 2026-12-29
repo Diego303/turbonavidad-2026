@@ -1,0 +1,273 @@
+/**
+ * Misiones. Cada una declara su objetivo y, si le hacen falta, sus ganchos; `Partida` los llama y no sabe cuál es:
+ *   plano     nombre del mapa en `mundo/planos.js` (por defecto, el pueblo)      celdas  objetivos que reserva el pueblo (3)
+ *   centro    qué se levanta en medio de la plaza en vez del árbol               limpia  se gana sin dejar a nadie en pie
+ *   de        cuántos guardias hay al empezar                                    pone    coloca lo suyo, con `J.r`
+ *   empieza, paso(dt), frame(dt), baja(m), guia() → puntos a los que lleva la flecha
+ */
+import { bandera, casa, faro, hoguera, antena, jaula, saca } from '../mundo/piezas.js';
+import { S } from '../nucleo/audio.js';
+import { hyp, v3 } from '../nucleo/util.js';
+
+/* ── oleadas: sirven para la casa, el cazador y Krampus ── */
+/** Tres sitios de la empalizada por los que entran, marcados con banderas. */
+function entradas(J) {
+  J.entradas = [
+    [0, -35],
+    [-35, 0],
+    [35, 0],
+  ].map(([x, z]) => {
+    const [a, b] = J.w.hueco(J.r, x * 0.94, z * 0.94, 2.5, 1.1);
+    bandera(J.w, x * 1.06 + (z ? 2.6 : 0), z * 1.06 + (x ? 2.6 : 0));
+    bandera(J.w, x * 1.06 - (z ? 2.6 : 0), z * 1.06 - (x ? 2.6 : 0));
+    return v3(a, J.w.h(a, b), b);
+  });
+}
+/** Reparte `n` guardias en `k` oleadas que van a más. */
+function reparte(n, k) {
+  const l = Array.from({ length: k }, () => []);
+  for (let i = 0; i < n; i++)
+    l[Math.min(k - 1, Math.floor(k * Math.pow((i + 0.5) / n, 0.85)))].push(QUIEN[(i * 5 + (i >> 2)) % QUIEN.length]);
+  return l;
+}
+const QUIEN = ['pala', 'tira', 'pala', 'mortero', 'tira', 'bruto', 'pala', 'tira'];
+/** Anuncia y suelta la siguiente oleada: el suelo avisa 1,5 s antes de que entre alguien. */
+function suelta(J, tipos, alEntrar) {
+  const o = J.ol;
+  tipos.forEach((tipo, i) => {
+    const p = J.entradas[(i + o.i) % J.entradas.length];
+    o.pend++;
+    J.avisa(p, 1.5 + i * 0.4, () => {
+      o.pend--;
+      alEntrar(J.entra(tipo, p));
+    });
+  });
+}
+function pasoOlas(J, dt, cada, alEntrar) {
+  const o = J.ol,
+    vivos = J.malos.filter((m) => !m.ko && m.tipo !== 'vigia').length,
+    n = o.l.length;
+  o.t -= dt;
+  /* si ya no queda casi nadie, la siguiente no se hace esperar */
+  if (o.i >= 0 && vivos + o.pend <= 1) o.t = Math.min(o.t, 1.2);
+  if (o.i < n - 1 && o.t <= 0) {
+    o.i++;
+    o.t = cada;
+    J.grande(o.i === n - 1 ? 'Última oleada' : `Oleada ${o.i + 1} de ${n}`, 1.5);
+    S.alerta();
+    suelta(J, o.l[o.i], alEntrar);
+  }
+  return o.i === n - 1 && !o.pend && !vivos;
+}
+
+/* ── misiones ── */
+const MISION = {
+  corral: {
+    t: 'Abre las jaulas de los renos',
+    n: 3,
+    fin: 'Vuelve a la entrada',
+    bpm: 116,
+    pone: (J, o) => o.forEach((c, i) => jaula(J, c.x, c.z, i)),
+  },
+  antenas: {
+    t: 'Derriba las antenas',
+    n: 3,
+    fin: 'Vuelve a la entrada',
+    bpm: 124,
+    pone: (J, o) => o.forEach((c, i) => antena(J, c.x, c.z, i)),
+  },
+  plaza: { t: 'No dejes a nadie en pie', limpia: true, celdas: 0, bpm: 132 },
+
+  /* 3. Una casa con aguante. Los guardias van a por ella hasta que te ven. */
+  vecinos: {
+    t: 'Que la casa aguante hasta el amanecer',
+    n: 1,
+    celdas: 0,
+    bpm: 128,
+    de: () => 0,
+    centro(J) {
+      const w = J.w;
+      casa(w, 0, 0, 0, J.r);
+      J.casa = { hp: 12, max: 12, p: v3(0, w.h(0, 0) + 1.5, 0), col: w.cols.at(-1) };
+    },
+    pone: entradas,
+    empieza(J) {
+      const c = J.casa,
+        w = J.w;
+      J.ol = { l: reparte(J.def.enemigos, 4), i: -1, t: 1.5, pend: 0 };
+      J.cuenta = { t: 60, T: 60, txt: 'Amanece en' };
+      J.barra = { v: c.hp, m: c.max, txt: 'La casa' };
+      c.dana = (n, p) => {
+        if (J.fin || !J.vivo) return;
+        c.hp = J.barra.v = Math.max(0, c.hp - n);
+        S.madera();
+        J.sacude(0.2);
+        J.polvo(p || c.p, 8);
+        if (c.hp <= 0) J.pierde('Has llegado tarde a tu propia puerta');
+      };
+      /* las balas y las bombas que dan en la casa también cuentan */
+      c.col.golpea = () => c.dana(1);
+      J.meta = {
+        col: c.col,
+        da: (m) => c.dana(m.tipo === 'bruto' ? 2 : 1, m.b.p),
+        desde: [
+          [0, 4.6],
+          [0, -4.6],
+          [5.6, 0],
+          [-5.6, 0],
+        ],
+      };
+      w.metaMapa = null;
+    },
+    paso(J, dt) {
+      const fin = pasoOlas(J, dt, 13, (m) => (m.meta = J.meta));
+      if ((J.cuenta.t -= dt) <= 0 || fin) {
+        J.cuenta.t = Math.max(0, J.cuenta.t);
+        J.cumple(0);
+      }
+    },
+    guia: (J) => J.malos.filter((m) => !m.ko && m.meta && m.est !== 'caza').map((m) => m.b.p),
+  },
+
+  /* 4. Tres sacas junto a tres hogueras, y un reloj. */
+  correo: {
+    t: 'Salva las sacas de cartas',
+    n: 3,
+    fin: 'Vuelve a la entrada',
+    bpm: 122,
+    pone: (J, o) =>
+      o.forEach((c) => {
+        hoguera(J.w, c.x, c.z);
+        const [x, z] = J.w.hueco(J.r, c.x + 2.6, c.z + 1.2, 1, 0.6);
+        saca(J, x, z);
+      }),
+    empieza(J) {
+      J.cuenta = { t: 90, T: 90, txt: 'Las queman en' };
+    },
+    paso(J, dt) {
+      if (J.obj[0].h) J.cuenta = null;
+      else if ((J.cuenta.t -= dt) <= 0) {
+        J.cuenta.t = 0;
+        J.pierde('Han quemado el correo');
+      }
+    },
+    guia: (J) => (J.obj[0].h ? null : J.sueltos.filter((s) => s.tipo === 'saca' && !s.no).map((s) => s.p)),
+  },
+
+  /* 6. La cantina, a oscuras. */
+  cantina: {
+    t: 'Vacía la cantina',
+    limpia: true,
+    plano: 'cantina',
+    bpm: 112,
+    empieza(J) {
+      J.velo = { r: 8, noche: true, luces: J.lumbres };
+      J.vistaK = 0.7;
+      J.linternas = true;
+    },
+  },
+
+  /* 9. Ahora te buscan a ti. */
+  cazador: {
+    t: 'Sobrevive a tres oleadas',
+    n: 1,
+    celdas: 0,
+    bpm: 136,
+    de: () => 0,
+    pone: entradas,
+    empieza(J) {
+      J.ol = { l: reparte(J.def.enemigos, 3), i: -1, t: 2.2, pend: 0 };
+      J.sombra = { t: 0 };
+    },
+    paso(J, dt) {
+      if (pasoOlas(J, dt, 32, (m) => m.alerta(false))) J.cumple(0);
+    },
+    guia: (J) => {
+      const l = J.malos.filter((m) => !m.ko);
+      return l.length < 5 ? l.map((m) => m.b.p) : [];
+    },
+  },
+
+  /* 11. Cinco farolas que se apagan solas: hay que tenerlas todas a la vez. */
+  farolas: {
+    t: 'Enciende las cinco farolas a la vez',
+    n: 5,
+    celdas: 5,
+    fin: 'Vuelve a la entrada',
+    bpm: 118,
+    apagado: true,
+    dura: 60,
+    pone(J, o) {
+      J.faros = o.map((c) => faro(J, c.x, c.z));
+    },
+    empieza(J) {
+      J.velo = { r: 9, noche: true, luces: J.lumbres };
+      J.vistaK = 0.75;
+      J.linternas = true;
+      for (const f of J.faros)
+        f.prende = () => {
+          f.t = this.dura;
+          J.lumbres.push(f.luz);
+          this.cuenta(J);
+        };
+    },
+    cuenta(J) {
+      const n = J.faros.filter((f) => !f.viva).length,
+        o = J.obj[0];
+      if (o.h || o.v === n) return;
+      if (n > o.v) return J.cumple(0, n - o.v);
+      o.v = n;
+      J.pintaObj();
+    },
+    paso(J, dt) {
+      if (J.obj[0].h) {
+        J.cuenta = null;
+        return;
+      }
+      let m = 1e9;
+      for (const f of J.faros)
+        if (!f.viva) {
+          f.t -= dt;
+          if (f.t <= 0) {
+            f.apaga();
+            J.lumbres.splice(J.lumbres.indexOf(f.luz), 1);
+            this.cuenta(J);
+          } else m = Math.min(m, f.t);
+        }
+      J.cuenta = m < 1e9 ? { t: m, T: this.dura, txt: 'La primera se apaga en' } : null;
+    },
+  },
+
+  /* 12. No se ve: los pasos de los demás se dibujan. */
+  ventisca: {
+    t: 'No dejes a nadie en pie',
+    limpia: true,
+    celdas: 0,
+    bpm: 104,
+    empieza(J) {
+      J.velo = { r: 8.5, noche: false, luces: [] };
+      J.vistaK = 0.5;
+      J.ruidos = true;
+    },
+  },
+};
+/** Luces que abren el velo en la oscuridad: las fijas y las linternas de los guardias cercanos. */
+function lucesVelo(J) {
+  const l = J.velo.luces.slice(0, 8);
+  if (J.linternas) {
+    const p = J.jug.b.p;
+    J.malos
+      .filter((m) => !m.ko && m.tipo !== 'vigia')
+      .map((m) => [hyp(m.c.p.x - p.x, m.c.p.z - p.z), m])
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, (16 - l.length) >> 1)
+      .forEach(([, { c }]) => {
+        l.push([c.p.x, c.p.z, 2.6, 0.9]);
+        l.push([c.p.x + Math.sin(c.yaw) * 4, c.p.z + Math.cos(c.yaw) * 4, 3.8, 0.75]);
+      });
+    for (const f of J.focos) if (!f.m.ko) l.push([f.m.foco.x, f.m.foco.z, 4, 0.9]);
+  }
+  return l.slice(0, 16);
+}
+
+export { MISION, entradas, lucesVelo, pasoOlas, reparte };

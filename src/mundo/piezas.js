@@ -19,18 +19,23 @@ const pieza = (w, lo, g, x, y, z, yaw, col, rx = 0, rz = 0, s = 1) => {
 const NIEVE = '#dfe8f8';
 const LUCES = [new T.Color(7, 0.9, 0.4), new T.Color(7, 4.6, 1.3), new T.Color(0.8, 5, 1.6), new T.Color(0.8, 2.2, 8)];
 
+/** Con el pueblo a oscuras (`w.apagado`), las luces de adorno se quedan en cristal negro. */
+const encendida = (w, c) => (w.apagado ? new T.Color(0.05, 0.07, 0.12) : c);
+
 function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   const y = w.h(x, z);
   pieza(w, 'metal', CIL(0.05, 0.08, alto, 8), x, y + alto / 2, z, 0, '#1b1c21');
   pieza(w, 'metal', CIL(0.16, 0.2, 0.3, 8), x, y + 0.15, z, 0, '#1b1c21');
   pieza(w, 'metal', CAJA(0.38, 0.06, 0.38), x, y + alto + 0.36, z, 0.5, '#1b1c21');
   pieza(w, 'piedra', CAJA(0.4, 0.09, 0.4, 0.03), x, y + alto + 0.43, z, 0.5, NIEVE);
-  pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, new T.Color(c).multiplyScalar(6));
+  pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, encendida(w, new T.Color(c).multiplyScalar(6)));
   pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
   pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
-  if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
-  w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
-  w.cono(x, y + alto + 0.1, z, c, 2.7);
+  if (!w.apagado) {
+    if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
+    w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
+    w.cono(x, y + alto + 0.1, z, c, 2.7);
+  }
   w.cil(x, z, 0.12, y - 1, y + alto);
 }
 function bidon(w, x, z, luz = true) {
@@ -87,7 +92,7 @@ function luces(w, a, b, cae = 1.2) {
       ),
       '#16201a',
     );
-    w.lo.luz.add(ESF(0.085, 6, 5), M4(q.x, q.y - 0.1, q.z), LUCES[i % 4]);
+    w.lo.luz.add(ESF(0.085, 6, 5), M4(q.x, q.y - 0.1, q.z), encendida(w, LUCES[i % 4]));
     p = q;
   }
 }
@@ -278,7 +283,7 @@ function casa(w, x, z, yaw, r) {
       const [e, f, h] = O(u, v, k);
       pieza(w, lo, geo, e, f, h, G2, c);
     };
-    put('luz', CAJA(0.95, 1.15, 0.05, 0.01), 0, 0, 0.02, on ? new T.Color(3.2, 1.65, 0.55) : new T.Color(0.05, 0.08, 0.14));
+    put('luz', CAJA(0.95, 1.15, 0.05, 0.01), 0, 0, 0.02, on && !w.apagado ? new T.Color(3.2, 1.65, 0.55) : new T.Color(0.05, 0.08, 0.14));
     for (const s of [-1, 1]) {
       put('madera', CAJA(0.12, 1.4, 0.12, 0.02), s * 0.53, 0, 0.05, vig);
       put('madera', CAJA(0.42, 1.25, 0.06, 0.01), s * 0.82, 0, 0.05, '#7d1f22');
@@ -317,7 +322,7 @@ function casa(w, x, z, yaw, r) {
       y + H + hi - (B + 0.75) * Math.tan(pi) - 0.1 - Math.abs(Math.sin(i * 0.9)) * 0.13,
       b,
       0,
-      LUCES[i % 4],
+      encendida(w, LUCES[i % 4]),
     );
   }
   w.caja(x, z, A + 0.05, B + 0.05, yaw, y - 2, y + 5.4);
@@ -876,17 +881,124 @@ function carta(J, x, z) {
   };
 }
 
+/** Hoguera grande: alumbra el velo y marca dónde están las sacas. */
+function hoguera(w, x, z) {
+  const y = w.h(x, z);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    w.lo.madera.add(
+      CIL(0.09, 0.11, 1.5, 6),
+      M4(x + Math.cos(a) * 0.4, y + 0.5, z + Math.sin(a) * 0.4, -a, 0, 0.55),
+      i % 2 ? '#4a321e' : '#33231a',
+    );
+    pieza(w, 'piedra', ESF(0.24, 7, 5), x + Math.cos(a + 0.4) * 1.05, y + 0.08, z + Math.sin(a + 0.4) * 1.05, a, '#5b6474');
+  }
+  pieza(w, 'luz', new T.ConeGeometry(0.42, 1.1, 7), x, y + 0.6, z, 0, new T.Color(6, 1.7, 0.25));
+  w.cil(x, z, 0.8, y - 1, y + 0.95);
+  w.luzP(x, y + 1.8, z, '#ff8a3e', 14, 13);
+  w.halo(x, y + 1.2, z, '#ff7a2e', 4, 0.5);
+  w.fuegos.push([x, y + 0.9, z], [x + 0.2, y + 0.7, z - 0.1]);
+}
+/** Estandarte rojo: por ahí van a entrar. */
+function bandera(w, x, z) {
+  const y = w.h(x, z);
+  pieza(w, 'madera', CIL(0.07, 0.09, 4.4, 7), x, y + 2, z, 0, '#33231a');
+  pieza(w, 'madera', CIL(0.04, 0.04, 1.3, 6), x, y + 3.9, z, Math.PI / 4, '#33231a', 0, Math.PI / 2);
+  pieza(w, 'tela', CAJA(1.15, 1.9, 0.05, 0.01), x, y + 2.9, z, Math.PI / 4, '#a8161f');
+  pieza(w, 'tela', CAJA(0.5, 0.5, 0.07, 0.01), x, y + 3.05, z, Math.PI / 4, '#1a1418', 0, Math.PI / 4);
+  w.cil(x, z, 0.14, y - 1, y + 4);
+}
+/** Saca de cartas: pesa poco. Se coge andando, a patadas o con el gancho. */
+function saca(J, x, z) {
+  const w = J.w,
+    y = w.h(x, z),
+    L = new Lote();
+  L.add(ESF(0.5, 12, 9), M4(0, 0.42, 0, 0, 0, 0, 1, 0.9, 0.85), '#c9a86a');
+  L.add(CIL(0.2, 0.34, 0.34, 10), M4(0, 0.92, 0), '#b8955a');
+  L.add(new T.TorusGeometry(0.22, 0.05, 6, 12), M4(0, 0.86, 0, 0, Math.PI / 2), '#a8161f');
+  for (let i = 0; i < 4; i++)
+    L.add(CAJA(0.3, 0.2, 0.03, 0.005), M4(-0.12 + i * 0.08, 1.12, (i % 2) * 0.1 - 0.05, i * 0.7, 0.2, i * 0.4 - 0.5), '#f4ecd8');
+  const m = new T.Mesh(L.geo(), MAT.objeto);
+  m.castShadow = m.receiveShadow = true;
+  m.position.set(x, y, z);
+  m.rotation.y = J.r() * TAU;
+  w.esc.add(m);
+  const ha = w.halo(x, y + 0.9, z, '#ffd98a', 2.6, 0.4),
+    b = { tipo: 'saca', p: v3(x, y, z), v: v3(), m, r: 0.6, h: 1, s: 1, col: null };
+  b.coge = () => {
+    if (b.no) return;
+    b.no = true;
+    m.visible = false;
+    if (ha) ha.visible = false;
+    J.texto('Correo a salvo', v3(b.p.x, b.p.y + 1.2, b.p.z));
+    J.cumple(0);
+  };
+  J.sueltos.push(b);
+  return b;
+}
+/** Farola apagada que se enciende de un golpe. `t`: lo que le queda; `prende` lo pone la misión. */
+function faro(J, x, z) {
+  const w = J.w,
+    y = w.h(x, z),
+    L = new Lote();
+  L.add(CIL(0.5, 0.62, 0.5, 10), M4(0, 0.2, 0), '#4b5262');
+  L.add(CIL(0.08, 0.13, 4, 8), M4(0, 2.2, 0), '#23252c');
+  L.add(new T.ConeGeometry(0.5, 0.5, 6), M4(0, 5.05, 0), '#23252c');
+  L.add(CIL(0.34, 0.24, 0.12, 6), M4(0, 4.2, 0), '#23252c');
+  for (let i = 0; i < 6; i++)
+    L.add(CAJA(0.05, 0.72, 0.05, 0.01), M4(Math.cos((i / 6) * TAU) * 0.3, 4.55, Math.sin((i / 6) * TAU) * 0.3), '#23252c');
+  const m = new T.Mesh(L.geo(), MAT.metal);
+  m.castShadow = true;
+  m.position.set(x, y, z);
+  const lu = new T.Mesh(ESF(0.25, 10, 8), brilla(new T.Color(9, 5, 1.6)));
+  lu.position.set(x, y + 4.55, z);
+  lu.visible = false;
+  const mecha = new T.Mesh(ESF(0.09, 8, 6), brilla(new T.Color(1.2, 0.3, 0.1)));
+  mecha.position.set(x, y + 4.55, z);
+  w.esc.add(m, lu, mecha);
+  const ha = w.halo(x, y + 4.55, z, '#ffb050', 5, 0.7);
+  if (ha) ha.visible = false;
+  const d = { p: v3(x, y + 0.9, z), r: 1.1, viva: true, col: w.cil(x, z, 0.55, y - 1, y + 4.6), luz: [x, z, 12, 1], t: 0 };
+  d.golpe = () => {
+    if (!d.viva) return;
+    d.viva = false;
+    lu.visible = true;
+    if (ha) ha.visible = true;
+    S.lleno();
+    S.clava();
+    J.destello(v3(x, y + 4.5, z), '#ffb050', 60, 0.4);
+    J.chispa(v3(x, y + 4.4, z), 24, [8, 4, 1]);
+    J.oyen(d.p, 9);
+    d.prende();
+  };
+  d.apaga = () => {
+    d.viva = true;
+    lu.visible = false;
+    if (ha) ha.visible = false;
+    S.lentoNo();
+    J.texto('Se apaga', d.p);
+  };
+  d.act = () => {
+    if (!d.viva) lu.scale.setScalar(d.t < 10 ? 0.6 + 0.5 * Math.abs(Math.sin(d.t * 5)) : 1);
+  };
+  J.vivos.push(d);
+  return d;
+}
+
 export {
   L2,
   antena,
   arbolon,
+  bandera,
   bidon,
   cajones,
   carta,
   casa,
   conte,
+  faro,
   farola,
   fuente,
+  hoguera,
   jaula,
   luces,
   muneco,
@@ -896,6 +1008,7 @@ export {
   puesto,
   reloje,
   rodadas,
+  saca,
   salida,
   tienda,
   torre,

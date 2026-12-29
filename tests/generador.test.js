@@ -14,7 +14,10 @@ for (const sem of SEMILLAS)
         id = `nivel ${n}, semilla ${sem}`;
       assert.ok(j.w.libre(p.x, p.z, 0.4), `${id}: el jugador nace dentro de algo`);
       assert.ok(ve(j.sal.p.x, j.sal.p.z), `${id}: no se llega a la salida`);
-      if (j.def.mision !== 'plaza') assert.equal(j.vivos.length, 3, `${id}: faltan objetivos`);
+      const cosas = j.vivos.length + j.sueltos.filter((s) => s.tipo === 'saca').length;
+      if (j.mis.pone && j.mis.celdas !== 0) assert.equal(cosas, j.obj[0].n, `${id}: faltan objetivos`);
+      for (const s of j.sueltos) if (s.coge) assert.ok(ve(s.p.x, s.p.z), `${id}: ${s.tipo} fuera de alcance`);
+      for (const e of j.entradas || []) assert.ok(ve(e.x, e.z), `${id}: entrada de oleada encerrada`);
       for (const v of j.vivos)
         assert.ok(
           [
@@ -27,7 +30,8 @@ for (const sem of SEMILLAS)
         );
       for (const m of j.malos) if (m.tipo !== 'vigia') assert.ok(ve(m.b.p.x, m.b.p.z), `${id}: enemigo encerrado`);
       assert.ok(j.carta && ve(j.carta.p.x, j.carta.p.z), `${id}: carta fuera de alcance`);
-      assert.ok(j.malos.length >= 6 && j.malos.length <= 26, `${id}: ${j.malos.length} enemigos`);
+      const n0 = j.malos.length + (j.ol ? j.ol.l.flat().length : 0);
+      assert.ok(n0 >= 6 && n0 <= 28, `${id}: ${n0} enemigos`);
       for (const m of j.malos) assert.ok(Math.hypot(m.b.p.x - p.x, m.b.p.z - p.z) > 10, `${id}: enemigo pegado a la entrada`);
     }
   });

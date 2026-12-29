@@ -56,7 +56,7 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
 ## Fase 3. Los 15 niveles con su propia misión
 
-Cada misión es una entrada nueva en `MISION` y un caso en `generador.js`. El campo `idea` de `niveles.js` ya la describe. Se hacen por tandas, de más a menos aprovechables:
+Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano, va en `mundo/planos.js`. Hechas: tandas A, B y C. Se hacen por tandas, de más a menos aprovechables:
 
 | Tanda | Niveles                                        | Qué hay que construir                                                       | Se reutiliza                  |
 | ----- | ---------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |

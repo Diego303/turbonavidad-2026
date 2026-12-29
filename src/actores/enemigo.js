@@ -74,7 +74,7 @@ class Malo {
       S.alerta();
       J.signo(this, '!');
       for (const m of J.malos)
-        if (m !== this && !m.ko && m.b.p.distanceTo(this.b.p) < IA.grito) J.luego(rnd(0.12, 0.4), () => m.alerta(false));
+        if (m !== this && !m.ko && !m.meta && m.b.p.distanceTo(this.b.p) < IA.grito) J.luego(rnd(0.12, 0.4), () => m.alerta(false));
     }
   }
   oye(p, fijo) {
@@ -111,7 +111,7 @@ class Malo {
     this.vt -= dt;
     if (this.vt < 0) {
       this.vt = 0.11;
-      const al = V ? 34 : IA.vista * (this.est === 'caza' ? 1.7 : 1);
+      const al = V ? 34 : IA.vista * J.vistaK * (this.est === 'caza' ? 1.7 : 1);
       this.los = d < al && seVen(w, this.ojo(_a).clone(), _b.set(j.b.p.x, j.b.p.y + j.b.h * 0.75, j.b.p.z).clone());
       if (this.est === 'ronda' && !V)
         for (const m of J.malos)
@@ -166,6 +166,7 @@ class Malo {
     }
     if (this.est === 'ronda') {
       if (V) mira = Math.atan2(this.foco.x - b.p.x, this.foco.z - b.p.z);
+      else if (this.meta) [wx, wz, vel, mira] = this.asedia(dt);
       else if (this.ruta) {
         const q = this.ruta[this.ri],
           a = q[0] - b.p.x,
@@ -320,8 +321,56 @@ class Malo {
     this.ps = (this.ps || 0) + hyp(b.v.x, b.v.z) * dt;
     if (this.ps > 1 && b.suelo) {
       this.ps = 0;
+      if (J.ruidos) J.ruido(this);
       w.ras.pon(b.p.x + rnd(-0.12, 0.12), b.p.z, 0.32, 0.44, this.yaw, 0.85);
     }
+  }
+  /** Va a por un sitio en vez de a por Cardo (la casa, por ejemplo) hasta que lo ve. Devuelve hacia dónde, a qué ritmo y qué mira. */
+  asedia(dt) {
+    const M = this.meta,
+      w = this.J.w,
+      c = M.col,
+      p = this.b.p,
+      a = p.x - c.x,
+      e = p.z - c.z,
+      lx = a * c.c - e * c.s,
+      lz = a * c.s + e * c.c,
+      d = hyp(Math.max(0, Math.abs(lx) - c.hx), Math.max(0, Math.abs(lz) - c.hz)),
+      lejos = this.tipo === 'tira' ? 7 : this.tipo === 'mortero' ? 11 : 1.3,
+      mira = Math.atan2(-a, -e);
+    if (this.gA > 0) {
+      this.gA -= dt;
+      this.c.golpeA = this.gA / this.gT;
+      if (!this.gd && this.c.golpeA < 0.36) {
+        this.gd = 1;
+        M.da(this);
+      }
+      if (this.gA <= 0) this.c.golpeA = 0;
+      return [0, 0, 0, mira];
+    }
+    if (d < lejos) {
+      this.cd -= dt;
+      if (this.cd <= 0) {
+        this.cd = rnd(1.6, 2.6);
+        if (lejos > 2) {
+          const o = this.boca3(),
+            D = v3(c.x - o.x, 0.5, c.z - o.z).normalize();
+          this.J.bala('brasa', o, D.multiplyScalar(IA.bala), this);
+          S.disparo(0.5);
+        } else {
+          this.gA = this.gT = 0.7;
+          this.gd = 0;
+        }
+      }
+      this.c.apunta = lejos > 2 ? 1 : 0;
+      return [0, 0, 0, mira];
+    }
+    if (!M.mapa || M.ver !== w.ver) {
+      M.mapa = w.mapa(M.desde);
+      M.ver = w.ver;
+    }
+    if (w.baja(p.x, p.z, _c, M.mapa)) return [_c.x, _c.z, this.tipo === 'bruto' ? 3.4 : 4.4, null];
+    return [-a / hyp(a, e), -e / hyp(a, e), 3, null];
   }
   boca3() {
     const o = this.c.j[8].clone();

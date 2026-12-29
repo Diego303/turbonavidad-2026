@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { $, G, OP, TAU, TI, amor, ang, clamp, hayDOM, hyp, lerp, mem, pick, reloj, rnd, v3 } from '../nucleo/util.js';
 import { FX, SIN_N, cam } from '../nucleo/render.js';
-import { MISION } from './niveles.js';
+import { MISION, lucesVelo } from './misiones.js';
 import { genera } from '../mundo/generador.js';
 import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
 import { Motas, Trozos } from '../actores/particulas.js';
@@ -14,7 +14,7 @@ import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { UM, siluM } from '../mundo/materiales.js';
-import { IA } from '../actores/enemigo.js';
+import { IA, Malo } from '../actores/enemigo.js';
 
 const H = 1 / 120;
 /** Reglas de combate. Cambia aquí el tacto, no en medio del código. */
@@ -37,6 +37,13 @@ class Partida {
     this.clav = [];
     this.flo = [];
     this.cola = [];
+    /* lo que ponen las misiones: avisos en el suelo, cuenta atrás, barra de aguante y velo de oscuridad o ventisca */
+    this.marcas = [];
+    this.cuenta = null;
+    this.barra = null;
+    this.velo = null;
+    this.vistaK = 1;
+    FX.velo.k = 0;
     this.t = 0;
     this.ts = 1;
     this.lenT = 0;
@@ -71,15 +78,15 @@ class Partida {
     FX.dano = FX.lento = FX.vel = 0;
     FX.neg = 1;
     FX.onda = 9;
-    const M = MISION[def.mision];
+    const M = (this.mis = MISION[def.mision]);
     this.obj = [{ t: M.t, n: M.n, v: 0 }];
     if (M.fin) this.obj.push({ t: M.fin, n: 1, v: 0 });
   }
   monta() {
     const o = genera(this, this.def),
       w = this.w;
-    if (this.def.mision === 'plaza') this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, this.malos.length + 2);
+    if (this.mis.limpia) this.obj[0].n = this.malos.length;
+    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14);
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
@@ -92,6 +99,7 @@ class Partida {
     this.flM = 1;
     this.flI = 0;
     this.ayudas();
+    this.mis.empieza?.(this);
     const a = o[0] || { x: 0, z: 0 },
       j = this.jug.b.p;
     this.vistas = [
@@ -159,7 +167,7 @@ class Partida {
         o.scale.setScalar(2.9);
         return { m, o };
       });
-    this.avisos = Array.from({ length: 6 }, () => {
+    this.avisos = Array.from({ length: 9 }, () => {
       const o = capa(disco, { c: { value: new T.Color(3, 0.35, 0.12) }, k: { value: 0 } }, VSP, RADIAL);
       o.visible = false;
       return o;
@@ -186,6 +194,40 @@ class Partida {
       VSP,
       'varying vec3 q;uniform float k,a;void main(){float g=atan(q.x,-q.z)/6.2832+.5;vec3 c=mix(vec3(3.2,.5,.2),vec3(.6,2.4,3.4),smoothstep(.15,.4,k));gl_FragColor=vec4(c,a*(g<k?.95:.16));gN=vec4(0.);}',
     );
+  }
+  /** Marca el suelo y, al cabo de `t` segundos, llama a `f`. */
+  avisa(p, t, f) {
+    this.marcas.push({ marca: p.clone(), t: 0, fin: t, f });
+  }
+  /** Entra un guardia nuevo en plena partida. */
+  entra(tipo, p) {
+    const [x, z] = this.w.hueco(Math.random, p.x, p.z, 1.2, 0.6),
+      m = new Malo(this, x, z, tipo);
+    m.yaw = m.py = Math.atan2(-x, -z);
+    m.pp = m.b.p.clone();
+    this.polvo(m.b.p, 16);
+    return m;
+  }
+  /** Se pierde sin que Cardo caiga: la misión ya no tiene arreglo. */
+  pierde(motivo) {
+    if (this.fin) return;
+    this.fin = 'mal';
+    this.motivo = motivo;
+    this.jug.lento = false;
+    this.jug.b.v.set(0, 0, 0);
+    this.frena(1, 0.13);
+    S.falla();
+    this.tFin = 0.9;
+  }
+  /** Pasos de alguien a quien no se ve: se dibujan donde suenan. */
+  ruido(m) {
+    const j = this.jug.b.p,
+      d = hyp(m.b.p.x - j.x, m.b.p.z - j.z);
+    if (d < this.velo.r * 0.7 || d > 26 || this.t < (m.oido || 0)) return;
+    m.oido = this.t + 0.5;
+    const q = m.b.p.clone().setY(m.b.p.y + 0.6);
+    this.flota(m.est === 'caza' ? 'CRAC' : 'cric', () => q, 0.8, m.est === 'caza' ? 'ru a' : 'ru');
+    rui(0.07, 0.12 * clamp(1.3 - d / 26, 0.1, 1), m.tipo === 'bruto' ? 700 : 2200, 'bandpass', 500, 0, 0.3);
   }
   /* ── avisos y efectos ── */
   luego(t, f) {
@@ -547,7 +589,7 @@ class Partida {
       if (!s.no && !ya.has(s) && en(s.p, s.r)) {
         ya.add(s);
         n++;
-        if (s.tipo === 'regalo') this.objs.coge(s);
+        if (s.coge) s.coge();
         else if (s.tipo === 'cajon') this.rompe(s, d);
         else {
           s.trae = false;
@@ -681,7 +723,7 @@ class Partida {
       for (const s of this.sueltos)
         if (!s.no && s !== o && s.p.distanceTo(p) < r) {
           const d = v3(s.p.x - p.x, 0, s.p.z - p.z).normalize();
-          s.tipo === 'regalo' ? 0 : s.tipo === 'cajon' ? this.rompe(s, d) : this.luego(rnd(0.06, 0.16), () => this.explota(s));
+          s.coge ? 0 : s.tipo === 'cajon' ? this.rompe(s, d) : this.luego(rnd(0.06, 0.16), () => this.explota(s));
         }
       for (const q of this.vivos) if (q.viva && q.p.distanceTo(p) < r + q.r - 1) q.golpe();
       const j = this.jug;
@@ -796,7 +838,8 @@ class Partida {
     if (on) this.ono(on, p);
     this.impacto(p);
     if (!(sigilo && como !== 'boom')) this.oyen(m.b.p, 6);
-    if (this.def.mision === 'plaza') this.cumple(0);
+    if (this.mis.limpia) this.cumple(0);
+    this.mis.baja?.(this, m, como);
     const q = this.malos.some((e) => !e.ko);
     if (!q) this.frena(0.45, 0.12);
     else this.frena(0.05, 0.07);
@@ -849,6 +892,11 @@ class Partida {
     this.pasoSueltos(dt);
     this.domino();
     for (const v of this.vivos) v.act(dt);
+    if (this.vivo && !this.fin) {
+      for (const q of this.marcas) if ((q.t += dt) >= q.fin) q.f();
+      this.marcas = this.marcas.filter((q) => q.t < q.fin);
+      this.mis.paso?.(this, dt);
+    }
     for (const f of w.fuegos)
       if (Math.random() < dt * 20)
         this.lz.pon(
@@ -1028,6 +1076,7 @@ class Partida {
         if (r) {
           q = r;
           b.p.addScaledVector(D, r.d);
+          if (r.c?.golpea && b.d !== this) r.c.golpea(b);
           const caj = r.c && this.sueltos.find((s) => s.col === r.c);
           if (caj && caj.tipo === 'cajon') this.rompe(caj, D);
           if (b.k === 'baston') {
@@ -1157,7 +1206,7 @@ class Partida {
           if (h || (b.suelo && s.v.y <= 0)) {
             s.mov = false;
             s.m.rotation.x = 0;
-            s.tipo === 'regalo' ? this.objs.coge(s) : this.rompe(s, d0);
+            s.coge ? s.coge() : this.rompe(s, d0);
           }
         }
         s.m.position.copy(s.p);
@@ -1293,8 +1342,11 @@ class Partida {
     this.fl.intensity = this.flT > 0 ? (this.flI * this.flT) / this.flM : 0;
     this.lj.intensity = this.w.kJ * 9;
     this.lj.position.set(j.c.p.x + 0.8, j.c.p.y + 2.6, j.c.p.z + 0.8);
+    this.mis.frame?.(this, dt);
     this.dibuja(dt);
     this.camara(dt, al);
+    this.pintaVelo(dt);
+    this.pintaCuenta();
     this.w.frame(this.cine || this.titulo ? this.focoC : j.b.p);
     this.tension = amor(this.tension, this.malos.some((m) => !m.ko && m.est === 'caza') ? 1 : 0, 0.7, dt);
     MUS.ten = this.vivo ? clamp(0.14 + this.tension * 0.8, 0, 1) : 0.05;
@@ -1328,6 +1380,29 @@ class Partida {
     rj.className = j.lento ? 'on' : k >= 1 ? 'si' : '';
     $('hRs').textContent = j.lt.toFixed(1).replace('.', ',');
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
+  }
+  /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase de cualquier estilo. */
+  pintaVelo(dt) {
+    const V = this.velo,
+      F = FX.velo;
+    F.k = amor(F.k, V && !this.cine && !this.titulo ? 1 : 0, 3, dt);
+    if (!V) return;
+    F.p.set(this.jug.c.p.x, this.jug.c.p.z, V.r);
+    F.noche = V.noche;
+    F.luces = lucesVelo(this);
+  }
+  /** Cuenta atrás y barra de aguante, arriba en el centro. */
+  pintaCuenta() {
+    if (!hayDOM) return;
+    const c = this.cuenta,
+      b = this.barra,
+      s = c || b ? `${c ? `${c.txt} ${Math.ceil(c.t)}` : ''}|${b ? `${b.txt}|${b.v}` : ''}` : '';
+    if (s === this.cuS) return;
+    this.cuS = s;
+    $('hC').hidden = !s;
+    $('hC').innerHTML =
+      (c ? `<p class="${c.t < 11 ? 'ya' : ''}">${c.txt} <b>${Math.ceil(c.t)}</b></p>` : '') +
+      (b ? `<p>${b.txt}</p><div><i style="width:${(100 * b.v) / b.m}%"></i></div>` : '');
   }
   dibuja(dt) {
     const t = this.tropa,
@@ -1395,7 +1470,7 @@ class Partida {
       c.setRGB(0.95 * k[0], lerp(0.8, 0.14, s) * k[1], lerp(0.34, 0.07, s) * k[2]);
       f.o.material.uniforms.k.value = Math.min(1, k[3] * 1.2);
     }
-    const bo = this.balas.filter((b) => b.marca);
+    const bo = [...this.balas, ...this.marcas].filter((b) => b.marca);
     this.avisos.forEach((o, i) => {
       const b = bo[i];
       o.visible = !!b;
@@ -1495,7 +1570,7 @@ class Partida {
         m.rr = null;
         continue;
       }
-      const al = IA.vista,
+      const al = IA.vista * this.vistaK,
         o = v3(m.c.p.x, m.c.p.y + 1, m.c.p.z),
         yaw = m.c.yaw;
       if (!m.rr || (mi % 2 === 0) === this.cf) {
@@ -1647,11 +1722,12 @@ class Partida {
       if (this.obj[1] && this.obj[0].h) p = this.sal.p;
       else {
         const l =
-          this.def.mision === 'plaza'
+          this.mis.guia?.(this) ||
+          (this.mis.limpia
             ? this.malos.filter((m) => !m.ko).length < 5
               ? this.malos.filter((m) => !m.ko).map((m) => m.b.p)
               : []
-            : this.vivos.filter((v) => v.viva).map((v) => v.p);
+            : this.vivos.filter((v) => v.viva).map((v) => v.p));
         p = l.sort((a, b) => a.distanceTo(j) - b.distanceTo(j))[0];
       }
     }
@@ -1664,7 +1740,7 @@ class Partida {
       .project(cam);
     let x = _b.x,
       y = _b.y;
-    const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.84),
+    const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / (y > 0 && (this.cuenta || this.barra) ? 0.66 : 0.84)),
       f = m > 1;
     if (f) {
       x /= m;

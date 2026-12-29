@@ -8,6 +8,8 @@ import * as T from 'three';
 import { TI } from './util.js';
 
 const FX = { dano: 0, lento: 0, neg: 0, vel: 0, onda: 9, foco: new T.Vector3(0.5, 0.5, 20), gol: new T.Vector3(0.5, 0.5, 0) };
+/** Velo de oscuridad o ventisca. `k` 0..1, `p` (x, z, radio) de Cardo, `luces` hasta 16 [x, z, radio, fuerza]. */
+FX.velo = { k: 0, p: new T.Vector3(), noche: true, luces: [] };
 const cam = new T.PerspectiveCamera(37, 1, 0.5, 900);
 /** Identidad de cada píxel, guardada en el alfa de la normal. Los estilos la usan para tratar distinto nieve, objetos y personajes. */
 const ID = { fondo: 0, nieve: 0.2, objeto: 0.4, malo: 0.6, jugador: 0.8, luz: 1 };
@@ -55,7 +57,10 @@ float borde(vec2 p,float w){vec2 e=w/re;float z=Z(p),a=Z(p+vec2(e.x,0.)),b=Z(p-v
   return clamp(smoothstep(.012,.03,lz)+smoothstep(.35,.9,ln)*.9+li,0.,1.);}
 /* onda del tiempo lento: anillo que nace en el jugador */
 vec2 ondaT(vec2 p){vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
-vec3 fin(vec3 c,vec3 sangre){float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
+/* lo que queda fuera de la luz se pierde; los ojos y las llamas se siguen viendo */
+uniform vec4 velo,lu[16];uniform float noche;
+vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(velo.z*.6,velo.z,length(q-velo.xy));for(int i=0;i<16;i++)if(lu[i].w>0.)v=max(v,(1.-smoothstep(lu[i].z*.45,lu[i].z,length(q-lu[i].xy)))*lu[i].w);if(I(u)>.9)v=max(v,noche*.8+.1);vec3 f=mix(mix(vec3(.86,.91,.98),c,.05),c*vec3(.13,.14,.27)+vec3(.012,.012,.035),noche);return mix(c,mix(f,c,v),velo.w);}
+vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
 const render = (() => {
@@ -95,6 +100,9 @@ const render = (() => {
     esc: { value: 1 },
     foco: { value: FX.foco },
     gol: { value: FX.gol },
+    velo: { value: new T.Vector4() },
+    noche: { value: 1 },
+    lu: { value: Array.from({ length: 16 }, () => new T.Vector4()) },
     iVP: { value: new T.Matrix4() },
     VP: { value: new T.Matrix4() },
     iP: { value: new T.Matrix4() },
@@ -226,6 +234,10 @@ const render = (() => {
       U.cf.value = cam.far;
       U.ti.value = TI.value % 100;
       for (const k of ['dano', 'lento', 'neg', 'vel', 'onda']) U[k].value = FX[k];
+      const F = FX.velo;
+      U.velo.value.set(F.p.x, F.p.y, F.p.z, F.k);
+      U.noche.value = F.noche ? 1 : 0;
+      U.lu.value.forEach((v, i) => (F.luces[i] ? v.set(...F.luces[i]) : v.set(0, 0, 0, 0)));
       R.setRenderTarget(main);
       R.render(escena, cam);
       U.tC.value = main.textures[0];

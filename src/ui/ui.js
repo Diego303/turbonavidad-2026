@@ -111,7 +111,7 @@ function final(r, on) {
     c = capa(
       r.bien
         ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi">${r.acaba ? '' : '<button class="bo" data-esc data-a="sigue">Siguiente nivel</button>'}<button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
-        : `<div class="pa"><h2>Has caído</h2><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+        : `<div class="pa"><h2>${j.motivo || 'Has caído'}</h2><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
       r.bien ? '' : 'baja',
     );
   acciones(c, on);

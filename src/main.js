@@ -64,7 +64,7 @@ function arranca(intro) {
     quita();
     cargando = false;
     MUS.on = 1;
-    MUS.bpm = { corral: 116, antenas: 124, plaza: 132 }[def.mision];
+    MUS.bpm = j.mis.bpm;
     ta = performance.now();
     const ya = () => {
       j.vivo = true;

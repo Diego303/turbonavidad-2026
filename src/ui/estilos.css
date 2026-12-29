@@ -239,6 +239,48 @@ body:has(.car) #hud {
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
+/* cuenta atrás y barra de aguante de la misión */
+#hC {
+  position: absolute;
+  left: 50%;
+  top: max(14px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  min-width: 220px;
+  padding: 5px 16px 7px;
+  background: var(--fondo);
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+}
+#hC b {
+  font: var(--peso) 30px/1 var(--f);
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+#hC .ya b {
+  color: #e2323a;
+}
+#hC div {
+  height: 12px;
+  margin-top: 4px;
+  border: var(--borde);
+}
+#hC i {
+  display: block;
+  height: 100%;
+  background: #e2323a;
+  transition: width 0.15s;
+}
+.tactil #hC {
+  top: 58px;
+  min-width: 0;
+  font-size: 16px;
+}
 #pau {
   position: absolute;
   right: 16px;
@@ -484,6 +526,17 @@ kbd {
 }
 .fl.tx {
   font: var(--peso) 27px/1 var(--f);
+}
+/* ruidos de quien no se ve: iguales en todos los estilos, porque son información */
+.fl.ru {
+  font: var(--peso) 24px/1 var(--f);
+  color: #14101f;
+  -webkit-text-stroke: 0.2em #fffdf4;
+  paint-order: stroke fill;
+}
+.fl.ru.a {
+  color: #d3202f;
+  font-size: 32px;
 }
 .fl.sg {
   font: 800 46px/1 var(--f);

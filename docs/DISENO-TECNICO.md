@@ -196,22 +196,38 @@ El sigilo ayuda pero no obliga: que te vean no hace perder.
 
 ## 7. Niveles
 
-Hoy hay tres misiones y se alternan: **corral** (abrir tres jaulas y salir), **antenas** (tumbar tres y salir) y **plaza** (no dejar a nadie en pie). Cada nivel tiene ya reservada su misión propia.
+Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
+
+| Misión       | Cómo se gana                                                                | Cómo se pierde, además de caer |
+| ------------ | --------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                   |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                 |                                |
+| **Plaza**    | No dejar a nadie en pie                                                     |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                    | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho          | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                               |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                            |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s         |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan |                                |
+
+- **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
+- **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
+- **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase de todos los estilos. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
 | Nº  | Acto          | Nombre           | Misión hoy | Misión propia (plan)                             | Enemigos |
 | --- | ------------- | ---------------- | ---------- | ------------------------------------------------ | -------- |
 | 1   | La casa vacía | El corral        | Corral     | La actual                                        | 8        |
 | 2   | La casa vacía | Antenas          | Antenas    | La actual, junto a tu cabaña                     | 9        |
-| 3   | La casa vacía | Vecinos          | Plaza      | Defender tu casa hasta que amanezca              | 12       |
-| 4   | La casa vacía | Correo perdido   | Corral     | Recuperar tres sacas antes de que las quemen     | 11       |
+| 3   | La casa vacía | Vecinos          | Vecinos    | Hecha                                            | 12       |
+| 4   | La casa vacía | Correo perdido   | Correo     | Hecha                                            | 11       |
 | 5   | La voz        | La aduana        | Antenas    | Cruzar sin dejar a nadie, o sin que nadie te vea | 13       |
-| 6   | La voz        | Pan de jengibre  | Plaza      | Vaciar la cantina a oscuras                      | 16       |
+| 6   | La voz        | Pan de jengibre  | Cantina    | Hecha                                            | 16       |
 | 7   | La voz        | El afinador      | Corral     | Atrapar vivo a un viejo compañero                | 15       |
 | 8   | La voz        | Quién habla      | Antenas    | Subir a la torre de la voz                       | 16       |
-| 9   | Krampus       | Cazador          | Plaza      | Sobrevivir a tres oleadas                        | 19       |
+| 9   | Krampus       | Cazador          | Cazador    | Hecha                                            | 19       |
 | 10  | Krampus       | Lo que se llevó  | Corral     | Recuperar el reloj sin tiempo lento              | 18       |
-| 11  | Krampus       | Pueblo sin luces | Antenas    | Encender las farolas                             | 20       |
-| 12  | Krampus       | Ventisca         | Plaza      | No se ve: hay que oír                            | 23       |
+| 11  | Krampus       | Pueblo sin luces | Farolas    | Hecha                                            | 20       |
+| 12  | Krampus       | Ventisca         | Ventisca   | Hecha                                            | 23       |
 | 13  | Nochebuena    | El convoy        | Corral     | Saltar de camión en camión con el gancho         | 22       |
 | 14  | Nochebuena    | La jaula         | Antenas    | Llegar hasta Papá Noel                           | 23       |
 | 15  | Nochebuena    | Nochebuena       | Plaza      | Krampus                                          | 26       |
@@ -294,9 +310,9 @@ Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No 
 src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
-├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · generador · materiales · geo
+├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · generador · planos (mapas a mano) · materiales · geo
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas
-├─ juego/         partida (reglas) · gancho · objetos · niveles · mejoras · cine · guion
+├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 ├─ estilos/       un archivo por aspecto + lista.js
 └─ ui/            menús y CSS
 ```

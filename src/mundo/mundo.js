@@ -22,6 +22,7 @@ class Mundo {
     this.conos = [];
     this.fuegos = [];
     this.claros = [];
+    this.ver = 0;
     this.ras = new Rastro(o.tam);
     this.esc.fog = new T.FogExp2('#000', 0.01);
     this.esc.background = new T.Color('#000');
@@ -191,6 +192,7 @@ class Mundo {
     if (c && !c.no) {
       c.no = true;
       this.cg = null;
+      this.ver++;
     }
   }
   cil(x, z, r, y0, y1, e) {
@@ -423,17 +425,24 @@ class Mundo {
   }
   campo(x, z) {
     if (!this.cg) this.rejilla();
+    this.mapa([[x, z]], this.cd);
+  }
+  /** Distancia desde uno o varios puntos a todo el mapa. Sin `d`, en una tabla nueva. */
+  mapa(ps, d) {
+    if (!this.cg) this.rejilla();
+    d ||= new Uint16Array(this.cd.length);
     const N = this.tam | 0,
       h = N >> 1,
-      d = this.cd,
       q = this.cq,
       g = this.cg;
     d.fill(65535);
     let a = 0,
       b = 0;
-    const s = clamp(Math.floor(x + h), 1, N - 2) * N + clamp(Math.floor(z + h), 1, N - 2);
-    d[s] = 0;
-    q[b++] = s;
+    for (const [x, z] of ps) {
+      const s = clamp(Math.floor(x + h), 1, N - 2) * N + clamp(Math.floor(z + h), 1, N - 2);
+      d[s] = 0;
+      q[b++] = s;
+    }
     while (a < b) {
       const c = q[a++],
         e = d[c] + 1;
@@ -444,6 +453,7 @@ class Mundo {
         q[b++] = k;
       }
     }
+    return d;
   }
   dist(x, z) {
     const N = this.tam | 0,
@@ -455,14 +465,14 @@ class Mundo {
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) m = Math.min(m, this.cd[(i + a) * N + j + b]);
     return m;
   }
-  baja(x, z, o) {
+  /** Paso cuesta abajo por un mapa de distancias; por defecto, el que lleva a Cardo. */
+  baja(x, z, o, d = this.cd) {
     if (!this.cg) return null;
     const N = this.tam | 0,
       h = N >> 1,
       i = Math.floor(x + h),
       j = Math.floor(z + h);
     if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return null;
-    const d = this.cd;
     let m = d[i * N + j],
       bx = 0,
       bz = 0;

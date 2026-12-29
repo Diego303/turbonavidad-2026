@@ -3,7 +3,6 @@ import { TAU, hyp, pick2, rng, ruido, suave, v3 } from '../nucleo/util.js';
 import { Mundo } from './mundo.js';
 import {
   L2,
-  antena,
   arbolon,
   bidon,
   cajones,
@@ -12,7 +11,6 @@ import {
   conte,
   farola,
   fuente,
-  jaula,
   luces,
   muneco,
   petardos,
@@ -27,6 +25,8 @@ import {
   valla,
 } from './piezas.js';
 import { CIL } from './geo.js';
+import { MISION } from '../juego/misiones.js';
+import { PLANOS } from './planos.js';
 import { Jugador } from '../actores/jugador.js';
 import { Malo } from '../actores/enemigo.js';
 import { regalo } from '../juego/objetos.js';
@@ -42,12 +42,54 @@ const patrulla = (r, x, z, a) => {
     z + Math.sin(k + (i / n) * TAU) * a * (0.6 + r() * 0.5),
   ]);
 };
+/** Qué guardia toca en el puesto `i`. */
+const quien = (i, niv) =>
+  niv > 1 && i % (niv > 5 ? 6 : 7) === 5 ? 'bruto' : niv > 1 && i % 6 === 4 ? 'mortero' : i % 4 === 2 ? 'pala' : 'tira';
+/** Reparte guardias: los vigías a sus torres, dos por zona importante y el resto por `cel`. Nunca pegados a la entrada. */
+function puebla(J, d, n, zona, cel, a = 5.5) {
+  const r = J.r,
+    w = J.w,
+    j = J.jug.b.p;
+  for (const t of J.torres) {
+    const m = new Malo(J, t[0], t[1], 'vigia');
+    m.b.p.y = t[2];
+    m.base = [t[0], t[1], t[2]];
+    m.c.p.copy(m.b.p);
+    m.foco = v3(t[0], 0, t[1] + 9);
+    m.fv3 = m.foco.clone();
+    m.fa = r() * TAU;
+    m.fv = r() < 0.5 ? 0.45 : -0.45;
+  }
+  let k = 0;
+  while (J.malos.length < n && k++ < 400) {
+    const i = J.malos.length,
+      c = i < zona.length * 2 ? zona[i % zona.length] : cel[(r() * cel.length) | 0],
+      [x, z] = w.hueco(r, c.x, c.z + (i % 2 ? 4 : -4), a, 0.9);
+    if (hyp(x - j.x, z - j.z) <= 15 || J.malos.some((m) => hyp(m.b.p.x - x, m.b.p.z - z) < 3)) continue;
+    const t = quien(i, d.niv);
+    new Malo(
+      J,
+      x,
+      z,
+      t,
+      patrulla(r, x, z, 5.5).map((q) => w.hueco(r, q[0], q[1], 1.5, 0.7)),
+    );
+  }
+}
 /**
  * Llena J.w, J.jug, J.malos, J.vivos y J.sueltos.
  * @param J partida
- * @param {{sem:number, mision:'corral'|'antenas'|'plaza', enemigos:number, niv:number}} d
+ * @param {{sem:number, mision:string, enemigos:number, niv:number}} d
  */
 function genera(J, d) {
+  const M = MISION[d.mision];
+  J.lumbres = [];
+  const o = M.plano ? PLANOS[M.plano](J, d, M) : pueblo(J, d, M);
+  J.w.cierra();
+  return o;
+}
+/** El pueblo de siempre: cuadrícula de 5×5 alrededor de la plaza. */
+function pueblo(J, d, M) {
   const r = rng(d.sem),
     n = ruido(d.sem),
     h = (x, z) => {
@@ -62,24 +104,26 @@ function genera(J, d) {
   const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
   w.margen = 4;
   w.humos = [];
+  w.apagado = !!M.apagado;
   J.r = r;
   w.suelo(170);
   const cel = [];
   for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) cel.push({ x: (i - 2) * CELDA, z: (k - 2) * CELDA, i, k });
   const en = (i, k) => cel[i * 5 + k];
   /* plaza en el centro: árbol, reloj y fuente en celdas fijas; el resto, al azar */
-  arbolon(w, 0, 0);
+  M.centro ? M.centro(J) : arbolon(w, 0, 0);
   J.ag = reloje(w, en(2, 1).x, en(2, 1).z - 2);
   fuente(w, ...(r() < 0.5 ? [en(1, 2).x + 1, en(1, 2).z] : [en(3, 2).x - 1, en(3, 2).z]));
   en(2, 2).u = en(2, 1).u = 1;
   (w.cols.find((c) => c.r === 2.45).x < 0 ? en(1, 2) : en(3, 2)).u = 1;
   en(2, 4).u = 1;
   const libres = cel.filter((c) => !c.u && c.k < 4).sort(() => r() - 0.5),
-    obj = [];
-  if (d.mision !== 'plaza') {
+    obj = [],
+    nc = M.celdas ?? 3;
+  if (nc) {
     const lej = libres.filter((c) => c.k <= 3 && (c.k <= 1 || c.i === 0 || c.i === 4));
-    for (const c of lej) if (obj.length < 3 && obj.every((q) => Math.abs(q.i - c.i) + Math.abs(q.k - c.k) > 2)) obj.push(c);
-    for (const c of lej) if (obj.length < 3 && !obj.includes(c)) obj.push(c);
+    for (const c of lej) if (obj.length < nc && obj.every((q) => Math.abs(q.i - c.i) + Math.abs(q.k - c.k) > 2)) obj.push(c);
+    for (const c of lej) if (obj.length < nc && !obj.includes(c)) obj.push(c);
     obj.forEach((c) => (c.u = 1));
   }
   const J2 = J,
@@ -200,35 +244,9 @@ function genera(J, d) {
   /* jugador, objetivos y enemigos */
   J.jug = new Jugador(J, 0, ENTRADA, Math.PI);
   J.sal = salida(J, 0, ENTRADA + 1);
-  const zona = d.mision === 'plaza' ? [en(1, 1), en(3, 1), en(1, 3), en(3, 3), en(2, 3)] : obj;
-  if (d.mision === 'corral') obj.forEach((c, i) => jaula(J, c.x, c.z, i));
-  if (d.mision === 'antenas') obj.forEach((c, i) => antena(J, c.x, c.z, i));
-  const seg = (x, z) => hyp(x, z - ENTRADA) > 15;
-  for (const t of J.torres) {
-    const m = new Malo(J, t[0], t[1], 'vigia');
-    m.b.p.y = t[2];
-    m.base = [t[0], t[1], t[2]];
-    m.c.p.copy(m.b.p);
-    m.foco = v3(t[0], 0, t[1] + 9);
-    m.fv3 = m.foco.clone();
-    m.fa = r() * TAU;
-    m.fv = r() < 0.5 ? 0.45 : -0.45;
-  }
-  let k = 0;
-  while (J.malos.length < d.enemigos && k++ < 400) {
-    const i = J.malos.length,
-      c = i < zona.length * 2 ? zona[i % zona.length] : cel[(r() * 25) | 0],
-      [x, z] = w.hueco(r, c.x, c.z + (i % 2 ? 4 : -4), 5.5, 0.9);
-    if (!seg(x, z) || J.malos.some((m) => hyp(m.b.p.x - x, m.b.p.z - z) < 3)) continue;
-    const t = d.niv > 1 && i % (d.niv > 5 ? 6 : 7) === 5 ? 'bruto' : d.niv > 1 && i % 6 === 4 ? 'mortero' : i % 4 === 2 ? 'pala' : 'tira';
-    new Malo(
-      J,
-      x,
-      z,
-      t,
-      patrulla(r, x, z, 5.5).map((q) => w.hueco(r, q[0], q[1], 1.5, 0.7)),
-    );
-  }
+  const zona = nc ? obj : [en(1, 1), en(3, 1), en(1, 3), en(3, 3), en(2, 3)];
+  M.pone?.(J, obj);
+  puebla(J, d, M.de ? M.de(d) : d.enemigos, zona, cel);
   for (let i = 0; i < 10; i++) {
     const c = cel[(r() * 25) | 0],
       [x, z] = w.hueco(r, c.x, c.z, 6, 0.8);
@@ -251,8 +269,7 @@ function genera(J, d) {
     const c = resto[(r() * resto.length) | 0];
     regalo(J, ...w.hueco(r, c.x + 5.5, c.z + 5.5, 2.5, 0.7), K[i]);
   }
-  w.cierra();
   return obj;
 }
 
-export { genera };
+export { CELDA, ENTRADA, MURO, genera, puebla };
