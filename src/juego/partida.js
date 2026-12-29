@@ -14,6 +14,7 @@ import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { UM, siluM } from '../mundo/materiales.js';
+import { junto } from './mejoras.js';
 import { TONO, VOCES } from './guion.js';
 import { IA } from '../actores/enemigo.js';
 import { crea } from '../actores/especiales.js';
@@ -58,8 +59,8 @@ class Partida {
     this.vivo = false;
     this.pausa = false;
     this.cine = null;
-    this.hp = this.hpM = 1 + (this.m.vida || 0);
-    this.bast = this.bastM = 3 + 2 * (this.m.bast || 0);
+    this.hp = this.hpM = 1 + (this.m.vida || 0) + (this.m.abrigo ? 2 : 0);
+    this.bast = this.bastM = Math.max(1, 3 + 2 * (this.m.bast || 0) - (this.m.cristal ? 1 : 0) + (def.bast || 0));
     this.lanza = 0;
     this.cdA = 0;
     this.sac = 0;
@@ -314,7 +315,7 @@ class Partida {
     }
   }
   oyen(p, r, fijo) {
-    const q = r * (this.m.sil && !fijo ? 0.55 : 1);
+    const q = r * (fijo ? 1 : (this.m.sil ? 0.55 : 1) * (this.m.campana ? 1.8 : 1) * (this.def.oido || 1));
     for (const m of this.malos) if (!m.ko && m.est !== 'caza' && hyp(m.b.p.x - p.x, m.b.p.z - p.z) < q) m.oye(p, fijo);
   }
   signo(m, s) {
@@ -434,7 +435,17 @@ class Partida {
 
   /* ── combate ── */
   bala(k, p, v, d, e = {}) {
-    const b = { k, p: p.clone(), v: v.clone(), d, t: 0, n: 0, g: k === 'brasa' ? 0 : k === 'bola' ? 3 : 5, reb: this.m.rebote || 0, ...e };
+    const b = {
+      k,
+      p: p.clone(),
+      v: v.clone(),
+      d,
+      t: 0,
+      n: 0,
+      g: k === 'brasa' ? 0 : k === 'bola' ? 3 : 5,
+      reb: (this.m.rebote || 0) + (junto(this.m, 'billar') ? 2 : 0),
+      ...e,
+    };
     this.balas.push(b);
     return b;
   }
@@ -520,7 +531,7 @@ class Partida {
       this.cdA = 0.19;
       j.atT = 0.3;
       const D = this.apuntaA(o, d, 34, COMBATE.cono, COMBATE.baston);
-      this.bala('baston', o, D.multiplyScalar(COMBATE.baston), this, { per: this.m.per || 0 });
+      this.bala('baston', o, D.multiplyScalar(COMBATE.baston), this, { per: (this.m.per || 0) + (this.m.cristal ? 2 : 0) });
       S.lanza();
       this.hud();
       return true;
@@ -589,6 +600,12 @@ class Partida {
         if (e.hp > 1 && !e.jefe && (j.dash > 0 || j.vuelo > 0 || j.tir)) {
           e.hp = 1;
           this.texto('Blindaje roto', e.b.p);
+        }
+        if (e.atur > 0 && junto(this.m, 'yunque')) {
+          this.polvo(e.b.p, 20);
+          for (const q of this.malos)
+            if (q !== e && !q.ko && q.tipo !== 'vigia' && hyp(q.b.p.x - e.b.p.x, q.b.p.z - e.b.p.z) < 3)
+              q.cae(v3(q.b.p.x - e.b.p.x, 0, q.b.p.z - e.b.p.z).normalize(), 9, 4, 'domino', 0);
         }
         e.cae(d.clone(), 11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + 2.5 * (this.m.pata || 0), 4, 'patada', 0);
         n++;
@@ -698,6 +715,10 @@ class Partida {
   explota(o, r = 5.2, letal = 2.4) {
     if (o.no) return;
     o.no = true;
+    if (this.m.mecha) {
+      r *= 1.4;
+      letal *= 1.4;
+    }
     const p = o.p.clone();
     p.y += 0.4;
     if (o.col) this.w.saca(o.col);
@@ -862,7 +883,7 @@ class Partida {
     if (frase) this.texto(frase, p);
     else if (sigilo && (como === 'patada' || como === 'puño')) this.texto('Sin ruido', p);
     else if (this.combo > 1) this.texto('×' + this.combo, p);
-    j.suma(j.lento ? (this.m.segundo ? 0.5 : 0) : 0.6);
+    j.suma(j.lento ? (this.m.segundo ? (junto(this.m, 'horas') ? 0.9 : 0.5) : 0) : 0.6);
     m.como = como;
     const on = {
       patada: '¡PATAPLAF!',
@@ -1063,7 +1084,7 @@ class Partida {
             const cab = y > y0 + al - 0.36,
               bl = e.hp > 1 || e.tipo === 'afin' || !!e.tapa?.(D);
             if (b.boom) {
-              this.explota({ p: e.b.p.clone() }, 3.4, 1.6);
+              this.explota({ p: e.b.p.clone() }, junto(this.m, 'traca') ? 6.8 : 3.4, 1.6);
             }
             e.por = b;
             e.cae(v3(D.x, 0, D.z).normalize(), b.k === 'bola' ? 13 : 9, 2.8, cab ? 'cabeza' : b.k, cab ? 2 : 1);
@@ -1152,7 +1173,7 @@ class Partida {
             this.polvo(b.p, 5);
             this.chispa(b.p, 4, [3, 3, 3.4]);
           } else {
-            if (b.boom) this.explota({ p: b.p.clone() }, 3.4, 1.6);
+            if (b.boom) this.explota({ p: b.p.clone() }, junto(this.m, 'traca') ? 6.8 : 3.4, 1.6);
             this.chispa(b.p, 12);
             this.polvo(b.p, 7);
             rui(0.12, 0.1, 900, 'lowpass');

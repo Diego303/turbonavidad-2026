@@ -1,6 +1,6 @@
 /** Personajes hechos de piezas instanciadas sobre 15 articulaciones. Aquí solo se dibuja; el movimiento está en cuerpo.js. */
 import * as T from 'three';
-import { G, TAU, v3 } from '../nucleo/util.js';
+import { OP, G, TAU, v3 } from '../nucleo/util.js';
 import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
 import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
@@ -50,6 +50,7 @@ function piezas() {
   if (PZ.ojos) return;
   PZ.torso = {};
   PZ.cab = {};
+  PZ.gorro = {};
   for (const k in TORSOS) {
     PZ.torso[k] = TORSOS[k]();
     PZ.cab[k] = CABEZAS[k]();
@@ -162,7 +163,7 @@ class Tropa {
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
     this.t = {
       torsoJ: B(PZ.torso.cardo, 8, MAT.jug),
-      cabJ: B(PZ.cab.cardo, 8, MAT.jugL),
+      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), 8, MAT.jugL),
       brazo: B(PZ.brazo, n * 2),
       ante: B(PZ.ante, n * 2),
       muslo: B(PZ.muslo, n * 2),

@@ -10,10 +10,27 @@ import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
 import { E, conecta, mando, olvida, pulsa, suelta, toma } from './nucleo/entrada.js';
 import { H, Partida } from './juego/partida.js';
 import { ESTILOS, ponEstilo } from './estilos/lista.js';
-import { aviso, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita } from './ui/ui.js';
+import {
+  aviso,
+  caminos,
+  capa,
+  creditos,
+  final,
+  marcaEstilo,
+  mejora,
+  montaMenu,
+  pausa,
+  pintaDespensa,
+  pintaMenu,
+  pintaReto,
+  quita,
+} from './ui/ui.js';
 import { Cine } from './juego/cine.js';
 import { FINAL, FRASES, TONO } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
+import { RUTAS, cruce, retoDe } from './juego/rutas.js';
+import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
+import { OBJETOS } from './juego/objetos.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
@@ -50,8 +67,8 @@ function limpia() {
 function arranca(intro) {
   if (cargando) return;
   cargando = true;
-  guarda(RUN);
-  const def = nivel(RUN.niv, RUN.sem);
+  if (!RUN.reto) guarda(RUN);
+  const def = nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
   document.body.classList.add('jug');
   document.body.classList.remove('menu');
   const va = () => {
@@ -81,7 +98,8 @@ function arranca(intro) {
 }
 function juega(n = 1) {
   audio();
-  RUN = { niv: n, mej: {}, sem: (Math.random() * 1e6) | 0 };
+  const con = despensa().objeto;
+  RUN = { niv: n, mej: {}, sem: (Math.random() * 1e6) | 0, objetos: con ? [con] : [] };
   if (n === 1 && !mem.get('jugado', 0)) RUN.sem = 41;
   mem.set('jugado', 1);
   arranca(true);
@@ -94,7 +112,19 @@ function continua() {
   RUN = q.run;
   if (!q.pend) return arranca(true);
   document.body.classList.remove('menu');
-  elige(q.pend);
+  q.pend === 3 ? camina() : elige(q.pend);
+}
+/** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
+function reto() {
+  audio();
+  const q = retoDe();
+  pintaReto(q, {
+    va() {
+      RUN = q;
+      arranca(true);
+    },
+    sale: titulo,
+  });
 }
 /** Pantalla de título: el propio juego, con la cámara dando vueltas a la plaza. */
 function titulo() {
@@ -161,22 +191,42 @@ function resultado(j) {
     R0 = d.rangos,
     ra = t < R0[0] ? 'S' : t < R0[1] ? 'A' : t < R0[2] ? 'B' : 'C',
     rk = 'rec-' + d.niv,
-    re = mem.get(rk, null),
     bien = j.fin === 'bien',
-    nueva = bien && (re === null || t < re);
-  if (nueva) mem.set(rk, t);
-  if (bien) mem.set('max', Math.max(mem.get('max', 1), Math.min(NIVELES.length, d.niv + 1)));
-  if (bien) d.niv < NIVELES.length ? guarda({ ...RUN, objetos: j.objs.l }, j.conCarta ? 2 : 1) : borra();
+    ruta = RUTAS[RUN.ruta];
+  let re = mem.get(rk, null),
+    nueva = bien && (re === null || t < re),
+    galletas = 0;
+  if (RUN.reto) {
+    re = despensa().dia === RUN.reto ? despensa().mejor : null;
+    nueva = false;
+    if (bien) {
+      const q = apuntaReto(RUN.reto, t);
+      ({ galletas, nueva } = q);
+      re = q.mejor;
+    }
+  } else if (bien) {
+    if (nueva) mem.set(rk, t);
+    /* repetir un nivel ya cobrado no da más galletas ni más objetos */
+    if (RUN.pag !== d.niv) {
+      RUN.pag = d.niv;
+      galletas = premio(ra, j.vistos, ruta);
+      suma(galletas);
+      if (ruta?.objeto && j.objs.l.length < j.objs.max) j.objs.l.push(Object.keys(OBJETOS)[(RUN.sem + d.niv) % 4]);
+    }
+  }
+  const mejs = j.conCarta || ruta?.doble ? 2 : 1;
+  if (bien && !RUN.reto) mem.set('max', Math.max(mem.get('max', 1), Math.min(NIVELES.length, d.niv + 1)));
+  if (bien && !RUN.reto) d.niv < NIVELES.length ? guarda({ ...RUN, objetos: j.objs.l }, mejs) : borra();
   const l = FRASES[bien ? 'bien' : 'mal'],
-    fr = bien && d.niv >= NIVELES.length ? FINAL : l[(d.niv + j.bajas) % l.length];
+    fr = bien && !RUN.reto && d.niv >= NIVELES.length ? FINAL : l[(d.niv + j.bajas) % l.length];
   for (let i = 0; i < 9; i++) setTimeout(() => S.voz(TONO[fr[0]]), i * 80);
   final(
-    { bien, ra, t, re, nueva, j, fr, R: R0, acaba: d.niv >= NIVELES.length },
+    { bien, ra, t, re, nueva, j, fr, R: R0, acaba: d.niv >= NIVELES.length, galletas, reto: RUN.reto },
     {
       sigue() {
         if (d.niv >= NIVELES.length) return creditos({ sale: titulo });
         RUN.objetos = j.objs.l;
-        elige(j.conCarta ? 2 : 1);
+        elige(mejs);
       },
       repite() {
         arranca(false);
@@ -188,17 +238,23 @@ function resultado(j) {
 /** Elegir mejora; la carta escondida da una segunda. */
 function elige(n) {
   const l = ofrece(RUN.mej, 3, rng(RUN.sem + RUN.niv * 7919 + n));
-  const pasa = () => {
-    RUN.niv++;
-    arranca(true);
-  };
-  if (!l.length) return pasa();
-  mejora(l, n, (id) => {
+  if (!l.length) return camina();
+  mejora(l, n, RUN.mej, (id) => {
     RUN.mej[id] = (RUN.mej[id] || 0) + 1;
     S.coge();
-    if (n < 2) return pasa();
+    if (n < 2) return camina();
     guarda(RUN, n - 1);
     elige(n - 1);
+  });
+}
+/** Elegir por dónde se va al siguiente nivel. */
+function camina() {
+  guarda(RUN, 3);
+  caminos(cruce(RUN), NIVELES[RUN.niv].nom, (id) => {
+    RUN.ruta = id;
+    RUN.niv++;
+    S.coge();
+    arranca(true);
   });
 }
 
@@ -319,7 +375,8 @@ document.addEventListener('visibilitychange', () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (ESTILOS.some((e) => e.id === h)) OP.estilo = h;
 }
-montaMenu({ juega, continua });
+OP.gorro = despensa().gorro;
+montaMenu({ juega, continua, reto, despensa: () => pintaDespensa(titulo) });
 titulo();
 requestAnimationFrame(bucle);
 /* gancho para las pruebas automáticas: solo con ?prueba en la dirección */

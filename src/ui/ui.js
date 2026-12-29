@@ -4,7 +4,9 @@ import { $, G, OP, mem, reloj } from '../nucleo/util.js';
 import { ESTILOS, ponEstilo } from '../estilos/lista.js';
 import { A, S } from '../nucleo/audio.js';
 import { render } from '../nucleo/render.js';
-import { MEJORAS } from '../juego/mejoras.js';
+import { MEJORAS, completa } from '../juego/mejoras.js';
+import { DESPENSA, despensa, toca } from '../juego/despensa.js';
+import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
 import { NIVELES } from '../juego/niveles.js';
 
 const capa = (h, cl = '') => {
@@ -59,6 +61,8 @@ const acciones = (c, on) => {
 function montaMenu(on) {
   $('jugar').onclick = () => on.juega(1);
   $('seguir').onclick = () => on.continua();
+  $('reto').onclick = () => on.reto();
+  $('desp').onclick = () => on.despensa();
 }
 /** `cur`: partida guardada, si la hay. */
 function pintaMenu(cur) {
@@ -68,6 +72,11 @@ function pintaMenu(cur) {
   if (cur) s.lastElementChild.textContent = `Nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`;
   j.textContent = cur ? 'Empezar de nuevo' : 'Jugar';
   j.classList.toggle('s', !!cur);
+  const q = despensa(),
+    r = retoDe();
+  $('reto').lastElementChild.textContent =
+    q.dia === r.reto && q.mejor ? `Tu marca, ${reloj(q.mejor)}` : `${NIVELES[r.niv - 1].nom}, nivel ${r.niv}`;
+  $('desp').lastElementChild.textContent = q.g === 1 ? '1 galleta' : `${q.g} galletas`;
   const t = matchMedia('(pointer:coarse)').matches;
   $('tec').innerHTML = (t ? TOQUES : TECLAS).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
   marcaEstilo();
@@ -111,11 +120,60 @@ function final(r, on) {
     sig = { A: 0, B: 1, C: 2 }[r.ra],
     c = capa(
       r.bien
-        ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-esc data-a="sigue">${r.acaba ? 'Créditos' : 'Siguiente nivel'}</button><button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
+        ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.reto ? 'Reto superado' : r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta && !r.reto ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}${r.galletas ? `<dt>Galletas</dt><dd>+${r.galletas}</dd>` : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi">${r.reto ? '' : `<button class="bo" data-esc data-a="sigue">${r.acaba ? 'Créditos' : 'Siguiente nivel'}</button>`}<button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
         : `<div class="pa"><h2>${j.motivo || 'Has caído'}</h2><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
       r.bien ? '' : 'baja',
     );
   acciones(c, on);
+}
+/** Avisa de que esa mejora completa una pareja con otra que ya se lleva. */
+const pareja = (mej, k) => {
+  const q = completa(mej, k);
+  return q ? `<em>${q.n}: ${q.d}</em>` : '';
+};
+/** Dos caminos hasta el nivel siguiente. */
+function caminos(l, sig, cb) {
+  const c = capa(
+    `<div class="pa"><h2>¿Por dónde vas?</h2><p class="sub">Siguiente: ${sig}</p><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${RUTAS[k].n}</b><span>${RUTAS[k].d}</span><em>${paga(RUTAS[k])}</em></button>`).join('')}</div></div>`,
+  );
+  acciones(c, { toma: (b) => cb(b.dataset.k) });
+}
+function pintaDespensa(sale) {
+  const q = despensa(),
+    fila = (t) =>
+      Object.keys(DESPENSA)
+        .filter((k) => DESPENSA[k].t === t)
+        .map((k) => {
+          const a = DESPENSA[k],
+            ya = q.tiene.includes(k);
+          return `<button class="op" data-a="toca" data-k="${k}" aria-pressed="${q[t] === k}"><i>${ya ? (q[t] === k ? 'Puesto' : 'Guardado') : a.p + ' galletas'}</i><b>${a.n}</b><span>${a.d}</span></button>`;
+        })
+        .join('');
+  const c = capa(
+    `<div class="pa"><h2>Despensa</h2><p class="fr">Tienes ${q.g === 1 ? 'una galleta' : `${q.g} galletas`}. Se ganan acabando niveles, y más si es rápido o sin que te vean.</p><p class="sub">Para empezar</p><div class="ops dos">${fila('objeto')}</div><p class="sub">Gorros</p><div class="ops dos">${fila('gorro')}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button></div></div>`,
+  );
+  acciones(c, {
+    sale,
+    toca(b) {
+      const y = c.scrollTop,
+        k = b.dataset.k;
+      toca(k) ? S.coge() : (S.tic(), aviso('Te faltan galletas'));
+      pintaDespensa(sale);
+      c.scrollTop = y;
+      setTimeout(() => c.querySelector(`[data-k=${k}]`)?.focus({ preventScroll: true }), 70);
+    },
+  });
+}
+/** Qué trae el reto de hoy, antes de empezarlo. */
+function pintaReto(q, on) {
+  const m = despensa(),
+    R = RUTAS[q.ruta];
+  acciones(
+    capa(
+      `<div class="pa"><h2>Reto de hoy</h2><p class="fr">Nivel ${q.niv}, ${NIVELES[q.niv - 1].nom}. El mismo pueblo para todos, solo hoy.</p><dl class="cred"><dt>${R.n}</dt><dd>${R.d}</dd><dt>Llevas</dt><dd>${listaMej(q.mej).join(', ')}</dd>${m.dia === q.reto && m.mejor ? `<dt>Tu marca</dt><dd>${reloj(m.mejor)}</dd>` : '<dt>Premio</dt><dd>3 galletas la primera vez</dd>'}</dl><div class="fi"><button class="bo" data-a="va">Empezar</button><button class="bo s" data-esc data-a="sale">Volver</button></div></div>`,
+    ),
+    on,
+  );
 }
 function creditos(on) {
   const c = capa(
@@ -123,12 +181,12 @@ function creditos(on) {
   );
   acciones(c, on);
 }
-function mejora(l, n, cb) {
+function mejora(l, n, mej, cb) {
   S.meta();
   const c = capa(
-    `<div class="pa"><h2>${n > 1 ? 'Elige dos mejoras' : 'Elige una mejora'}</h2><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${MEJORAS[k].n}</b><span>${MEJORAS[k].d}</span></button>`).join('')}</div></div>`,
+    `<div class="pa"><h2>${n > 1 ? 'Elige dos mejoras' : 'Elige una mejora'}</h2><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${MEJORAS[k].n}</b><span>${MEJORAS[k].d}</span>${pareja(mej, k)}</button>`).join('')}</div></div>`,
   );
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
 
-export { aviso, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaMenu, quita };
+export { aviso, caminos, capa, creditos, final, marcaEstilo, mejora, montaMenu, pausa, pintaDespensa, pintaMenu, pintaReto, quita };

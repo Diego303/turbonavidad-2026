@@ -77,16 +77,18 @@ const NIVELES = [
 const LLENOS = ['plaza', 'vecinos', 'cantina', 'cazador', 'ventisca'];
 /** En un remolque no cabe tanta gente, y Krampus ya da trabajo solo. */
 const TOPE = { convoy: 14, jefe: 9 };
-/** Todo lo que cambia con el nivel. La dificultad sale de aquí y de ningún otro sitio. */
-function nivel(n, sem) {
+/** Todo lo que cambia con el nivel. La dificultad sale de aquí y de ningún otro sitio. `ruta`: el camino elegido (rutas.js). */
+function nivel(n, sem, ruta = {}) {
   const q = NIVELES[(n - 1) % NIVELES.length],
     k = Math.min(1, (n - 1) / (NIVELES.length - 1));
   return {
     ...q,
     niv: n,
     sem: (sem + n * 7919) | 0,
-    enemigos: Math.min(TOPE[q.mision] ?? 26, 8 + Math.round((n - 1) * 1.15) + (LLENOS.includes(q.mision) ? 2 : 0)),
-    cad: lerp(1.15, 0.72, k),
+    enemigos: Math.min(TOPE[q.mision] ?? 26, 8 + Math.round((n - 1) * 1.15) + (LLENOS.includes(q.mision) ? 2 : 0)) + (ruta.en || 0),
+    cad: lerp(1.15, 0.72, k) * (ruta.cad || 1),
+    oido: ruta.oido || 1,
+    bast: ruta.bast || 0,
     turnos: Math.min(5, 2 + ((n / 4) | 0)),
     rangos: [45, 75, 120].map((t) => t * (1 + k * 0.7)),
   };

@@ -89,7 +89,7 @@ Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
 ```
 Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ──► R: mismo nivel, al momento
                                    ▲             │
-                                   │             └─ ganas ─► repetición ─► nota ─► mejora ─┐
+                                   │             └─ ganas ─► repetición ─► nota ─► mejora y camino ─┐
                                    └───────────────────── siguiente nivel ◄────────────────┘
 ```
 
@@ -261,16 +261,33 @@ Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganch
 
 Tras cada nivel se elige una mejora entre tres. En cada pueblo hay una **carta sin abrir** escondida: quien la encuentra elige dos.
 
-| Grupo   | Mejoras                                                                                                        |
-| ------- | -------------------------------------------------------------------------------------------------------------- |
-| Bastón  | Cartuchera (+2), Punta de acero (atraviesa), Caramelo duro (rebota y busca)                                    |
-| Cuerpo  | Chaleco de lana (+1 golpe), Botas de herrero, Piernas de reno, Aliento frío (finta), Suelas de fieltro (ruido) |
-| Fuego   | Doble carga, Brasa viva (explotan), Orejeras (las explosiones no te hieren)                                    |
-| Tiempo  | Reloj de cuco (+1 s), Muelle nuevo (recarga), Segundero (bajas)                                                |
-| Gancho  | Cuerda larga (+4 m), Carrete engrasado (recarga), **Cinturón de plomo** (pesas más que un bruto: vienen ellos) |
-| Objetos | Bolsillo hondo (+1 hueco)                                                                                      |
+| Grupo    | Mejoras                                                                                                                                                                                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bastón   | Cartuchera (+2), Punta de acero (atraviesa), Caramelo duro (rebota y busca)                                                                                                                                                                                                                           |
+| Cuerpo   | Chaleco de lana (+1 golpe), Botas de herrero, Piernas de reno, Aliento frío (finta), Suelas de fieltro (ruido)                                                                                                                                                                                        |
+| Fuego    | Doble carga, Brasa viva (explotan), Orejeras (las explosiones no te hieren)                                                                                                                                                                                                                           |
+| Tiempo   | Reloj de cuco (+1 s), Muelle nuevo (recarga), Segundero (bajas)                                                                                                                                                                                                                                       |
+| Gancho   | Cuerda larga (+4 m), Carrete engrasado (recarga), **Cinturón de plomo** (pesas más que un bruto: vienen ellos)                                                                                                                                                                                        |
+| Objetos  | Bolsillo hondo (+1 hueco)                                                                                                                                                                                                                                                                             |
+| A cambio | Caramelo de cristal (atraviesa a dos más, un bastón menos), Café de madrugada (+18 % de velocidad, −1 s lento), Abrigo de oso (+2 golpes, −12 % de velocidad), Cascabel en el gorro (finta al doble, ruido ×1,8), Soga de barco (+6 m, recarga ×1,6), Mecha corta (explosiones ×1,4, también para ti) |
 
-Son 18 y algunas se acumulan. **(plan)** Mejoras con contrapartida, rutas entre niveles y una moneda permanente para desbloqueos.
+Son 24 y algunas se acumulan.
+
+**Parejas.** Dos mejoras concretas juntas hacen algo más, y la tarjeta lo avisa al ofrecer la que falta (`PAREJAS` en `mejoras.js`):
+
+| Pareja        | Con                                  | Qué hace                                            |
+| ------------- | ------------------------------------ | --------------------------------------------------- |
+| Yunque        | Cinturón de plomo y Botas de herrero | Patear a uno aturdido tumba a los que estén a 3 m   |
+| Billar        | Caramelo duro y Punta de acero       | Dos rebotes más                                     |
+| Horas extra   | Reloj de cuco y Segundero            | Cada baja en tiempo lento devuelve 0,9 s            |
+| Traca         | Brasa viva y Orejeras                | Las brasas explotan a 6,8 m                         |
+| Pesca furtiva | Cuerda larga y Suelas de fieltro     | A quien traes por sorpresa no le da tiempo a avisar |
+
+**Caminos.** Después de la mejora se elige por dónde ir al nivel siguiente: uno tranquilo o uno que paga mejor (`RUTAS` en `rutas.js`). El orden de la historia no cambia. El camino altera el número de guardias, su cadencia, el oído o los bastones, siempre a través de `nivel()`, y paga galletas, una segunda mejora o un objeto.
+
+**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en el título: un objeto para empezar cada partida y gorros, que no cambian nada.
+
+**Reto de hoy.** Un solo nivel con semilla, camino y mejoras sacados de la fecha: el mismo para todos. No toca la partida guardada. La primera victoria del día da 3 galletas.
 
 ## 9. Estilo visual
 
@@ -431,15 +448,16 @@ El objetivo **no está medido aún en equipos reales**: es lo primero de la fase
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                    |
-| -------- | -------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen, ayuda al apuntar, temblor y aspecto                                                 |
-| `mudo`   | Sonido quitado                                                                               |
-| `rec-N`  | Mejor tiempo del nivel N                                                                     |
-| `max`    | Nivel más alto alcanzado                                                                     |
-| `sabe`   | Consejos ya aprendidos                                                                       |
-| `jugado` | Si ya ha jugado alguna vez                                                                   |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos y mejoras por elegir. Se revisa al leerla |
+| Clave    | Contenido                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen, ayuda al apuntar, temblor y aspecto                                                              |
+| `mudo`   | Sonido quitado                                                                                            |
+| `rec-N`  | Mejor tiempo del nivel N                                                                                  |
+| `max`    | Nivel más alto alcanzado                                                                                  |
+| `sabe`   | Consejos ya aprendidos                                                                                    |
+| `jugado` | Si ya ha jugado alguna vez                                                                                |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino y lo que falte por elegir. Se revisa al leerla |
+| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                         |
 
 ## 19. Pruebas y despliegue
 

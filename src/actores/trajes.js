@@ -296,8 +296,93 @@ const TORSOS = {
 };
 
 /* ── cabezas ── */
+/** Lo que lleva Cardo en la cabeza. Los demás se compran en la despensa. */
+const GORROS = {
+  rojo: () => [
+    /* gorro vencido hacia un lado, con cascabel */
+    [new T.SphereGeometry(0.178, 14, 8, 0, TAU, 0, PI / 2), M4(0, 0.075, -0.01, 0, 0, 0, 1, 1.05, 1), C.rojo],
+    [
+      tubo(
+        [
+          [0, 0.16, -0.02],
+          [0.1, 0.27, -0.06],
+          [0.23, 0.22, -0.11],
+          [0.31, 0.06, -0.13],
+        ],
+        0.145,
+        0.035,
+        8,
+        9,
+      ),
+      M4(),
+      C.rojo,
+    ],
+    [ESF(0.062, 10, 8), M4(0.325, 0.0, -0.135), C.oro],
+    [new T.TorusGeometry(0.158, 0.054, 8, 18), M4(0, 0.085, -0.005, 0, PI / 2 + 0.08), C.camisa],
+  ],
+  lana: () => [
+    [new T.SphereGeometry(0.182, 14, 9, 0, TAU, 0, PI / 2), M4(0, 0.07, -0.01, 0, 0, 0, 1, 1.25, 1), '#2f7a5c'],
+    [new T.TorusGeometry(0.162, 0.05, 8, 18), M4(0, 0.085, -0.005, 0, PI / 2 + 0.08), '#e9e2cf'],
+    [ESF(0.085, 9, 7), M4(0, 0.33, -0.02), '#e9e2cf'],
+    ...par((s) => [[CAJA(0.07, 0.22, 0.09, 0.03), M4(s * 0.165, -0.02, 0, 0, 0, s * 0.08), '#2f7a5c']]),
+  ],
+  copa: () => [
+    [CIL(0.29, 0.29, 0.03, 20), M4(0, 0.11, -0.01, 0, 0.06), C.negro],
+    [CIL(0.19, 0.17, 0.38, 18), M4(0, 0.3, -0.02, 0, 0.06), C.negro],
+    [CIL(0.178, 0.176, 0.07, 18), M4(0, 0.155, -0.012, 0, 0.06), C.rojo],
+  ],
+  astas: () => [
+    [new T.SphereGeometry(0.172, 14, 8, 0, TAU, 0, PI / 2), M4(0, 0.065, -0.01), '#5b3d26'],
+    [new T.TorusGeometry(0.16, 0.04, 8, 18), M4(0, 0.085, -0.005, 0, PI / 2 + 0.08), C.rojo],
+    ...par((s) => [
+      [
+        tubo(
+          [
+            [s * 0.09, 0.18, 0],
+            [s * 0.2, 0.36, -0.02],
+            [s * 0.36, 0.44, 0],
+            [s * 0.42, 0.62, 0.02],
+          ],
+          0.036,
+          0.016,
+          8,
+          6,
+        ),
+        M4(),
+        C.cuerno,
+      ],
+      [
+        tubo(
+          [
+            [s * 0.24, 0.38, -0.02],
+            [s * 0.2, 0.52, 0.02],
+            [s * 0.22, 0.62, 0.05],
+          ],
+          0.028,
+          0.012,
+          5,
+          6,
+        ),
+        M4(),
+        C.cuerno,
+      ],
+    ]),
+  ],
+  corona: () => [
+    [CIL(0.185, 0.17, 0.12, 18), M4(0, 0.15, -0.01, 0, 0.05), C.oro],
+    ...Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * TAU;
+      return [new T.ConeGeometry(0.055, 0.17, 4), M4(Math.sin(a) * 0.16, 0.28, Math.cos(a) * 0.16 - 0.01, a), C.oro];
+    }),
+    ...Array.from({ length: 4 }, (_, i) => [
+      ESF(0.03, 7, 5),
+      M4(Math.sin(i * 1.57 + 0.4) * 0.185, 0.15, Math.cos(i * 1.57 + 0.4) * 0.185),
+      C.rojo,
+    ]),
+  ],
+};
 const CABEZAS = {
-  cardo() {
+  cardo(gorro) {
     return junta([
       [ESF(0.155, 14, 12), M4(0, 0.005, 0.01, 0, 0, 0, 1, 1.08, 1), C.piel],
       [ESF(0.04, 9, 7), M4(0, -0.02, 0.172, 0, 0, 0, 1.15, 1, 1), '#a8843f'],
@@ -311,26 +396,7 @@ const CABEZAS = {
       /* barba: una sola masa que acaba en punta sobre el pecho */
       [ESF(0.135, 11, 8), M4(0, -0.17, 0.09, 0, 0, 0, 1.1, 0.95, 0.8), C.barba],
       [new T.ConeGeometry(0.135, 0.3, 9), M4(0, -0.33, 0.12, 0, PI - 0.12, 0, 1, 1, 0.7), C.barba],
-      /* gorro vencido hacia un lado, con cascabel */
-      [new T.SphereGeometry(0.178, 14, 8, 0, TAU, 0, PI / 2), M4(0, 0.075, -0.01, 0, 0, 0, 1, 1.05, 1), C.rojo],
-      [
-        tubo(
-          [
-            [0, 0.16, -0.02],
-            [0.1, 0.27, -0.06],
-            [0.23, 0.22, -0.11],
-            [0.31, 0.06, -0.13],
-          ],
-          0.145,
-          0.035,
-          8,
-          9,
-        ),
-        M4(),
-        C.rojo,
-      ],
-      [ESF(0.062, 10, 8), M4(0.325, 0.0, -0.135), C.oro],
-      [new T.TorusGeometry(0.158, 0.054, 8, 18), M4(0, 0.085, -0.005, 0, PI / 2 + 0.08), C.camisa],
+      ...(GORROS[gorro] || GORROS.rojo)(),
     ]);
   },
   tira() {
@@ -522,4 +588,4 @@ FORMAS.vigia = FORMAS.tira;
 /** Qué torso y cabeza lleva cada uno. */
 const TRAJE = { cardo: 'cardo', tira: 'tira', vigia: 'tira', pala: 'pala', mortero: 'mortero', bruto: 'bruto' };
 
-export { ARMAS, C, CABEZAS, FORMAS, TORSOS, TRAJE, casco, cinturon, forma, jirones, junta, mascara, par, pinta, tela, tubo };
+export { ARMAS, C, CABEZAS, FORMAS, GORROS, TORSOS, TRAJE, casco, cinturon, forma, jirones, junta, mascara, par, pinta, tela, tubo };

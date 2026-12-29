@@ -1,5 +1,6 @@
 /** Cuerda por Verlet: cuelga y ondea al volar, se tensa al tirar. Solo es dibujo: no decide nada. */
 import * as T from 'three';
+import { junto } from './mejoras.js';
 import { OP, TAU, TI, amor, clamp, hyp, v3 } from '../nucleo/util.js';
 import { Tanda, _c, _k, _m, _x, _y, _z, pinta } from '../actores/rig.js';
 import { MAT } from '../mundo/materiales.js';
@@ -110,7 +111,7 @@ class Gancho {
     this.ta = v3();
     this.tv = v3();
     this.q = null;
-    this.al = GANCHO.alcance + 4 * (J.m.larga || 0);
+    this.al = GANCHO.alcance + 4 * (J.m.larga || 0) + (J.m.barco ? 6 : 0);
     this.soga = new Soga(J);
     this.rec = null;
     /* tres flechas que dicen hacia dónde va a tirar */
@@ -214,7 +215,7 @@ class Gancho {
   suelta(cd = GANCHO.recarga) {
     if (this.est !== 'vuelve') this.rec = { p: this.tp.clone(), t: 0.16 };
     this.est = 'libre';
-    this.cd = cd * (this.J.m.resorte ? 0.6 : 1);
+    this.cd = cd * (this.J.m.resorte ? 0.6 : 1) * (this.J.m.barco ? 1.6 : 1);
     this.q = null;
     this.J.jug.tir = null;
   }
@@ -288,7 +289,7 @@ class Gancho {
           m.tirado = 0;
           m.atur = GANCHO.aturde;
           m.b.v.multiplyScalar(0.08);
-          m.alerta(false);
+          if (!junto(J.m, 'pesca')) m.alerta(false);
           J.polvo(m.b.p, 8);
           return this.suelta();
         }

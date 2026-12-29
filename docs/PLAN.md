@@ -7,7 +7,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Motor: paso fijo, colisiones, caídas, partículas y sonido sintetizado
 - [x] Bastón, patada, finta, sigilo y tiempo lento de 3 s
 - [x] Gancho de cuerda con regla de pesos
-- [x] 4 objetos y 18 mejoras
+- [x] 4 objetos y 24 mejoras
 - [x] 8 tipos de enemigo y 15 misiones
 - [x] Campaña de 15 niveles en 4 actos, con historia y dificultad creciente
 - [x] Aspecto de tebeo
@@ -46,11 +46,11 @@ Antes de añadir nada. Es la fase que decide si el juego es bueno.
 
 ## Fase 2. Que cada partida sea distinta
 
-- [ ] Mejoras con contrapartida: más de una cosa a cambio de menos de otra
-- [ ] Combinaciones que se noten, por ejemplo cinturón de plomo con botas de herrero
-- [ ] Elegir entre dos niveles siguientes, con premio distinto
-- [ ] Galletas: moneda permanente para desbloquear objetos iniciales y gorros
-- [ ] Reto diario con la semilla de la fecha
+- [x] Mejoras con contrapartida: más de una cosa a cambio de menos de otra
+- [x] Combinaciones que se noten, por ejemplo cinturón de plomo con botas de herrero
+- [x] Elegir entre dos caminos al nivel siguiente, con premio distinto
+- [x] Galletas: moneda permanente para desbloquear objetos iniciales y gorros
+- [x] Reto diario con la semilla de la fecha
 
 **Hecho cuando** dos partidas seguidas piden jugar de otra manera.
 

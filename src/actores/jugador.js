@@ -38,7 +38,7 @@ class Jugador {
     this.som = [];
     this.mira = v3(x, 1, z - 5);
     /* tiempo lento: `lt` segundos disponibles */
-    this.lt = this.ltM = JUG.lentoT + (J.m.reloj || 0);
+    this.lt = this.ltM = JUG.lentoT + (J.m.reloj || 0) - (J.m.prisa ? 1 : 0);
     this.lento = false;
     this.lleno = true;
   }
@@ -96,7 +96,7 @@ class Jugador {
         this.sombra();
       }
     } else if (m > 0.05) {
-      const s = JUG.vel * (1 + 0.1 * (J.m.piernas || 0)) * (this.agachado ? 0.42 : 1),
+      const s = JUG.vel * (1 + 0.1 * (J.m.piernas || 0) + (J.m.prisa ? 0.18 : 0) - (J.m.abrigo ? 0.12 : 0)) * (this.agachado ? 0.42 : 1),
         k = 1 - Math.exp(-JUG.ac * dt);
       b.v.x += (wx * s - b.v.x) * k;
       b.v.z += (wz * s - b.v.z) * k;
@@ -159,7 +159,7 @@ class Jugador {
     this.b.v.x = (a / m) * JUG.finta;
     this.b.v.z = (b / m) * JUG.finta;
     this.dash = JUG.fintaT;
-    this.fd = JUG.fintaR * (this.J.m.dash ? 0.6 : 1);
+    this.fd = JUG.fintaR * (this.J.m.dash ? 0.6 : 1) * (this.J.m.campana ? 0.5 : 1);
     this.sm = 0;
     this.esq = false;
     this.tir = null;
