@@ -5,7 +5,7 @@ import * as T from 'three';
 import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
 import { FX, cam, render } from './nucleo/render.js';
 import { Ritmo } from './nucleo/ritmo.js';
-import { piezas } from './actores/rig.js';
+import { adelanta, piezas } from './actores/rig.js';
 import { A, MUS, S, afina, ahoga, audio, volumen } from './nucleo/audio.js';
 import { calla, enchufa, ponme, pulso, suena } from './musica/musica.js';
 import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
@@ -69,12 +69,17 @@ function escala() {
   render.escalaA(ritmo.escala);
   mem.set('res', ritmo.i);
 }
+/** Hace `f` cuando sobre tiempo entre fotogramas. */
+const ocio = (f) => (window.requestIdleCallback ? requestIdleCallback(f) : setTimeout(f, 80));
 /** Lo recién montado ya se puede dibujar. */
 function lista() {
   document.body.classList.remove('prep');
   cargando = false;
   ritmo.limpia();
   ta = performance.now();
+  ocio(function mas() {
+    if (adelanta()) ocio(mas);
+  });
 }
 
 function limpia() {

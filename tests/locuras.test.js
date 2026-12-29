@@ -366,7 +366,10 @@ test('el laboratorio: trece mecánicas, nadie cae y se repone', () => {
     bien(j, id);
     j.pupa(1, j.jug.b.p);
     assert.ok(j.vivo && !j.fin, `${id}: en el laboratorio no se cae`);
-    assert.ok(j.malos.filter((m) => !m.ko).length >= 1, id);
+    /* pueden haber caído todos a la vez: tienen unos segundos para volver */
+    const quedan = () => j.malos.some((m) => !m.ko);
+    for (let i = 0; i < 8 && !quedan(); i++) anda(j, 1);
+    assert.ok(quedan(), `${id}: no se repone nadie`);
     j.cierra();
   }
 });

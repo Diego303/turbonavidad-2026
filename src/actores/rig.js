@@ -54,21 +54,31 @@ const HUESOS = [
 ];
 /* mallas */
 const PZ = {};
+/** Moldea lo de un personaje, una vez para toda la visita. */
+function moldea(tipo) {
+  const tr = TRAJE[tipo],
+    jg = JUEGO[tipo] || 'guardia';
+  for (const k of [jg, tipo === 'cardo' ? jg : 'guardia']) PZ.mi[k] ??= JUEGOS[k]();
+  PZ.torso[tr] ??= TORSOS[tr]();
+  if (tipo !== 'cardo') PZ.cab[tr] ??= CABEZAS[tr]();
+}
+/** Moldea al siguiente que falte. Falso cuando están todos. Se llama en ratos libres: así abrir el juego no espera por Krampus. */
+function adelanta() {
+  const k = Object.keys(TRAJE).find((t) => !PZ.torso[TRAJE[t]]);
+  if (k) moldea(k);
+  return !!k;
+}
 function piezas() {
   if (PZ.ojos) return;
   PZ.torso = {};
   PZ.cab = {};
   PZ.gorro = {};
-  for (const k in TORSOS) {
-    PZ.torso[k] = TORSOS[k]();
-    PZ.cab[k] = CABEZAS[k]();
-  }
+  PZ.mi = {};
+  moldea('cardo');
   PZ.ojos = junta([
     [CIL(0.047, 0.047, 0.02, 10), M4(-0.066, 0.02, 0.153, 0, Math.PI / 2)],
     [CIL(0.047, 0.047, 0.02, 10), M4(0.066, 0.02, 0.153, 0, Math.PI / 2)],
   ]);
-  PZ.mi = {};
-  for (const k in JUEGOS) PZ.mi[k] = JUEGOS[k]();
   PZ.estela = [PZ.mi.cardo.brazo, PZ.mi.cardo.ante, PZ.mi.cardo.muslo, PZ.mi.cardo.espi, PZ.torso.cardo].map(blanca);
   /* bastón de caramelo afilado */
   {
@@ -183,11 +193,12 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
 class Tropa {
-  /** `nj`: cuántos cuerpos como el de Cardo, contando sus sombras. */
-  constructor(w, n = 26, nj = 8) {
+  /** `nj`: cuántos cuerpos como el de Cardo, contando sus sombras. `tipos`: quién sale seguro; los demás se traen al aparecer. */
+  constructor(w, n = 26, nj = 8, tipos = []) {
     piezas();
     this.w = w;
     this.n = n;
+    this.nj = nj;
     const M = MAT.malo,
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
     this.t = {
@@ -198,37 +209,44 @@ class Tropa {
     /* el rastro de la finta: el cuerpo de Cardo de un solo color */
     this.es = PZ.estela.map((g, i) => (this.t['estela' + i] = B(g, i < 4 ? nj * 2 : nj, MAT.jug, false)));
     for (const k in PZ.arma) this.t[k] = B(PZ.arma[k], k === 'lanza' ? n + 10 : n, MAT.arma);
-    const ves = [];
-    for (const k in PZ.mi)
-      for (const p in PZ.mi[k]) {
-        const J = k === 'cardo';
-        this.t[p + '-' + k] = B(PZ.mi[k][p], (J ? nj : n) * 2, J ? MAT.jug : M);
-        if (!J && p !== 'mano' && p !== 'bota') ves.push(p + '-' + k);
-      }
     /** Las seis piezas de brazos y piernas de cada personaje. */
     this.mi = {};
-    for (const k in TRAJE) this.mi[k] = PARTES.map((p) => this.t[p + '-' + JUEGO[k]] || this.t[p + '-guardia']);
-    for (const k in PZ.torso)
-      if (k !== 'cardo') {
-        this.t['torso-' + k] = B(PZ.torso[k], n);
-        this.t['cab-' + k] = B(PZ.cab[k], n, MAT.maloL);
-        ves.push('torso-' + k, 'cab-' + k);
-      }
+    this.silu = [];
+    this.trae('cardo');
+    for (const k of tipos) this.trae(k);
     const L = () => brilla('#fff', { vertexColors: true });
-    for (const k of ves) {
-      const o = this.t[k].m,
-        s = new T.InstancedMesh(o.geometry, siluM, o.count);
-      s.instanceMatrix = o.instanceMatrix;
-      s.frustumCulled = false;
-      s.renderOrder = 8;
-      s.userData.comun = true;
-      w.esc.add(s);
-      (this.silu ??= []).push([s, o]);
-    }
     this.t.ojos = B(PZ.ojos, n, L(), false);
     this.t.boca = B(PZ.boca, n + 10, L(), false);
     this.t.brasa = B(PZ.brasa, 60, L(), false);
     this.t.bola = B(PZ.bola, 40, MAT.liso);
+  }
+  /** Prepara lo que hace falta para dibujar a un personaje. Los que no salen en el nivel ni se moldean ni ocupan. */
+  trae(tipo) {
+    if (this.mi[tipo]) return;
+    moldea(tipo);
+    const J = tipo === 'cardo',
+      tr = TRAJE[tipo],
+      pon = (k, g, n, m, tapado) => {
+        if (this.t[k]) return;
+        const o = (this.t[k] = new Tanda(this.w, g, m, n)).m;
+        if (!tapado) return;
+        const s = new T.InstancedMesh(o.geometry, siluM, o.count);
+        s.instanceMatrix = o.instanceMatrix;
+        s.frustumCulled = false;
+        s.visible = false;
+        s.renderOrder = 8;
+        s.userData.comun = true;
+        this.w.esc.add(s);
+        this.silu.push([s, o]);
+      };
+    this.mi[tipo] = PARTES.map((p) => {
+      const j = PZ.mi[JUEGO[tipo]]?.[p] ? JUEGO[tipo] : 'guardia';
+      pon(p + '-' + j, PZ.mi[j][p], (J ? this.nj : this.n) * 2, J ? MAT.jug : MAT.malo, !J && p !== 'mano' && p !== 'bota');
+      return this.t[p + '-' + j];
+    });
+    if (J) return;
+    pon('torso-' + tr, PZ.torso[tr], this.n, MAT.malo, true);
+    pon('cab-' + tr, PZ.cab[tr], this.n, MAT.maloL, true);
   }
   z() {
     for (const k in this.t) this.t[k].z();
@@ -270,6 +288,7 @@ class Tropa {
   /* dibuja un cuerpo a partir de sus 15 puntos */
   dibuja(c) {
     if (!this.seVe(c)) return;
+    if (!this.mi[c.tipo]) this.trae(c.tipo);
     const j = c.jv || c.j,
       J = c.jug,
       t = this.t,
@@ -361,4 +380,4 @@ class Tropa {
   }
 }
 
-export { HUESOS, Tanda, Tropa, _a, _b, _c, _k, _m, _m2, _q, _x, _y, _z, entre, piezas, pinta };
+export { HUESOS, Tanda, Tropa, _a, _b, _c, _k, _m, _m2, _q, _x, _y, _z, adelanta, entre, piezas, pinta };

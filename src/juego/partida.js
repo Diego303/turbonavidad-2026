@@ -6,7 +6,7 @@ import { MISION, lucesVelo } from './misiones.js';
 import { genera } from '../mundo/generador.js';
 import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
 import { TURNOS, Turnos, sube } from '../actores/turnos.js';
-import { Motas, Trozos } from '../actores/particulas.js';
+import { Golpes, Motas, Trozos } from '../actores/particulas.js';
 import { GANCHO, Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
 import { pasoRestos, quitaLoc, usaLoc } from './locuras.js';
@@ -83,6 +83,7 @@ class Partida {
     this.lanza = 0;
     this.cdA = 0;
     this.sac = 0;
+    this.tum = { x: 0, z: 0, t: 9 };
     this.bajas = 0;
     this.vistos = 0;
     this.turnos = def.turnos;
@@ -114,10 +115,14 @@ class Partida {
     const o = genera(this, this.def),
       w = this.w;
     if (this.mis.limpia) this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0));
+    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0), [
+      'tira',
+      ...this.malos.map((m) => m.tipo),
+    ]);
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
+    this.go = new Golpes(w);
     this.gancho = new Gancho(this);
     this.objs = new Objetos(this);
     this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, cae: 1.6, fija: true };
@@ -333,6 +338,32 @@ class Partida {
   /** Temblor sostenido: no se acumula. */
   tiembla(v) {
     if (OP.tiembla) this.sac = Math.max(this.sac, v);
+  }
+  /** Golpe seco de cámara: se va hacia donde pegas, se acerca un poco y vuelve. `k`: 1 es una patada. */
+  tumbo(d, k) {
+    if (!OP.tiembla) return;
+    const m = hyp(d.x, d.z) || 1;
+    this.tum = { x: (d.x / m) * k, z: (d.z / m) * k, t: 0 };
+  }
+  /** Lo que se ve donde choca un proyectil. `n`: hacia dónde mira lo golpeado. Solo dibujo. */
+  choque(b, n, en = 'muro') {
+    const p = b.p,
+      suelo = en === 'muro' && n.y > 0.5,
+      fuego = b.k !== 'baston';
+    this.go.pon(p, n, (en === 'muro' ? 0.5 : 0.62) * (b.k === 'bomba' || b.carbon ? 1.5 : 1), fuego ? '#ffb48a' : '#fff');
+    /* esquirlas hacia fuera, del color de lo golpeado */
+    const col = suelo ? '#eef4ff' : { cuerpo: '#4d6079', chapa: '#aab0bb', madera: '#7d5230' }[en] || '#57505f';
+    for (let i = 0; i < 6; i++) {
+      const g = rnd(0.05, suelo ? 0.14 : 0.11);
+      this.tr.pon(
+        p,
+        v3(n.x * rnd(2, 5) + rnd(-2.2, 2.2), n.y * 3 + rnd(1, 4), n.z * rnd(2, 5) + rnd(-2.2, 2.2)),
+        [g, g * 0.6, g * 1.6],
+        i % 3 ? col : '#eef4ff',
+        rnd(0.4, 0.8),
+      );
+    }
+    if (suelo) this.w.ras.pon(p.x, p.z, 0.4, 0.4, 0, fuego ? 1 : 0.6);
   }
   polvo(p, n, v = 1) {
     if (!this.hu) return;
@@ -604,7 +635,9 @@ class Partida {
         l = hyp(a, b);
       if (l < 1.9 && (a * d.x + b * d.z) / l > 0.4) {
         e.cae(d.clone(), 7, 2.6, 'puño', 2);
-        this.sacude(0.2);
+        this.sacude(0.24);
+        this.tumbo(d, 0.7);
+        this.go.pon(v3(e.b.p.x - d.x * 0.35, e.b.p.y + 1.25, e.b.p.z - d.z * 0.35), v3(-d.x, 0.2, -d.z), 0.6);
         break;
       }
     }
@@ -732,7 +765,8 @@ class Partida {
     n += this.mis.patea?.(this, d, ya) || 0;
     if (n) {
       S.patada();
-      this.sacude(0.34);
+      this.sacude(0.38);
+      this.tumbo(d, 1);
       this.marca();
       this.frena(0.06, 0.05);
     }
@@ -899,6 +933,7 @@ class Partida {
     FX.dano = 1;
     S.dano();
     this.sacude(0.6);
+    if (de) this.tumbo(v3(this.jug.b.p.x - de.x, 0, this.jug.b.p.z - de.z), 0.9);
     this.hud();
     if (this.hp <= 0) this.muere(de);
     else this.frena(0.16, 0.15);
@@ -1177,6 +1212,11 @@ class Partida {
               this.explota({ p: e.b.p.clone() }, junto(this.m, 'traca') ? 6.8 : 3.4, 1.6);
             }
             e.por = b;
+            this.choque(
+              { ...b, p: v3(px + D.x * (tt - 0.3), y, pz + D.z * (tt - 0.3)) },
+              D.clone().negate(),
+              e.tapa?.(D) ? 'chapa' : 'cuerpo',
+            );
             e.cae(v3(D.x, 0, D.z).normalize(), b.k === 'bola' ? 13 : 9, 2.8, b.como || (cab ? 'cabeza' : b.k), cab ? 2 : 1);
             if (b.k === 'baston') {
               if (bl) {
@@ -1205,6 +1245,7 @@ class Partida {
         if (!q)
           for (const o of this.vivos)
             if (o.viva && b.p.distanceTo(o.p) < o.r) {
+              this.choque(b, D.clone().negate());
               o.golpe(D);
               q = o;
               if (b.k === 'baston' && !b.eco) this.tiraBaston(b.p, D);
@@ -1219,6 +1260,7 @@ class Partida {
         if (b.carbon ? d < 1.5 && j.casi > 0 : d < 0.62 && j.dash > 0) b.carbon ? b.d.casi() : this.esquiva();
         else if (d < 0.34 && !j.tir) {
           q = j;
+          this.choque(b, D.clone().negate(), 'cuerpo');
           this.pupa(1, b.p, b.d);
         } else if (d < 1.5 && !b.w) {
           b.w = 1;
@@ -1233,6 +1275,7 @@ class Partida {
           b.p.addScaledVector(D, r.d);
           if (r.c?.golpea && b.d !== this) r.c.golpea(b);
           const caj = r.c && this.sueltos.find((s) => s.col === r.c);
+          this.choque(b, v3(...r.n), caj ? 'madera' : 'muro');
           if (caj && caj.tipo === 'cajon') this.rompe(caj, D);
           if (b.k === 'baston') {
             this.oyen(b.p, 7);
@@ -1487,6 +1530,7 @@ class Partida {
     this.hu.act(e, this.w);
     this.lz.act(e, this.w);
     this.tr.act(e, this.w);
+    this.go.act(e);
     this.flT -= e;
     this.fl.i = this.flT > 0 ? (this.flI * this.flT) / this.flM : 0;
     this.mis.frame?.(this, dt);
@@ -1788,6 +1832,16 @@ class Partida {
       cam.position.y += Math.sin(q * 73 + 2) * 0.3 * s;
       cam.rotation.z += Math.sin(q * 57) * 0.02 * s;
     }
+    /* golpe de cámara: medio metro en tres centésimas y de vuelta en dos décimas, con un rebote pequeño */
+    const g = this.tum;
+    if (g.t < 0.4) {
+      g.t += dt;
+      const o = Math.min(1, g.t / 0.03) * Math.exp(-g.t * 13) * Math.cos(g.t * 24) * 0.55,
+        ac = Math.abs(o) * hyp(g.x, g.z) * 0.9;
+      cam.position.x += g.x * o - ac * CAM.x;
+      cam.position.y -= ac * CAM.y;
+      cam.position.z += g.z * o - ac * CAM.x;
+    }
     cam.updateMatrixWorld();
     _b.copy(p)
       .setY(p.y + 0.9)
@@ -1958,6 +2012,7 @@ class Partida {
     this.hu.act(dt, this.w);
     this.lz.act(dt, this.w);
     this.tr.act(dt, this.w);
+    this.go.act(dt);
     const p = R0.c[0].j[0],
       a = (R0.a += dt * 0.22);
     R0.l.lerp(p, 1 - Math.exp(-6 * dt));

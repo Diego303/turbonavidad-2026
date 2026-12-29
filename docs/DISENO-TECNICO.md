@@ -464,7 +464,7 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 
 **Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 
-Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja.
+Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
 
 ## 17. Rendimiento
 

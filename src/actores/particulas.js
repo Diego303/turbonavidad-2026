@@ -1,11 +1,11 @@
 /** Partículas (humo, nieve levantada, chispas) y trozos con rebote. */
 import * as T from 'three';
-import { HALO, MAT } from '../mundo/materiales.js';
+import { HALO, MAT, brilla } from '../mundo/materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { Tanda, _m, _q, _x, pinta } from './rig.js';
 import { TURNOS, Turnos, sube } from './turnos.js';
 import { CAJA } from '../mundo/geo.js';
-import { rnd, v3 } from '../nucleo/util.js';
+import { TAU, rnd, v3 } from '../nucleo/util.js';
 
 class Motas {
   constructor(w, n, luz) {
@@ -154,4 +154,102 @@ class Trozos {
   }
 }
 
-export { Motas, Trozos };
+/** Capas planas una sobre otra: [radio exterior, radio interior o 0, color]. `pu`: puntas de estrella; sin él, un aro. */
+const pegatina = (capas, pu) => {
+  const p = [],
+    c = [];
+  capas.forEach(([a, b, k], i) => {
+    const n = pu ? pu * 2 : 22,
+      z = i * 0.03,
+      en = (r, j) => {
+        const g = ((j % n) / n) * TAU,
+          q = pu && j % 2 ? 0.46 : pu ? [1, 0.78, 0.92][((j % n) / 2) % 3] : 1;
+        return [Math.sin(g) * r * q, Math.cos(g) * r * q, z];
+      };
+    for (let j = 0; j < n; j++) {
+      const t = [en(a, j + 1), en(a, j), en(b, j), en(a, j + 1), en(b, j), en(b, j + 1)];
+      for (const v of b ? t : t.slice(0, 3)) {
+        p.push(...v);
+        c.push(...k);
+      }
+    }
+  });
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute(
+    'normal',
+    new T.Float32BufferAttribute(
+      p.map((_, i) => (i % 3 === 2 ? 1 : 0)),
+      3,
+    ),
+  );
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  return g;
+};
+const Z = v3(0, 0, 1);
+/** Donde choca algo: una estrella de tinta que mira a la cámara y un aro pegado a la superficie. Dura 0,2 s y no pasa de `n` a la vez. */
+class Golpes {
+  constructor(w, n = 24) {
+    const tinta = [0.02, 0.015, 0.05],
+      crema = [2.6, 2.45, 2];
+    this.d = Array.from({ length: n }, () => ({ l: 0, p: v3(), n: v3(), q: new T.Quaternion(), c: new T.Color() }));
+    this.i = 0;
+    this.e = new Tanda(
+      w,
+      pegatina(
+        [
+          [1, 0, tinta],
+          [0.8, 0, [2.5, 1.75, 0.2]],
+          [0.42, 0, crema],
+        ],
+        9,
+      ),
+      brilla('#fff', { vertexColors: true }),
+      n,
+      false,
+    );
+    this.a = new Tanda(
+      w,
+      pegatina([
+        [1, 0.72, tinta],
+        [0.94, 0.79, crema],
+      ]),
+      this.e.m.material,
+      n,
+      false,
+    );
+    this.e.m.userData.comun = this.a.m.userData.comun = false;
+  }
+  /** `p`: dónde; `n`: hacia dónde mira lo golpeado; `s`: radio de la estrella; `c`: tinte. */
+  pon(p, n, s, c = '#fff') {
+    const q = this.d[(this.i = (this.i + 1) % this.d.length)];
+    q.p.copy(p);
+    q.n.copy(n).normalize();
+    q.q.setFromUnitVectors(Z, q.n);
+    q.c.set(c);
+    q.s = s;
+    q.r = rnd(TAU);
+    q.l = 1;
+  }
+  act(dt) {
+    this.e.z();
+    this.a.z();
+    for (const q of this.d) {
+      if (q.l <= 0) continue;
+      const t = 1 - q.l,
+        /* entra de golpe y se cierra */
+        k = q.s * (t < 0.25 ? 0.55 + 1.8 * t : t < 0.55 ? 1 : 1 - (t - 0.55) * 2.1);
+      _x.copy(cam.position).sub(q.p).normalize().multiplyScalar(0.35).add(q.p).addScaledVector(q.n, 0.12);
+      _m.compose(_x, _q.setFromAxisAngle(Z, q.r).premultiply(cam.quaternion), _v.set(k, k, k));
+      this.e.put(_m, q.c);
+      const a = q.s * (0.5 + 1.5 * Math.sqrt(t));
+      if (t < 0.8) this.a.put(_m.compose(_x.copy(q.p).addScaledVector(q.n, 0.05), q.q, _v.set(a, a, 1)), q.c);
+      q.l -= dt / 0.2;
+    }
+    this.e.f();
+    this.a.f();
+  }
+}
+const _v = v3();
+
+export { Golpes, Motas, Trozos };
