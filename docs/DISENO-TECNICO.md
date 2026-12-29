@@ -1,0 +1,488 @@
+# TurboNavidad 2026. Documento de diseño técnico
+
+Describe el juego entero: qué es, qué cuenta, cómo se juega, cómo se ve y cómo está hecho. Los números son los del código en esta versión. Lo que aún no existe lleva la marca **(plan)** y su sitio en [`PLAN.md`](PLAN.md).
+
+1. [Resumen](#1-resumen)
+2. [En qué se basa](#2-en-qué-se-basa)
+3. [Historia](#3-historia)
+4. [Estructura de una partida](#4-estructura-de-una-partida)
+5. [Mecánicas](#5-mecánicas)
+6. [Enemigos](#6-enemigos)
+7. [Niveles](#7-niveles)
+8. [Progresión](#8-progresión)
+9. [Estilo visual](#9-estilo-visual)
+10. [Sonido](#10-sonido)
+11. [Interfaz y controles](#11-interfaz-y-controles)
+12. [Arquitectura](#12-arquitectura)
+13. [Simulación y física](#13-simulación-y-física)
+14. [Inteligencia de los enemigos](#14-inteligencia-de-los-enemigos)
+15. [Generador de pueblos](#15-generador-de-pueblos)
+16. [Render](#16-render)
+17. [Rendimiento](#17-rendimiento)
+18. [Datos guardados](#18-datos-guardados)
+19. [Pruebas y despliegue](#19-pruebas-y-despliegue)
+20. [Límites conocidos](#20-límites-conocidos)
+
+## 1. Resumen
+
+|            |                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------ |
+| Género     | Acción y sigilo con vista isométrica, estructura de roguelite                        |
+| Premisa    | Un duende mercenario, jubilado, contra Krampus                                       |
+| Plataforma | Navegador, en ordenador y móvil. GitHub Pages                                        |
+| Modos      | Historia, con final, y Riesgo de Nieve, sin él ([`MODOS.md`](MODOS.md))              |
+| Duración   | Historia: 15 niveles de entre medio minuto y dos minutos                             |
+| Tono       | Seco, adulto, con humor negro. Navidad vista por alguien que ha trabajado demasiadas |
+| Aspecto    | Tebeo impreso: tinta, trama y onomatopeyas, en 3D                                    |
+| Tecnología | JavaScript, Three.js y Vite. Sin servidor y sin archivos de modelos ni de audio      |
+
+**En una frase:** entras, lees la plaza, haces un plan, sale mal, pulsas Q y lo arreglas en tres segundos.
+
+### Pilares
+
+Cuando haya dudas sobre una función nueva, se decide con esto:
+
+1. **Un golpe para cada uno.** Cardo cae de un golpe y casi todos los demás también. La tensión sale de ahí. En Riesgo de Nieve hay vida y la tensión la pone el reloj.
+2. **Todo se puede patear o enganchar.** El escenario es el arma.
+3. **Se lee de un vistazo.** Antes de actuar sabes qué te ve, qué va a explotar y qué hará el gancho.
+4. **Repetir no cuesta nada.** Morir, R, jugando.
+5. **Frases cortas.** Ni la historia ni la interfaz frenan al jugador.
+
+## 2. En qué se basa
+
+- **La referencia de partida** es _I Am Your Beast_: niveles muy cortos, ritmo alto, un agente retirado al que no dejan en paz. Se toma la sensación, no sus personajes, niveles ni textos.
+- **Las maquetas previas de este proyecto.** De «Desde arriba» vienen el sigilo, los conos y el golpe único. De «Hora helada», la cámara isométrica, el pueblo iluminado y jugar con el tiempo.
+- **El folclore alpino.** Krampus es una figura tradicional de dominio público. Su diseño, su voz y su ejército son propios.
+- **El tebeo impreso:** contorno de tinta, trama de puntos, onomatopeyas y cartelas amarillas.
+
+## 3. Historia
+
+### Personajes
+
+| Personaje            | Quién es                                                                                                                   | Cómo habla                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Cardo**            | Duende. Fue la mano derecha de Papá Noel cuando repartir era peligroso. Jubilado hace once inviernos                       | Poco, y sin levantar la voz  |
+| **La Voz / Krampus** | El demonio que castigaba a los niños malos. Lleva siglos siendo el segundo plato de la Navidad y este año la quiere entera | Educado y condescendiente    |
+| **Pipa**             | Duende mecánica. Planos y arreglos por radio                                                                               | Rápida y práctica            |
+| **Lumbre**           | Reno. Viene a buscar a Cardo a su cabaña                                                                                   | Tranquila, dice las verdades |
+| **Papá Noel**        | Preso. No es una víctima: es el cebo                                                                                       | Paciente                     |
+| **Los carboneros**   | El ejército de Krampus: abrigo, máscara de gas y lanzabrasas                                                               | No hablan                    |
+
+### Argumento
+
+Papá Noel desaparece en vísperas de Nochebuena. Cardo solo iba a mirar. Encuentra renos en jaulas, un pueblo ocupado y una voz en la radio que conoce sus rutinas.
+
+1. **La casa vacía** (niveles 1 a 4). Cardo libera a los renos, corta las primeras antenas y defiende a sus vecinos. La Voz se divierte.
+2. **La voz** (5 a 8). Desmonta la red de escucha. En el nivel 8, a mitad del juego, la Voz dice quién es: Krampus.
+3. **Krampus** (9 a 12). El tiempo lento viene del reloj de Papá Noel, con el que reparte el mundo en una noche. Se lo dejó a Cardo el día que se fue. Krampus no quería a Papá Noel: quería el reloj, y Cardo se lo está llevando a casa.
+4. **Nochebuena** (13 a 15). Papá Noel podía haber salido cuando quisiera. Se quedó porque, mientras él esté en la jaula, Krampus está vigilándola y no en las casas. Sabía que Cardo vendría. Queda la última pelea.
+
+**Cierre:** «Feliz Navidad. Y ahora, a la cama.»
+
+### Cómo se cuenta
+
+Con conversaciones de radio de dos a siete frases antes de cada nivel y al terminar el 14 y el 15, palabra a palabra sobre planos lentos del nivel. Se saltan con un botón. Cada frase lleva la viñeta de quien habla. Cada nivel termina con su propia frase (`CIERRE`). Desde el nivel 8, Krampus habla además por los altavoces mientras juegas (`VOCES`), y en el 9 su sombra cruza el pueblo con cada oleada. Al final hay créditos. No hay textos largos ni vídeos.
+
+Los textos están en `src/juego/niveles.js` y `src/juego/guion.js`.
+
+## 4. Estructura de una partida
+
+```
+Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ──► R: mismo nivel, al momento
+                                   ▲             │
+                                   │             └─ ganas ─► repetición ─► nota ─► mejora y camino ─┐
+                                   └───────────────────── siguiente nivel ◄────────────────┘
+```
+
+- **Caer no borra la partida.** Se repite el nivel con las mismas mejoras y el mismo mapa.
+- **La partida se guarda sola** al empezar cada nivel y al ganarlo. Desde el título se continúa por ahí, aunque se cierre el navegador: el nivel empieza de nuevo y, si ya estaba ganado, se elige la mejora (salen las mismas). Solo la borra terminar el nivel 15 o empezar otra.
+- **Cada partida tiene su semilla**, así que los pueblos cambian de una partida a otra. La primera partida de un jugador usa siempre la misma, elegida porque presenta bien las mecánicas.
+- **Nota por tiempo** (S, A, B o C). El margen crece con el nivel: para la S, 45 s en el 1 y 77 s en el 15.
+
+**Riesgo de Nieve** es otra partida, aparte de esta: sin final, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
+
+## 5. Mecánicas
+
+### 5.1 Movimiento
+
+| Qué           | Valor                                                                 |
+| ------------- | --------------------------------------------------------------------- |
+| Correr        | 7,9 m/s; arranca y frena en torno a una décima de segundo             |
+| Agacharse     | 42 % de velocidad. No hace ruido y te detectan a la mitad de ritmo    |
+| Finta         | 22 m/s durante 0,17 s, intocable. Recarga 0,75 s                      |
+| Esquiva justa | Fintar a través de un golpe o un disparo devuelve 1 s de tiempo lento |
+
+### 5.2 Bastón de caramelo
+
+Afilado. Se llevan 3, tumban de un golpe a 46 m/s y se quedan clavados. Se recogen al pasar a 2,1 m, con el gancho, o vuelven solos a los 9 s. Sin bastones, el clic da un puñetazo.
+
+Una ayuda de puntería corrige el tiro unos grados y lo adelanta si el blanco se mueve. Se regula o se quita en la pausa. Si el puntero toca a un enemigo en pantalla, se le apunta a él, también si está en una torre.
+
+### 5.3 Patada
+
+Es el centro del juego. Está activa 0,09 s con 2,6 m de alcance, y da un pasito automático hacia el enemigo que queda justo fuera.
+
+| Pateas…                        | Pasa…                                         |
+| ------------------------------ | --------------------------------------------- |
+| Un guardia                     | Sale volando y derriba a quien pille          |
+| Una brasa o una bomba en vuelo | Vuelve a quien la lanzó                       |
+| Una caja de petardos           | Resbala encendida hasta el primer obstáculo   |
+| Un cajón                       | Se rompe en tablones; a veces lleva un bastón |
+| Una jaula o una antena         | Se abre o se tumba                            |
+| El pie de una torre            | El vigía cae                                  |
+| Un bruto                       | Retrocede. Si da contra una pared, cae        |
+| La bola de nieve               | Cambia de dirección                           |
+
+### 5.4 Gancho de cuerda
+
+Una cuerda con un bastón atado a la punta. Alcance 13 m, recarga 0,65 s; si falla, 0,25 s. **Una sola regla:**
+
+> Lo que pesa menos que Cardo viene. A lo que pesa más, va él.
+
+| Viene a ti                                       | Vas tú                                        |
+| ------------------------------------------------ | --------------------------------------------- |
+| Tirador, pala y mortero: llegan aturdidos 0,95 s | Bruto                                         |
+| Vigía: se cae de la torre                        | Casas, muros, contenedores, farolas y árboles |
+| Petardos: llegan encendidos, hay que devolverlos | Jaulas y antenas                              |
+| Cajones, regalos, armas, bastones y la carta     |                                               |
+
+- **Aviso previo.** Unas flechas junto al objetivo dicen qué va a pasar: verdes si viene, naranjas si vas tú.
+- **Arrolla.** Un guardia o un cajón que viene tumba a quien esté en medio.
+- **Llegar volando.** Durante 0,4 s tras llegar a algo pesado, la patada rompe blindajes.
+- **En tiempo lento** la cuerda se mueve al ritmo de Cardo, no al del mundo.
+
+La cuerda se simula para que cuelgue al volar, se tense al tirar y se recoja al soltar. Es solo dibujo: no cambia el resultado.
+
+### 5.5 Tiempo lento
+
+3 s. El mundo va al 20 % y Cardo a casi el 60 %. Se corta con la misma tecla para guardar lo que queda. Se recarga entero en 7,5 s y cada baja suma 0,6 s. El sonido se ahoga y un anillo a los pies marca lo que queda.
+
+### 5.6 Armas al vuelo
+
+Al tumbar a un guardia con lanzabrasas, el arma salta por el aire. Trae 4 tiros, y 5 si se coge antes de que toque el suelo. Hace mucho ruido.
+
+### 5.7 Objetos
+
+Hay cuatro regalos por nivel y siempre uno cerca de la entrada. Se lleva un objeto y se gasta con C. Lo que no uses pasa al nivel siguiente.
+
+| Objeto        | Efecto                                                                       |
+| ------------- | ---------------------------------------------------------------------------- |
+| Bola de nieve | Rueda, crece de 0,45 a 1,3 m de radio y arrolla. Revienta contra las paredes |
+| Turrón duro   | Para el próximo golpe                                                        |
+| Cascabel      | Suena cuatro veces y atrae, en 14 m, a quien no te haya visto                |
+| Caja sorpresa | Trampa. Salta cuando alguien se acerca y lanza a todos por el aire           |
+
+### 5.8 Sigilo
+
+- **Vista:** conos de 15,5 m y unos 73°, recortados por las paredes. Pasan de amarillo a rojo mientras te detectan.
+- **Oído:** los pasos se oyen a 4,6 m, un bastón al clavarse a 7, un disparo a 20 y una explosión a 26.
+- **Cuerpos:** quien ve un compañero en el suelo va a mirar.
+- **Aviso:** al descubrirte, un guardia alerta a los que tenga a 11 m.
+
+El sigilo ayuda pero no obliga: que te vean no hace perder.
+
+### 5.9 Habilidades locas
+
+Ocho habilidades con la X: cerveza, libro, conga, marioneta, sin gravedad, estampida, grito y trineo. En la historia las reparte una ruleta, 10 s con una y 5 s sin nada; en Riesgo se compran y se quedan fijas. Tabla y reglas en [`MODOS.md`](MODOS.md).
+
+Cada una es una entrada de `LOCURAS` con su `crea(J)`, que devuelve lo que hace al usarla, en cada paso y al cortarse. Cortarla en cualquier momento deja todo como estaba.
+
+## 6. Enemigos
+
+| Tipo        | Comportamiento                                   | Aparece | Respuesta                                       |
+| ----------- | ------------------------------------------------ | ------- | ----------------------------------------------- |
+| **Tirador** | Guarda distancia. Avisa 0,46 s antes de disparar | 1       | Devolver la brasa, o traerlo con el gancho      |
+| **Pala**    | Corre y golpea de cerca                          | 1       | Adelantarse                                     |
+| **Vigía**   | Foco desde una torre, ve a 34 m                  | 2       | Bastón, gancho o patada a la torre              |
+| **Mortero** | Marca un círculo y cae una bomba 1,15 s después  | 2       | Salir, o atraerla sobre los suyos               |
+| **Bruto**   | Blindado: aguanta un golpe                       | 2       | Finta o gancho y patada, pared, bola o petardos |
+
+**Reparto de turnos.** Solo unos pocos pueden disparar a la vez: 2 en el nivel 1 y hasta 5 en el 15. Así la dificultad sube sin que el fuego sea injusto.
+
+Desde el segundo acto se suman tres con reglas propias (`especiales.js`):
+
+- **Escudo** (nivel 5): de frente no le entra ni el bastón ni la patada. Cae por detrás, con una explosión o la bola, o después de que el gancho le arranque el escudo.
+- **Cencerro** (nivel 9): no pelea. Huye, despierta a todos a 26 m cada 4 s y pide dos refuerzos como mucho.
+- **Perro de nieve** (nivel 13): sigue las huellas de los últimos 16 s. Agachado no las dejas.
+
+### Krampus (nivel 15)
+
+Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega con otra, lo dice (`krampus.js`, números en `JEFE`).
+
+| Fase | Qué hace                                                                               | Cómo se le hace daño                                                         |
+| ---- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1    | Lanza carbón a 15 m/s; con dos golpes menos o uno, tres a la vez                       | Devolvérselo de una patada                                                   |
+| 2    | Se blinda y embiste. Contra una pared, se aturde 1,3 s; si le esquivas, tropieza 1,2 s | Petardos, bola, trastos y otros guardias                                     |
+| 3    | Te quita el tiempo lento: no se recarga solo                                           | Esquivarle por los pelos devuelve 1,6 s; mientras dura, vale cualquier golpe |
+
+- Todo ataque avisa al menos 0,6 s antes con «!». De cerca, barre con el báculo a 3,4 m.
+- **Siempre hay con qué:** en la fase 2 caen petardos cada 6 s si hay menos de cuatro a mano, y en la 3 no deja de atacar.
+- **Esquivar por los pelos** a Krampus es fintar con él, su báculo o su carbón encima. Tiene 0,32 s de margen, algo más que la finta.
+- Si se queda encajado o pasa 2 s sin verte, salta a tu lado con 1 s de aviso.
+- **Cada fase se empieza entero**, y al caer se repite desde la fase a la que se había llegado. Se guarda con la partida.
+- Entra con 8 guardias y pide dos más en cada cambio de fase.
+- Pesa: el gancho lleva a Cardo hasta él.
+
+## 7. Niveles
+
+Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
+
+| Misión       | Cómo se gana                                                                                                            | Cómo se pierde, además de caer |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                                                               |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                                                             |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                                | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                      | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                           |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                        |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                     |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                             |                                |
+| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                          |                                |
+| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                                 |                                |
+| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Cada altura se abre al vaciarla. Caer no hace daño  |                                |
+| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                          |                                |
+| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. Cada remolque se abre al vaciarlo. El suelo arrastra a 11 m/s | Quedarse atrás                 |
+| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                              |                                |
+| **Jefe**     | Acabar con Krampus                                                                                                      |                                |
+
+- **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
+- **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
+- **Alturas** (torre y convoy): la argolla siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
+- **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
+
+| Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
+| --- | ------------- | ---------------- | ---------- | ---------------------------- | -------- |
+| 1   | La casa vacía | El corral        | Corral     | La actual                    | 8        |
+| 2   | La casa vacía | Antenas          | Antenas    | La actual, junto a tu cabaña | 9        |
+| 3   | La casa vacía | Vecinos          | Vecinos    | Hecha                        | 12       |
+| 4   | La casa vacía | Correo perdido   | Correo     | Hecha                        | 11       |
+| 5   | La voz        | La aduana        | Aduana     | Hecha                        | 13       |
+| 6   | La voz        | Pan de jengibre  | Cantina    | Hecha                        | 16       |
+| 7   | La voz        | El afinador      | Afinador   | Hecha                        | 15       |
+| 8   | La voz        | Quién habla      | Torre      | Hecha                        | 16       |
+| 9   | Krampus       | Cazador          | Cazador    | Hecha                        | 19       |
+| 10  | Krampus       | Lo que se llevó  | Reloj      | Hecha                        | 18       |
+| 11  | Krampus       | Pueblo sin luces | Farolas    | Hecha                        | 20       |
+| 12  | Krampus       | Ventisca         | Ventisca   | Hecha                        | 23       |
+| 13  | Nochebuena    | El convoy        | Convoy     | Hecha                        | 14       |
+| 14  | Nochebuena    | La jaula         | Jaula      | Hecha                        | 23       |
+| 15  | Nochebuena    | Nochebuena       | Jefe       | Hecha                        | 9        |
+
+**Curva.** De nivel a nivel sube el número de enemigos, bajan sus pausas entre disparos (del 115 % al 72 %) y crecen los turnos. Todo sale de `nivel()` en `niveles.js`.
+
+## 8. Progresión
+
+Tras cada nivel se elige una mejora entre tres. En cada pueblo hay una **carta sin abrir** escondida: quien la encuentra elige dos.
+
+| Grupo    | Mejoras                                                                                                                                                                                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bastón   | Cartuchera (+2), Punta de acero (atraviesa), Caramelo duro (rebota y busca)                                                                                                                                                                                                                           |
+| Cuerpo   | Chaleco de lana (+1 golpe), Botas de herrero, Piernas de reno, Aliento frío (finta), Suelas de fieltro (ruido)                                                                                                                                                                                        |
+| Fuego    | Doble carga, Brasa viva (explotan), Orejeras (las explosiones no te hieren)                                                                                                                                                                                                                           |
+| Tiempo   | Reloj de cuco (+1 s), Muelle nuevo (recarga), Segundero (bajas)                                                                                                                                                                                                                                       |
+| Gancho   | Cuerda larga (+4 m), Carrete engrasado (recarga), **Cinturón de plomo** (pesas más que un bruto: vienen ellos)                                                                                                                                                                                        |
+| Objetos  | Bolsillo hondo (+1 hueco)                                                                                                                                                                                                                                                                             |
+| A cambio | Caramelo de cristal (atraviesa a dos más, un bastón menos), Café de madrugada (+18 % de velocidad, −1 s lento), Abrigo de oso (+2 golpes, −12 % de velocidad), Cascabel en el gorro (finta al doble, ruido ×1,8), Soga de barco (+6 m, recarga ×1,6), Mecha corta (explosiones ×1,4, también para ti) |
+
+Son 24 y algunas se acumulan.
+
+**Parejas.** Dos mejoras concretas juntas hacen algo más, y la tarjeta lo avisa al ofrecer la que falta (`PAREJAS` en `mejoras.js`):
+
+| Pareja        | Con                                  | Qué hace                                            |
+| ------------- | ------------------------------------ | --------------------------------------------------- |
+| Yunque        | Cinturón de plomo y Botas de herrero | Patear a uno aturdido tumba a los que estén a 3 m   |
+| Billar        | Caramelo duro y Punta de acero       | Dos rebotes más                                     |
+| Horas extra   | Reloj de cuco y Segundero            | Cada baja en tiempo lento devuelve 0,9 s            |
+| Traca         | Brasa viva y Orejeras                | Las brasas explotan a 6,8 m                         |
+| Pesca furtiva | Cuerda larga y Suelas de fieltro     | A quien traes por sorpresa no le da tiempo a avisar |
+
+**Caminos.** Después de la mejora se elige por dónde ir al nivel siguiente: uno tranquilo o uno que paga mejor (`RUTAS` en `rutas.js`). El orden de la historia no cambia. El camino altera el número de guardias, su cadencia, el oído o los bastones, siempre a través de `nivel()`, y paga galletas, una segunda mejora o un objeto.
+
+**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en el título: un objeto para empezar cada partida y gorros, que no cambian nada.
+
+**Reto de hoy.** Un solo nivel con semilla, camino y mejoras sacados de la fecha: el mismo para todos. No toca la partida guardada. La primera victoria del día da 3 galletas.
+
+## 9. Estilo visual
+
+### Tebeo
+
+| Regla                               | Cómo                                             |
+| ----------------------------------- | ------------------------------------------------ |
+| Tinta en todo contorno              | Trazo irregular, casi negro violáceo (`#14101f`) |
+| Tres tonos por color                | Sombra, medio y luz, sin degradados              |
+| Trama en la media sombra            | Puntos a 45°                                     |
+| Nieve blanca, sombra azul           | El suelo es el papel: todo destaca encima        |
+| Rojo y amarillo, para lo importante | Gorro, regalos, peligro, cartelas                |
+| Los golpes suenan en la página      | Onomatopeyas y líneas de impacto                 |
+
+- **Proporciones:** cabezas y brazos algo más gruesos que en el modelo, para que las siluetas se lean desde lejos.
+- **Personajes:** según las láminas de [`personajes.jpg`](personajes.jpg). Cardo, piel verde, chaqueta negra y gorro rojo; los guardias, azul pizarra; los morteros, ocre; los brutos, granate. Cada tipo tiene cuerpo y arma propios.
+- **Tiempo lento:** líneas de velocidad desde los bordes y color de papel viejo.
+- **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
+- **Letra:** Bangers para títulos y golpes, Barlow Condensed para leer.
+
+## 10. Sonido
+
+Todo se sintetiza en el momento con Web Audio: osciladores y ruido filtrado. No hay archivos.
+
+- **Música:** base electrónica con cascabeles. Va de 116 a 132 pulsos por minuto según la misión y añade capas cuando te descubren.
+- **Tiempo lento:** un filtro ahoga la mezcla, la música se frena y un tictac cuenta lo que queda.
+- **Voces:** un tono distinto por personaje, sin palabras.
+- **Información:** el aviso de disparo, la bomba que cae y la recarga del reloj tienen sonido propio.
+
+## 11. Interfaz y controles
+
+| Acción            | Teclado y ratón   | Mando           | Táctil         |
+| ----------------- | ----------------- | --------------- | -------------- |
+| Moverse           | WASD o flechas    | Stick izquierdo | Dedo izquierdo |
+| Apuntar           | Ratón             | Stick derecho   | Automático     |
+| Lanzar o disparar | Clic              | RT              | Lanzar         |
+| Patada            | Clic derecho o F  | X o B           | Patada         |
+| Gancho            | E                 | RB              | Gancho         |
+| Objeto            | C                 | Y               | Objeto         |
+| Habilidad loca    | X                 | Cruceta arriba  | Habilidad      |
+| Finta             | Espacio           | A               | Finta          |
+| Tiempo lento      | Q o botón central | LB              | Lento          |
+| Agacharse         | Mayús             | LT              | Agachar        |
+| Repetir           | R                 | Select          | Menú           |
+| Pausa, sonido     | Esc, M            | Start           | Botón          |
+
+- **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
+- **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
+- **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
+- **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
+- **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
+- **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
+- **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En la pausa se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
+
+## 12. Arquitectura
+
+```
+src/
+├─ main.js        arranque, bucle, paso entre pantallas
+├─ nucleo/        util · entrada · audio · render
+├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
+│                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · trajes · particulas · jefes (Riesgo)
+├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
+│                 habilidades: locuras · ruleta · laboratorio
+│                 Riesgo: riesgo · cosas · botin · efectos · marcas
+├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
+└─ ui/            menús, marcador de Riesgo y CSS
+```
+
+**Quién depende de quién.** `Partida` crea el `Mundo` con el generador y contiene a `Jugador`, `Malo`, `Gancho` y `Objetos`. Cada uno recibe la partida (`J`) y habla con el resto a través de ella. El único estado global es `G`: la partida en curso y el estilo activo.
+
+**Reglas de separación**
+
+- La mecánica no sabe cómo se dibuja.
+- Las reglas van en `Partida.paso`; el dibujo, en `Partida.frame`.
+- Todo lo que forma parte del nivel usa azar con semilla. El azar libre es solo para efectos.
+
+**Un fotograma**
+
+```
+entrada ─► nº de pasos fijos según el tiempo del mundo
+             └─ paso(1/120): jugador, gancho, objetos, IA (a 60 Hz), balas, sueltos, derribos
+        ─► frame(dt): reloj, poses, partículas, cámara, marcador
+        ─► render: escena ─► oclusión ─► resplandor ─► estilo
+```
+
+## 13. Simulación y física
+
+| Tema           | Solución                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Paso           | Fijo a 1/120 s. Cuerpos, caídas, proyectiles y gancho se dibujan entre un paso y el siguiente                                 |
+| Dos relojes    | El mundo usa tiempo escalado; el medidor del tiempo lento, tiempo real. Lo que hace Cardo se multiplica por 2,9 mientras dura |
+| Colisionadores | Cilindros y cajas giradas, en una rejilla de 4 m                                                                              |
+| Movimiento     | El desplazamiento se trocea para no atravesar paredes ni con la finta                                                         |
+| Rayos          | Contra colisionadores y terreno. Sirven para vista, balas, gancho y puntería                                                  |
+| Caídas         | 15 articulaciones con integración de Verlet y 24 uniones. Chocan con suelo y paredes, y las explosiones los vuelven a mover   |
+| Animación      | Sin clips: piernas y brazos se calculan con cinemática inversa a partir de la velocidad                                       |
+| Cuerda         | Verlet de 16 puntos, solo visual                                                                                              |
+| Huellas        | Se estampan en una textura de 2048 px que lee el suelo                                                                        |
+
+**Garantías que hay que mantener**
+
+- Nunca te quedas sin forma de ganar: los bastones vuelven y los vigías caen también a patadas y con el gancho.
+- El gancho siempre termina: si algo se interpone o pasa 1 s, se suelta.
+
+## 14. Inteligencia de los enemigos
+
+```
+ronda ──ve u oye──► sospecha ──te ve──► caza
+  ▲                    │
+  └──── no hay nada ───┘
+```
+
+- **Detección gradual:** más rápida cuanto más cerca; en torno a un segundo a 9 m.
+- **Vista:** cada 0,11 s se lanza un rayo a Cardo, desfasado entre enemigos para repartir el trabajo.
+- **Rutas:** cada medio segundo se calcula la distancia desde Cardo a todas las casillas de 1 m del mapa. Quien le persigue solo baja por ese mapa: rodea paredes sin buscar caminos uno a uno.
+- **Disparo:** adelanta el tiro según tu velocidad, con un pequeño error que crece con la distancia.
+- **Separación:** se empujan suavemente para no amontonarse.
+
+## 15. Generador de pueblos
+
+1. Semilla del nivel, a partir de la de la partida.
+2. Cuadrícula de 5×5 celdas de 14,5 m dentro de una empalizada de 77 m de lado.
+3. Fijos: el gran árbol en el centro, la torre del reloj detrás y la fuente a un lado.
+4. Tres celdas alejadas entre sí para los objetivos.
+5. El resto: torres, al menos seis casas, y al azar contenedores, puestos, tiendas, cajones o árboles.
+6. Farolas, bidones, guirnaldas, surcos y pisadas viejas.
+7. Enemigos: primero cerca de los objetivos, después repartidos; los que van a pie, nunca a menos de 15 m de la entrada.
+8. Petardos, regalos y la carta.
+
+Misma semilla, mismo pueblo. Una prueba recorre los 15 niveles con 4 semillas y comprueba que se llega a cada objetivo, enemigo, carta y a la salida.
+
+## 16. Render
+
+La escena se dibuja una vez en tres imágenes: color, orientación de la superficie con la **identidad** de cada píxel (nieve, objeto, enemigo, jugador, luz) y profundidad. Después:
+
+1. **Oclusión:** oscurece rincones, a media resolución.
+2. **Resplandor:** cinco niveles de desenfoque.
+3. **Tebeo:** un pase propio.
+
+**Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
+
+Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo.
+
+## 17. Rendimiento
+
+| Tema       | Valor                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                     |
+| Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega, y vuelve a subir                                                            |
+| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                           |
+| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro                                             |
+| Partículas | 1800 como máximo, más 160 trozos                                                                                                                   |
+| Descarga   | Unos 0,31 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo |
+
+El objetivo **no está medido aún en equipos reales**: es lo primero de la fase 1. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
+
+## 18. Datos guardados
+
+En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
+
+| Clave    | Contenido                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `op2`    | Volumen, ayuda al apuntar, temblor, rayas, golpe extra, teclas y gorro                                                     |
+| `mudo`   | Sonido quitado                                                                                                             |
+| `rec-N`  | Mejor tiempo del nivel N                                                                                                   |
+| `max`    | Nivel más alto alcanzado                                                                                                   |
+| `sabe`   | Consejos ya aprendidos                                                                                                     |
+| `jugado` | Si ya ha jugado alguna vez                                                                                                 |
+| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla |
+| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                        |
+| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                          |
+
+## 19. Pruebas y despliegue
+
+- **`pnpm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos, tiempo lento, habilidades locas y etapas enteras de Riesgo.
+- **`pnpm verifica`** añade formato y compilación. Es lo que ejecuta GitHub en cada push.
+- **`develop`** comprueba. **`main`** comprueba y publica en GitHub Pages.
+
+## 20. Límites conocidos
+
+- La dificultad la han probado bots, no personas. La curva de Riesgo de Nieve, tampoco.
+- Una partida de Riesgo no se guarda: si se cierra, se pierde. La marca queda.
+- Al continuar una partida se vuelve al principio del nivel, no al punto exacto.

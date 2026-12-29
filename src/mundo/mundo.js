@@ -1,0 +1,556 @@
+/** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
+import * as T from 'three';
+import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
+import { Lote, M4, PINO, ROCA } from './geo.js';
+import { HALO, MAT, Rastro, lucM, matNieve, siluM } from './materiales.js';
+import { SIN_N, cam, render } from '../nucleo/render.js';
+
+class Mundo {
+  constructor(o) {
+    this.o = o;
+    this.tam = o.tam;
+    this.r = rng(o.sem);
+    this.n = ruido(o.sem);
+    this.h = o.alto;
+    this.cols = [];
+    this.rej = new Map();
+    this.sello = 0;
+    this.esc = new T.Scene();
+    this.lo = { madera: new Lote(), piedra: new Lote(), metal: new Lote(), tela: new Lote(), liso: new Lote(), luz: new Lote() };
+    this.arb = [[], [], []];
+    this.luces = [];
+    this.halos = [];
+    this.conos = [];
+    this.fuegos = [];
+    this.claros = [];
+    this.ver = 0;
+    this.plats = [];
+    this.ras = new Rastro(o.tam);
+    this.esc.fog = new T.FogExp2('#000', 0.01);
+    this.esc.background = new T.Color('#000');
+    this.hemi = new T.HemisphereLight();
+    this.esc.add(this.hemi);
+    const s = (this.sol = new T.DirectionalLight());
+    this.dir = v3(0.4, 0.7, 0.4);
+    s.castShadow = true;
+    s.shadow.mapSize.set(2048, 2048);
+    s.shadow.bias = -0.0006;
+    s.shadow.normalBias = 0.05;
+    const q = (this.rs = o.rs || 30),
+      k = s.shadow.camera;
+    k.left = k.bottom = -q;
+    k.right = k.top = q;
+    k.near = 1;
+    k.far = 170;
+    this.esc.add(s, s.target);
+    this.cielo();
+  }
+  /** Aplica la luz, la niebla y el cielo de un estilo. Se puede llamar en plena partida. */
+  luz(e) {
+    const l = e.luz,
+      f = this.esc.fog,
+      u = this.uC;
+    f.color.set(l.niebla);
+    f.density = l.dens;
+    this.esc.background.set(l.niebla);
+    this.hemi.color.set(l.hc);
+    this.hemi.groundColor.set(l.hs);
+    this.hemi.intensity = l.hi;
+    this.sol.color.set(l.sol);
+    this.sol.intensity = l.si;
+    this.sol.shadow.radius = l.blanda ?? 1.5;
+    this.kJ = l.jug ?? 0;
+    G.tc = l.vista ?? [1, 1, 1, 1];
+    this.dir.set(...l.dir).normalize();
+    u.a.value.set(l.alto);
+    u.b.value.set(l.bajo);
+    u.n.value.set(l.niebla);
+    u.sc.value.set(l.sol);
+    u.au.value = l.aurora ?? 0;
+    u.es.value = l.estr ?? 1;
+    u.di.value = l.disco ?? 1;
+    this.kL = l.puntos ?? 1;
+    for (const h of this.halos) h.material.opacity = h.userData.a * (l.halos ?? 1);
+    for (const c of this.conos) {
+      c.visible = (l.conos ?? 0) > 0;
+      c.material.uniforms.k.value = l.conos ?? 0;
+    }
+    if (this.uN) {
+      this.uN.c.value.set(l.copo ?? '#cfdcf5');
+      this.uN.k.value = l.copos ?? 1;
+      this.uN.g.value = l.copoG ?? 1;
+    }
+  }
+  cielo() {
+    this.uC = {
+      ti: TI,
+      a: { value: new T.Color() },
+      b: { value: new T.Color() },
+      n: { value: new T.Color() },
+      d: { value: this.dir },
+      sc: { value: new T.Color() },
+      au: { value: 0 },
+      es: { value: 1 },
+      di: { value: 1 },
+    };
+    const m = new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: this.uC,
+      vertexShader:
+        'varying vec3 v;void main(){v=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
+      fragmentShader: `layout(location=1) out highp vec4 gN;varying vec3 v;uniform float ti,au,es,di;uniform vec3 a,b,n,d,sc;float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+      void main(){vec3 q=normalize(v);float y=max(q.y,0.);vec3 c=mix(n,b,smoothstep(0.,.16,y));c=mix(c,a,smoothstep(.08,.65,y));float s=max(dot(q,d),0.);c+=sc*(pow(s,900.)*7.+pow(s,24.)*.16+pow(s,5.)*.07)*di;vec2 u=q.xz/(q.y+.35)*70.;float r=hh(floor(u));c+=vec3(.8,.9,1.2)*step(.985,r)*smoothstep(.5,0.,length(fract(u)-.5))*smoothstep(.05,.35,y)*es*(.6+.6*sin(ti*2.+r*900.));float cl=vn(q.xz/(q.y+.2)*1.7+ti*.012)*.6+vn(q.xz/(q.y+.2)*4.1-ti*.02)*.4;c=mix(c,mix(b,n,.4)*1.05,smoothstep(.55,.85,cl)*.5*smoothstep(.02,.3,y));
+      if(au>0.){float w=q.x*2.6+sin(q.z*3.+ti*.13)*.7,h=0.;for(int k=0;k<3;k++){float f=float(k),x=w+f*.9+vn(vec2(q.z*3.+f*7.,ti*.12))*1.1;h+=exp(-pow(fract(x*.5)-.5,2.)*42.)*(.5+.5*vn(vec2(q.z*26.+f*3.,ti*.5)));}c+=mix(vec3(.05,.9,.45),vec3(.45,.15,.95),smoothstep(.2,.7,y))*h*smoothstep(.08,.26,y)*smoothstep(.95,.3,y)*au*.55;}gl_FragColor=vec4(c,1.);gN=vec4(.5,.5,1.,0.);}`,
+    });
+    const d = new T.Mesh(new T.SphereGeometry(500, 32, 20), m);
+    d.frustumCulled = false;
+    d.renderOrder = -10;
+    this.esc.add(d);
+    /* cordillera lejana: toma el color de la niebla del estilo */
+    const p = [],
+      c = [],
+      N = 140,
+      n = this.n;
+    for (const [R0, H, s] of [
+      [150, 34, 2.2],
+      [250, 88, 3.4],
+    ])
+      for (let i = 0; i < N; i++) {
+        const f = (j) => {
+          const a = ((j % N) / N) * TAU,
+            q = (0.45 + 0.75 * Math.abs(n.fbm(Math.cos(a) * s + s, Math.sin(a) * s, 4)) * 1.7) * H;
+          return [Math.cos(a) * R0, q, Math.sin(a) * R0];
+        };
+        const x = f(i),
+          y = f(i + 1),
+          m1 = (q, k, o2) => [q[0] * k, q[1] * o2 - 2, q[2] * k];
+        const t = [
+          [x, m1(x, 0.965, 0.5), y, 1, 0.5, 1],
+          [y, m1(x, 0.965, 0.5), m1(y, 0.965, 0.5), 1, 0.5, 0.5],
+          [m1(x, 0.965, 0.5), m1(x, 0.93, -0.3), m1(y, 0.965, 0.5), 0.5, 0.1, 0.5],
+          [m1(y, 0.965, 0.5), m1(x, 0.93, -0.3), m1(y, 0.93, -0.3), 0.5, 0.1, 0.1],
+        ];
+        for (const q of t) {
+          p.push(...q[0], ...q[1], ...q[2]);
+          for (let k = 3; k < 6; k++) c.push(q[k], q[k], q[k]);
+        }
+      }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    g.setAttribute('co', new T.Float32BufferAttribute(c, 3));
+    this.esc.add(
+      new T.Mesh(
+        g,
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: this.uC,
+          vertexShader:
+            'attribute vec3 co;varying float k;void main(){k=co.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader:
+            'layout(location=1) out highp vec4 gN;varying float k;uniform vec3 a,n,sc;void main(){gl_FragColor=vec4(mix(mix(a,n,.55),n*1.25+sc*.12,k*.8),1.);gN=vec4(.5,.5,1.,0.);}',
+        }),
+      ),
+    );
+  }
+  suelo(seg) {
+    const t = this.tam * 1.3,
+      g = new T.PlaneGeometry(t, t, seg, seg);
+    g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position,
+      c = [];
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i),
+        z = P.getZ(i),
+        y = this.h(x, z),
+        e = 1.4;
+      P.setY(i, y);
+      const cu = this.h(x + e, z) + this.h(x - e, z) + this.h(x, z + e) + this.h(x, z - e) - 4 * y,
+        k = clamp(1 - cu * 0.22, 0.74, 1.06);
+      c.push(k, k, k);
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, matNieve(this.ras));
+    m.receiveShadow = true;
+    this.esc.add(m);
+  }
+  /* ── colisionadores: cilindros ('c') y cajas giradas ('b') en una rejilla de 4 m ── */
+  mete(c) {
+    c.i = this.cols.length;
+    c.sello = 0;
+    this.cols.push(c);
+    const r = c.t === 'c' ? c.r : hyp(c.hx, c.hz);
+    for (let i = Math.floor((c.x - r) / 4); i <= Math.floor((c.x + r) / 4); i++)
+      for (let j = Math.floor((c.z - r) / 4); j <= Math.floor((c.z + r) / 4); j++) {
+        const k = i * 4096 + j;
+        let l = this.rej.get(k);
+        if (!l) this.rej.set(k, (l = []));
+        l.push(c);
+      }
+    return c;
+  }
+  /** Retira un colisionador (algo se ha roto) y pone al día el mapa de rutas. */
+  saca(c) {
+    if (c && !c.no) {
+      c.no = true;
+      this.rehaz(c);
+      this.ver++;
+    }
+  }
+  cil(x, z, r, y0, y1, e) {
+    return this.mete({ t: 'c', x, z, r, y0, y1, ...e });
+  }
+  caja(x, z, hx, hz, yaw, y0, y1, e) {
+    return this.mete({ t: 'b', x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), yaw, y0, y1, ...e });
+  }
+  /** Llama a `f` con cada colisionador que haya cerca. `f` no puede volver a llamar aquí ni a `rayo`: comparten la marca de «ya visto». */
+  cerca(x, z, r, f) {
+    const i0 = Math.floor((x - r) / 4),
+      i1 = Math.floor((x + r) / 4),
+      j0 = Math.floor((z - r) / 4),
+      j1 = Math.floor((z + r) / 4);
+    if (i0 === i1 && j0 === j1) {
+      const l = this.rej.get(i0 * 4096 + j0);
+      if (l) for (const c of l) if (!c.no) f(c);
+      return;
+    }
+    const s = ++this.sello;
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const l = this.rej.get(i * 4096 + j);
+        if (l)
+          for (const c of l)
+            if (!c.no && c.sello !== s) {
+              c.sello = s;
+              f(c);
+            }
+      }
+  }
+  /** ¿Cabe un círculo de radio r en (x,z)? */
+  libre(x, z, r = 0.8) {
+    let ok = true;
+    this.cerca(x, z, r + 0.5, (c) => {
+      const d =
+        c.t === 'c'
+          ? hyp(c.x - x, c.z - z) - c.r
+          : Math.max(Math.abs((x - c.x) * c.c - (z - c.z) * c.s) - c.hx, Math.abs((x - c.x) * c.s + (z - c.z) * c.c) - c.hz);
+      if (d < r) ok = false;
+    });
+    return ok;
+  }
+  /** ¿Hay una plataforma entre los puntos `a` y `b`? Los golpes y las explosiones no atraviesan su suelo. */
+  separa(a, b) {
+    const en = (c, p) => Math.abs(p.x - c.x) < c.hx && Math.abs(p.z - c.z) < c.hz;
+    return this.plats.some((c) => a.y > c.y1 !== b.y > c.y1 && (en(c, a) || en(c, b)));
+  }
+  /** Altura a la que se pisa en (x, z): el suelo o la plataforma (`plats`) más alta que quede por debajo de `y`. */
+  piso(x, z, y = 1e9) {
+    let f = this.h(x, z);
+    for (const c of this.plats) {
+      const a = x - c.x,
+        b = z - c.z;
+      if (!c.no && c.y1 > f && c.y1 < y + 0.7 && Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(a * c.s + b * c.c) < c.hz) f = c.y1;
+    }
+    return f;
+  }
+  hueco(r, x, z, a, rad = 0.8) {
+    for (let i = 0; i < 40; i++) {
+      const X = x + (r() * 2 - 1) * a,
+        Z = z + (r() * 2 - 1) * a;
+      if (this.libre(X, Z, rad)) return [X, Z];
+    }
+    return [x, z];
+  }
+  arbol(x, z, s = 1, v, col = true) {
+    if (this.claros.some((q) => hyp(x - q[0], z - q[1]) < (q[2] || 4.6))) return;
+    v = v ?? Math.floor(this.r() * 3);
+    const y = this.h(x, z);
+    this.arb[v].push([x, y - 0.15, z, s, this.r() * TAU]);
+    if (col) this.cil(x, z, 0.32 * s + 0.08, y - 1, y + 9 * s);
+  }
+  roca(x, z, s) {
+    const y = this.h(x, z);
+    this.lo.piedra.add(ROCA(s, (this.r() * 1e6) | 0), M4(x, y + s * 0.15, z, this.r() * TAU), '#5b6474');
+    this.cil(x, z, s * 0.84, y - 1, y + s * 0.72);
+  }
+  bosque(n, f) {
+    let i = 0,
+      k = 0;
+    const t = this.tam / 2;
+    while (i < n && k++ < n * 20) {
+      const x = (this.r() * 2 - 1) * t * 1.2,
+        z = (this.r() * 2 - 1) * t * 1.2;
+      if (!f(x, z) || !this.libre(x, z, 1.7)) continue;
+      this.r() < 0.08 ? this.roca(x, z, 0.6 + this.r()) : this.arbol(x, z, 0.8 + this.r() * 0.7);
+      i++;
+    }
+  }
+  luzP(x, y, z, c, i, d) {
+    const l = new T.PointLight(c, i, d, 1.7);
+    l.position.set(x, y, z);
+    this.esc.add(l);
+    this.luces.push({ l, i, f: this.r() * 9 });
+    return l;
+  }
+  halo(x, y, z, c, s, a = 0.5) {
+    if (!hayDOM) return;
+    const m = new T.Sprite(
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: { t: { value: HALO() }, c: { value: new T.Color(c) }, o: { value: a } },
+        vertexShader:
+          'varying vec2 u;void main(){u=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*p;}',
+        fragmentShader:
+          SIN_N +
+          'varying vec2 u;uniform sampler2D t;uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c*texture2D(t,u).a*o,1.);gN=vec4(0.);}',
+      }),
+    );
+    Object.defineProperty(m.material, 'opacity', {
+      set(v) {
+        m.material.uniforms && (m.material.uniforms.o.value = v);
+      },
+      get() {
+        return m.material.uniforms ? m.material.uniforms.o.value : 1;
+      },
+    });
+    m.userData.a = a;
+    m.position.set(x, y, z);
+    m.scale.setScalar(s);
+    this.halos.push(m);
+    this.esc.add(m);
+    return m;
+  }
+  /** Haz de luz bajo una farola: solo lo encienden los estilos con `conos`. */
+  cono(x, y, z, c, r = 2.6) {
+    const m = new T.Mesh(
+      new T.CylinderGeometry(0.12, r, y - this.h(x, z), 20, 1, true),
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+        blending: T.AdditiveBlending,
+        uniforms: { c: { value: new T.Color(c) }, k: { value: 0 }, ti: TI },
+        vertexShader:
+          'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+        fragmentShader:
+          SIN_N +
+          'varying vec2 u;varying vec3 n,v;uniform vec3 c;uniform float k;void main(){float f=pow(clamp(abs(dot(normalize(n),normalize(v))),0.,1.),2.2);gl_FragColor=vec4(c*k*f*pow(clamp(u.y,0.,1.),1.6)*.34,1.);gN=vec4(0.);}',
+      }),
+    );
+    m.position.set(x, (y + this.h(x, z)) / 2, z);
+    m.visible = false;
+    m.renderOrder = 4;
+    this.conos.push(m);
+    this.esc.add(m);
+  }
+  /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
+  cierra() {
+    const g = [PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1), PINO(this.o.sem + 2, 10.4, 2.1, 13, 1.5), PINO(this.o.sem + 3, 7.2, 2.6, 10, 0.8)],
+      k = new T.Color(),
+      m = new T.Matrix4();
+    this.arb.forEach((l, i) => {
+      if (!l.length) return;
+      const I = new T.InstancedMesh(g[i], MAT.pino, l.length);
+      l.forEach((q, j) => {
+        m.compose(
+          v3(q[0], q[1], q[2]),
+          new T.Quaternion().setFromEuler(new T.Euler((this.r() - 0.5) * 0.07, q[4], (this.r() - 0.5) * 0.07)),
+          v3(q[3], q[3] * (0.92 + this.r() * 0.2), q[3]),
+        );
+        I.setMatrixAt(j, m);
+        k.setScalar(0.8 + this.r() * 0.35);
+        I.setColorAt(j, k);
+      });
+      I.castShadow = I.receiveShadow = true;
+      I.frustumCulled = false;
+      this.esc.add(I);
+    });
+    for (const q in this.lo) {
+      const l = this.lo[q];
+      if (!l.i) continue;
+      /* en un mapa grande, partido: la cámara y la sombra se ahorran lo que no ven. En uno pequeño se ve casi todo y solo suma llamadas */
+      for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
+        const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
+        e.castShadow = e.receiveShadow = q !== 'luz';
+        this.esc.add(e);
+      }
+      this.lo[q] = null;
+    }
+    this.nieva(2200);
+  }
+  nieva(n) {
+    const p = new Float32Array(n * 3),
+      s = new Float32Array(n);
+    for (let i = 0; i < n * 3; i++) p[i] = Math.random();
+    for (let i = 0; i < n; i++) s[i] = Math.random();
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(p, 3));
+    g.setAttribute('s', new T.BufferAttribute(s, 1));
+    this.uN = { ti: TI, o: { value: v3() }, c: { value: new T.Color() }, px: { value: 1 }, k: { value: 1 }, g: { value: 1 } };
+    const m = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: this.uN,
+      vertexShader: `attribute float s;uniform float ti,px,g;uniform vec3 o;varying float a;void main(){float L=46.;vec3 q=position*L+vec3(.9,-2.1,.5)*(ti*(.6+s*.8))+vec3(sin(ti*.9+s*50.),0.,cos(ti*.7+s*40.))*.5;q=mod(q-o,vec3(L))-L*.5+o;vec4 e=viewMatrix*vec4(q,1.);float d=-e.z;gl_PointSize=clamp(px*(.03+.05*s)*g/max(d,.2),1.2,26.);a=(1.-smoothstep(L*.36,L*.5,length(q-o)))*smoothstep(.3,1.6,d)*(.35+.5*s);gl_Position=projectionMatrix*e;}`,
+      fragmentShader:
+        SIN_N +
+        'uniform vec3 c;uniform float k;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,a*k*smoothstep(.5,.12,d));gN=vec4(0.);}',
+    });
+    const P = new T.Points(g, m);
+    P.frustumCulled = false;
+    P.renderOrder = 5;
+    this.esc.add(P);
+  }
+  frame(foco) {
+    const s = this.sol,
+      d = this.dir,
+      q = ((this.rs * 2) / 2048) * 8,
+      x = Math.round(foco.x / q) * q,
+      y = Math.round(foco.y / 2) * 2,
+      z = Math.round(foco.z / q) * q;
+    s.target.position.set(x, y, z);
+    s.position.set(x + d.x * 80, y + d.y * 80, z + d.z * 80);
+    for (const l of this.luces) l.l.intensity = l.i * this.kL * (1 + 0.12 * Math.sin(TI.value * 9 + l.f) * Math.sin(TI.value * 5.3 + l.f));
+    if (this.uN) {
+      this.uN.o.value.copy(foco);
+      this.uN.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    }
+    this.ras.act(render.R);
+  }
+  /* ── mapa de distancias al jugador: los enemigos lo bajan para rodear paredes ── */
+  rejilla() {
+    const N = this.tam | 0,
+      h = N >> 1;
+    if (!this.cd) {
+      this.cd = new Uint16Array(N * N);
+      this.cq = new Int32Array(N * N);
+      this.alt = new Float64Array(N * N).fill(NaN);
+    }
+    this.cg = new Uint8Array(N * N);
+    for (const c of this.cols) this.marca(c, 0, N - 1, 0, N - 1);
+  }
+  /** Apunta en la rejilla las casillas que tapa `c`, sin salir de las que se dan. */
+  marca(c, i0, i1, j0, j1) {
+    if (c.no) return;
+    const N = this.tam | 0,
+      h = N >> 1,
+      g = this.cg,
+      r = (c.t === 'c' ? c.r : hyp(c.hx, c.hz)) + 0.5,
+      iN = Math.min(i1, c.x + r + h),
+      jN = Math.min(j1, c.z + r + h);
+    for (let i = Math.max(i0, Math.floor(c.x - r + h)); i <= iN; i++)
+      for (let j = Math.max(j0, Math.floor(c.z - r + h)); j <= jN; j++) {
+        const X = i - h + 0.5,
+          Z = j - h + 0.5,
+          k = i * N + j;
+        if (g[k]) continue;
+        /* el terreno no cambia: la altura de cada celda se mira una sola vez */
+        let y = this.alt[k];
+        if (y !== y) y = this.alt[k] = this.h(X, Z);
+        if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
+        const a = X - c.x,
+          b = Z - c.z;
+        if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
+          g[k] = 1;
+      }
+  }
+  /** Se ha puesto o quitado `c` en plena partida: rehace solo sus casillas. La rejilla entera daría un tirón. */
+  rehaz(c) {
+    if (!this.cg) return;
+    const N = this.tam | 0,
+      h = N >> 1,
+      r = (c.t === 'c' ? c.r : hyp(c.hx, c.hz)) + 0.5,
+      i0 = Math.max(0, Math.floor(c.x - r + h)),
+      i1 = Math.min(N - 1, Math.floor(c.x + r + h)),
+      j0 = Math.max(0, Math.floor(c.z - r + h)),
+      j1 = Math.min(N - 1, Math.floor(c.z + r + h));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) this.cg[i * N + j] = 0;
+    for (const q of this.cols) this.marca(q, i0, i1, j0, j1);
+  }
+  campo(x, z) {
+    if (!this.cg) this.rejilla();
+    this.mapa([[x, z]], this.cd);
+  }
+  /** Distancia desde uno o varios puntos a todo el mapa. Sin `d`, en una tabla nueva. */
+  mapa(ps, d) {
+    if (!this.cg) this.rejilla();
+    d ||= new Uint16Array(this.cd.length);
+    const N = this.tam | 0,
+      h = N >> 1,
+      q = this.cq,
+      g = this.cg;
+    d.fill(65535);
+    let a = 0,
+      b = 0;
+    for (const [x, z] of ps) {
+      const s = clamp(Math.floor(x + h), 1, N - 2) * N + clamp(Math.floor(z + h), 1, N - 2);
+      d[s] = 0;
+      q[b++] = s;
+    }
+    while (a < b) {
+      const c = q[a++],
+        e = d[c] + 1;
+      for (const o of [1, -1, N, -N]) {
+        const k = c + o;
+        if (k < 0 || k >= N * N || g[k] || d[k] <= e) continue;
+        d[k] = e;
+        q[b++] = k;
+      }
+    }
+    return d;
+  }
+  dist(x, z) {
+    const N = this.tam | 0,
+      h = N >> 1,
+      i = Math.floor(x + h),
+      j = Math.floor(z + h);
+    if (!this.cd || i < 1 || j < 1 || i > N - 2 || j > N - 2) return 65535;
+    let m = 65535;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) m = Math.min(m, this.cd[(i + a) * N + j + b]);
+    return m;
+  }
+  /** Paso cuesta abajo por un mapa de distancias; por defecto, el que lleva a Cardo. */
+  baja(x, z, o, d = this.cd) {
+    if (!this.cg) return null;
+    const N = this.tam | 0,
+      h = N >> 1,
+      i = Math.floor(x + h),
+      j = Math.floor(z + h);
+    if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return null;
+    let m = d[i * N + j],
+      bx = 0,
+      bz = 0;
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++) {
+        if (!a && !b) continue;
+        if (a && b && (this.cg[(i + a) * N + j] || this.cg[i * N + j + b])) continue;
+        const v = d[(i + a) * N + j + b];
+        if (v < m) {
+          m = v;
+          bx = a;
+          bz = b;
+        }
+      }
+    if (!bx && !bz) return null;
+    o.set(i + bx + 0.5 - h - x, 0, j + bz + 0.5 - h - z).normalize();
+    return o;
+  }
+  fin() {
+    this.ras.fin();
+    const c = new Set([...Object.values(MAT), lucM, siluM]);
+    this.esc.traverse((o) => {
+      if (o.geometry && !o.userData.comun) o.geometry.dispose();
+      if (o.isInstancedMesh) o.dispose();
+      if (!o.material || c.has(o.material)) return;
+      o.material.map?.dispose(); // la letra de los carteles
+      render.suelta(o.material);
+    });
+    this.sol.shadow.map && this.sol.shadow.map.dispose();
+  }
+}
+
+export { Mundo };

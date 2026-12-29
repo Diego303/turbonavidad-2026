@@ -1,0 +1,28 @@
+{
+  "name": "turbonavidad-2026",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Roguelike de acción y sigilo en 3D para navegador. Un duende mercenario jubilado contra Krampus.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.js\"",
+    "formato": "prettier --write --log-level warn .",
+    "verifica": "prettier --check --log-level warn . && pnpm test && pnpm build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  },
+  "packageManager": "pnpm@12.6.0"
+}

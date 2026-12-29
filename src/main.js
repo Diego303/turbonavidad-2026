@@ -1,0 +1,499 @@
+import './ui/fuentes.css';
+import './ui/estilos.css';
+/** Arranque, bucle y paso entre pantallas. */
+import * as T from 'three';
+import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
+import { FX, cam, render } from './nucleo/render.js';
+import { piezas } from './actores/rig.js';
+import { A, MUS, S, ahoga, audio } from './nucleo/audio.js';
+import { ACTOS, NIVELES, nivel } from './juego/niveles.js';
+import { E, conecta, mando, olvida, pulsa, suelta, tecla, toma } from './nucleo/entrada.js';
+import { H, Partida } from './juego/partida.js';
+import { ponEstilo } from './estilos/pon.js';
+import {
+  aviso,
+  caminos,
+  capa,
+  creditos,
+  eligeRiesgo,
+  final,
+  finRiesgo,
+  laboratorio,
+  mejora,
+  montaMenu,
+  pausa,
+  pintaDespensa,
+  pintaMenu,
+  pintaReto,
+  pintaTeclas,
+  quita,
+} from './ui/ui.js';
+import { Cine } from './juego/cine.js';
+import { TONO, frase } from './juego/guion.js';
+import { ofrece } from './juego/mejoras.js';
+import { RUTAS, cruce, retoDe } from './juego/rutas.js';
+import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
+import { OBJETOS } from './juego/objetos.js';
+import { LAB, defLab } from './juego/laboratorio.js';
+import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
+import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
+import { Marcador } from './ui/marcador.js';
+import { borra, guarda, recupera } from './juego/guardado.js';
+import { UM, muestras } from './mundo/materiales.js';
+import { JUG } from './actores/jugador.js';
+
+const lien = $('c');
+render.monta(lien);
+piezas();
+let RUN = null,
+  cargando = false,
+  ta = performance.now(),
+  mF = 0,
+  nF = 0,
+  giro = 0, // intentos: la ruleta no reparte siempre en el mismo orden
+  buen = 0,
+  mide = null;
+
+function limpia() {
+  const j = G.J;
+  G.J = null;
+  if (j) {
+    j.vivo = false;
+    if (j.cine) {
+      j.cine = null;
+      $('cine').hidden = true;
+    }
+    j.cierra();
+  }
+  document.body.classList.remove('encine');
+  $('gui').style.opacity = 0;
+  $('hV').hidden = $('rul').hidden = true;
+  $('tip').classList.remove('v');
+  $('gran').classList.remove('va');
+  ahoga(0);
+}
+/** Crea la partida del nivel actual. `intro`: con conversación si el nivel la tiene. */
+function arranca(intro) {
+  if (cargando) return;
+  cargando = true;
+  const rie = RUN.modo === 'riesgo';
+  if (!RUN.reto && !RUN.lab && !rie) guarda(RUN);
+  const def = RUN.lab ? defLab(RUN.lab) : rie ? defRiesgo(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  if (!RUN.reto) def.giro = giro++;
+  document.body.classList.toggle('lab', !!RUN.lab);
+  document.body.classList.toggle('riesgo', rie);
+  document.body.classList.add('jug');
+  document.body.classList.remove('menu');
+  const va = () => {
+    limpia();
+    olvida();
+    const j = new Partida(def, RUN);
+    G.J = j;
+    j.monta();
+    if (j.rie) j.rie.marc = new Marcador(j.rie);
+    ponEstilo(j.w);
+    render.calienta(j.w.esc, muestras());
+    quita();
+    cargando = false;
+    MUS.on = 1;
+    MUS.bpm = j.mis.bpm;
+    ta = performance.now();
+    const ya = () => {
+      j.vivo = true;
+      if (!def.lab) j.grande(j.obj[0].t, 1.9);
+    };
+    $('hN').textContent = def.lab ? 'Laboratorio' : rie ? def.nom : `${def.niv}. ${def.nom}`;
+    $('labC').textContent = def.lab ? conTecla(LAB[def.lab].como) : '';
+    if (intro && def.voz) new Cine(j, def.voz, ya);
+    else ya();
+  };
+  if (intro) {
+    const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
+    capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
+    setTimeout(va, 90);
+  } else va();
+}
+/** Los textos dicen «X»: si se ha cambiado la tecla, se pone la suya. */
+const conTecla = (s) => (E.tac ? s.replace(/\bX\b/g, 'Habilidad') : s.replace(/\bX\b/g, tecla('loco')));
+function juega(n = 1) {
+  audio();
+  const con = despensa().objeto;
+  RUN = { niv: n, mej: {}, sem: (Math.random() * 1e6) | 0, objetos: con ? [con] : [] };
+  if (n === 1 && !mem.get('jugado', 0)) RUN.sem = 41;
+  mem.set('jugado', 1);
+  arranca(true);
+}
+/** Sigue la partida guardada donde se dejó: al empezar el nivel o, si ya estaba ganado, eligiendo mejora. */
+function continua() {
+  const q = recupera();
+  if (!q) return juega(1);
+  audio();
+  RUN = q.run;
+  if (!q.pend) return arranca(true);
+  document.body.classList.remove('menu');
+  q.pend === 3 ? camina() : elige(q.pend);
+}
+/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. `marca`: la que había al empezar. */
+function riesgo(dif = 'media', sem, intro = true) {
+  audio();
+  RUN = { ...nuevaRiesgo(dif, sem), marca: eligeDif(dif) };
+  arranca(intro);
+}
+/** Elegir dificultad antes de salir. */
+function abreRiesgo() {
+  audio();
+  eligeRiesgo(marcas(), { va: riesgo, sale: titulo });
+}
+/** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
+function reto() {
+  audio();
+  const q = retoDe();
+  pintaReto(q, {
+    va() {
+      RUN = q;
+      arranca(true);
+    },
+    sale: titulo,
+  });
+}
+/** Laboratorio: lista de mecánicas. Se abre desde el título o al pausar dentro. No toca la partida guardada. */
+function abreLab() {
+  const j = G.J,
+    d = j?.def.lab;
+  audio();
+  if (d) para(j);
+  laboratorio(d, {
+    prueba(id) {
+      RUN = { niv: 3, mej: {}, sem: 77, lab: id };
+      arranca(false);
+    },
+    sigue: () => (d ? sigue(j) : titulo()),
+    sale: titulo,
+  });
+}
+/** Salta a la mecánica siguiente o a la anterior. */
+function otraLab(k = 1) {
+  if (!G.J?.def.lab || !G.J.vivo || G.J.pausa) return;
+  const l = Object.keys(LAB);
+  RUN.lab = l[(l.indexOf(RUN.lab) + k + l.length) % l.length];
+  arranca(false);
+}
+/** Pantalla de título: el propio juego, con la cámara dando vueltas a la plaza. */
+function titulo() {
+  limpia();
+  olvida();
+  quita();
+  document.body.classList.remove('jug', 'lab', 'riesgo');
+  document.body.classList.add('menu');
+  const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
+  G.J = j;
+  j.monta();
+  j.titulo = 0.001;
+  FX.neg = 1;
+  ponEstilo(j.w);
+  MUS.on = 0;
+  pintaMenu(recupera());
+  ta = performance.now();
+}
+G.termina = (j) => {
+  j.vivo = false;
+  $('hV').hidden = true;
+  /* lo que se dice al terminar, antes de la repetición y la nota */
+  if (j.fin === 'bien' && j.def.vozFin && !j.hablado) {
+    j.hablado = true;
+    new Cine(j, j.def.vozFin, () => G.termina(j));
+    return;
+  }
+  if (j.fin === 'bien' && j.gra.f.length > 60 && !calmo) {
+    $('gran').classList.remove('va');
+    j.empiezaRep();
+    return;
+  }
+  resultado(j);
+};
+function para(j) {
+  j.pausa = true;
+  $('avi').classList.remove('v');
+  ahoga(1);
+}
+function sigue(j) {
+  quita();
+  j.hud();
+  j.pausa = false;
+  olvida();
+  ahoga(0);
+  ta = performance.now();
+}
+function pausar() {
+  const j = G.J;
+  if (!j || !j.vivo || j.pausa || j.fin || j.titulo) return;
+  if (j.def.lab) return abreLab();
+  para(j);
+  const abre = () =>
+    pausa(
+      {
+        teclas: () => pintaTeclas(abre),
+        sigue: () => sigue(j),
+        repite() {
+          arranca(false);
+        },
+        /* solo en Riesgo: se deja aquí la partida y cuenta lo que se haya llegado */
+        acaba() {
+          j.vivo = false;
+          finRie(j);
+        },
+        sale: titulo,
+      },
+      j.rie,
+    );
+  abre();
+}
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído o lo deja, se acabó la partida. */
+function finRie(j) {
+  if (j.fin === 'bien') RUN.etapa++;
+  /* se apunta en cada etapa: si se cierra la página a medias, la marca queda */
+  apuntaMarca(RUN);
+  if (j.fin === 'bien') return arranca(true);
+  finRiesgo(j.rie, { marca: RUN.marca, nueva: supera(RUN, RUN.marca) }, { repite: otraVez, sale: titulo });
+}
+/** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
+function otraVez() {
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false);
+  arranca(false);
+}
+function resultado(j) {
+  if (j.rie) return finRie(j);
+  const t = j.t,
+    d = j.def,
+    R0 = d.rangos,
+    ra = t < R0[0] ? 'S' : t < R0[1] ? 'A' : t < R0[2] ? 'B' : 'C',
+    rk = 'rec-' + d.niv,
+    bien = j.fin === 'bien',
+    ruta = RUTAS[RUN.ruta];
+  let re = mem.get(rk, null),
+    nueva = bien && (re === null || t < re),
+    galletas = 0;
+  if (RUN.reto) {
+    re = despensa().dia === RUN.reto ? despensa().mejor : null;
+    nueva = false;
+    if (bien) {
+      const q = apuntaReto(RUN.reto, t);
+      ({ galletas, nueva } = q);
+      re = q.mejor;
+    }
+  } else if (bien) {
+    if (nueva) mem.set(rk, t);
+    /* repetir un nivel ya cobrado no da más galletas ni más objetos */
+    if (RUN.pag !== d.niv) {
+      RUN.pag = d.niv;
+      galletas = premio(ra, j.vistos, ruta);
+      suma(galletas);
+      if (ruta?.objeto && j.objs.l.length < j.objs.max) j.objs.l.push(Object.keys(OBJETOS)[(RUN.sem + d.niv) % 4]);
+    }
+  }
+  const mejs = j.conCarta || ruta?.doble ? 2 : 1;
+  if (bien && !RUN.reto) mem.set('max', Math.max(mem.get('max', 1), Math.min(NIVELES.length, d.niv + 1)));
+  if (bien && !RUN.reto) d.niv < NIVELES.length ? guarda({ ...RUN, objetos: j.objs.l }, mejs) : borra();
+  const fr = frase(d.niv, bien, j.bajas);
+  for (let i = 0; i < 9; i++) setTimeout(() => S.voz(TONO[fr[0]]), i * 80);
+  final(
+    { bien, ra, t, re, nueva, j, fr, R: R0, acaba: d.niv >= NIVELES.length, galletas, reto: RUN.reto },
+    {
+      sigue() {
+        if (d.niv >= NIVELES.length) return creditos({ sale: titulo });
+        RUN.objetos = j.objs.l;
+        elige(mejs);
+      },
+      repite() {
+        arranca(false);
+      },
+      sale: titulo,
+    },
+  );
+}
+/** Elegir mejora; la carta escondida da una segunda. */
+function elige(n) {
+  const l = ofrece(RUN.mej, 3, rng(RUN.sem + RUN.niv * 7919 + n));
+  if (!l.length) return camina();
+  mejora(l, n, RUN.mej, (id) => {
+    RUN.mej[id] = (RUN.mej[id] || 0) + 1;
+    S.coge();
+    if (n < 2) return camina();
+    guarda(RUN, n - 1);
+    elige(n - 1);
+  });
+}
+/** Elegir por dónde se va al siguiente nivel. */
+function camina() {
+  guarda(RUN, 3);
+  caminos(cruce(RUN), NIVELES[RUN.niv].nom, (id) => {
+    RUN.ruta = id;
+    RUN.niv++;
+    S.coge();
+    arranca(true);
+  });
+}
+
+function cuadro(dt) {
+  const j = G.J;
+  if (!j) return;
+  TI.value += dt * (j.ts ?? 1);
+  if (j.rep) {
+    if (toma('finta', 200) || toma('b0', 200) || !j.repite(dt)) {
+      j.rep = null;
+      resultado(j);
+      j.pausa = true;
+    }
+  } else {
+    /* en Riesgo la R no tira una partida larga por un dedazo: solo vale cuando ya se ha caído */
+    if (toma('otra', 400) && ((j.vivo && !j.rie) || j.fin === 'mal') && !j.cine) return otraVez();
+    if (j.vivo || j.fin) {
+      j.acc += Math.min(dt, 0.05) * j.ts;
+      let n = 0;
+      while (G.J === j && j.acc >= H && n++ < 9) {
+        j.acc -= H;
+        j.paso(H);
+      }
+      if (G.J !== j) return;
+      if (n >= 9) j.acc = 0;
+    }
+    j.frame(dt, clamp(j.acc / H, 0, 1));
+  }
+  if (G.J) render.pinta(G.J.w.esc);
+}
+function bucle(t) {
+  requestAnimationFrame(bucle);
+  const dr = (t - ta) / 1e3;
+  ta = t;
+  mando(ENT);
+  const j = G.J;
+  if (!j || j.pausa || cargando || document.hidden) return;
+  cuadro(clamp(dr, 0.0005, 0.05));
+  if (mide) mide(dr);
+  /* si el equipo no llega, baja la resolución; si le sobra, la sube */
+  mF += dr;
+  if (++nF >= 45) {
+    const m = (mF / nF) * 1e3;
+    mF = nF = 0;
+    if (m > 21 && render.escala > 0.5) {
+      render.escalaA(Math.max(0.5, render.escala * 0.85));
+      buen = 0;
+    } else if (m < 10.5 && render.escala < 1 && ++buen > 8) {
+      render.escalaA(Math.min(1, render.escala * 1.12));
+      buen = 0;
+    }
+  }
+}
+/** Pausa o sigue: Esc, P y el botón Start del mando. */
+function conmuta() {
+  const s = document.querySelector('[data-a=sigue][data-esc]');
+  s ? s.click() : pausar();
+}
+const ENT = {
+  audio,
+  pausa: conmuta,
+  /* qué menú hay delante, para moverse por él con el mando */
+  menu: () => (!$('capa').hidden ? $('capa') : G.J?.cine ? $('cine') : G.J?.titulo ? $('menu') : null),
+  jugando: () => !!(G.J && (G.J.vivo || G.J.rep) && !G.J.cine && !G.J.pausa),
+  enJuego: () => !!(G.J && !G.J.titulo && !G.J.pausa),
+  pierdeFoco: pausar,
+  tecla(e) {
+    const j = G.J;
+    if (e.code === 'KeyM' && !e.repeat) {
+      A.mudo = !A.mudo;
+      mem.set('mudo', A.mudo);
+      if (A.sal) A.sal.gain.value = A.mudo ? 0 : OP.vol;
+      aviso(A.mudo ? 'Sin sonido' : 'Con sonido');
+      return true;
+    }
+    if (e.code === 'KeyN' && !e.repeat && j?.def.lab) {
+      otraLab(e.shiftKey ? -1 : 1);
+      return true;
+    }
+    if (j && j.cine) {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        if (!e.repeat) j.cine.sigue();
+        return true;
+      }
+      if (e.code === 'Escape') {
+        j.cine.acaba();
+        return true;
+      }
+    }
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      conmuta();
+      return true;
+    }
+    const c = !$('capa').hidden;
+    if (c && e.code === 'KeyR') {
+      const b = document.querySelector('#capa [data-a=repite]');
+      b && b.click();
+      return true;
+    }
+    return c && e.target.closest?.('input,button') !== null && e.code !== 'KeyR';
+  },
+};
+conecta(lien, ENT);
+/* rueda o botón central: tiempo lento */
+lien.addEventListener('mousedown', (e) => {
+  if (e.button === 1) {
+    e.preventDefault();
+    pulsa('lento');
+  }
+});
+$('cine').onclick = () => G.J && G.J.cine && G.J.cine.sigue();
+$('cS').onclick = (e) => {
+  e.stopPropagation();
+  G.J && G.J.cine && G.J.cine.acaba();
+};
+$('pau').onclick = pausar;
+addEventListener('resize', () => render.mide());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pausar();
+});
+OP.gorro = despensa().gorro;
+montaMenu({ juega, continua, riesgo: abreRiesgo, reto, despensa: () => pintaDespensa(titulo), lab: abreLab, otraLab: () => otraLab() });
+titulo();
+requestAnimationFrame(bucle);
+/* gancho para las pruebas automáticas: solo con ?prueba en la dirección */
+if (location.search.includes('prueba')) {
+  /* contador para medir en equipos reales: media, peor fotograma, resolución y llamadas de dibujo */
+  const e = document.createElement('div');
+  e.id = 'fps';
+  document.body.append(e);
+  let s = 0,
+    n = 0,
+    peor = 0;
+  mide = (dr) => {
+    s += dr;
+    n++;
+    peor = Math.max(peor, dr);
+    if (s < 0.5) return;
+    e.textContent = `${Math.round(n / s)} fps   ${((s / n) * 1e3).toFixed(1)} ms   peor ${(peor * 1e3).toFixed(0)} ms\n${Math.round(render.escala * 100)} % de resolución   ${render.R.info.render.calls} llamadas`;
+    s = n = peor = 0;
+  };
+  window.__t = {
+    G,
+    E,
+    cuadro,
+    pulsa,
+    suelta,
+    arranca,
+    juega,
+    riesgo,
+    render,
+    cam,
+    TI,
+    FX,
+    UM,
+    JUG,
+    T,
+    set RUN(v) {
+      RUN = v;
+    },
+    get RUN() {
+      return RUN;
+    },
+  };
+}

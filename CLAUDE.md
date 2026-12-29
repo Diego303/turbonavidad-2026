@@ -1,0 +1,93 @@
+# TurboNavidad 2026
+
+Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Dos modos: la historia, 15 niveles en 4 actos, y Riesgo de Nieve, sin final. Aspecto de tebeo.
+
+**Antes de diseñar algo nuevo, lee `docs/DISENO-TECNICO.md`** (qué es el juego y por qué), `docs/MODOS.md` (la ruleta de la historia y Riesgo de Nieve) y `docs/PLAN.md` (qué toca ahora). Si cambias una regla o un número que aparece ahí, actualízalo en el mismo commit. `tests/modos.test.js` compara las tablas de `MODOS.md` con el código.
+
+Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin archivos de modelos ni de audio: todo es procedural. La única excepción son los retratos de los diálogos (`src/ui/retratos/`).
+
+## Comandos
+
+**Siempre pnpm.** Nunca `npm`, `npx` ni `yarn`: el único archivo de bloqueo es `pnpm-lock.yaml`. Para ejecutar una herramienta suelta, `pnpm exec`.
+
+- `pnpm dev`: desarrollo en http://localhost:5173
+- `pnpm test`: pruebas de generador, física y combate en Node, sin navegador
+- `pnpm verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
+- `pnpm formato`: aplica Prettier
+
+## Ramas y despliegue
+
+- Se trabaja en `develop` (o en ramas `feat/…`, `fix/…` que salen de ella). CI comprueba, no publica.
+- **Los commits van a `develop`**, uno por cada punto terminado y con `pnpm verifica` en verde.
+- `main` es producción: cada push se publica solo en GitHub Pages (`.github/workflows/deploy.yml`).
+- No hagas push a `main` ni fusiones `develop` en `main` sin que te lo pidan.
+- `base: './'` en `vite.config.js` es a propósito: funciona en `usuario.github.io/<repo>/`. No uses rutas que empiecen por `/`.
+
+## Mapa del código
+
+| Carpeta        | Qué hay                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.js`  | Arranque, bucle, paso entre pantallas                                                                                                                                                                                                                                                                                                                   |
+| `src/nucleo/`  | `util` (mates, azar, guardado), `entrada`, `audio`, `render` (G-buffer, oclusión, resplandor, pases)                                                                                                                                                                                                                                                    |
+| `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`, `celdas` (qué cabe en cada celda), `mapaRiesgo`, `piezas-riesgo`, `senales` (avisos del suelo y cúpulas), `cromos` (iconos en 3D)                                                                          |
+| `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `trajes` y `trajes-especiales` (forma y color de cada personaje), `particulas`, `jefes` (los de Riesgo)                                                                                                            |
+| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso); `locuras`, `ruleta` y `laboratorio` (habilidades locas); `riesgo`, `cosas`, `botin`, `efectos` y `marcas` (Riesgo de Nieve) |
+| `src/estilos/` | `comic` (luz, material y pase de tebeo) y `pon`, que lo aplica                                                                                                                                                                                                                                                                                          |
+| `src/ui/`      | HTML de menús y CSS, `marcador` (el de Riesgo)                                                                                                                                                                                                                                                                                                          |
+
+Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`, los dos modos en `docs/MODOS.md`, fases en `docs/PLAN.md`.
+
+## Reglas que no se rompen
+
+1. **La mecánica no sabe cómo se dibuja.** Nada en `juego/`, `actores/` o `mundo/fisica.js` decide según el aspecto. Lo visual vive en `src/estilos/` y el CSS.
+2. **Paso fijo.** La simulación avanza a 1/120 s en `Partida.paso`. Nada de reglas en `frame`: ahí solo se dibuja e interpola. Todo lo que se mueve se dibuja con `interpola` o `entrePasos`: si no, va a saltos con el tiempo lento.
+3. **Dos relojes.** `dt` del mundo se frena con el tiempo lento; `Jugador.reloj` usa tiempo real. Lo que hace Cardo se multiplica por `JUG.lentoJug`.
+4. **Azar con semilla** (`J.r`, `rng`) para todo lo que forme parte del nivel. `rnd`/`Math.random` solo para efectos. Misma semilla, mismo mapa: hay una prueba.
+5. **Todo objetivo tiene que ser alcanzable.** Si tocas `generador.js` o `piezas.js`, ejecuta las pruebas: recorren los 15 niveles con 4 semillas.
+6. **Nunca se queda uno sin forma de ganar.** Los bastones vuelven solos a los 9 s y los vigías caen de una patada a la torre. Mantén esa garantía con enemigos nuevos.
+7. **Leer antes que lucir.** Siempre tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
+8. **El gancho tiene una sola regla:** lo ligero viene, a lo pesado va Cardo. Todo enemigo u objeto nuevo declara de qué lado está (`pesa` en `Gancho.busca`) y las flechas lo avisan antes de lanzar. La cuerda (`Soga`) es solo dibujo.
+9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga. En Riesgo la R solo vale después de caer.
+10. **Los modos no se mezclan.** `J.rul` solo existe en historia y `J.rie`, solo en Riesgo. Lo de un modo va detrás de esa comprobación o en los ganchos de su misión.
+
+## Aspecto
+
+**Solo hay un aspecto: tebeo.** Antes de dibujar algo nuevo, lee `docs/ESTILO-TEBEO.md` y pasa su lista de comprobación. Onomatopeyas con `J.ono`, líneas de golpe con `J.impacto`.
+
+## Trampas conocidas
+
+- **Un material, un tipo de malla.** Compartir material entre `InstancedMesh` y `Mesh` normales las dejó en negro. Objetos sueltos con `MAT.objeto`.
+- **Geometría sin color de vértices sale negra.** Pásala por `pinta(geo, () => '#fff')` antes de meterla en una `Tanda`.
+- **Dos destinos de color.** La escena se dibuja en color + normales. Todo `ShaderMaterial` propio dentro de la escena debe declarar y escribir `gN`: si es transparente, empieza con `SIN_N` y acaba con `gN=vec4(0.);`. Si falta, WebGL falla o salen basuras.
+- **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
+- **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
+- **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
+- **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.
+- **Nada se compila a media partida.** `render.calienta` prepara al cargar todo lo que hay en la escena, aunque esté oculto. Lo que se crea después con un material nuevo va también en `muestras()` (`materiales.js`), y los materiales se sueltan con `render.suelta`, no con `dispose`: así repetir no recompila.
+- **Muros altos cerca de cámara** se recortan alrededor de Cardo (`GLSL_CORTA`). Un material nuevo del escenario tiene que incluirlo (`matG` ya lo hace).
+- **Los avisos rojos del suelo van opacos y marcados como luz** (`gN=vec4(.5,.5,1.,1.)`). Transparentes, el pase de tebeo los vuelve rosas o azules sobre la nieve.
+- **Una habilidad loca se puede cortar a la mitad.** `quitaLoc` tiene que dejar a Cardo y a los guardias como estaban: hay una prueba para las ocho.
+- **En las pruebas no se dibuja,** así que los cuerpos caídos no avanzan. Uno tumbado con `'boom'` o `'patada'` se queda en el aire derribando a quien pase: usa `'fuego'`.
+- **Al añadir luces**, pocas y puntuales: cada `PointLight` encarece todos los píxeles. Farolas sin luz real: `farola(w, x, z, color, 0)`.
+
+## Cómo se afina
+
+- Movimiento, finta y tiempo lento: `JUG` en `jugador.js`
+- Armas y patada: `COMBATE` en `partida.js`; cámara: `CAM`
+- Gancho: `GANCHO` en `gancho.js`; objetos: `OBJETOS` y `Objetos` en `objetos.js`
+- Habilidades locas: `LOCURAS` en `locuras.js`; ritmo de la ruleta: `RULETA` en `ruleta.js`
+- Riesgo de Nieve: `RIE` y `DIFICIL` en `riesgo.js`; objetos: `BOTIN` en `botin.js` y `EFE` en `efectos.js`; cofres y altares: `COSAS` en `cosas.js`; jefes: `JEFES` y `ATA` en `jefes.js`
+- Vista, oído y puntería enemiga: `IA` en `enemigo.js`
+- Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
+- Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
+- Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio. La de Riesgo, `Riesgo.coef`
+
+## Estilo de código y de texto
+
+- Nombres cortos en español, como los que hay. Comentarios solo para lo que el código no dice.
+- Textos del juego en español de España, frases cortas y secas. Cardo habla poco. Nada de mayúsculas sostenidas ni signos de exclamación de más.
+- Personajes propios o de folclore de dominio público (Krampus). No uses personajes, música ni marcas de otros.
+
+## Probar a mano
+
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`) y enseña el contador de fotogramas.

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubilado contra Krampus."
+    />
+    <meta property="og:title" content="TurboNavidad 2026" />
+    <meta property="og:description" content="Un duende mercenario, jubilado, contra Krampus. Se juega en el navegador." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./compartir.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#070d1a" />
+    <title>TurboNavidad 2026</title>
+    <link rel="icon" href="./icono.svg" type="image/svg+xml" />
+  </head>
+  <body class="menu" data-estilo="comic">
+    <canvas id="c" aria-label="Juego"></canvas>
+    <main id="menu">
+      <div class="por">
+        <h1>
+          <span>Turbo<small>2026</small></span
+          ><span>Navidad</span>
+        </h1>
+        <p>Un duende mercenario, jubilado, vuelve al trabajo. Un golpe para cada uno, él incluido.</p>
+        <div class="ini">
+          <button class="bo" id="seguir" hidden>Continuar<small></small></button>
+          <button class="bo" id="jugar">Modo historia<small>Quince niveles hasta Krampus</small></button>
+          <button class="bo" id="aRie">Riesgo de Nieve<small></small></button>
+        </div>
+        <div class="ini ex">
+          <button class="bo s" id="nueva" hidden>Empezar de nuevo<small>Modo historia</small></button>
+          <button class="bo s" id="reto">Reto de hoy<small></small></button>
+          <button class="bo s" id="desp">Despensa<small></small></button>
+          <button class="bo s" id="aLab">Laboratorio<small>Prueba las habilidades</small></button>
+        </div>
+      </div>
+      <ul id="tec"></ul>
+    </main>
+    <div id="hud">
+      <div id="hN"></div>
+      <ul id="hObj"></ul>
+      <div id="labP">
+        <p id="labC"></p>
+        <button id="labS">Siguiente<kbd>N</kbd></button>
+      </div>
+      <div id="hC" hidden></div>
+      <div id="hT"></div>
+      <div id="hB">
+        <div id="hR" title="Tiempo lento"><b id="hRs"></b></div>
+        <div id="hG"></div>
+        <div id="hO"></div>
+        <div id="hX"></div>
+        <div id="hAm"></div>
+        <div id="hHp"></div>
+      </div>
+      <div id="gran" role="status"></div>
+      <div id="gui"><i></i><span></span></div>
+      <div id="hV" role="status" hidden></div>
+      <div id="rul" hidden></div>
+      <div id="rie">
+        <div id="rD">
+          <b id="rDn"></b>
+          <div class="es"><i></i></div>
+          <p><span id="rDe"></span><span id="rDt"></span></p>
+        </div>
+        <div id="rV">
+          <div class="ba"><i></i><b id="rVn"></b></div>
+          <div class="xp"><i></i></div>
+          <p>
+            <span id="rN"></span><span class="ga"><b id="rO"></b> galletas</span>
+          </p>
+        </div>
+        <div id="rJ" hidden>
+          <b id="rJn"></b><span id="rJs"></span>
+          <div class="ba"><i></i></div>
+        </div>
+        <div id="rC" hidden>
+          <div class="ba"><i></i><b id="rCn"></b></div>
+        </div>
+        <div id="rI"></div>
+        <div id="rP"><b id="rPn"></b><span id="rPs"></span></div>
+        <div id="rF" role="status"></div>
+      </div>
+      <div id="tip" role="status"></div>
+      <div id="flo"></div>
+      <div id="bts">
+        <button data-k="loco"><i id="bX"></i>Habilidad</button>
+        <button data-k="agacha" data-fijo aria-pressed="false">Agachar</button>
+        <button data-k="lento">Lento</button><button data-k="objeto">Objeto</button><button data-k="finta">Finta</button>
+        <button data-k="gancho">Gancho</button><button data-k="pata">Patada</button><button class="g" data-k="b0">Lanzar</button>
+      </div>
+      <button id="pau" aria-label="Pausa"></button>
+    </div>
+    <div id="pal"><i></i></div>
+    <div id="cine" hidden>
+      <img id="cR" alt="" hidden />
+      <div id="cQ"></div>
+      <div id="cTxt"></div>
+      <button id="cS">Saltar</button>
+    </div>
+    <div id="capa" hidden></div>
+    <div id="avi" role="status"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

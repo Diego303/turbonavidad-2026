@@ -1,0 +1,179 @@
+/**
+ * Señales de Riesgo de Nieve en la escena: barras de vida, avisos en el suelo, cúpulas y el haz de la baliza.
+ * Solo dibuja: lee las marcas de `J.marcas`, lo que hacen los jefes y la cúpula abierta. Qué pasa y cuándo lo decide `Riesgo`.
+ */
+import * as T from 'three';
+import { Tanda, _a, _k, _m, _x, _y, pinta } from '../actores/rig.js';
+import { ATA } from '../actores/jefes.js';
+import { brilla } from './materiales.js';
+import { SIN_N, cam } from '../nucleo/render.js';
+import { TI, amor, clamp } from '../nucleo/util.js';
+
+const VS = 'varying vec2 u;varying vec3 q;void main(){u=uv;q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+/* rojo que se llena: el borde dice hasta dónde llega y el relleno, cuánto falta.
+   Borde y relleno van opacos y marcados como luz: mezclados con la nieve, el pase los deja en rosa o los toma por sombra */
+const LUZ = 'gN=s>.5?vec4(.5,.5,1.,1.):vec4(0.);}',
+  ROJO = 'gl_FragColor=b>.5?vec4(2.1,.13,.13,1.):f>.5?vec4(1.75,.3,.26,1.):vec4(1.05,.1,.06,.3);float s=max(b,f);' + LUZ,
+  DISCO = 'varying vec2 u;uniform float k,g;void main(){float d=length(u-.5)*2.;float b=step(1.-g,d),f=step(d,k);' + ROJO,
+  FRANJA = 'varying vec2 u;uniform float k;void main(){float b=step(.46,abs(u.x-.5)),f=step(1.-u.y,k);' + ROJO,
+  /* azul mientras carga, verde llena, rojo si Cardo se ha salido */
+  TONO = 'vec3 c=mix(vec3(.13,.64,2.4),vec3(.13,1.8,.53),step(1.,k));if(d<.5)c=vec3(2.1,.13,.13);',
+  CERCO = 'uniform float k,d;void main(){' + TONO + 'gl_FragColor=vec4(c,1.);gN=vec4(.5,.5,1.,1.);}',
+  CUPULA =
+    'varying vec2 u;varying vec3 q;uniform float k,ti,d;void main(){vec2 g=vec2(u.x*90.,q.y*26.-ti*.8);float p=step(length(fract(g+vec2(.5*mod(floor(g.y),2.),0.))-.5),.17+.1*(1.-q.y));float a=p*.5*(gl_FrontFacing?0.:1.)*(1.-q.y*.75);' +
+    TONO +
+    'gl_FragColor=vec4(c,a);gN=vec4(0.);}',
+  HAZ =
+    'varying vec2 u;uniform float ti;uniform vec3 c;void main(){gl_FragColor=vec4(c,.34*(1.-u.y)*(.7+.3*sin(u.y*90.-ti*5.)));gN=vec4(0.);}';
+const AZUL = new T.Vector3(0.3, 0.7, 1.8),
+  VERDE = new T.Vector3(0.3, 1.8, 0.6);
+
+/** Forma llana que se amolda al terreno: plana, se hundiría en cuanto el suelo sube. */
+function calco(g) {
+  const p = g.attributes.position,
+    b = p.array.slice();
+  return Object.assign(g, {
+    posa(w, x, z, sx, sz = sx, yaw = 0) {
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      for (let i = 0; i < p.count; i++) {
+        const u = b[i * 3] * sx,
+          v = b[i * 3 + 2] * sz,
+          X = x + u * c + v * s,
+          Z = z - u * s + v * c;
+        p.setXYZ(i, X, w.h(X, Z) + 0.17, Z);
+      }
+      p.needsUpdate = true;
+    },
+  });
+}
+/* las formas se guardan de una etapa a otra */
+const G = {};
+const forma = (k, f) => (G[k] ??= f());
+class Senales {
+  constructor(rie) {
+    this.rie = rie;
+    const w = rie.J.w,
+      barra = (orden) => {
+        const t = new Tanda(
+          w,
+          forma('cuadro', () => pinta(new T.PlaneGeometry(1, 1), () => '#fff')),
+          brilla('#fff', { vertexColors: true, depthTest: false }),
+          44,
+          false,
+        );
+        t.m.renderOrder = orden;
+        return t;
+      },
+      capa = (g, uniforms, fs, orden) => {
+        const m = new T.Mesh(
+          g,
+          new T.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: T.DoubleSide,
+            uniforms,
+            vertexShader: VS,
+            fragmentShader: SIN_N + fs,
+          }),
+        );
+        m.userData.comun = !g.posa; // los calcos son de cada etapa
+        m.frustumCulled = false;
+        m.renderOrder = orden;
+        m.visible = false;
+        w.esc.add(m);
+        return m;
+      };
+    this.marco = barra(10);
+    this.lleno = barra(11);
+    this.discos = Array.from({ length: 16 }, () =>
+      capa(calco(new T.RingGeometry(0, 1, 40, 6).rotateX(-Math.PI / 2)), { k: { value: 0 }, g: { value: 0 } }, DISCO, 4),
+    );
+    this.franjas = Array.from({ length: 2 }, () =>
+      capa(calco(new T.PlaneGeometry(1, 1, 2, 16).rotateX(-Math.PI / 2).translate(0, 0, 0.5)), { k: { value: 0 } }, FRANJA, 4),
+    );
+    const u = { k: { value: 0 }, ti: TI, d: { value: 1 } };
+    this.cup = capa(
+      forma('media', () => new T.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2)),
+      u,
+      CUPULA,
+      5,
+    );
+    this.cerco = capa(calco(new T.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2)), u, CERCO, 4);
+    this.radio = 0;
+    const b = rie.cosas.de('baliza')[0].p;
+    this.haz = capa(
+      forma('haz', () => new T.CylinderGeometry(0.7, 0.7, 60, 14, 1, true)),
+      { ti: TI, c: { value: AZUL } },
+      HAZ,
+      5,
+    );
+    this.haz.position.set(b.x, b.y + 33, b.z);
+    this.haz.visible = true;
+    this.haz.frustumCulled = true;
+  }
+  dibuja(dt) {
+    const r = this.rie,
+      J = r.J,
+      w = J.w;
+    this.barras();
+    /* círculos de aviso */
+    const l = J.marcas.filter((q) => q.r);
+    this.discos.forEach((o, i) => {
+      const q = l[i];
+      o.visible = !!q;
+      if (!q) return;
+      if (o.q !== q) {
+        o.q = q;
+        o.geometry.posa(w, q.marca.x, q.marca.z, q.r);
+        o.material.uniforms.g.value = 0.3 / q.r;
+      }
+      o.material.uniforms.k.value = q.t / q.fin;
+    });
+    /* por dónde va a embestir */
+    this.franjas.forEach((o, i) => {
+      const m = r.jefes[i],
+        H = m?.hace;
+      o.visible = H?.k === 'carga' && !H.va;
+      if (!o.visible) return;
+      o.geometry.posa(w, m.c.p.x, m.c.p.z, (m.radio + 0.9) * 2, ATA.carga.largo, H.yaw);
+      o.material.uniforms.k.value = clamp(H.t / H.av, 0, 1);
+    });
+    const c = r.cen;
+    if (c) this.ult = c;
+    const ra = amor(this.radio, c ? r.abarca(c) : 0, 6, dt);
+    this.cup.visible = this.cerco.visible = ra > 0.1;
+    if (this.cup.visible) {
+      /* con la cúpula ya abierta no hay nada que recolocar */
+      if (Math.abs(ra - this.radio) > 1e-3) this.cerco.geometry.posa(w, this.ult.p.x, this.ult.p.z, ra);
+      this.cup.position.copy(this.ult.p);
+      this.cup.scale.setScalar(this.radio);
+      this.cup.material.uniforms.k.value = this.ult.car;
+      this.cup.material.uniforms.d.value = r.den || !c ? 1 : 0;
+    }
+    this.radio = ra;
+    if (r.fase === 'listo') this.haz.material.uniforms.c.value = VERDE;
+  }
+  /** Solo sobre quien acaba de recibir y sobre los de élite. */
+  barras() {
+    const Q = cam.quaternion;
+    this.marco.z();
+    this.lleno.z();
+    for (const m of this.rie.J.malos) {
+      if (m.ko || m.jefe || !(m.barra > 0 || m.el)) continue;
+      const k = clamp(m.vida / m.vidaM, 0, 1),
+        W = m.el ? 1.5 : 1.1,
+        p = _a.set(m.c.p.x, m.c.p.y + 2.25 * m.c.esc, m.c.p.z);
+      this.marco.put(_m.compose(p, Q, _x.set(W + 0.12, 0.24, 1)), '#14101f');
+      p.addScaledVector(_y.set(1, 0, 0).applyQuaternion(Q), (-W * (1 - k)) / 2);
+      this.lleno.put(
+        _m.compose(p, Q, _x.set(Math.max(0.01, W * k), 0.13, 1)),
+        _k.set(m.el === 'ascua' ? '#ff8a2e' : m.el ? '#6fd8ff' : '#e2323a').multiplyScalar(2.3),
+      );
+    }
+    this.marco.f();
+    this.lleno.f();
+  }
+}
+
+export { Senales };
