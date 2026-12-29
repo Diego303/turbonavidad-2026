@@ -16,6 +16,7 @@ const FX = {
   borr: 0, // lo que ha bebido Cardo: la página baila
   foco: new T.Vector3(0.5, 0.5, 20),
   gol: new T.Vector3(0.5, 0.5, 0),
+  tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
 };
 /** Velo de oscuridad o ventisca. `k` 0..1, `p` (x, z, radio) de Cardo, `luces` hasta 16 [x, z, radio, fuerza]. */
 FX.velo = { k: 0, p: new T.Vector3(), noche: true, luces: [] };
@@ -44,7 +45,7 @@ const SIN_N = 'layout(location=1) out highp vec4 gN;\n';
 
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
-uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,cn,cf,esc;uniform vec3 foco,gol;uniform mat4 iVP,VP,iP;
+uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return rv(p)*.5+rv(p*2.1)*.27+rv(p*4.3)*.15+rv(p*8.7)*.08;}
@@ -110,6 +111,7 @@ const render = (() => {
     esc: { value: 1 },
     foco: { value: FX.foco },
     gol: { value: FX.gol },
+    tono: { value: FX.tono },
     velo: { value: new T.Vector4() },
     noche: { value: 1 },
     lu: { value: Array.from({ length: 16 }, () => new T.Vector4()) },

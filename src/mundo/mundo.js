@@ -5,6 +5,9 @@ import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, MAT, Rastro, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 
+/** Lado de los trozos en que se parte el escenario: la cámara y la sombra se ahorran los que no ven. */
+const TROZO = 30;
+
 class Mundo {
   constructor(o) {
     this.o = o;
@@ -368,9 +371,11 @@ class Mundo {
     for (const q in this.lo) {
       const l = this.lo[q];
       if (!l.p.length) continue;
-      const e = new T.Mesh(l.geo(), q === 'luz' ? lucM : MAT[q]);
-      e.castShadow = e.receiveShadow = q !== 'luz';
-      this.esc.add(e);
+      for (const g of l.trozos(TROZO)) {
+        const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
+        e.castShadow = e.receiveShadow = q !== 'luz';
+        this.esc.add(e);
+      }
       l.p = l.n = l.c = [];
     }
     this.nieva(2200);
@@ -421,6 +426,7 @@ class Mundo {
     if (!this.cd) {
       this.cd = new Uint16Array(N * N);
       this.cq = new Int32Array(N * N);
+      this.alt = new Float64Array(N * N).fill(NaN);
     }
     const g = (this.cg = new Uint8Array(N * N));
     for (const c of this.cols) {
@@ -430,12 +436,16 @@ class Mundo {
         for (let j = Math.max(0, Math.floor(c.z - r + h)); j <= Math.min(N - 1, c.z + r + h); j++) {
           const X = i - h + 0.5,
             Z = j - h + 0.5,
-            y = this.h(X, Z);
+            k = i * N + j;
+          if (g[k]) continue;
+          /* el terreno no cambia: la altura de cada celda se mira una sola vez */
+          let y = this.alt[k];
+          if (y !== y) y = this.alt[k] = this.h(X, Z);
           if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
           const a = X - c.x,
             b = Z - c.z;
           if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
-            g[i * N + j] = 1;
+            g[k] = 1;
         }
     }
   }

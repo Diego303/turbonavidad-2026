@@ -16,6 +16,7 @@ import {
   capa,
   creditos,
   final,
+  finRiesgo,
   laboratorio,
   mejora,
   montaMenu,
@@ -33,6 +34,8 @@ import { RUTAS, cruce, retoDe } from './juego/rutas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
+import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
+import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
@@ -71,10 +74,12 @@ function limpia() {
 function arranca(intro) {
   if (cargando) return;
   cargando = true;
-  if (!RUN.reto && !RUN.lab) guarda(RUN);
-  const def = RUN.lab ? defLab(RUN.lab) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  const rie = RUN.modo === 'riesgo';
+  if (!RUN.reto && !RUN.lab && !rie) guarda(RUN);
+  const def = RUN.lab ? defLab(RUN.lab) : rie ? defRiesgo(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
   if (!RUN.reto) def.giro = giro++;
   document.body.classList.toggle('lab', !!RUN.lab);
+  document.body.classList.toggle('riesgo', rie);
   document.body.classList.add('jug');
   document.body.classList.remove('menu');
   const va = () => {
@@ -83,6 +88,7 @@ function arranca(intro) {
     const j = new Partida(def, RUN);
     G.J = j;
     j.monta();
+    if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w);
     quita();
     cargando = false;
@@ -93,13 +99,14 @@ function arranca(intro) {
       j.vivo = true;
       if (!def.lab) j.grande(j.obj[0].t, 1.9);
     };
-    $('hN').textContent = def.lab ? 'Laboratorio' : `${def.niv}. ${def.nom}`;
+    $('hN').textContent = def.lab ? 'Laboratorio' : rie ? def.nom : `${def.niv}. ${def.nom}`;
     $('labC').textContent = def.lab ? conTecla(LAB[def.lab].como) : '';
     if (intro && def.voz) new Cine(j, def.voz, ya);
     else ya();
   };
   if (intro) {
-    capa('<p class="car">' + ACTOS[def.acto - 1] + ', nivel ' + def.niv + ' de ' + NIVELES.length + '<b>' + def.nom + '</b></p>');
+    const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
+    capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
     setTimeout(va, 90);
   } else va();
 }
@@ -122,6 +129,12 @@ function continua() {
   if (!q.pend) return arranca(true);
   document.body.classList.remove('menu');
   q.pend === 3 ? camina() : elige(q.pend);
+}
+/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. */
+function riesgo(dif = 'media', sem) {
+  audio();
+  RUN = nuevaRiesgo(dif, sem);
+  arranca(true);
 }
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
@@ -162,7 +175,7 @@ function titulo() {
   limpia();
   olvida();
   quita();
-  document.body.classList.remove('jug', 'lab');
+  document.body.classList.remove('jug', 'lab', 'riesgo');
   document.body.classList.add('menu');
   const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
   G.J = j;
@@ -219,7 +232,17 @@ function pausar() {
     });
   abre();
 }
+/** Se acabó la partida de Riesgo. */
+function finRie(j) {
+  finRiesgo(j.rie, { repite: otraVez, sale: titulo });
+}
+/** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
+function otraVez() {
+  if (RUN.modo === 'riesgo') RUN = nuevaRiesgo(RUN.dif);
+  arranca(false);
+}
 function resultado(j) {
+  if (j.rie) return finRie(j);
   const t = j.t,
     d = j.def,
     R0 = d.rangos,
@@ -302,7 +325,8 @@ function cuadro(dt) {
       j.pausa = true;
     }
   } else {
-    if (toma('otra', 400) && (j.vivo || j.fin === 'mal') && !j.cine) return arranca(false);
+    /* en Riesgo la R no tira una partida larga por un dedazo: solo vale cuando ya se ha caído */
+    if (toma('otra', 400) && ((j.vivo && !j.rie) || j.fin === 'mal') && !j.cine) return otraVez();
     if (j.vivo || j.fin) {
       j.acc += Math.min(dt, 0.05) * j.ts;
       let n = 0;
@@ -437,6 +461,7 @@ if (location.search.includes('prueba')) {
     suelta,
     arranca,
     juega,
+    riesgo,
     render,
     cam,
     TI,

@@ -8,6 +8,7 @@ import { DESPENSA, despensa, toca } from '../juego/despensa.js';
 import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
 import { NIVELES } from '../juego/niveles.js';
 import { LAB } from '../juego/laboratorio.js';
+import { mmss } from './marcador.js';
 
 const capa = (h, cl = '') => {
   const c = $('capa');
@@ -121,6 +122,17 @@ function final(r, on) {
       r.bien ? '' : 'baja',
     );
   acciones(c, on);
+}
+/** Cómo ha ido la partida de Riesgo. */
+function finRiesgo(r, on) {
+  const R = r.R;
+  acciones(
+    capa(
+      `<div class="pa"><h2>Te ha podido el frío</h2><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd><dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd></dl><div class="fi"><button class="bo" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+      'baja',
+    ),
+    on,
+  );
 }
 /** Avisa de que esa mejora completa una pareja con otra que ya se lleva. */
 const pareja = (mej, k) => {
@@ -272,6 +284,7 @@ export {
   capa,
   creditos,
   final,
+  finRiesgo,
   laboratorio,
   mejora,
   montaMenu,

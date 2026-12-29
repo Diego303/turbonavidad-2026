@@ -62,6 +62,12 @@ class Partida {
     this.oculto = false;
     this.kPata = this.kAlc = this.borr = FX.borr = 0;
     this.kVel = this.kZoom = 1;
+    /* Riesgo de Nieve, si es lo que se juega, y lo que cambia de tacto: cada cuánto se pega, cuándo vuelven los bastones, qué reloj da una baja, plano y rótulos a la vez */
+    this.rie = null;
+    this.kCad = this.kPlano = 1;
+    this.vuelve = COMBATE.vuelve;
+    this.porBaja = 0.6;
+    this.floM = 14;
     FX.velo.k = 0;
     this.t = 0;
     this.ts = 1;
@@ -235,9 +241,9 @@ class Partida {
       'varying vec3 q;uniform float k,a;void main(){float g=atan(q.x,-q.z)/6.2832+.5;vec3 c=mix(vec3(3.2,.5,.2),vec3(.6,2.4,3.4),smoothstep(.15,.4,k));gl_FragColor=vec4(c,a*(g<k?.95:.16));gN=vec4(0.);}',
     );
   }
-  /** Marca el suelo y, al cabo de `t` segundos, llama a `f`. */
-  avisa(p, t, f) {
-    this.marcas.push({ marca: p.clone(), t: 0, fin: t, f });
+  /** Marca el suelo y, al cabo de `t` segundos, llama a `f`. Con `r`, la marca mide eso y la dibuja quien la pide. */
+  avisa(p, t, f, r = 0) {
+    this.marcas.push({ marca: p.clone(), t: 0, fin: t, f, r });
   }
   /** Entra un guardia nuevo en plena partida. */
   entra(tipo, p) {
@@ -363,7 +369,7 @@ class Partida {
   }
   flota(s, f, t, cl) {
     if (!hayDOM) return;
-    if (this.flo.length > 14) this.flo.shift().e.remove();
+    if (this.flo.length > this.floM) this.flo.shift().e.remove();
     const e = document.createElement('div');
     e.className = 'fl ' + cl;
     e.textContent = s;
@@ -842,7 +848,7 @@ class Partida {
           _a.subVectors(j.b.p, p).setY(0).normalize();
           j.b.v.x += _a.x * 15 * k;
           j.b.v.z += _a.z * 15 * k;
-          if (d < letal && !this.m.petardo && !(j.dash > 0)) this.pupa(1, p);
+          if (d < letal && !this.m.petardo && !(j.dash > 0)) this.pupa(1, p, o.de);
         }
       }
     });
@@ -863,11 +869,12 @@ class Partida {
       g.v[i].z -= (_a.z * k + rnd(-1, 1)) / 60;
     }
   }
-  pupa(n, de) {
+  /** `de`: desde dónde. `quien`: el enemigo que lo ha hecho, si ha sido alguien. */
+  pupa(n, de, quien) {
     if (!this.vivo || this.fin) return;
     if (this.jug.dash > 0) return this.esquiva();
     if (this.inv > 0 || this.jug.tir) return;
-    if (this.mis.pupa?.(this, n, de)) return;
+    if (this.mis.pupa?.(this, n, de, quien)) return;
     if (this.objs.para(this.jug.b.p)) {
       this.inv = 0.9;
       return;
@@ -933,7 +940,7 @@ class Partida {
     if (frase) this.texto(frase, p);
     else if (sigilo && (como === 'patada' || como === 'puño')) this.texto('Sin ruido', p);
     else if (this.combo > 1) this.texto('×' + this.combo, p);
-    j.suma(j.lento ? (this.m.segundo ? (junto(this.m, 'horas') ? 0.9 : 0.5) : 0) : 0.6);
+    j.suma(j.lento ? (this.m.segundo ? (junto(this.m, 'horas') ? 0.9 : 0.5) : 0) : this.porBaja);
     m.como = como;
     const on = {
       patada: '¡PATAPLAF!',
@@ -957,8 +964,8 @@ class Partida {
     if (this.mis.limpia) this.cumple(0);
     this.mis.baja?.(this, m, como);
     const q = this.malos.some((e) => !e.ko);
-    if (!q) this.frena(0.45, 0.12);
-    else this.frena(0.05, 0.07);
+    if (!q && !this.mis.seguida) this.frena(0.45, 0.12);
+    else this.frena(this.mis.seguida ? 0.025 : 0.05, 0.07);
     this.gra.ev = this.t;
     this.hud();
   }
@@ -980,7 +987,7 @@ class Partida {
       this.pasoVoz(dt);
       this.rul?.paso(dt);
     }
-    this.cdA -= dj;
+    this.cdA -= dj * this.kCad;
     this.inv -= dt;
     this.comT -= dt;
     this.tDano += dt;
@@ -1067,7 +1074,7 @@ class Partida {
         }
       }
       if (this.obj[1] && this.obj[0].h && this.sal.toca(j.b.p) && (this.mis.sale?.(this) ?? true)) this.cumple(1);
-      this.graba(dt);
+      if (!this.mis.seguida) this.graba(dt);
     }
   }
   mando(dt, dj) {
@@ -1093,7 +1100,7 @@ class Partida {
       if (toma('pata', 160) || toma('b2', 160)) this.patea(f);
       else if (toma('gancho', 170)) this.gancho.lanza(o, f);
       else if (toma('objeto', 170)) this.objs.usa(f);
-      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && this.lanza))) this.ataca(o, f);
+      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && (this.lanza || this.mis.seguida)))) this.ataca(o, f);
       if (this.pata > 0) {
         this.pata -= dj;
         this.pataHaz(f);
@@ -1136,7 +1143,7 @@ class Partida {
       if (b.k === 'bomba') {
         if (b.t >= b.fin) {
           b.f = 1;
-          this.explota({ p: b.marca.clone() }, 3.3, 2.3);
+          this.explota({ p: b.marca.clone(), de: b.d }, 3.3, 2.3);
           continue;
         }
       } else if (b.d === this) {
@@ -1198,7 +1205,7 @@ class Partida {
         if (b.carbon ? d < 1.5 && j.casi > 0 : d < 0.62 && j.dash > 0) b.carbon ? b.d.casi() : this.esquiva();
         else if (d < 0.34 && !j.tir) {
           q = j;
-          this.pupa(1, b.p);
+          this.pupa(1, b.p, b.d);
         } else if (d < 1.5 && !b.w) {
           b.w = 1;
           rui(0.22, 0.13, 700, 'bandpass', 300);
@@ -1365,7 +1372,7 @@ class Partida {
         if (
           q.t > 0.22 &&
           this.bast < this.bastM &&
-          (q.t > COMBATE.vuelve || (hyp(q.p.x - j.b.p.x, q.p.z - j.b.p.z) < COMBATE.recoge && q.p.y - j.b.p.y < 3))
+          (q.t > this.vuelve || (hyp(q.p.x - j.b.p.x, q.p.z - j.b.p.z) < COMBATE.recoge && q.p.y - j.b.p.y < 3))
         ) {
           q.f = 1;
           this.bast++;
@@ -1603,7 +1610,7 @@ class Partida {
       c.setRGB(0.95 * k[0], lerp(0.8, 0.14, s) * k[1], lerp(0.34, 0.07, s) * k[2]);
       f.o.material.uniforms.k.value = Math.min(1, k[3] * 1.2);
     }
-    const bo = [...this.balas, ...this.marcas].filter((b) => b.marca);
+    const bo = [...this.balas, ...this.marcas].filter((b) => b.marca && !b.r);
     this.avisos.forEach((o, i) => {
       const b = bo[i];
       o.visible = !!b;
@@ -1774,7 +1781,7 @@ class Partida {
     this.cy = amor(this.cy, p.y, 6, dt);
     this.zo = amor(
       this.zo,
-      (this.tension > 0.4 ? 1.07 : 1) * (j.lento ? 0.9 : 1) * (this.fin ? 0.72 : 1) * this.kZoom,
+      (this.tension > 0.4 ? 1.07 : 1) * (j.lento ? 0.9 : 1) * (this.fin ? 0.72 : 1) * this.kZoom * this.kPlano,
       j.lento ? 7 : 3,
       dt,
     );

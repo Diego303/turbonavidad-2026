@@ -35,6 +35,22 @@ class Lote {
     g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
     return g;
   }
+  /** La misma geometría repartida en baldosas de `l` metros según dónde cae cada triángulo. */
+  trozos(l) {
+    const { p, n, c } = this,
+      m = new Map();
+    for (let i = 0; i < p.length; i += 9) {
+      const k = Math.floor((p[i] + p[i + 3] + p[i + 6]) / (3 * l)) * 1000 + Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / (3 * l));
+      let t = m.get(k);
+      if (!t) m.set(k, (t = new Lote()));
+      for (let j = i; j < i + 9; j++) {
+        t.p.push(p[j]);
+        t.n.push(n[j]);
+        t.c.push(c[j]);
+      }
+    }
+    return [...m.values()].map((t) => t.geo());
+  }
 }
 const M4 = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1, sy = s, sz = s) =>
   new T.Matrix4().compose(v3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), v3(s, sy, sz));

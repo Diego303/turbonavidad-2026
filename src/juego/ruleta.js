@@ -1,7 +1,7 @@
 /** La ruleta del modo historia: 10 segundos con una habilidad loca, 5 sin nada, y otra vez. */
 import { LOCURAS, ponLoc, quitaLoc, sobre } from './locuras.js';
 import { S } from '../nucleo/audio.js';
-import { $, TI, clamp, rng } from '../nucleo/util.js';
+import { $, TI, baraja, clamp, rng } from '../nucleo/util.js';
 import { tecla } from '../nucleo/entrada.js';
 
 const LOCAS = Object.keys(LOCURAS);
@@ -40,10 +40,7 @@ class Ruleta {
     const b = this.bolsa;
     if (!b.length) {
       b.push(...LOCAS);
-      for (let i = b.length - 1; i > 0; i--) {
-        const k = Math.floor(this.r() * (i + 1));
-        [b[i], b[k]] = [b[k], b[i]];
-      }
+      baraja(this.r, b);
       if (b[0] === this.sig) b.push(b.shift());
     }
     this.sig = b.shift();

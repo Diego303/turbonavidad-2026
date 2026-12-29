@@ -287,7 +287,7 @@ class Malo {
           if (!this.gd && k < 0.36) {
             this.gd = 1;
             rui(0.14, 0.16, 900, 'bandpass', 2400);
-            if (d < al + 0.3 && Math.abs(dy) < 1.7 && Math.abs(ang(this.yaw, aj)) < 1) J.pupa(1, b.p);
+            if (d < al + 0.3 && Math.abs(dy) < 1.7 && Math.abs(ang(this.yaw, aj)) < 1) J.pupa(1, b.p, this);
           }
           if (this.gA <= 0) {
             c.golpeA = 0;
@@ -337,6 +337,7 @@ class Malo {
       this.empu = (this.empu || 0) - dt;
       if (this.empu > 0 && b.pared && b.pared.v > 3) {
         this.hp = 1;
+        this.empu = 0;
         return this.cae(v3(-b.pared.x, 0, -b.pared.z), 4, 3, 'pared', 1);
       }
       if (b.pared && b.pared.v > 1.2 && vel > 2) {
@@ -467,6 +468,7 @@ class Malo {
   cae(dir, f = 9, ar = 3.4, como = '', pt = 1) {
     if (this.ko) return;
     const J = this.J;
+    if (J.rie?.golpe(this, dir, f, como)) return;
     if (this.hp > 1 && como !== 'boom') {
       this.hp--;
       this.atur = 0.9;

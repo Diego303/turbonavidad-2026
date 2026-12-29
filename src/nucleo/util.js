@@ -32,6 +32,14 @@ const rng = (s) => () => {
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const pick2 = (r, a) => a[Math.floor(r() * a.length)];
+/** Baraja una lista en su sitio, con semilla. */
+const baraja = (r, l) => {
+  for (let i = l.length - 1; i > 0; i--) {
+    const k = Math.floor(r() * (i + 1));
+    [l[i], l[k]] = [l[k], l[i]];
+  }
+  return l;
+};
 const TI = { value: 0 };
 
 const PRE = 'turbonavidad26-';
@@ -90,4 +98,4 @@ function ruido(sem) {
   return n;
 }
 
-export { $, G, OP, TAU, TI, amor, ang, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pick2, reloj, rnd, rng, ruido, suave, v3 };
+export { $, G, OP, TAU, TI, amor, ang, baraja, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pick2, reloj, rnd, rng, ruido, suave, v3 };
