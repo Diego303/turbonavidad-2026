@@ -232,9 +232,11 @@ function pausar() {
     });
   abre();
 }
-/** Se acabó la partida de Riesgo. */
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído, se acabó la partida. */
 function finRie(j) {
-  finRiesgo(j.rie, { repite: otraVez, sale: titulo });
+  if (j.fin === 'mal') return finRiesgo(j.rie, { repite: otraVez, sale: titulo });
+  RUN.etapa++;
+  arranca(true);
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
 function otraVez() {

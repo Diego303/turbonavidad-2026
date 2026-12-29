@@ -7,8 +7,10 @@ import { BORDE, TEMAS } from '../mundo/mapaRiesgo.js';
 import { TAU, clamp, hyp, rng, rnd, v3 } from '../nucleo/util.js';
 import { FX } from '../nucleo/render.js';
 import { JUG } from '../actores/jugador.js';
-import { S } from '../nucleo/audio.js';
+import { S, ton } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
+import { JEFES, Jefe } from '../actores/jefes.js';
+import { Cosas } from './cosas.js';
 import { Senales } from '../mundo/senales.js';
 
 const RIE = {
@@ -20,10 +22,19 @@ const RIE = {
   minuto: 0.2,
   etapa: 1.15,
   tope: 20,
+  /** Cúpulas: segundos dentro para cargarlas y radio. La baliza tarda `cupulaMas` más por etapa. */
+  cupula: 45,
+  cupulaMas: 4,
+  cupulaR: 11,
+  totem: 13,
+  totemR: 7,
+  /** Enemigos de élite: desde qué coeficiente, y cuánto más aguantan, pegan, cuestan y dan. */
+  elite: { desde: 1.9, vida: 3.2, dano: 1.4, por: 4, radio: 2.8, aviso: 0.9, frio: 1.4 },
   /** Lo que cambia respecto a la historia: aquí se pega sin parar. */
   vuelve: 3,
   bastones: 4,
   porBaja: 0.25,
+  lanza: 0.25,
   /** Daño de cada golpe, en múltiplos del daño base. */
   golpe: {
     baston: 1.7,
@@ -79,6 +90,7 @@ const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0) => ({
   dano: 0,
   mej: {},
 });
+const TURNO = ['capataz', 'artillera', 'mellizos'];
 /** Definición de la etapa a partir del estado de la partida. */
 const defRiesgo = (R) => {
   const e = R.etapa,
@@ -90,6 +102,7 @@ const defRiesgo = (R) => {
     nom: tema.n,
     tema,
     meta: e % 2 ? 'baliza' : 'totems',
+    jefe: e % 5 ? TURNO[(e - 1 + (R.sem >> 3)) % TURNO.length] : 'krampus',
     sem: (R.sem + e * 7919) | 0,
     enemigos: 28,
     cad: 1,
@@ -105,13 +118,19 @@ class Riesgo {
     this.R = J.run;
     /* azar del director, aparte del mapa: misma semilla, misma partida mientras se juegue igual */
     this.r = rng(J.def.sem ^ 0x5bd1e995);
-    this.fase = 'busca'; // busca → carga | jefe → listo
+    /* busca → carga (baliza en marcha) o jefe (tótems encendidos) → listo (ha bajado el trineo) */
+    this.fase = 'busca';
+    this.cen = null; // cúpula abierta: la baliza o un tótem
+    this.den = false; // Cardo está dentro
+    this.jefes = [];
+    this.fri = 0;
     this.oro = 0;
     this.cred = 6;
     this.tw = 5;
     this.tD = 9;
     J.vuelve = RIE.vuelve;
     J.porBaja = RIE.porBaja;
+    J.kLanza = RIE.lanza;
     J.kPlano = 1.1;
     J.floM = 40;
     J.hp = J.hpM = 1; // aquí manda la vida
@@ -119,8 +138,10 @@ class Riesgo {
     this.vida = this.vidaM;
     J.bast = J.bastM;
     for (const m of J.malos) this.dota(m);
+    this.cosas = new Cosas(this);
     this.senal = new Senales(this);
     this.marc = null; // el marcador lo pone la página
+    this.objetivo();
   }
   /* ── números ── */
   /** Lo que depende del nivel. Subir la vida máxima también cura lo que sube. */
@@ -166,26 +187,54 @@ class Riesgo {
     this.vida = Math.min(this.vidaM, this.vida + n);
   }
   /* ── enemigos ── */
-  /** Vida y daño según el momento de la partida. */
-  dota(m) {
-    const n = this.nivM - 1;
+  /** Vida y daño según el momento de la partida. `el`: ascua (explota al caer) o escarcha (te frena). */
+  dota(m, el) {
+    const n = this.nivM - 1,
+      e = RIE.elite;
     m.hp = 1; // el blindaje aquí es vida
-    m.vida = m.vidaM = RIE.vMalo[m.tipo] * (1 + 0.36 * n);
-    m.kd = 1 + 0.25 * n;
+    m.vida = m.vidaM = (m.d?.v ?? RIE.vMalo[m.tipo]) * (1 + 0.36 * n) * (el ? e.vida : 1);
+    m.kd = (1 + 0.25 * n) * (el ? e.dano : 1);
     m.roce = {};
+    if (el) {
+      m.el = el;
+      m.c.esc *= 1.14;
+      m.c.tinta(ELITE[el]);
+    }
     return m;
   }
   /** Uno más, ya alerta. Si no caben más cuerpos, no entra. */
-  nace(tipo, x, z) {
+  nace(tipo, x, z, el) {
     const J = this.J;
     if (J.malos.length > J.tropa.n - 3 && !this.barre()) return null;
-    const m = this.dota(crea(J, x, z, tipo));
+    return this.llega(this.dota(crea(J, x, z, tipo), el));
+  }
+  /** Pone a uno recién llegado mirando a Cardo y a por él. */
+  llega(m) {
+    const J = this.J,
+      { x, z } = m.b.p;
     m.yaw = m.py = Math.atan2(J.jug.b.p.x - x, J.jug.b.p.z - z);
     m.pp = m.b.p.clone();
     m.est = 'caza';
     m.cd = 0.8 + this.r() * 0.8;
     J.polvo(m.b.p, 18, 1.4);
     return m;
+  }
+  /** Entra el jefe de la etapa cerca de un punto. */
+  jefe(x, z) {
+    const J = this.J,
+      k = J.def.jefe,
+      d = JEFES[k];
+    for (let i = 0; i < (d.dos ? 2 : 1); i++) {
+      const [X, Z] = J.w.hueco(this.r, x + (i ? 5 : -4), z + 5, 4, 1.4);
+      while (J.malos.length > J.tropa.n - 3 && this.barre());
+      const m = this.llega(this.dota(new Jefe(J, X, Z, k, i)));
+      this.jefes.push(m);
+      J.polvo(m.b.p, 40, 2.4);
+    }
+    this.jefeV = this.jefes.reduce((s, m) => s + m.vidaM, 0);
+    S.boom();
+    J.sacude(0.8);
+    J.grande(d.n, 1.8);
   }
   /** Quita de la escena al que lleve más tiempo en el suelo. Los bastones que tuviera clavados vuelven. */
   barre(t = 0) {
@@ -224,12 +273,17 @@ class Riesgo {
       tope = Math.min(RIE.tope, 9 + k * 2.4 + (prisa ? 4 : 0)),
       l = ['tira', 'pala', 'mortero', ...(k > 1.25 ? ['bruto'] : [])],
       tipo = l[(this.r() * l.length) | 0],
-      c = RIE.coste[tipo],
+      base = RIE.coste[tipo],
+      el =
+        k > RIE.elite.desde && this.r() < 0.18 + 0.03 * k && this.cred > base * RIE.elite.por
+          ? ['ascua', 'escarcha'][(this.r() * 2) | 0]
+          : null,
+      c = base * (el ? RIE.elite.por : 1),
       q = this.punto();
     if (!q) return;
-    for (let i = 0; i < 4 && this.cred >= c && vivos + i < tope; i++) {
+    for (let i = 0; i < (el ? 1 : 4) && this.cred >= c && vivos + i < tope; i++) {
       this.cred -= c;
-      this.nace(tipo, ...J.w.hueco(this.r, q[0], q[1], 2.6, 0.7));
+      this.nace(tipo, ...J.w.hueco(this.r, q[0], q[1], 2.6, 0.7), el);
     }
   }
   /* ── golpes de Cardo ── */
@@ -284,10 +338,33 @@ class Riesgo {
     this.J.flota(d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + 'k' : Math.max(1, Math.round(d)), () => p, 0.55, 'nu ' + cl);
   }
   baja(m) {
-    const J = this.J;
+    const J = this.J,
+      k = m.jefe ? 6 : m.el ? RIE.elite.por : 1,
+      gordo = m.tipo === 'bruto' || m.jefe === 'krampus';
     this.R.bajas++;
-    this.gana(RIE.oro[m.tipo], m.tipo === 'bruto' ? 14 : 5);
-    this.migas(m.ojo(v3()), 5);
+    this.gana((gordo ? RIE.oro.bruto : RIE.oro[m.tipo]) * k, (gordo ? 14 : 5) * k);
+    this.migas(m.ojo(v3()), 5 * k);
+    if (m.el === 'ascua') {
+      const p = m.b.p.clone(),
+        e = RIE.elite;
+      J.avisa(
+        p,
+        e.aviso,
+        () => {
+          this.estalla(p, e.radio);
+          this.zona(p, e.radio, { tipo: 'boom', kd: m.kd });
+        },
+        e.radio,
+      );
+    }
+    if (!m.jefe) return;
+    this.jefes = this.jefes.filter((q) => q !== m);
+    if (this.jefes.length) return;
+    J.grande('Abajo', 1.6);
+    J.frena(0.6, 0.12);
+    S.meta();
+    if (this.fase === 'jefe' || this.cosas.de('baliza')[0].car >= 1) this.listo();
+    this.objetivo();
   }
   /** Galletas que saltan. */
   migas(p, n, d = CERO) {
@@ -310,10 +387,110 @@ class Riesgo {
     J.sacude(clamp(k * 2, 0.15, 0.6));
     S.dano();
     this.num(J.jug, d, 'ma');
+    if (m?.el === 'escarcha') this.fri = RIE.elite.frio;
     if (this.vida <= 0) {
       this.vida = 0;
       J.muere(de);
     }
+  }
+  /** Golpe a todo lo que haya en un círculo: aquí, Cardo. La finta y el vuelo del gancho lo salvan, como siempre. */
+  zona(p, r, m) {
+    const q = this.J.jug.b.p;
+    if (hyp(q.x - p.x, q.z - p.z) < r) this.J.pupa(1, p, m);
+  }
+  /** Fogonazo de un tamaño dado. Solo se ve y se oye. */
+  estalla(p, r, son = 0.35) {
+    const J = this.J;
+    if (son) S.boom(son);
+    J.destello(v3(p.x, p.y + 1, p.z), '#ff9a50', 50, 0.2);
+    for (let i = 0; i < 26; i++) {
+      const a = rnd(TAU),
+        v = rnd(1.4, 3.6) * r;
+      J.lz.pon(p.x, p.y + 0.5, p.z, Math.cos(a) * v, rnd(1, 6), Math.sin(a) * v, rnd(0.25, 0.6), rnd(0.08, 0.2), [8, 3, 0.6], 1, 9, 0, 0.3);
+    }
+    J.polvo(p, 8, 1.6);
+  }
+  /* ── la etapa ── */
+  /** Patada a la baliza o a un tótem: se abre su cúpula. */
+  enciende(c) {
+    const J = this.J;
+    this.cen = c;
+    J.ono('¡FFFSSS!', c.p);
+    S.lentoSi();
+    if (c.k === 'baliza') {
+      this.fase = 'carga';
+      this.jefe(c.p.x, c.p.z);
+    } else {
+      this.cred += 22;
+      this.tw = Math.min(this.tw, 0.5);
+    }
+    this.objetivo();
+  }
+  /** Radio de la cúpula. */
+  abarca(c) {
+    return c.k === 'baliza' ? RIE.cupulaR : RIE.totemR;
+  }
+  /** Solo carga con Cardo dentro. */
+  pasoCupula(dt) {
+    const c = this.cen,
+      p = this.J.jug.b.p;
+    if (!c) return;
+    const bal = c.k === 'baliza',
+      T = bal ? RIE.cupula + RIE.cupulaMas * (this.R.etapa - 1) : RIE.totem;
+    this.den = hyp(p.x - c.p.x, p.z - c.p.z) < this.abarca(c);
+    if (!this.den) return;
+    const a = Math.floor(c.car * T);
+    c.car = Math.min(1, c.car + dt / T);
+    if (Math.floor(c.car * T) !== a) ton(520 + 500 * c.car, 0.08, 0.05, 'triangle');
+    if (c.car < 1) return;
+    this.cen = null;
+    S.meta();
+    if (bal) {
+      if (!this.jefes.length) this.listo();
+    } else {
+      c.viva = false;
+      this.gana(18, 10);
+      this.cura(this.vidaM * 0.3);
+      if (this.cosas.de('totem').every((q) => q.car >= 1)) {
+        this.fase = 'jefe';
+        this.jefe(...(this.punto(9, 15) || [p.x + 6, p.z]));
+      }
+    }
+    this.objetivo();
+  }
+  /** Baja el trineo: ya no llega nadie más, pero el reloj sigue. */
+  listo() {
+    if (this.fase === 'listo') return;
+    this.fase = 'listo';
+    this.cosas.baja();
+    this.objetivo();
+  }
+  /** Lo que avisa el trineo antes de subir. */
+  despedida() {
+    return this.oro > 0 ? `Patada para irte. Pierdes ${this.oro === 1 ? 'una galleta' : `${this.oro} galletas`}` : 'Patada para irte';
+  }
+  sale() {
+    this.J.gana();
+  }
+  /** Qué toca ahora, arriba a la izquierda. */
+  objetivo() {
+    const J = this.J,
+      o = J.obj[0],
+      tot = this.cosas.de('totem'),
+      t = {
+        busca: J.def.meta === 'baliza' ? 'Busca la baliza y dale una patada' : this.cen ? 'No salgas de la cúpula' : 'Enciende los tótems',
+        carga: this.cen ? 'Aguanta dentro de la cúpula' : 'Acaba con ' + this.quien(),
+        jefe: 'Acaba con ' + this.quien(),
+        listo: 'Patea el trineo para escapar',
+      }[this.fase];
+    o.t = t;
+    o.n = this.fase === 'busca' && tot.length ? tot.length : 1;
+    o.v = tot.filter((c) => c.car >= 1).length;
+    J.pintaObj();
+  }
+  quien() {
+    const n = JEFES[this.J.def.jefe].n;
+    return n.replace(/^[EL]/, (c) => c.toLowerCase());
   }
   /* ── cada paso ── */
   paso(dt) {
@@ -323,17 +500,29 @@ class Riesgo {
     this.cura(dt * (RIE.regen + 0.25 * (this.R.nivel - 1)));
     J.dif.cad = Math.max(0.55, 1.15 - 0.05 * this.coef);
     J.def.turnos = Math.min(8, 3 + Math.floor(this.coef * 0.7));
+    this.fri -= dt;
+    J.kVel = this.fri > 0 ? 0.6 : 1;
     this.director(dt);
+    this.pasoCupula(dt);
+    this.cosas.paso(dt);
     for (const m of J.malos) if (m.barra > 0) m.barra -= dt;
     if (J.malos.length > 24) this.barre(3);
   }
+  /** A dónde lleva la flecha. */
   guia() {
-    return [this.J.sal.p];
+    const l = this.cosas;
+    if (this.cen) return this.den ? [] : [this.cen.p];
+    if (this.fase === 'listo') return [l.tri.p];
+    if (this.jefes.length) return this.jefes.map((m) => m.b.p);
+    const t = l.de('totem').filter((c) => c.viva);
+    return t.length ? t.map((c) => c.p) : [l.de('baliza')[0].p];
   }
 }
 /** Golpes que apenas interrumpen. */
 const LEVE = new Set(['baston', 'bola', 'duende']);
 const CERO = v3();
+/** Color de cada élite. */
+const ELITE = { ascua: '#ff5a14', escarcha: '#4fd2ff' };
 /** La misión. */
 const RIESGO = {
   t: 'Busca la baliza',
@@ -345,11 +534,13 @@ const RIESGO = {
   empieza: (J) => (J.rie = new Riesgo(J)),
   paso: (J, dt) => J.rie.paso(dt),
   frame(J, dt) {
-    J.rie.senal.dibuja();
+    J.rie.cosas.dibuja(J.al);
+    J.rie.senal.dibuja(dt);
     J.rie.marc?.pinta(dt);
   },
   baja: (J, m, como) => J.rie.baja(m, como),
   guia: (J) => J.rie.guia(),
+  patea: (J, d, ya) => J.rie.cosas.patea(d, ya),
   pupa(J, n, de, m) {
     J.rie.pupa(m, de);
     return true;

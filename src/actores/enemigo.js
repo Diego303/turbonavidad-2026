@@ -512,7 +512,7 @@ class Malo {
         0.1,
       );
     J.chispa(p, 16);
-    if (arma === 'lanza' || arma === 'tubo')
+    if ((arma === 'lanza' || arma === 'tubo') && !this.jefe && Math.random() < J.kLanza)
       J.sueltas.push({
         k: 'lanza',
         p: p.clone(),

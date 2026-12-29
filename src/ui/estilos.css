@@ -780,6 +780,75 @@ kbd {
   bottom: auto;
   width: min(46vw, 260px);
 }
+/* jefe: quién es y cuánto le queda */
+#rJ {
+  position: absolute;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(460px, 40vw);
+  text-align: center;
+}
+#rJ > b {
+  display: block;
+  font: var(--peso) 34px/1 var(--f);
+}
+#rJ .ba {
+  margin-top: 3px;
+}
+#rJ .ba i {
+  background: #e2323a;
+}
+/* carga de la cúpula */
+#rC {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  width: min(380px, 46vw);
+}
+#rC .ba i {
+  background: #3d8bff;
+}
+#rC.mal .ba i {
+  background: #e2323a;
+}
+/* letrero sobre lo que se puede patear */
+#rP {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 300px;
+  padding: 6px 14px 8px;
+  background: var(--fondo);
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: none;
+  opacity: 0;
+}
+#rP.v {
+  opacity: 1;
+}
+#rP b {
+  display: block;
+  font-size: 19px;
+}
+#rP .no {
+  color: #c4161f;
+}
+.tactil #rJ {
+  top: 262px;
+  width: 80vw;
+}
+.tactil #rJ > b {
+  font-size: 26px;
+}
+.tactil #rC {
+  bottom: 290px;
+  width: 80vw;
+}
 /* daño: blanco el normal, dorado el crítico, rojo el que recibes */
 .fl.nu {
   font: var(--peso) 25px/1 var(--f);
@@ -981,7 +1050,7 @@ kbd {
   place-items: end start;
   background: linear-gradient(0deg, var(--fondo), transparent 70%);
 }
-body:has(#capa.baja:not([hidden])) #hB {
+body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   opacity: 0;
 }
 .pa {

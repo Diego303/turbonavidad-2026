@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alcanza, montaRiesgo } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
-import { DIFICIL, RIE } from '../src/juego/riesgo.js';
+import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
+import { JEFES } from '../src/actores/jefes.js';
 import { TEMAS } from '../src/mundo/mapaRiesgo.js';
 
 const anda = (j, s, f) => {
@@ -138,4 +139,179 @@ test('el director manda gente sin pasarse, siempre donde se puede llegar', () =>
   });
   assert.ok(max > 3 && max <= RIE.tope + 14, `${max}`);
   assert.ok(r.R.bajas > 10 && j.malos.length < antes + 24);
+});
+
+/** Pone a Cardo a `d` metros de algo, sin meterlo dentro de nada, y mirando hacia allí. */
+const junto = (j, q, d) => {
+  const p = j.jug.b.p;
+  for (let a = 0; a < 24; a++) {
+    const x = q.x + Math.cos(a / 3.8) * d,
+      z = q.z + Math.sin(a / 3.8) * d;
+    if (!j.w.libre(x, z, 0.4)) continue;
+    p.set(x, j.w.h(x, z), z);
+    j.jug.b.v.set(0, 0, 0);
+    return v3(q.x - x, 0, q.z - z).normalize();
+  }
+  assert.fail('no hay sitio al lado');
+};
+/** Patada de verdad: por la partida, no por dentro. */
+const patea = (j, q, d) => {
+  const f = junto(j, q, d);
+  j.pataH = new Set();
+  return j.pataHaz(f);
+};
+/** Remata a los jefes que haya. */
+const remata = (j) => {
+  for (const m of [...j.rie.jefes]) {
+    m.vida = 1;
+    m.cae(DE, 9, 3, 'patada', 0);
+  }
+};
+const cargar = (j, c, s, d = 4) =>
+  anda(j, s, (i) => {
+    if (i % 20 === 0) junto(j, c.p, d);
+    j.inv = 1;
+  });
+
+test('etapa de baliza: cúpula y jefe, las dos cosas; luego el trineo lleva a la siguiente', () => {
+  const j = montaRiesgo(1, 5),
+    r = j.rie,
+    [b] = r.cosas.de('baliza');
+  assert.equal(r.fase, 'busca');
+  assert.ok(patea(j, b.p, 2.8) > 0);
+  assert.equal(r.fase, 'carga');
+  assert.ok(r.jefes.length > 0);
+  /* fuera de la cúpula no carga */
+  cargar(j, b, 2, 14);
+  assert.equal(b.car, 0);
+  assert.equal(r.den, false);
+  cargar(j, b, RIE.cupula - 1);
+  assert.ok(b.car > 0.9 && b.car < 1);
+  cargar(j, b, 1.5);
+  assert.equal(b.car, 1);
+  assert.equal(r.fase, 'carga', 'con el jefe en pie no baja el trineo');
+  assert.equal(r.cosas.tri, undefined);
+  remata(j);
+  assert.equal(r.fase, 'listo');
+  anda(j, 2, () => (j.inv = 1));
+  const t = r.cosas.de('trineo')[0];
+  assert.ok(alcanza(j.w, j.jug.b.p.x, j.jug.b.p.z)(t.p.x + 1.8, t.p.z), 'no se llega al trineo');
+  r.oro = 45;
+  assert.match(t.D.dice(r), /45 galletas/);
+  assert.ok(patea(j, t.p, 2.6) > 0);
+  assert.equal(j.fin, 'bien');
+});
+
+test('el jefe antes que la carga: también vale', () => {
+  const j = montaRiesgo(3, 5),
+    r = j.rie,
+    [b] = r.cosas.de('baliza');
+  patea(j, b.p, 2.8);
+  remata(j);
+  assert.equal(r.fase, 'carga');
+  cargar(j, b, RIE.cupula + 2 * RIE.cupulaMas + 0.5);
+  assert.equal(r.fase, 'listo');
+});
+
+test('etapa de tótems: tres cúpulas, luego el jefe, luego el trineo', () => {
+  const j = montaRiesgo(2, 77),
+    r = j.rie,
+    tot = r.cosas.de('totem'),
+    [b] = r.cosas.de('baliza');
+  patea(j, b.p, 2.8);
+  assert.equal(r.fase, 'busca', 'la baliza no se enciende antes que los tótems');
+  tot.forEach((t, i) => {
+    assert.ok(patea(j, t.p, 2.2) > 0);
+    assert.equal(r.cen, t);
+    assert.equal(r.jefes.length, 0);
+    r.vida = 40;
+    cargar(j, t, RIE.totem + 0.3, 3);
+    assert.equal(t.car, 1);
+    assert.ok(r.vida > 40 + r.vidaM * 0.29, 'encender un tótem cura');
+    assert.equal(j.obj[0].v, i === 2 ? 3 : i + 1);
+  });
+  assert.equal(r.fase, 'jefe');
+  assert.ok(r.jefes.length > 0);
+  remata(j);
+  assert.equal(r.fase, 'listo');
+  /* a partir de aquí no llega nadie más */
+  const n = j.malos.length;
+  r.cred = 500;
+  anda(j, 12, () => (j.inv = 1));
+  assert.ok(j.malos.length <= n);
+});
+
+test('cada jefe usa sus ataques, avisa antes y se mueve hacia Cardo; ninguno se deja coger', () => {
+  for (const k of Object.keys(JEFES)) {
+    const j = montaRiesgo(1, 5),
+      r = j.rie,
+      [b] = r.cosas.de('baliza'),
+      ata = new Set();
+    j.def.jefe = k;
+    junto(j, b.p, 6);
+    r.jefe(b.p.x, b.p.z);
+    assert.equal(r.jefes.length, JEFES[k].dos ? 2 : 1);
+    j.rie.director = () => {};
+    let golpes = 0;
+    j.pupa = () => golpes++;
+    anda(j, 40, () => {
+      for (const m of r.jefes) {
+        if (m.hace) ata.add(m.hace.k);
+        assert.ok(m.pesa && Number.isFinite(m.b.p.x));
+      }
+    });
+    assert.deepEqual([...ata].sort(), [...JEFES[k].ata].sort(), k);
+    assert.ok(golpes > 0, `${k} no acierta ni a uno quieto`);
+    assert.ok(Math.hypot(r.jefes[0].b.p.x - j.jug.b.p.x, r.jefes[0].b.p.z - j.jug.b.p.z) < 26, `${k} se ha perdido`);
+  }
+});
+
+test('si embiste contra una pared se aturde y le duele, pero no se mata solo', () => {
+  const j = montaRiesgo(1, 5),
+    r = j.rie;
+  j.def.jefe = 'capataz';
+  r.jefe(j.jug.b.p.x, j.jug.b.p.z - 5);
+  const [m] = r.jefes;
+  /* contra la empalizada */
+  m.b.p.set(0, j.w.h(0, 45), 48);
+  m.vida = 10;
+  m.hace = { k: 'carga', t: 1, n: 0, yaw: 0, av: 0.8 };
+  anda(j, 1);
+  assert.ok(m.grogui > 0);
+  assert.ok(!m.ko && m.vida >= 1 && m.vida < 10);
+});
+
+test('élites: aguantan y pagan más; la ascua explota al caer y la escarcha frena', () => {
+  const j = montaRiesgo(1, 5),
+    r = j.rie,
+    p = j.jug.b.p,
+    a = r.nace('tira', p.x + 2, p.z, 'ascua'),
+    n = r.nace('tira', p.x + 3, p.z);
+  cerca(a.vidaM, n.vidaM * RIE.elite.vida, 1e-3);
+  a.vida = 1;
+  a.b.p.copy(p);
+  a.cae(DE, 5, 3, 'baston', 1);
+  assert.ok(a.ko);
+  const v = r.vida;
+  for (const m of j.malos) m.piensa = () => {};
+  r.director = () => {};
+  anda(j, 0.7);
+  assert.ok(r.vida >= v, 'primero avisa');
+  anda(j, 0.4);
+  assert.ok(r.vida < v - 5);
+  j.inv = 0;
+  j.pupa(1, p, r.nace('pala', p.x + 2, p.z, 'escarcha'));
+  r.paso(1 / 120);
+  assert.equal(j.kVel, 0.6);
+  r.paso(2);
+  r.paso(1 / 120);
+  assert.equal(j.kVel, 1);
+});
+
+test('cada cinco etapas toca Krampus; las demás rotan los otros tres', () => {
+  const run = nuevaRiesgo('media', 1234),
+    l = Array.from({ length: 15 }, (_, i) => defRiesgo({ ...run, etapa: i + 1 }).jefe);
+  for (const i of [4, 9, 14]) assert.equal(l[i], 'krampus');
+  assert.equal(new Set(l.filter((k) => k !== 'krampus')).size, 3);
+  assert.equal(l.filter((k) => k === 'krampus').length, 3);
 });

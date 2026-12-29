@@ -52,6 +52,13 @@ class Cuerpo {
     this.golpeA = 0;
     this.ult = v3();
     this.res = v3();
+    this.tinte = null; // color que tiñe el traje entero
+  }
+  /** Tiñe el traje: para distinguir a uno entre iguales. */
+  tinta(c) {
+    const k = new T.Color(c);
+    this.tinte = new T.Color('#fff').lerp(k, 0.55).multiplyScalar(1.25);
+    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, 0.4)) };
   }
   posa(dt, w) {
     const s = this.esc,

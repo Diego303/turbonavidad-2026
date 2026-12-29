@@ -227,7 +227,7 @@ class Tropa {
       tr = TRAJE[c.tipo];
     if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
     rx.normalize();
-    t[J ? 'torsoJ' : 'torso-' + tr].put(entre(j[0], j[1], rx, gk, gk), '#fff');
+    t[J ? 'torsoJ' : 'torso-' + tr].put(entre(j[0], j[1], rx, gk, gk), c.tinte || '#fff');
     /* cabeza orientada por la mirada */
     if (c.rag) {
       _y.subVectors(j[2], j[1]).normalize();
@@ -242,7 +242,7 @@ class Tropa {
     }
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
-    t[J ? 'cabJ' : 'cab-' + tr].put(_m, '#fff');
+    t[J ? 'cabJ' : 'cab-' + tr].put(_m, c.tinte || '#fff');
     if (!J && !c.rag && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],

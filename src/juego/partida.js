@@ -67,6 +67,7 @@ class Partida {
     this.kCad = this.kPlano = 1;
     this.vuelve = COMBATE.vuelve;
     this.porBaja = 0.6;
+    this.kLanza = 1; // de cuántos caídos sale una lanza
     this.floM = 14;
     FX.velo.k = 0;
     this.t = 0;
@@ -716,6 +717,7 @@ class Partida {
         q.t = 0;
         n++;
       }
+    n += this.mis.patea?.(this, d, ya) || 0;
     if (n) {
       S.patada();
       this.sacude(0.34);
