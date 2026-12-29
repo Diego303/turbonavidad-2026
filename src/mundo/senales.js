@@ -72,6 +72,7 @@ class Senales {
             transparent: true,
             depthWrite: false,
             side: T.DoubleSide,
+            forceSinglePass: true,
             uniforms,
             vertexShader: VS,
             fragmentShader: SIN_N + fs,

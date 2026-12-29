@@ -1,11 +1,11 @@
 /**
  * Tubería de render:
  *   escena → color + normales + identidad (MRT) + profundidad
- *          → oclusión ambiental → resplandor → pases del estilo activo → pantalla
+ *          → oclusión ambiental → resplandor → pase de tebeo → pantalla
  * Cada estilo (src/estilos) aporta su GLSL y sus números; aquí no hay nada específico de ninguno.
  */
 import * as T from 'three';
-import { TI } from './util.js';
+import { TI, rng } from './util.js';
 
 const FX = {
   dano: 0,
@@ -24,31 +24,77 @@ const cam = new T.PerspectiveCamera(37, 1, 0.5, 900);
 /** Identidad de cada píxel, guardada en el alfa de la normal. Los estilos la usan para tratar distinto nieve, objetos y personajes. */
 const ID = { fondo: 0, nieve: 0.2, objeto: 0.4, malo: 0.6, jugador: 0.8, luz: 1 };
 
+/**
+ * Borde de la sombra. Mismo filtro que el suave de Three (3 × 3 con mezcla), pero la gráfica compara y mezcla sola y los pesos
+ * van en la posición de cada lectura: cuatro en vez de diecisiete. `somb` es la profundidad del mapa de sombra: la pone cada mundo.
+ */
+T.ShaderChunk.shadowmap_pars_fragment =
+  'uniform highp sampler2DShadow somb;\n' +
+  T.ShaderChunk.shadowmap_pars_fragment.replace(
+    'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
+    `vec2 sq=shadowCoord.xy*shadowMapSize+.5,f=fract(sq),c=sq-f-.5,wa=2.-f,wb=1.+f,a=(c-1.+1./wa)/shadowMapSize,b=(c+1.+f/wb)/shadowMapSize;float z=shadowCoord.z;
+  shadow=(wa.x*wa.y*texture(somb,vec3(a,z))+wb.x*wa.y*texture(somb,vec3(b.x,a.y,z))+wa.x*wb.y*texture(somb,vec3(a.x,b.y,z))+wb.x*wb.y*texture(somb,vec3(b,z)))/9.;`,
+  );
 /* Todos los materiales de Three escriben además su normal en el segundo destino. */
 T.ShaderChunk.fog_pars_fragment += '\nlayout(location=1) out highp vec4 gN;uniform float uId;';
-T.ShaderChunk.opaque_fragment += '\n#if defined(STANDARD)\ngN=vec4(normal*.5+.5,uId);\n#else\ngN=vec4(.5,.5,1.,uId);\n#endif';
-/** Asigna la identidad a un material de Three. */
+T.ShaderChunk.opaque_fragment += '\n#if defined(LAMBERT)\ngN=vec4(normal*.5+.5,uId);\n#else\ngN=vec4(.5,.5,1.,uId);\n#endif';
+/** Asigna la identidad a un material de Three. Es un número suelto: materiales con distinta identidad comparten programa. */
 const conId = (m, id) => {
   const a = m.onBeforeCompile;
   m.onBeforeCompile = function (s, r) {
     a && a.call(this, s, r);
     s.uniforms.uId = { value: id };
   };
-  const k = m.customProgramCacheKey;
-  m.customProgramCacheKey = function () {
-    return k.call(this) + '|' + id;
-  };
   return m;
 };
+/**
+ * Con qué se dibuja la sombra de cada cosa. Three usa uno solo para todo y, al pasar de una malla suelta a una repetida, rehace
+ * la clave del programa: decenas de veces por fotograma. Con uno por tipo de malla no cambia nunca, y se compila al cargar.
+ */
+const SOMBRA = {};
+for (const k of ['una', 'varias', 'tinta']) SOMBRA[k] = new T.MeshDepthMaterial({ colorWrite: false });
+T.Mesh.prototype.customDepthMaterial = SOMBRA.una;
+Object.defineProperty(T.InstancedMesh.prototype, 'customDepthMaterial', {
+  get() {
+    return this.instanceColor ? SOMBRA.tinta : SOMBRA.varias;
+  },
+});
 /** Cabecera para los ShaderMaterial propios que se mezclan: no tocan la normal que haya debajo. */
 const SIN_N = 'layout(location=1) out highp vec4 gN;\n';
+
+/**
+ * Ruido en una textura de 256 × 256: calcularlo en cada píxel cuesta diez veces más que leerlo. Cada punto guarda también a sus
+ * tres vecinos, y así `vnd` saca con una lectura el valor y hacia dónde sube. `v4` da cuatro ruidos distintos; `vn`, uno.
+ */
+const RUIDO = {
+  value: (() => {
+    const n = 256,
+      d = new Uint8Array(n * n * 4),
+      r = rng(26),
+      h = Array.from({ length: n * n }, () => r() * 256);
+    for (let i = 0; i < n * n; i++) {
+      const x = (i + 1) % n,
+        f = i - (i % n),
+        g = (f + n) % (n * n);
+      d.set([h[i], h[f + x], h[g + (i % n)], h[g + x]], i * 4);
+    }
+    const t = new T.DataTexture(d, n, n);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.minFilter = t.magFilter = T.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  })(),
+};
+const GLSL_RUIDO =
+  'uniform sampler2D rui;vec4 v4(vec2 p){vec2 i=floor(p),f=fract(p);return textureLod(rui,(i+f*f*(3.-2.*f)+.5)/256.,0.);}float vn(vec2 p){return v4(p).r;}' +
+  'vec3 vnd(vec2 p){vec2 i=floor(p),f=p-i,s=f*f*(3.-2.*f),d=6.*f*(1.-f);vec4 c=texelFetch(rui,ivec2(i)&255,0);float a=c.g-c.r,b=c.b-c.r,k=c.r-c.g-c.b+c.a;return vec3(c.r+a*s.x+b*s.y+k*s.x*s.y,d*(vec2(a,b)+k*s.yx));}';
 
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
 uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){return rv(p)*.5+rv(p*2.1)*.27+rv(p*4.3)*.15+rv(p*8.7)*.08;}
+${GLSL_RUIDO}
+float fbm(vec2 p){return vn(p)*.5+vn(p*2.1)*.27+vn(p*4.3)*.23;}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float Z(vec2 p){float d=texture(tD,p).r*2.-1.;return 2.*cn*cf/(cf+cn-d*(cf-cn));}
 vec3 N(vec2 p){return normalize(texture(tN,p).xyz*2.-1.+1e-4);}
@@ -61,10 +107,10 @@ vec3 C(vec2 p){return texture(tC,p).rgb;}
 float ao(vec2 p){return texture(tA,p).r;}
 float vin(float a,float b){vec2 d=(u-.5)*vec2(re.x/re.y,1.);return 1.-smoothstep(a,b,length(d));}
 /* contorno por profundidad, normal e identidad; w en píxeles */
-float borde(vec2 p,float w){vec2 e=w/re;float z=Z(p),a=Z(p+vec2(e.x,0.)),b=Z(p-vec2(e.x,0.)),c=Z(p+vec2(0.,e.y)),d=Z(p-vec2(0.,e.y));
-  float lz=(abs(a+b-2.*z)+abs(c+d-2.*z))/z;vec3 n=N(p);float ln=(2.-dot(n,N(p+vec2(e.x,0.)))-dot(n,N(p+vec2(0.,e.y))));
-  float i=I(p),li=step(.1,abs(i-I(p+vec2(e.x,0.))))+step(.1,abs(i-I(p+vec2(0.,e.y))))+step(.1,abs(i-I(p-vec2(e.x,0.))))+step(.1,abs(i-I(p-vec2(0.,e.y))));
-  return clamp(smoothstep(.012,.03,lz)+smoothstep(.35,.9,ln)*.9+li,0.,1.);}
+float borde(vec2 p,float w){vec2 e=w/re,x=vec2(e.x,0.),y=vec2(0.,e.y);vec4 n=texture(tN,p),a=texture(tN,p+x),b=texture(tN,p+y);
+  float li=dot(step(.1,abs(n.a-vec4(a.a,b.a,I(p-x),I(p-y)))),vec4(1.));if(li>=1.)return 1.;
+  float z=Z(p),lz=(abs(Z(p+x)+Z(p-x)-2.*z)+abs(Z(p+y)+Z(p-y)-2.*z))/z;vec3 m=n.xyz*2.-1.;float ln=2.-dot(m,a.xyz*2.-1.)-dot(m,b.xyz*2.-1.);
+  return min(1.,smoothstep(.012,.03,lz)+smoothstep(.35,.9,ln)*.9);}
 /* onda del tiempo lento: anillo que nace en el jugador. Con unas cervezas, además, todo se mece */
 vec2 ondaT(vec2 p){if(borr>.001)p=(p-.5)*(1.-.05*borr)+.5+borr*vec2(sin(p.y*7.+ti*2.1)*.016+sin(ti*1.3)*.012,cos(p.x*6.+ti*1.7)*.016+sin(ti*.9)*.012);vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
 /* lo que queda fuera de la luz se pierde; los ojos y las llamas se siguen viendo */
@@ -79,10 +125,8 @@ const render = (() => {
   let R = null,
     lien = null,
     main,
-    media,
     ds = [],
     us = [],
-    aux,
     ancho = 1,
     alto = 1,
     escR = 1,
@@ -100,6 +144,7 @@ const render = (() => {
     tB: { value: null },
     tA: { value: null },
     tP: { value: null },
+    rui: RUIDO,
     re: { value: new T.Vector2(1, 1) },
     ti: { value: 0 },
     dano: { value: 0 },
@@ -133,18 +178,19 @@ const render = (() => {
     });
   const o = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
   /* oclusión ambiental (Alchemy) a media resolución */
-  const mA = mat(`vec3 P(vec2 p){vec4 q=iP*vec4(p*2.-1.,texture(tD,p).r*2.-1.,1.);return q.xyz/q.w;}
-    void main(){vec3 p=P(u),n=N(u);float g=h1(gl_FragCoord.xy)*6.283,s=0.,R0=1.5,k=re.y*.5/(-p.z)*2.9;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=g+f*6.283*3.;vec2 o=vec2(cos(a),sin(a))*f*R0*k/re;vec3 d=P(u+o)-p;float dd=dot(d,d);s+=max(0.,dot(n,d)-.02-.0009*-p.z)/(dd+.08)*step(dd,R0*R0*2.2);}sal=vec4(clamp(1.-s*.20,0.,1.));}`);
+  /* guarda también la distancia, y así el desenfoque hace una lectura por muestra en vez de dos */
+  const mA = mat(`vec3 P(vec2 p){float z=Z(p);return vec3((p*2.-1.)*vec2(iP[0][0],iP[1][1])*z,-z);}
+    void main(){vec3 p=P(u),n=N(u);float s=0.;if(p.z>-300.){float g=h1(gl_FragCoord.xy)*6.283;vec2 o=vec2(cos(g),sin(g)),k=re.y*.2719/-p.z/re;for(int i=0;i<8;i++){o=mat2(-.2225,.9749,-.9749,-.2225)*o;vec3 d=P(u+o*(float(i)+.5)*k)-p;float dd=dot(d,d);s+=max(0.,dot(n,d)-.02+.0009*p.z)/(dd+.08)*step(dd,4.95);}}sal=vec4(clamp(1.-s*.3,0.,1.),-p.z,0.,1.);}`);
   const mAb = mat(
-    `uniform vec2 dir;void main(){float z=Z(u),s=0.,w=0.;for(int i=-3;i<4;i++){vec2 p=u+dir*float(i);float k=exp(-abs(Z(p)-z)*2.2);s+=texture(tP,p).r*k;w+=k;}sal=vec4(s/w);}`,
+    `uniform vec2 dir;void main(){vec2 c=texture(tP,u).rg;float s=c.r,w=1.;for(int i=-3;i<4;i++)if(i!=0){vec2 q=texture(tP,u+dir*float(i)).rg;float k=exp(-abs(q.g-c.g)*2.2);s+=q.r*k;w+=k;}sal=vec4(s/w,c.g,0.,1.);}`,
     { dir: { value: new T.Vector2() } },
   );
   const mB = mat(
-    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec3 c=min(texture(tP,u+vec2(i,j)*px).rgb,vec3(24.));float w=(i==0?2.:1.)*(j==0?2.:1.);if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b)));s+=c*w;}sal=vec4(s/16.,1.);}`,
+    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){vec3 c=min(texture(tP,u+vec2(i,j)*px*.75).rgb,vec3(24.));if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b)));s+=c;}sal=vec4(s*.25,1.);}`,
     { px: { value: new T.Vector2() }, k: { value: 0 } },
   );
   const mU = mat(
-    `uniform vec2 px;uniform sampler2D tQ;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){float w=(i==0?2.:1.)*(j==0?2.:1.);s+=texture(tQ,u+vec2(i,j)*px).rgb*w;}sal=vec4(texture(tP,u).rgb+s/16.*.95,1.);}`,
+    `uniform vec2 px;uniform sampler2D tQ;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)s+=texture(tQ,u+vec2(i,j)*px*.7071).rgb;sal=vec4(texture(tP,u).rgb+s*.2375,1.);}`,
     { px: { value: new T.Vector2() }, tQ: { value: null } },
   );
   const pasa = (m, rt) => {
@@ -152,10 +198,9 @@ const render = (() => {
     R.setRenderTarget(rt);
     R.render(sc, oc);
   };
-  const progs = new Map();
-  let est = null;
+  let final = null; // el pase de tebeo
   const libera = () => {
-    [main, media, aux, ...(U._ao || []), ...ds, ...us].forEach((r) => {
+    [main, ...(U._ao || []), ...ds, ...us].forEach((r) => {
       if (r) {
         r.depthTexture && r.depthTexture.dispose();
         r.dispose();
@@ -174,14 +219,17 @@ const render = (() => {
     },
     W: () => W,
     H: () => Hh,
-    monta(c) {
+    monta(c, esc = 1) {
       lien = c;
+      escR = esc;
       R = new T.WebGLRenderer({ canvas: lien, antialias: false, powerPreference: 'high-performance', stencil: false });
       R.shadowMap.enabled = true;
-      R.shadowMap.type = T.PCFSoftShadowMap;
+      R.shadowMap.type = T.BasicShadowMap;
       R.toneMapping = T.NoToneMapping;
       R.outputColorSpace = T.LinearSRGBColorSpace;
       R.info.autoReset = false;
+      /* preguntar si un shader ha compilado obliga a esperarlo: solo en desarrollo */
+      R.debug.checkShaderErrors = !!import.meta.env?.DEV;
       this.mide();
     },
     escalaA(v) {
@@ -204,16 +252,16 @@ const render = (() => {
         minFilter: T.LinearFilter,
         magFilter: T.LinearFilter,
         count: 2,
-        samples: 4,
         depthBuffer: true,
         depthTexture: dt,
       });
+      /* sin suavizado: el pase de tebeo repinta los bordes en tinta y se comía la diferencia. Costaba un cuarto del fotograma */
+      main.textures[1].type = T.UnsignedByteType;
       main.textures[1].minFilter = main.textures[1].magFilter = T.NearestFilter;
       const a = ancho >> 1 || 1,
         b = alto >> 1 || 1,
-        r8 = { ...o, type: T.UnsignedByteType };
-      U._ao = [new T.WebGLRenderTarget(a, b, r8), new T.WebGLRenderTarget(a, b, r8)];
-      aux = new T.WebGLRenderTarget(ancho, alto, o);
+        dos = { ...o, format: T.RGFormat };
+      U._ao = [new T.WebGLRenderTarget(a, b, dos), new T.WebGLRenderTarget(a, b, dos)];
       ds = [];
       us = [];
       let x = ancho,
@@ -229,12 +277,20 @@ const render = (() => {
       cam.aspect = W / Hh;
       cam.updateProjectionMatrix();
     },
-    /** Cambia los pases finales al estilo dado (se compilan una vez). */
-    /** Compila lo que hay en la escena, se vea o no, y `mas`, lo que saldrá luego: si no, hay un tirón la primera vez de cada cosa. */
-    calienta(escena, mas) {
+    /**
+     * Compila lo que hay en la escena, se vea o no, y `mas`, lo que saldrá luego: si no, hay un tirón la primera vez de cada cosa.
+     * La gráfica compila en segundo plano y avisa con `listo`. Si ya estaba todo, `listo` se llama en el acto: repetir es inmediato.
+     */
+    calienta(escena, mas, listo) {
       R.setRenderTarget(main);
       R.compile(escena, cam);
       R.compile(mas, cam, escena);
+      for (const m of [mA, mAb, mB, mU, final]) {
+        q.material = m;
+        R.compile(sc, oc);
+      }
+      const mira = () => (R.info.programs.every((p) => p.isReady()) ? listo() : setTimeout(mira, 12));
+      mira();
     },
     /** Suelta un material, menos el último que use cada programa: sin ninguno, WebGL lo borra y al repetir hay que compilarlo otra vez. */
     suelta(m) {
@@ -244,12 +300,7 @@ const render = (() => {
       else if (v !== m) m.dispose();
     },
     estilo(e) {
-      est = e;
-      if (!progs.has(e.id))
-        progs.set(
-          e.id,
-          e.pases.map((g) => mat(g)),
-        );
+      final ??= mat(e.pase);
     },
     pinta(escena) {
       R.info.reset();
@@ -298,14 +349,10 @@ const render = (() => {
         t = us[i].texture;
       }
       U.tB.value = t;
-      const p = progs.get(est.id);
-      for (let i = 0; i < p.length; i++) {
-        const u = i === p.length - 1;
-        U.tP.value = i ? aux.texture : null;
-        pasa(p[i], u ? null : aux);
-      }
+      U.tP.value = null;
+      pasa(final, null);
     },
   };
 })();
 
-export { FX, ID, SIN_N, cam, conId, render };
+export { FX, GLSL_RUIDO, ID, RUIDO, SIN_N, SOMBRA, cam, conId, render };

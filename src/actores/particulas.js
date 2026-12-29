@@ -3,6 +3,7 @@ import * as T from 'three';
 import { HALO, MAT } from '../mundo/materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { Tanda, _m, _q, _x, pinta } from './rig.js';
+import { TURNOS, Turnos, sube } from './turnos.js';
 import { CAJA } from '../mundo/geo.js';
 import { rnd, v3 } from '../nucleo/util.js';
 
@@ -11,13 +12,16 @@ class Motas {
     this.N = n;
     this.i = 0;
     this.d = Array.from({ length: n }, () => ({ l: 0 }));
-    this.p = new Float32Array(n * 3);
-    this.c = new Float32Array(n * 4);
-    this.s = new Float32Array(n);
-    const g = (this.g = new T.BufferGeometry());
-    g.setAttribute('position', new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('co', new T.BufferAttribute(this.c, 4).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('s', new T.BufferAttribute(this.s, 1).setUsage(T.DynamicDrawUsage));
+    /* sitio, tamaño y color seguidos en una sola lista, con las vivas al principio: un envío por fotograma, y ninguno si no hay */
+    this.b = new Float32Array(n * 8);
+    const l = Array.from({ length: TURNOS }, () => {
+      const g = new T.BufferGeometry(),
+        b = new T.InterleavedBuffer(this.b, 8);
+      g.setAttribute('position', new T.InterleavedBufferAttribute(b, 3, 0));
+      g.setAttribute('s', new T.InterleavedBufferAttribute(b, 1, 3));
+      g.setAttribute('co', new T.InterleavedBufferAttribute(b, 4, 4));
+      return { g, b };
+    });
     this.u = { px: { value: 1 }, m: { value: HALO() } };
     const m = new T.ShaderMaterial({
       transparent: true,
@@ -32,7 +36,8 @@ class Motas {
         : SIN_N +
           'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb,k.a*smoothstep(1.,.25,d));gN=vec4(0.);}',
     });
-    this.o = new T.Points(g, m);
+    this.o = new T.Points(l[0].g, m);
+    this.tu = new Turnos(this.o, l);
     this.o.frustumCulled = false;
     this.o.renderOrder = luz ? 7 : 6;
     w.esc.add(this.o);
@@ -57,12 +62,11 @@ class Motas {
   }
   act(dt, w) {
     this.u.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
-    for (let i = 0; i < this.N; i++) {
-      const q = this.d[i];
-      if (q.l <= 0) {
-        this.s[i] = 0;
-        continue;
-      }
+    const l = this.b,
+      t = this.tu;
+    let n = 0;
+    for (const q of this.d) {
+      if (q.l <= 0) continue;
       q.l -= dt;
       const f = Math.pow(q.fr, dt);
       q.vx *= f;
@@ -78,16 +82,20 @@ class Motas {
         q.vz *= 0.6;
       }
       const e = Math.max(0, q.l / q.m);
-      this.p[i * 3] = q.x;
-      this.p[i * 3 + 1] = q.y;
-      this.p[i * 3 + 2] = q.z;
-      this.c[i * 4] = q.r;
-      this.c[i * 4 + 1] = q.gg;
-      this.c[i * 4 + 2] = q.b;
-      this.c[i * 4 + 3] = q.a * Math.min(1, e * 2);
-      this.s[i] = q.s * (1 + q.cr * (1 - e));
+      l[n++] = q.x;
+      l[n++] = q.y;
+      l[n++] = q.z;
+      l[n++] = q.s * (1 + q.cr * (1 - e));
+      l[n++] = q.r;
+      l[n++] = q.gg;
+      l[n++] = q.b;
+      l[n++] = q.a * Math.min(1, e * 2);
     }
-    for (const k of ['position', 'co', 's']) this.g.attributes[k].needsUpdate = true;
+    this.o.visible = n > 0;
+    if (!n) return;
+    t.pasa();
+    t.t.g.setDrawRange(0, n / 8);
+    sube(t.t.b, n);
   }
 }
 

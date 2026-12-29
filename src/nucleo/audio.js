@@ -1,14 +1,15 @@
 /** Sonido sintetizado: no hay archivos de audio. `A.fil` es el filtro que ahoga todo al ralentizar el tiempo. */
 import { OP, hayDOM, lerp, mem, rnd } from './util.js';
 
-const A = { ctx: null, sal: null, eco: null, rui: null, vie: null, fil: null, mudo: mem.get('mudo', false) };
-function audio() {
-  if (!hayDOM) return null;
-  if (!A.ctx) {
+/** `on`: ya se ha tocado algo. Hasta entonces el navegador no deja sonar, y lo que se pidiera saldría todo junto después. */
+const A = { on: false, ctx: null, sal: null, eco: null, rui: null, vie: null, fil: null, mudo: mem.get('mudo', false) };
+/** Monta la mesa de sonido. Abrir la tarjeta lleva un cuarto de segundo: se hace con la pantalla aún en negro, no al primer clic. */
+function afina() {
+  if (hayDOM && !A.ctx) {
     try {
       A.ctx = new AudioContext();
     } catch {
-      return null;
+      return;
     }
     const c = A.ctx,
       k = c.createDynamicsCompressor();
@@ -47,11 +48,16 @@ function audio() {
     s.connect(f).connect(A.vie).connect(A.sal);
     s.start();
   }
+}
+/** Da paso al sonido. Solo vale desde un clic o una tecla. */
+function audio() {
+  afina();
+  if (!A.ctx) return;
+  A.on = true;
   if (A.ctx.state === 'suspended') A.ctx.resume();
-  return A.ctx;
 }
 const ton = (f, d, v, tipo = 'sine', f2 = 0, t0 = 0, e = 0.2) => {
-  if (!A.ctx || A.mudo) return;
+  if (!A.on || A.mudo) return;
   const t = A.ctx.currentTime + t0,
     o = A.ctx.createOscillator(),
     g = A.ctx.createGain();
@@ -72,7 +78,7 @@ const ton = (f, d, v, tipo = 'sine', f2 = 0, t0 = 0, e = 0.2) => {
   o.stop(t + d + 0.02);
 };
 const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
-  if (!A.ctx || A.mudo) return;
+  if (!A.on || A.mudo) return;
   const t = A.ctx.currentTime + t0,
     s = A.ctx.createBufferSource(),
     b = A.ctx.createBiquadFilter(),
@@ -253,4 +259,4 @@ if (hayDOM)
     }
   }, 90);
 
-export { A, MUS, S, ahoga, audio, rui, ton };
+export { A, MUS, S, ahoga, afina, audio, rui, ton };
