@@ -725,7 +725,7 @@ class Partida {
         }
         e.cae(
           d.clone(),
-          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos,
+          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos * this.per.lejos,
           4,
           'patada',
           0,
@@ -760,6 +760,7 @@ class Partida {
         b.v.copy(q.multiplyScalar(40));
         b.d = this;
         b.t = 0;
+        this.per.devuelve(b);
         n++;
         this.texto('¡Devuelta!', b.p);
         this.frena(0.13, 0.12);
@@ -1040,7 +1041,8 @@ class Partida {
       reno: '¡PATAPUM!',
       trineo: '¡CRASH!',
       pala: '¡DONG!',
-      fuego: '¡FUUU!',
+      fuego: m.ult === 'veneno' ? '¡PUAJ!' : '¡FUUU!',
+      escupe: '¡CHOF!',
     }[como];
     if (on) this.ono(on, p);
     if (!suyo) this.impacto(p);
@@ -1864,7 +1866,7 @@ class Partida {
     }
     /* casi siempre se sigue a Cardo; con los hilos, a quien manejas */
     const j = this.jug,
-      p = v3().copy(this.loc?.centro?.() || v3().lerpVectors(j.pp, j.b.p, al));
+      p = v3().copy(this.loc?.centro?.() || this.per.centro() || v3().lerpVectors(j.pp, j.b.p, al));
     if (!this.fin) this.apunta(p, dt);
     const dx = clamp((this.mir.x - p.x) * 0.24, -4.6, 4.6),
       dz = clamp((this.mir.z - p.z) * 0.24, -4.6, 4.6),

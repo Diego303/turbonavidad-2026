@@ -28,6 +28,10 @@ class Heroe {
   get alcance() {
     return 0;
   }
+  /** Cuánto manda por los aires el golpe de cerca, respecto a la patada de Cardo. */
+  get lejos() {
+    return 1;
+  }
   /** Bastones que lleva. Solo Cardo. */
   get bast() {
     return 0;
@@ -57,6 +61,10 @@ class Heroe {
   pose() {}
   /** Se acaba de dar un golpe de cerca, acierte o no. */
   golpea() {}
+  /** Ha devuelto una brasa. */
+  devuelve() {}
+  /** Lo que sigue la cámara, si no es a él. */
+  centro() {}
   repite() {}
   rebote() {}
   dibuja() {}

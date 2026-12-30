@@ -43,6 +43,8 @@ const EFE = {
   /** Ayudantes: cuántos se ven como mucho. Los que pasen de ahí hacen disparar más deprisa a los demás. */
   ayuda: { tope: 7, cada: 0.85, al: 15, vel: 34, r: 1.7 },
 };
+/** Los golpes que son el disparo de alguien. */
+const DISPARO = new Set(['baston', 'cabeza', 'escupe']);
 class Efectos {
   constructor(rie) {
     this.rie = rie;
@@ -104,10 +106,9 @@ class Efectos {
       this.astillas(m.ojo(v3()), '#b5763a', 5);
       this.revienta(m.b.p, EFE.nuez.r, EFE.nuez.d, 'nuez', this.sigue('nuez', cad), 0.12);
     }
-    /* el bastón, cuando es de Cardo, busca a otro. Los de los ayudantes no */
+    /* lo que dispara quien se juega busca a otro. Lo de los ayudantes no */
     const b = m.por;
-    if (b?.k === 'baston' && (como === 'rebote' || (!b.eco && (como === 'baston' || como === 'cabeza'))))
-      this.rebota(m, b.sal ?? r.n('caramelo'));
+    if (b && (como === 'rebote' || (!b.eco && DISPARO.has(como)))) this.rebota(m, b.sal ?? r.n('caramelo'));
     if (!m.jefe && va('espumillon', 0.1 * n('espumillon'))) {
       m.atur = Math.max(m.atur, EFE.aturde);
       J.ono('¡BZZ!', m.b.p, 'p');
@@ -189,7 +190,7 @@ class Efectos {
     for (let i = 0; i < n; i++)
       this.J.tr.pon(p, v3(rnd(-6, 6), rnd(2, 7), rnd(-6, 6)), [rnd(0.1, 0.24), rnd(0.08, 0.3), rnd(0.08, 0.16)], c, 2);
   }
-  /** Bastón que sale de `m` hacia otro. `n`: rebotes que le quedan. */
+  /** Otro disparo que sale de `m` hacia alguien cercano. `n`: rebotes que le quedan. */
   rebota(m, n) {
     if (n <= 0) return;
     const J = this.J,
@@ -200,7 +201,7 @@ class Efectos {
         .sub(o)
         .normalize();
     S.rebota();
-    J.luego(0.02, () => J.per.rebote(o, d, { eco: 1, como: 'rebote', sal: n - 1, ya: [m] }));
+    J.luego(0.02, () => J.per.rebote(o, d, { eco: 1, como: 'rebote', sal: n - 1, ya: [m], va: e }));
   }
   /** Bastón de repuesto: a veces sale otro detrás. Con cinco copias, siempre; a partir de ahí, a veces salen tres. */
   repuesto(d) {

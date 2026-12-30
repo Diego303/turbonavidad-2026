@@ -381,7 +381,7 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 ### Elegir historia y personaje
 
 - **Modo historia** abre las portadas de `historias.js`. Solo está escrita la de Cardo; las demás se ven en gris. Con una partida a medias, pregunta si se sigue o se empieza.
-- **Riesgo de Nieve** abre el escaparate (`ui/escaparate.js`): el personaje cae en una peana de la misma plaza que hay detrás del menú, se le puede girar arrastrando y las flechas pasan de uno a otro. No carga otra escena. Lo que hace mientras espera está en `actores/gestos.js`.
+- **Riesgo de Nieve** abre el escaparate (`ui/escaparate.js`): el personaje cae en una peana de la misma plaza que hay detrás del menú, se le puede girar arrastrando y las flechas pasan de uno a otro. No carga otra escena. Lo que hace mientras espera está en `actores/gestos.js`. Quiénes son y qué falta, en [`PERSONAJES.md`](PERSONAJES.md).
 - La cámara se mueve de lado, no gira: el personaje se ve de frente aunque la ficha ocupe media pantalla.
 
 ### Épocas del año

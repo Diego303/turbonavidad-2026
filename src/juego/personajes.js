@@ -52,6 +52,51 @@ const PERSONAJES = {
       },
     },
   },
+  skup: {
+    n: 'Skup',
+    de: 'Sapo mercenario',
+    f: 'Huele mal, besa peor y no se arrepiente de nada.',
+    juego: '¿Dónde preparo el terreno?',
+    dif: 2,
+    col: '#5b5a94',
+    luz: '#a8e022',
+    pip: [4, 3, 5, 2],
+    num: { vida: 120, vidaNiv: 35 },
+    golpe: { n: 'Garra', otro: 'Otro zarpazo', de: 'garra', on: '¡RAAAS!', t: 0.34, cd: 0.32 },
+    hab: {
+      b0: {
+        n: 'Escupitajo',
+        b: 'Escupir',
+        d: 'Cae donde apuntas y envenena. Tres seguidos en el mismo sitio dejan un charco',
+        i: '<path d="M5 33Q9 8 27 12" fill="none" stroke-width="3" stroke-dasharray="1 5"/><path d="M29 9q9 9 5 15a7 7 0 0 1-13-3q0-5 8-12z" fill="#b9e02e"/><path d="M12 35q8-6 20 0z" fill="#b9e02e"/>',
+      },
+      pata: {
+        n: 'Garra',
+        b: 'Garra',
+        d: 'Pega más a quien lleva veneno. Devuelve las brasas y abre cofres',
+        i: '<path d="M7 8q8 12 5 27M17 5q9 14 7 30M28 7q8 12 7 26" fill="none" stroke-width="7"/><path d="M7 8q8 12 5 27M17 5q9 14 7 30M28 7q8 12 7 26" fill="none" stroke="#b9e02e" stroke-width="3"/>',
+      },
+      gancho: {
+        n: 'Salto',
+        b: 'Salto',
+        cd: '3,5 s',
+        d: 'Pasa por encima de guardias y casas sin que nada le dé. Deja una nube al salir y veneno al caer',
+        i: '<path d="M6 30Q18 2 33 24" fill="none" stroke-width="4"/><path d="m26 23 8 4 2-9" fill="none" stroke-width="4"/><circle cx="8" cy="31" r="4" fill="#b9e02e"/><circle cx="14" cy="35" r="3" fill="#b9e02e"/><circle cx="4" cy="36" r="2.6" fill="#b9e02e"/>',
+      },
+      lento: {
+        n: 'Croac contagioso',
+        b: 'Croac',
+        cd: '10 s',
+        d: 'Mantén para hincharte y suelta: aturde alrededor, y todos los envenenados tosen y contagian a otro',
+        i: '<path d="M12 20q0-9 8-9t8 9q0 10-8 10t-8-10z" fill="#b9e02e"/><path d="M7 12q-4 8 0 17M33 12q4 8 0 17M3 8q-5 12 0 25M37 8q5 12 0 25" fill="none" stroke-width="3"/><path d="M15 21h10" fill="none" stroke-width="3"/>',
+      },
+    },
+    pasiva: {
+      n: 'Veneno que salta',
+      d: 'Hasta cinco dosis. Quien cae pasa la mitad a los que tenga al lado. Y sin atacar, corre más a cuatro patas',
+      i: '<path d="M20 4q12 15 12 22a12 12 0 0 1-24 0q0-7 12-22z" fill="#b9e02e"/><circle cx="16" cy="25" r="2.6" fill="#14101f"/><circle cx="24" cy="25" r="2.6" fill="#14101f"/><path d="M17 31h6" fill="none"/>',
+    },
+  },
 };
 const quienVale = (k) => (Object.hasOwn(PERSONAJES, k ?? '') ? k : 'cardo');
 /** Icono de una habilidad. */

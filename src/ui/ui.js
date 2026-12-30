@@ -182,7 +182,7 @@ const casilla = (id, n, v) => `<label class="c"><input type="checkbox" id="${id}
 const SONIDO = () => barra('oV', 'Volumen', OP.vol) + barra('oM', 'Música', OP.mus);
 /** Qué opción guarda cada control. En cada pantalla están los que están. */
 const BARRAS = { oV: 'vol', oM: 'mus', oA: 'ayuda' },
-  CASILLAS = { oT: 'tiembla', oC: 'trama', oD: 'dos', oB: 'reves' };
+  CASILLAS = { oT: 'tiembla', oC: 'trama', oD: 'dos', oB: 'reves', oP: 'pirueta' };
 function apunta() {
   for (const k in BARRAS) if ($(k)) OP[BARRAS[k]] = +$(k).value;
   for (const k in CASILLAS) if ($(k)) OP[CASILLAS[k]] = $(k).checked;
@@ -220,7 +220,7 @@ function pintaAjustes(sale, rie) {
     c = capa(
       hoja(
         'Ajustes',
-        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
+        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${casilla('oP', 'Skup se acerca a la cámara en algún salto', OP.pirueta)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
         '<button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button>',
       ),
     );

@@ -9,6 +9,8 @@ import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS, TODAS } from '../src/juego/locuras.js';
 import { PERSONAJES } from '../src/juego/personajes.js';
 import { CHAPU } from '../src/juego/heroes/chapucero.js';
+import { SKUP } from '../src/juego/heroes/skup.js';
+import { VEN } from '../src/juego/heroes/veneno.js';
 import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
 import { JZO } from '../src/actores/jefazos.js';
 import { RULETA } from '../src/juego/ruleta.js';
@@ -200,4 +202,23 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     tabla('Jefe').map(([n]) => n.split(',')[0]),
     Object.values(JEFES).map((q) => q.n),
   );
+});
+
+test('Skup: lo que dice MODOS.md es lo que hace', () => {
+  const por = (v) => `${Math.round(v * 100)} %`;
+  const { baba: B, salto: Z, croac: K, garra: A } = SKUP,
+    C = VEN.charco,
+    N = PERSONAJES.skup.num,
+    co = (n) => String(n).replace('.', ',');
+  dice(`${N.vida} de vida, más ${N.vidaNiv} por nivel`);
+  dice(`De 1 a ${VEN.tope} dosis; cada una hace ${co(VEN.d)} × base por segundo durante ${VEN.t} s`);
+  dice(`a los ${VEN.salta.n} más cercanos en ${VEN.salta.r} m. Con ${VEN.tose.con} dosis o más, tose cada ${VEN.tose.cada} s`);
+  dice(`Vuela ${co(B.vuela)} s y cae en ${co(B.r)} m a la redonda: ${co(B.d)} × base y 1 dosis, cada ${co(B.cada)} s`);
+  dice(`cerca en ${C.en} s, den o no a alguien. Dura ${C.t} s y pone 1 dosis cada ${co(C.cada)} s, hasta ${C.hasta}`);
+  dice(`${co(A.d)} × base, más un ${por(A.mas)} por dosis`);
+  dice(`Hasta ${Z.lejos} m en ${co(Z.t)} s`);
+  dice(`el radio sube de ${K.r[0]} a ${K.r[1]} m y el aturdimiento, de ${co(K.at[0])} a ${co(K.at[1])} s`);
+  dice(`Corre un ${por(SKUP.corre - 1)} más si lleva ${co(SKUP.tras)} s sin atacar`);
+  assert.equal(PERSONAJES.skup.hab.gancho.cd, `${co(Z.cd)} s`);
+  assert.equal(PERSONAJES.skup.hab.lento.cd, `${K.cd} s`);
 });

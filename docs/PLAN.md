@@ -141,13 +141,17 @@ Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco hab
 
 Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
 
+**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje nuevo y los flecos de Skup. Lo siguiente es Lord Chupón.
+
 - [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
 - [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
 - [x] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
-- [ ] Skup, el sapo de los venenos
+- [x] Skup, el sapo de los venenos
+- [ ] Flecos de Skup: aros grandes pegados al suelo, rótulo del croac a un lado, zarpazo más visible y una partida entera con él
 - [ ] Lord Chupón, el que vive de la sangre
 - [ ] Tragaperras, el de las monedas
 - [ ] Seis mapas para las etapas de Riesgo
+- [ ] Balance de los cuatro, fichas en el cuaderno y repaso de documentos
 
 ## Fase 5. Lanzamiento
 

@@ -43,6 +43,8 @@ class Cuerpo {
     /* traje y proporciones: solo dibujo */
     this.tipo = o.tipo || (o.jug ? 'cardo' : 'tira');
     this.f = FORMAS[this.tipo] || FORMAS.tira;
+    const suya = this.f.posa;
+    if (suya) this.posa = (dt, w) => suya(this, dt, w, ik);
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;
     this.aire = 0;

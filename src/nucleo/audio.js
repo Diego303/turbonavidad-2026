@@ -318,6 +318,45 @@ const S = {
     ton(f, 0.16, 0.08, 'triangle', 0, 0.03, 0.4);
     ton(f * 1.5, 0.26, 0.08, 'triangle', 0, 0.1, 0.5);
   },
+  /* ── Skup ── */
+  escupe() {
+    rui(0.12, 0.2, 700, 'bandpass', 2400, 0, 0.1, 3);
+    ton(330, 0.13, 0.12, 'sine', 110);
+  },
+  plof() {
+    rui(0.16, 0.24, 1000, 'lowpass', 180);
+    ton(230, 0.15, 0.16, 'sine', 64);
+    ton(520, 0.06, 0.05, 'sine', 900, 0.05);
+  },
+  pedo() {
+    const f = rnd(74, 104);
+    for (let i = 0; i < 9; i++) ton(f * rnd(0.88, 1.14), 0.055, 0.17, 'sawtooth', f * 0.7, i * 0.038 + rnd(0.008), 0.08);
+    rui(0.36, 0.09, 420, 'lowpass', 140);
+  },
+  hincha() {
+    ton(84, 1, 0.12, 'triangle', 250, 0, 0.1);
+    rui(0.9, 0.05, 500, 'bandpass', 1300, 0, 0.05, 3);
+  },
+  croac(k = 1) {
+    aparta(0.5, 0.35);
+    for (let i = 0; i < 8; i++) ton(118 + i * 5, 0.05, 0.22 + 0.08 * k, 'sawtooth', 84, i * 0.026, 0.4);
+    ton(150, 0.42, 0.26 + 0.1 * k, 'sawtooth', 320, 0.21, 0.6);
+    ton(75, 0.5, 0.3, 'sine', 48, 0.2, 0.6);
+    rui(0.4, 0.2, 900, 'bandpass', 2200, 0.2, 0.5, 2);
+  },
+  tos() {
+    rui(0.06, 0.09, 1100, 'bandpass', 500, 0, 0.05, 2);
+    rui(0.07, 0.08, 900, 'bandpass', 380, 0.09, 0.05, 2);
+  },
+  garra() {
+    for (let i = 0; i < 3; i++) rui(0.09, 0.13, 3000 - i * 500, 'bandpass', 900, i * 0.02, 0.1, 3);
+  },
+  /** La lengua, de cerca. */
+  relame() {
+    rui(0.3, 0.16, 500, 'bandpass', 1700, 0, 0.1, 5);
+    ton(180, 0.32, 0.12, 'sine', 640, 0.02);
+    ton(1180, 0.12, 0.05, 'triangle', 1760, 0.24, 0.5);
+  },
   hiela() {
     ton(1500, 0.12, 0.05, 'triangle', 700);
   },
@@ -326,7 +365,7 @@ const S = {
  * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
  * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
  */
-const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, otro: 0.03 };
+const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, plof: 0.06, tos: 0.12, otro: 0.03 };
 for (const k in S) {
   const f = S[k],
     d = JUNTOS[k] ?? JUNTOS.otro;

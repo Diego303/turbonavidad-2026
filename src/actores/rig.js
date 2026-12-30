@@ -334,12 +334,14 @@ class Tropa {
       _y.subVectors(j[2], j[1]).normalize();
       _x.copy(rx).addScaledVector(_y, -rx.dot(_y)).normalize();
       _z.crossVectors(_x, _y);
+      if (F.cue) for (const e of [_y, _z]) e.applyAxisAngle(_x, -F.cue);
     } else {
       const a = c.yaw + c.giraC,
-        p = c.pitch * 0.7;
+        p = c.pitch * 0.7 + (c.alza || 0);
       _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
       _x.set(Math.cos(a), 0, -Math.sin(a));
       _y.crossVectors(_z, _x);
+      if (c.rueda) for (const e of [_x, _y, _z]) e.applyAxisAngle(c.eje, c.rueda);
     }
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
@@ -351,7 +353,8 @@ class Tropa {
     ]) {
       mi[0].put(entre(j[a], j[b], rx, gk * G2[0], gk * G2[0]), P[0]);
       mi[1].put(entre(j[b], j[d], rx, gk * G2[1], gk * G2[1]), P[1]);
-      _y.subVectors(j[d], j[b]).normalize();
+      if (c.dm && !c.rag) _y.copy(c.dm[a > 3 ? 1 : 0]);
+      else _y.subVectors(j[d], j[b]).normalize();
       mi[4].put(base(rx, s * G2[4], j[d]), P[4]);
     }
     /* las piernas siguen a la cadera, no a los hombros */
@@ -375,7 +378,7 @@ class Tropa {
       _b.copy(j[d]).addScaledVector(_y, 0.094 * sb - 0.072 * s);
       mi[5].put(base(_a, sb, _b), P[5]);
     }
-    EXTRA[c.tipo]?.pon(t, c, _tor, _cab, rx);
+    EXTRA[c.tipo]?.pon(t, c, _tor, _cab, rx, entre);
     if (c.escudo && !c.rag) {
       _z.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
       _x.set(_z.z, 0, -_z.x);

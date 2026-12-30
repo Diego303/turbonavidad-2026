@@ -1,4 +1,5 @@
 /** Quién ha hecho el daño en Riesgo de Nieve: de qué golpe sale cada uno y cómo se llama en las barras del final. */
+import { PERSONAJES } from './personajes.js';
 import { BOTIN, colBotin, icoBotin } from './botin.js';
 
 const ico = (i) =>
@@ -11,6 +12,9 @@ const FUENTE = {
     i: '<path d="M10 4h12v17l11 5q3 2 2 8H10z" fill="#8a5a34"/><path d="M10 34h25M10 10h12" fill="none" stroke-width="4"/>',
   },
   palo: { n: 'Bastón', i: BOTIN.baston.i },
+  garra: { n: 'Garra', i: PERSONAJES.skup.hab.pata.i },
+  escupe: { n: 'Escupitajo', i: PERSONAJES.skup.hab.b0.i },
+  veneno: { n: 'Veneno', i: PERSONAJES.skup.pasiva.i },
   puño: {
     n: 'Puñetazo',
     i: '<path d="M8 15q0-6 6-6h12q7 0 7 7v8q0 8-9 8H15q-7 0-7-7z" fill="#e8ac86"/><path d="M15 9v9M21 9v9M27 10v8" fill="none"/>',
@@ -39,6 +43,7 @@ const GOLPE = {
   domino: 'pata',
   torre: 'pata',
   baston: 'palo',
+  escupe: 'escupe',
   puño: 'puño',
   bola: 'lanza',
   brasa: 'vuelta',

@@ -89,7 +89,7 @@ Cada uno tiene su disparo (clic), su golpe de cerca (clic derecho), su movimient
 
 **El golpe de cerca es el mismo para todos por dentro:** abre, paga, enciende, tumba torres y devuelve brasas, lo dé quien lo dé.
 
-**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad.
+**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. El veneno, solo a menos de 8 m y una quinta parte.
 
 #### Cardo
 
@@ -100,6 +100,19 @@ Lo de siempre: bastones, patada y gancho. En Riesgo cambia la Q.
 - Se recarga con 12 bajas. Empieza cargada y la cuenta sigue de una etapa a otra.
 - Lo prestado no vale para el caldero, ni se lo lleva Krampus, ni lo cambia el espejo. En pantalla lleva el borde a rayas.
 - En su historia la Q sigue siendo el tiempo lento: ahí se muere de un golpe y los niveles cuentan con él.
+
+#### Skup
+
+Sapo mercenario. Pega poco de golpe y mucho con el tiempo: lo suyo son los grupos. 120 de vida, más 35 por nivel.
+
+- **Veneno.** De 1 a 5 dosis; cada una hace 0,2 × base por segundo durante 5 s, y una nueva renueva el tiempo de todas. Quien cae pasa la mitad de las suyas, redondeando hacia abajo, a los 3 más cercanos en 5 m. Con 3 dosis o más, tose cada 2 s y contagia una a un sano. Sin nadie que lo alimente, se apaga solo.
+- **Escupitajo (clic).** Vuela 0,45 s y cae en 1,6 m a la redonda: 0,7 × base y 1 dosis, cada 0,5 s. Un aro marca dónde. Contra una casa, cae al pie.
+- **Charco.** Tres escupitajos cerca en 4 s, den o no a alguien. Dura 10 s y pone 1 dosis cada 1,5 s, hasta 3. Tres charcos como mucho.
+- **Garra.** 1,8 × base, más un 25 % por dosis. Empuja poco. Las brasas que devuelve envenenan.
+- **Salto (E).** Hasta 15 m en 0,75 s, por encima de todo y sin que nada le dé. Recarga: 3,5 s. Sin teclas, va hacia el ratón. Deja una nube que dura 3 s y pone 1 dosis; al caer, otra. Si donde cae no se puede estar, se queda más corto.
+- **El salto de la pantalla.** Uno de cada cinco, con 30 s de descanso como mínimo, se acerca a la cámara a poner caras. El recorrido es el mismo y la sombra sigue en el suelo. Se quita en Ajustes.
+- **Croac contagioso (Q).** Mantener hincha hasta 1 s: el radio sube de 4 a 9 m y el aturdimiento, de 0,6 a 1,5 s. No empuja ni aturde a los jefes. Todos los envenenados tosen a la vez y contagian. Recarga: 10 s.
+- **A cuatro patas.** Corre un 10 % más si lleva 0,8 s sin atacar.
 
 ### Remates
 
@@ -377,4 +390,4 @@ El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 ### Pendiente de afinar jugando
 
 - La curva se ajustó con lo que contó quien la jugó y se comprobó con un bot, que esquiva mejor que una persona. Falta volver a jugarla. Empieza por `RIE` y `DIFICIL`.
-- Quedan sin hacer: desbloqueos, más de un personaje y guardar a media partida.
+- Quedan sin hacer: desbloqueos, dos personajes más ([`PERSONAJES.md`](PERSONAJES.md)) y guardar a media partida.

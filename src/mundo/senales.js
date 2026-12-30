@@ -33,7 +33,7 @@ function calco(g) {
   const p = g.attributes.position,
     b = p.array.slice();
   return Object.assign(g, {
-    posa(w, x, z, sx, sz = sx, yaw = 0) {
+    posa(w, x, z, sx, sz = sx, yaw = 0, y = -99) {
       const c = Math.cos(yaw),
         s = Math.sin(yaw);
       for (let i = 0; i < p.count; i++) {
@@ -41,7 +41,7 @@ function calco(g) {
           v = b[i * 3 + 2] * sz,
           X = x + u * c + v * s,
           Z = z - u * s + v * c;
-        p.setXYZ(i, X, w.h(X, Z) + 0.17, Z);
+        p.setXYZ(i, X, Math.max(y, w.h(X, Z)) + 0.17, Z);
       }
       p.needsUpdate = true;
     },
@@ -234,4 +234,4 @@ class Senales {
   }
 }
 
-export { Senales };
+export { Senales, calco };

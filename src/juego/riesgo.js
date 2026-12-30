@@ -119,7 +119,7 @@ const RIE = {
    * Cuánta suerte dan a los objetos los golpes que no son limpios. Los que pillan a varios, la mitad: si no, cuantos más enemigos, más
    * objetos saltarían por cada uno.
    */
-  activa: { boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
+  activa: { escupe: 0.5, boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
   /** Los que repiten contacto: como mucho un golpe cada tantos segundos. */
   roce: { domino: 0.5, objeto: 0.5, reno: 0.45, trineo: 0.4, grito: 0.5, nevada: 0.5 },
   dMalo: {
@@ -533,7 +533,6 @@ class Riesgo {
     this.J.texto(`Bolsa: +${this.oro - a}`, p);
     S.cristal();
   }
-  /** Deja de llevar `n` copias de un objeto. */
   /** Copias que no se van a romper solas. */
   fijo(id) {
     return this.n(id) - this.R.prest.filter((q) => q.id === id).length;
@@ -1286,7 +1285,7 @@ class Riesgo {
   }
 }
 /** Golpes que apenas interrumpen. */
-const LEVE = new Set(['baston', 'bola', 'duende', 'rebote']);
+const LEVE = new Set(['baston', 'bola', 'duende', 'rebote', 'escupe']);
 const CERO = v3();
 /** El golpe de Cardo: de aquí salen todas las cadenas. */
 const DIRECTO = Object.freeze({ n: 0, ya: [] });
