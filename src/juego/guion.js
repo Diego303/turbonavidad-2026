@@ -80,4 +80,32 @@ function frase(niv, bien, bajas) {
 }
 const TONO = { Noel: 74, Cardo: 92, Voz: 64, Krampus: 52, Lumbre: 150, Pipa: 210 };
 
-export { CIERRE, CREDITOS, TONO, VOCES, frase, lecciones };
+/** Al volver a casa desde Riesgo de Nieve, por la chimenea. La última, tras las ocho noches. */
+const CASA = [
+  [
+    ['Krampus', '¿Te vas? Ahora que empezaba a nevar.'],
+    ['Cardo', 'Se me enfría la cena.'],
+    ['Krampus', 'Volveré el año que viene.'],
+    ['Cardo', 'Llama antes.'],
+  ],
+  [
+    ['Noel', '¿Queda alguno ahí fuera?'],
+    ['Cardo', 'Los que corrían más que yo.'],
+    ['Noel', 'Entonces quedan muchos.'],
+    ['Cardo', 'Ponme sopa.'],
+  ],
+  [
+    ['Krampus', 'De mi noche no se va nadie.'],
+    ['Cardo', 'Yo. Por la chimenea.'],
+    ['Krampus', 'Eso es cosa del otro.'],
+    ['Cardo', 'Me debe una.'],
+  ],
+  [
+    ['Krampus', 'Ocho noches. Eso no lo había hecho nadie.'],
+    ['Cardo', 'Tampoco lo había pedido nadie.'],
+    ['Krampus', '¿Y ahora qué?'],
+    ['Cardo', 'Ahora, a dormir. Hasta Reyes.'],
+  ],
+];
+
+export { CASA, CIERRE, CREDITOS, TONO, VOCES, frase, lecciones };

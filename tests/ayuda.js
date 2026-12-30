@@ -20,8 +20,8 @@ export function alcanza(w, x, z) {
 }
 
 /** Una etapa de Riesgo de Nieve, lista para jugar. */
-export function montaRiesgo(etapa, sem, dif = 'media') {
-  const run = { ...nuevaRiesgo(dif, sem), etapa },
+export function montaRiesgo(etapa, sem, dif = 'media', mas) {
+  const run = { ...nuevaRiesgo(dif, sem, null, mas), etapa },
     j = new Partida(defRiesgo(run), run);
   j.monta();
   olvida();
@@ -30,8 +30,8 @@ export function montaRiesgo(etapa, sem, dif = 'media') {
 }
 
 /** Etapa tranquila: nadie llega, nadie piensa y Cardo no recibe si no se pide. */
-export function calma(etapa = 1, sem = 5, dif) {
-  const j = montaRiesgo(etapa, sem, dif);
+export function calma(etapa = 1, sem = 5, dif, mas) {
+  const j = montaRiesgo(etapa, sem, dif, mas);
   j.rie.director = () => {};
   for (const m of j.malos) m.piensa = () => {};
   return j;

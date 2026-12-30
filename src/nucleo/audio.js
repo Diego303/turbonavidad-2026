@@ -273,6 +273,31 @@ const S = {
     ton(1500, 0.7, 0.085 * v, 'sine', 420, 0, 0.3);
   },
 };
+/**
+ * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
+ * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
+ */
+const JUNTOS = { petardo: 0.12, otro: 0.03 };
+for (const k in S) {
+  const f = S[k],
+    d = JUNTOS[k] ?? JUNTOS.otro;
+  let t = -1,
+    n = 0,
+    m = 0;
+  S[k] = (v) => {
+    if (!A.on || A.mudo) return;
+    const a = A.ctx.currentTime,
+      q = +(v ?? 1);
+    if (a - t >= d || a < t) {
+      t = a;
+      n = m = 0;
+    }
+    if (n >= 2 && q <= m) return;
+    n++;
+    m = Math.max(m, q);
+    f(v);
+  };
+}
 /** Lo que la partida le cuenta a la música: velocidad del tiempo, tensión y si se está jugando. `suena`: la canción puesta. Ver `src/musica/`. */
 const MUS = { ten: 0, k: 1, vivo: false, suena: null };
 

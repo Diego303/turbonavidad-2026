@@ -57,6 +57,44 @@ const FORMA = {
   cara: () => mostrador('#3b2350', '#ffcf3a', '#7a3cb0', '#ffcf3a').add(ESF(0.22, 10, 8), M4(0, 3.05, -0.95), '#ffcf3a'),
   caldero: () => olla(new Lote(), 0, 1, '#2f3542', '#5fd07f'),
   ollas: () => olla(olla(new Lote(), -1.2, 0.95, '#2f3542', '#5fd07f'), 1.2, 1.1, '#c8862a', '#ff5a4a'),
+  /** Chimenea de ladrillo con calcetines y nieve encima. */
+  casa() {
+    const L = new Lote().add(CAJA(2.2, 0.24, 1.7, 0.06), M4(0, 0.1, 0), '#6a7488');
+    /* hiladas de ladrillo, al tresbolillo */
+    for (let i = 0; i < 8; i++)
+      for (const s of [-1, 0, 1]) {
+        if (i < 4 && !s) continue;
+        const w = 0.58;
+        L.add(CAJA(w, 0.28, 1.1, 0.03), M4(s * 0.6 + (i % 2 ? 0.05 : -0.05), 0.38 + i * 0.3, 0), (i + s) % 2 ? '#a8432f' : '#c25a3e');
+      }
+    L.add(CAJA(1.5, 1.3, 0.2, 0.02), M4(0, 0.86, -0.46), '#2a1a1e')
+      .add(CAJA(2.1, 0.2, 1.36, 0.05), M4(0, 1.66, 0.04), '#7a4a2a')
+      .add(CAJA(2.0, 0.2, 1.3, 0.05), M4(0, 2.86, 0), '#8a3626')
+      .add(CAJA(2.06, 0.2, 1.36, 0.09), M4(0, 3.02, 0), '#fffdf4')
+      .add(CIL(0.09, 0.09, 0.8, 7), M4(-0.05, 0.36, 0.1, 0.4, 0, LLANO), '#6b4326')
+      .add(CIL(0.09, 0.09, 0.8, 7), M4(0.05, 0.44, 0, -0.4, 0, LLANO), '#8a5a34');
+    /* calcetines colgados */
+    for (const [x, c] of [
+      [-0.62, '#d0293a'],
+      [0.62, '#2f9a50'],
+    ])
+      L.add(CAJA(0.2, 0.34, 0.09, 0.03), M4(x, 1.4, 0.64), c)
+        .add(CAJA(0.3, 0.15, 0.1, 0.03), M4(x + 0.06, 1.2, 0.64), c)
+        .add(CAJA(0.23, 0.1, 0.11, 0.03), M4(x, 1.56, 0.64), '#fffdf4');
+    return L;
+  },
+  /** Su fuego, con el material que brilla. */
+  fuego() {
+    const L = new Lote();
+    for (const [x, h, r, g, b] of [
+      [-0.21, 0.66, 5, 1.3, 0.2],
+      [0.2, 0.74, 5, 1.3, 0.2],
+      [0, 0.98, 6, 2.6, 0.4],
+      [0.02, 0.5, 7, 5, 1.6],
+    ])
+      L.add(CONO(0.21, h, 6), M4(x, 0.46 + h / 2, 0.16 + h * 0.1), new T.Color(r, g, b));
+    return L;
+  },
   /** Una puerta suelta en mitad de la nieve, con luz detrás. */
   puerta() {
     const L = new Lote().add(CAJA(2.3, 0.22, 1.1, 0.05), M4(0, 0.1, 0), '#6a7488');

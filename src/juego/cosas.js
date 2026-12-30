@@ -8,11 +8,12 @@
  *   dice(r, c)            segunda línea del letrero, cuando no hay precio
  *   alPatear(r, c, d)     qué pasa; false si no ha servido de nada
  *   abre                  cuenta como abrir algo: las bengalas saltan
+ *   gratis(c), va(r, c)   ya está pagado; nombre que manda sobre `n`, si da alguno
  */
 import { BOTIN, LOCAS, sacaBotin } from './botin.js';
 import { FORMA } from '../mundo/piezas-riesgo.js';
 import { LOCURAS, suelto } from './locuras.js';
-import { MAT } from '../mundo/materiales.js';
+import { MAT, lucM } from '../mundo/materiales.js';
 import { S } from '../nucleo/audio.js';
 import { TAU, TI, hyp, lerp, rng, v3 } from '../nucleo/util.js';
 import { cromo, quitaCromo } from '../mundo/cromos.js';
@@ -33,6 +34,7 @@ const galletas = (n) => (n === 1 ? 'una galleta' : `${n} galletas`);
 
 const elCofre = (k, n, px, s) => ({
   n,
+  va: (r, c) => c.g && dicho(r.cosas.elige(c).id),
   px,
   r: 0.85 * s,
   choca: 0.65 * s,
@@ -40,18 +42,39 @@ const elCofre = (k, n, px, s) => ({
   gira: true,
   halo: s > 1,
   abre: true,
+  gratis: (c) => c.g,
   crea(r, c) {
     c.da = sacaBotin(c.az, SUERTE[k]);
     c.tapa = suelto(r.J, FORMA[k + 'T'], MAT.objeto, `r-${k}T`);
     c.tapa.position.set(0, 0.64 * s, -0.44 * s);
     c.m.add(c.tapa);
   },
+  dice: () => 'Patada para llevártelo',
   alPatear(r, c, d) {
+    /* a la carta: ya abierto, se elige uno de tres */
+    if (c.g) {
+      const { id } = r.cosas.elige(c);
+      for (const q of c.g) quitaCromo(r.J, q.m);
+      r.cosas.gasta(c);
+      r.cosas.suelta(id, c.p, d);
+      S.coge();
+      return 'ya';
+    }
     r.J.ono('¡CLAC!', c.p, 'p');
     S.madera(0.8);
     r.J.polvo(c.p, 12);
     c.ab = 0.001;
     r.R.cofres++;
+    if (r.hay('carta')) {
+      const l = [c.da];
+      for (let i = 0; i < 40 && l.length < 3; i++) {
+        const q = sacaBotin(c.az, SUERTE[k]);
+        if (!l.includes(q)) l.push(q);
+      }
+      c.g = l.map((id, i) => muestra(r, c, id, (i - 1) * 1.15, 1.7 * s, 0));
+      c.r = 1.9;
+      return;
+    }
     r.cosas.gasta(c);
     r.cosas.suelta(c.da, c.p, d);
   },
@@ -285,6 +308,33 @@ const COSAS = {
       r.sale('tienda');
     },
   },
+  /** Solo cuando cae Krampus. Pide dos patadas: se acaba la partida. */
+  casa: {
+    n: 'La chimenea de casa',
+    r: 1.3,
+    choca: 1.05,
+    alto: 3.6,
+    halo: true,
+    crea(r, c) {
+      c.m.add(suelto(r.J, FORMA.fuego, lucM, 'r-fuego'));
+    },
+    dice: (r, c) => (r.J.t < c.seg ? 'Otra patada y a cenar. Se acaba la partida' : 'Patada para volver a casa y ganar'),
+    alPatear(r, c) {
+      /* la segunda, con calma: una ráfaga de patadas no acaba la partida */
+      const t = r.J.t;
+      if (!(t < c.seg)) {
+        c.seg = t + 6;
+        c.ya = t + 0.6;
+        S.lentoSi();
+        r.J.polvo(v3(c.p.x, c.p.y + 2.6, c.p.z), 14, 1.2);
+        return false;
+      }
+      if (t < c.ya) return false;
+      r.J.ono('¡A CASA!', c.p, 'g');
+      S.cascabel(1.3);
+      r.aCasa(c);
+    },
+  },
   /** Una habilidad en el suelo. Sin ninguna en la X se coge al tocarla; si ya se lleva otra, a patadas, para no cambiarla sin querer. */
   loca: {
     n: (r, c) => LOCURAS[c.id].n,
@@ -304,7 +354,7 @@ class Cosas {
     this.rie = rie;
     this.l = [];
     this.orbes = []; // objetos y habilidades por el suelo
-    for (const [k, x, z] of rie.J.plan) this.pon(k, x, z);
+    for (const [k, x, z] of rie.J.plan) if (!(rie.hay('aguinaldo') && k.startsWith('cofre'))) this.pon(k, x, z);
     /* en la tienda el trineo ya espera */
     const t = rie.J.def.tienda && this.de('trineo')[0];
     if (t) {
@@ -346,7 +396,7 @@ class Cosas {
   }
   /** Lo que cuesta ahora mismo. */
   coste(c) {
-    return c.D.px ? Math.round(this.rie.precio(c.D.px) * (c.usos ? Math.pow(AZAR.sube, c.usos) : 1)) : 0;
+    return c.D.px && !c.D.gratis?.(c) ? Math.round(this.rie.precio(c.D.px) * (c.usos ? Math.pow(AZAR.sube, c.usos) : 1)) : 0;
   }
   /** De un mostrador o de las ollas, lo que Cardo tiene más cerca. */
   elige(c) {
@@ -443,6 +493,27 @@ class Cosas {
     S.cascabel();
     return true;
   }
+  /** La chimenea por la que se vuelve a casa, aparte del trineo y de la puerta. */
+  abreCasa() {
+    const J = this.rie.J,
+      b = this.de('baliza')[0].p,
+      l = [this.tri.p, ...this.de('puerta').map((c) => c.p)];
+    let q = null;
+    for (const [x, z] of [
+      [-6, -4],
+      [5, -6],
+      [-7, 5],
+      [8, 1],
+      [0, 0],
+    ])
+      if ((q = this.sitio(b.x + x, b.z + z, 1.3, (X, Z) => l.every((o) => hyp(X - o.x, Z - o.z) > 5.5)))) break;
+    if (!q) return false;
+    const c = this.pon('casa', q.x, q.z);
+    c.m.rotation.y = Math.PI / 4;
+    J.w.rehaz(c.col);
+    J.polvo(c.p, 40, 2);
+    return true;
+  }
   pasoTrineo(dt) {
     const T = this.tri,
       J = this.rie.J;
@@ -501,9 +572,10 @@ class Cosas {
         continue;
       }
       r.oro -= g;
-      if (c.D.alPatear(r, c, d) === false) continue;
+      const q = c.D.alPatear(r, c, d);
+      if (q === false) continue;
       n++;
-      if (c.D.abre) r.ef.abre(c);
+      if (c.D.abre && q !== 'ya') r.ef.abre(c);
       if (r.J.fin) break;
     }
     return n;
@@ -528,7 +600,7 @@ class Cosas {
     const r = this.rie,
       g = this.coste(c);
     return {
-      n: typeof c.D.n === 'function' ? c.D.n(r, c) : c.D.n,
+      n: c.D.va?.(r, c) || (typeof c.D.n === 'function' ? c.D.n(r, c) : c.D.n),
       s: g ? `Patada, ${galletas(g)}` : c.D.dice(r, c),
       no: g > r.oro || !!c.D.no?.(r, c),
     };

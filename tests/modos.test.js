@@ -1,3 +1,4 @@
+import { NOCHES, REG, TRAVESURAS } from '../src/juego/travesuras.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -118,6 +119,32 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
   dice(`Cada dos pasadas se queda parado ${con(JZO.tren.para)} s`);
   assert.equal(JZO.tren.pasa, 2);
   dice(`Se dan ${EFE.cadena.paso} golpes de rebote por paso`);
+  const N = REG.noche,
+    V = tabla('Noche');
+  assert.deepEqual(
+    V.map(([, q]) => q),
+    NOCHES,
+  );
+  assert.deepEqual(
+    V.map(([, , q]) => parseInt(q.replace('−', '-'))),
+    [N.vida, N.cupula - 1, N.caro - 1, N.corre - 1, N.cura - 1, N.oro - 1, N.cad - 1, N.mella].map((v) => Math.round(v * 100)),
+  );
+  dice(`Nunca baja del ${por(N.minimo)} del total`);
+  const T = tabla('Travesura');
+  assert.deepEqual(
+    T.map(([n, d]) => [n, d]),
+    Object.values(TRAVESURAS).map((t) => [t.n, t.d]),
+  );
+  dice(`${REG.enjambre.tope} a la vez como mucho`);
+  dice(`${con(REG.elites.vida)} veces la normal. Pagan ${con(REG.elites.por)}`);
+  dice(`${por(REG.aguinaldo.sale)} cada uno; los élites, ${por(REG.aguinaldo.elite)}`);
+  dice(`Avisa ${REG.rencor.av} s en el suelo`);
+  dice(
+    `hasta ${RIE.tope}, y ${RIE.topes
+      .slice(0, -1)
+      .map(([, n]) => n)
+      .join(', ')} y ${RIE.topes.at(-1)[1]} en los cuatro últimos tramos`,
+  );
   const f = FRIO.map(([, n]) => n);
   dice(`Tramos: ${f.slice(0, -1).join(', ')} y ${f.at(-1)}`);
   assert.deepEqual(

@@ -4,6 +4,8 @@ import { FORMAS } from './trajes.js';
 import './trajes-especiales.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+/** Altura del suelo bajo cada punto de un cuerpo caído, en el paso en curso. */
+const SUELO = new Float64Array(15);
 
 /* rodilla/codo: dos huesos hacia un objetivo */
 function ik(a, t, l1, l2, pista, m) {
@@ -324,8 +326,10 @@ class Cuerpo {
           }
         }
         for (let i = 0; i < 15; i++) {
-          const p = j[i],
-            y = w.h(p.x, p.z) + (i === 2 ? 0.13 : i < 2 ? 0.12 : 0.06);
+          const p = j[i];
+          /* entre vuelta y vuelta casi no se mueve: el suelo se mira una vez por paso */
+          if (!it) SUELO[i] = w.h(p.x, p.z) + (i === 2 ? 0.13 : i < 2 ? 0.12 : 0.06);
+          const y = SUELO[i];
           if (p.y < y) {
             if (!it && i === 0 && v[i].y - p.y > 0.09 && G.J) G.J.polvo(p, 5);
             p.y = y;

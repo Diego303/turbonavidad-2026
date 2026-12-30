@@ -57,7 +57,7 @@ class Marcador {
     const a = FRIO[i][0],
       b = FRIO[i + 1]?.[0] ?? a * 1.5;
     this.barra('rD', '--p', (i + clamp((k - a) / (b - a), 0, 1)) / FRIO.length);
-    this.texto('rDe', r.fase === 'tienda' ? 'Reloj parado' : 'Etapa ' + R.etapa);
+    this.texto('rDe', r.fase === 'tienda' ? 'Reloj parado' : `Etapa ${R.etapa}${R.noche ? `, noche ${R.noche}` : ''}`);
     this.texto('rDt', mmss(R.t));
     this.barra('rV', '--v', r.vida / r.vidaM);
     this.barra('rV', '--x', R.xp / pideXp(R.nivel));

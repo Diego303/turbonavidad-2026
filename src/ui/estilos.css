@@ -400,6 +400,81 @@ body:has(.car) #hud {
   font-style: normal;
   opacity: 0.72;
 }
+/* el cuaderno: lo que no se ha visto, en silueta */
+.cua {
+  max-height: min(58vh, 680px);
+}
+.cua .no i {
+  background: #c9c4b8;
+}
+.cua .no svg {
+  filter: brightness(0);
+  opacity: 0.5;
+}
+.cua .no b {
+  opacity: 0.55;
+}
+.pes,
+.noc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 14px 0;
+}
+.pes button,
+.noc button,
+.tra button {
+  color: var(--tx-pa, inherit);
+  border: var(--borde);
+  border-radius: var(--radio);
+}
+.pes button {
+  padding: 6px 16px 8px;
+  font: var(--peso) 26px/1.05 var(--f);
+}
+.pes small {
+  display: block;
+  font: 500 16px/1.1 var(--g);
+}
+.noc button {
+  width: 46px;
+  height: 46px;
+  font: var(--peso) 28px/1 var(--f);
+}
+.noc button:disabled {
+  opacity: 0.3;
+}
+.noc p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.tit {
+  margin: 16px 0 8px;
+  font-size: 22px;
+}
+.tra {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+}
+.tra button {
+  padding: 7px 12px 9px;
+  text-align: left;
+  line-height: 1.15;
+}
+.tra b {
+  display: block;
+  font: var(--peso) 23px/1.05 var(--f);
+}
+:is(.pes, .noc, .tra) button:is(:hover, :focus-visible):not(:disabled) {
+  outline: 3px solid var(--ac);
+  outline-offset: 1px;
+}
+:is(.pes, .noc, .tra) button[aria-pressed='true'] {
+  background: var(--ac);
+  color: var(--ac-tx);
+}
 .ops.lis {
   grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
 }
@@ -881,6 +956,10 @@ body:not(.riesgo) #hX,
 }
 .tactil #rD > b {
   font-size: 21px;
+}
+.tactil #rDe {
+  white-space: nowrap;
+  letter-spacing: -0.02em;
 }
 .tactil #rV {
   top: 178px;
@@ -1729,6 +1808,24 @@ input[type='checkbox'] {
   .moc {
     max-height: none;
     overflow: visible;
+  }
+  /* el cuaderno cabe entero: solo se desliza la lista */
+  .cuad {
+    padding: 12px 24px;
+  }
+  .cuad h2 {
+    font-size: 34px;
+  }
+  .cuad .pes {
+    margin: 6px 0;
+  }
+  .cuad .cua {
+    max-height: max(110px, calc(100dvh - 232px));
+    overflow-y: auto;
+    margin: 6px 0;
+  }
+  .cuad .fi {
+    margin-top: 6px;
   }
 }
 @media (max-height: 520px) {

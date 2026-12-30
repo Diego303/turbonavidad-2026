@@ -34,7 +34,7 @@ Código: `src/juego/ruleta.js` para el ritmo (`RULETA`) y `src/juego/locuras.js`
 
 ## Riesgo de Nieve
 
-Partida sin final. Mapas de 7 por 7 celdas (unos 105 m de lado), vida en vez de un solo golpe, galletas para comprar y objetos que se acumulan. No hay ruleta: una habilidad loca puede salir de un saco azul y se queda fija en la X, con recarga larga.
+Partida que acaba cuando uno quiere: cada vez que cae Krampus se puede volver a casa y ganar, o seguir. Mapas de 7 por 7 celdas (unos 105 m de lado), vida en vez de un solo golpe, galletas para comprar y objetos que se acumulan. No hay ruleta: una habilidad loca puede salir de un saco azul y se queda fija en la X, con recarga larga.
 
 ### Una etapa
 
@@ -51,7 +51,8 @@ Partida sin final. Mapas de 7 por 7 celdas (unos 105 m de lado), vida en vez de 
 - En la pausa (Esc) se ve todo lo que se lleva, por rareza y con sus copias, y se puede terminar la partida, con una segunda pulsación para confirmar.
 - En pantalla, los iconos de lo que se lleva encogen según cuántos distintos hay: 40, 32, 26 y 22 píxeles. Nunca pasan de tres filas.
 - La R no hace nada mientras se está en pie. Después de caer, empieza otra al momento.
-- Se guarda la mejor marca de cada dificultad: manda la etapa y, dentro de ella, el tiempo aguantado.
+- **Volver a casa.** Krampus sale cada cinco etapas. Al caer, además del trineo aparece una chimenea: dos patadas, con algo de calma entre ellas, y la partida está ganada. Tiene su escena corta y su pantalla. Quien prefiera seguir, al trineo.
+- Se guarda la mejor marca de cada dificultad: manda la etapa y, dentro de ella, el tiempo aguantado. También, cuántas veces se ha vuelto a casa.
 - No se guarda a medias. No toca la campaña, ni las galletas de la despensa, que son otras.
 
 ### Dificultad
@@ -64,6 +65,44 @@ nivel del enemigo = 1 + (coeficiente − 1) / 0,4
 ```
 
 Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con el coeficiente el ritmo de llegada, cuántos disparan a la vez, los precios y, desde 1,9, los enemigos de élite. Tramos: Fresquito, Rasca, Helada, Ventisca, Bajo cero, Glaciar, Cero absoluto y Jo, jo, jo.
+
+Enemigos a la vez: hasta 20, y 22, 24, 26 y 28 en los cuatro últimos tramos.
+
+### Las ocho noches
+
+Para cuando Ventisca se queda corta. La primera se abre al volver a casa en Ventisca, y cada una, al ganar la de antes. Todas son en Ventisca y **se suman**: la quinta lleva también lo de las cuatro primeras.
+
+| Noche | Qué cambia                                               | Cuánto                                        |
+| ----- | -------------------------------------------------------- | --------------------------------------------- |
+| 1     | Empiezas cada etapa a media vida                         | 50 %                                          |
+| 2     | Las cúpulas son más pequeñas                             | −25 %                                         |
+| 3     | Todo es más caro                                         | +30 %                                         |
+| 4     | Los enemigos corren más                                  | +15 %                                         |
+| 5     | Te curas la mitad                                        | −50 %                                         |
+| 6     | Ganas menos galletas                                     | −25 %                                         |
+| 7     | Los enemigos atacan más seguido                          | −20 % de espera                               |
+| 8     | Cada golpe te quita vida máxima hasta la etapa siguiente | 30 % del golpe. Nunca baja del 30 % del total |
+
+Desde la quinta hay, además, un enemigo más a la vez por noche.
+
+### Travesuras
+
+Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alguna puesta **no cuenta la marca ni se abren noches**.
+
+| Travesura     | Qué cambia                                     | Detalle                                                                    |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| Cristal       | El triple de daño, un cuarto de vida           |                                                                            |
+| Enjambre      | El doble de enemigos, la mitad de vida         | 40 a la vez como mucho. Los jefes, enteros                                 |
+| Solo élites   | Todos lo son                                   | Con menos vida que un élite suelto: 1,7 veces la normal. Pagan 1,6         |
+| Aguinaldo     | Los enemigos sueltan objetos. No hay cofres    | 13 % cada uno; los élites, 40 %. Quedan tenderetes, altares y tienda       |
+| Un solo bando | En cada etapa, un único tipo de enemigo        | Cualquiera, desde la primera. Nunca cencerros ni tamborileros              |
+| Rencor        | Al caer, dejan un petardo encendido            | Avisa 1 s en el suelo. También daña a los suyos                            |
+| Con prisa     | El frío va el doble de rápido y pagan el doble |                                                                            |
+| A la carta    | Cada cofre te deja elegir uno de tres          | La primera patada paga y abre; la segunda se lleva el que tengas más cerca |
+
+### El cuaderno
+
+Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites y los jefes: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar.
 
 ### Cosas del mapa
 
@@ -242,7 +281,10 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                            |
 | `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
 | `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
-| `src/juego/marcas.js`          | Lo más lejos que se ha llegado, por dificultad                              |
+| `src/juego/marcas.js`          | Lo más lejos que se ha llegado, vueltas a casa y noches abiertas            |
+| `src/juego/travesuras.js`      | Travesuras y noches. Números en `REG`                                       |
+| `src/juego/cuaderno.js`        | Qué se ha visto ya                                                          |
+| `src/ui/fichas.js`             | Texto y dibujo de cada ficha del cuaderno                                   |
 | `src/actores/jefes.js`         | La lista de jefes (`JEFES`), la base y los ataques comunes (`ATA`)          |
 | `src/actores/jefazos.js`       | Los seis jefes con reglas propias. Números en `JZO`                         |
 | `src/actores/bultos.js`        | Los jefes que no son personas: sus mallas y cómo se mueven                  |

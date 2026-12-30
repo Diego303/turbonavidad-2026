@@ -100,7 +100,7 @@ Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ─�
 - **Cada partida tiene su semilla**, así que los pueblos cambian de una partida a otra. La primera partida de un jugador usa siempre la misma, elegida porque presenta bien las mecánicas.
 - **Nota por tiempo** (S, A, B o C). El margen crece con el nivel: para la S, 45 s en el 1 y 77 s en el 15.
 
-**Riesgo de Nieve** es otra partida, aparte de esta: sin final, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
+**Riesgo de Nieve** es otra partida, aparte de esta: se acaba cuando uno quiere volver a casa, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
 
 ## 5. Mecánicas
 
@@ -498,17 +498,18 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
-| `mudo`   | Sonido quitado                                                                                                                      |
-| `rec-N`  | Mejor tiempo del nivel N                                                                                                            |
-| `max`    | Nivel más alto alcanzado                                                                                                            |
-| `sabe`   | Consejos ya aprendidos                                                                                                              |
-| `jugado` | Si ya ha jugado alguna vez                                                                                                          |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
-| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                                 |
-| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
+| Clave      | Contenido                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `op2`      | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
+| `mudo`     | Sonido quitado                                                                                                                      |
+| `rec-N`    | Mejor tiempo del nivel N                                                                                                            |
+| `max`      | Nivel más alto alcanzado                                                                                                            |
+| `sabe`     | Consejos ya aprendidos                                                                                                              |
+| `jugado`   | Si ya ha jugado alguna vez                                                                                                          |
+| `curso`    | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
+| `riesgo`   | Última dificultad, mejor marca y vueltas a casa de cada una, y noches abiertas en Riesgo de Nieve. Se revisa al leerla              |
+| `cuaderno` | Qué objetos, enemigos y jefes se han visto. Solo claves                                                                             |
+| `desp`     | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
 
 ## 19. Pruebas y despliegue
 
