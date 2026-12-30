@@ -62,6 +62,7 @@ class Marcador {
     this.barra('rV', '--v', r.vida / r.vidaM);
     this.barra('rV', '--x', R.xp / pideXp(R.nivel));
     $('rV').classList.toggle('mal', r.vida < r.vidaM * 0.3);
+    if (this.cambia('tur', r.tur > 0)) $('rV').classList.toggle('tur', r.tur > 0);
     this.texto('rVn', `${Math.ceil(r.vida)} / ${Math.round(r.vidaM)}`);
     this.texto('rN', 'Nivel ' + R.nivel);
     this.texto('rO', r.oro);
@@ -79,7 +80,15 @@ class Marcador {
     if (this.cambia('hayJ', !!l.length)) $('rJ').hidden = !l.length;
     if (!l.length) return;
     this.texto('rJn', t.map((d) => d.n).join(' y '));
-    this.texto('rJs', t.length > 1 ? 'Juntos, y sueltan el doble' : t[0].s);
+    const ro = l.find((m) => m.saco?.length)?.saco.length;
+    this.texto(
+      'rJs',
+      ro
+        ? `Se ha quedado con ${ro} ${ro > 1 ? 'objetos tuyos' : 'objeto tuyo'}. Pégale`
+        : t.length > 1
+          ? 'Juntos, y sueltan el doble'
+          : l[0].estado?.() || t[0].s,
+    );
     this.barra('rJ', '--v', l.reduce((s, m) => s + Math.max(0, m.vida), 0) / r.jefeV);
   }
   carga() {

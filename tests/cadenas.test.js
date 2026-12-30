@@ -1,7 +1,7 @@
 /** Cadenas de objetos, quién ha hecho el daño y altar de la montaña. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { anda, calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
+import { acaba, anda, calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
 import { BOTIN } from '../src/juego/botin.js';
 import { FUENTE, deGolpe, reparto } from '../src/juego/cuenta.js';
 import { EFE } from '../src/juego/efectos.js';
@@ -154,8 +154,7 @@ test('altar de la montaña: dos jefes distintos, el doble de premio y el trineo 
     const l = [...r.jefes];
     l.forEach((m, i) => {
       assert.equal(r.fase, 'carga');
-      m.vida = 1;
-      m.cae(DE, 9, 3, 'patada', 0);
+      acaba(m);
       assert.equal(r.cosas.orbes.length, i < l.length - 1 ? 0 : 2 * r.premio[0].length);
     });
     assert.equal(r.fase, 'listo');
@@ -172,10 +171,7 @@ test('el altar de la montaña solo vale antes de llamar al jefe, y sin él viene
   assert.equal(patea(j, c.p, 1.8), 0);
   assert.ok(!r.mont && c.viva);
   assert.equal(c.D.ve(r), false);
-  for (const m of [...r.jefes]) {
-    m.vida = 1;
-    m.cae(DE, 9, 3, 'patada', 0);
-  }
+  for (const m of [...r.jefes]) acaba(m);
   assert.equal(r.cosas.orbes.length, 1);
 });
 

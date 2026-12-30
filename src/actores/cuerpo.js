@@ -34,7 +34,7 @@ class Cuerpo {
     this.jug = !!o.jug;
     /* traje y proporciones: solo dibujo */
     this.tipo = o.jug ? 'cardo' : o.tipo || 'tira';
-    this.f = FORMAS[this.tipo];
+    this.f = FORMAS[this.tipo] || FORMAS.tira;
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;
     this.aire = 0;
@@ -55,12 +55,13 @@ class Cuerpo {
     this.res = v3();
     this.tinte = null; // color que tiñe el traje entero
     this.ciego = false; // sin los ojos encendidos
+    this.oculto = false; // no se le ve
   }
-  /** Tiñe el traje: para distinguir a uno entre iguales. */
-  tinta(c) {
+  /** Tiñe el traje: para distinguir a uno entre iguales. `n`: cuánto. */
+  tinta(c, n = 0.55) {
     const k = new T.Color(c);
-    this.tinte = new T.Color('#fff').lerp(k, 0.55).multiplyScalar(1.25);
-    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, 0.4)) };
+    this.tinte = new T.Color('#fff').lerp(k, n).multiplyScalar(1.25);
+    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, n - 0.15)) };
   }
   /** De hielo de pies a cabeza, o como estaba. */
   hiela(si) {

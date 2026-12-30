@@ -5,7 +5,8 @@ import { BOTIN } from '../src/juego/botin.js';
 import { AZAR, COSAS, OLLA, SUERTE } from '../src/juego/cosas.js';
 import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS } from '../src/juego/locuras.js';
-import { DIFICIL, FRIO, RIE } from '../src/juego/riesgo.js';
+import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
+import { JZO } from '../src/actores/jefazos.js';
 import { RULETA } from '../src/juego/ruleta.js';
 import { JEFES } from '../src/actores/jefes.js';
 
@@ -93,6 +94,29 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     const k = de[n] || n.toLowerCase();
     assert.deepEqual([num(v), num(d), num(c)], [RIE.vMalo[k], RIE.dMalo[k], k === 'falso' ? undefined : RIE.desde[k] || 1], n);
   }
+  const E = RIE.elite,
+    con = (v) => String(v).replace('.', ',');
+  assert.deepEqual(
+    tabla('Élite').map(([n]) =>
+      n
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, ''),
+    ),
+    Object.keys(ELITE),
+  );
+  dice(`Aguantan ${con(E.vida)} veces más, pegan un ${por(E.dano - 1)} más`);
+  dice(`Cada ${E.cura.cada} s cura un ${por(E.cura.k)} a los demás a ${con(E.cura.r)} m`);
+  dice(`te quita un ${por(E.roba)} de las galletas`);
+  dice(`te dejan ${E.turbio} s sin poder curarte`);
+  dice(
+    `Desde la etapa ${RIE.robo.desde} se queda al llegar con un ${por(RIE.robo.parte)} de tus objetos, entre ${RIE.robo.min} y ${RIE.robo.max}`,
+  );
+  dice(`Cada ${con(JZO.tio.cada * 100)} % de vida que le quitas suelta algo`);
+  dice(`hasta perder un ${por(JZO.raton.abierto)} de vida o pasar ${JZO.raton.dura} s`);
+  dice(`se marcan ${con(JZO.tren.aviso)} s antes`);
+  dice(`Cada dos pasadas se queda parado ${con(JZO.tren.para)} s`);
+  assert.equal(JZO.tren.pasa, 2);
   dice(`Se dan ${EFE.cadena.paso} golpes de rebote por paso`);
   const f = FRIO.map(([, n]) => n);
   dice(`Tramos: ${f.slice(0, -1).join(', ')} y ${f.at(-1)}`);

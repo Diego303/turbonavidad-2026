@@ -9,7 +9,9 @@ import { FX } from '../nucleo/render.js';
 import { JUG } from '../actores/jugador.js';
 import { S, ton } from '../nucleo/audio.js';
 import { crea } from '../actores/especiales.js';
-import { JEFES, Jefe } from '../actores/jefes.js';
+import { JEFES, TURNO } from '../actores/jefes.js';
+import { bultos } from '../actores/bultos.js';
+import { creaJefe } from '../actores/jefazos.js';
 import { REV } from '../actores/revoltosos.js';
 import { BOTIN, sacaBotin } from './botin.js';
 import { Cosas, SUERTE, galletas } from './cosas.js';
@@ -34,7 +36,25 @@ const RIE = {
   totem: 13,
   totemR: 7,
   /** Enemigos de élite: desde qué coeficiente, y cuánto más aguantan, pegan, cuestan y dan. */
-  elite: { desde: 1.9, vida: 3.2, dano: 1.4, por: 4, radio: 2.8, aviso: 0.9, frio: 1.4 },
+  elite: {
+    desde: 1.9,
+    vida: 3.2,
+    dano: 1.4,
+    por: 4,
+    radio: 2.8,
+    aviso: 0.9,
+    frio: 1.4,
+    /** Muérdago: cada cuánto cura, a qué distancia y qué parte de la vida. */
+    cura: { cada: 2, r: 7.5, k: 0.09 },
+    /** Dorado: qué parte de las galletas se lleva con cada golpe. */
+    roba: 0.15,
+    /** Trueno: cada cuánto deja una chispa, lo que tarda en estallar, su radio y su daño. */
+    chispa: { cada: 1.5, av: 1.1, r: 1.8, k: 0.55 },
+    /** Turbio: segundos sin que nada te cure. */
+    turbio: 4,
+  },
+  /** Krampus se queda con parte de los objetos: desde qué etapa, cuántos y en qué parte de su vida los devuelve. */
+  robo: { desde: 10, parte: 0.3, min: 2, max: 8, vida: 0.7 },
   /** Precio base de un cofre y lo que paga acabar con los cinco del desafío. */
   cofre: 25,
   desafio: 20,
@@ -78,6 +98,7 @@ const RIE = {
     petardero: 28,
     tambor: 10,
     falso: 10,
+    paje: 9,
     boom: 22,
     jefe: 34,
   },
@@ -93,8 +114,22 @@ const RIE = {
     petardero: 30,
     tambor: 64,
     falso: 70,
+    paje: 24,
   },
-  oro: { tira: 6, pala: 6, mortero: 8, vigia: 8, bruto: 18, escudo: 9, cencerro: 10, perro: 5, petardero: 7, tambor: 12, falso: 10 },
+  oro: {
+    tira: 6,
+    pala: 6,
+    mortero: 8,
+    vigia: 8,
+    bruto: 18,
+    escudo: 9,
+    cencerro: 10,
+    perro: 5,
+    petardero: 7,
+    tambor: 12,
+    falso: 10,
+    paje: 0,
+  },
   /** Lo que le cuesta al director cada uno y desde qué coeficiente lo manda. */
   coste: { tira: 8, pala: 8, mortero: 12, bruto: 26, escudo: 13, cencerro: 14, perro: 7, petardero: 10, tambor: 18 },
   desde: { tira: 0, pala: 0, mortero: 0, perro: 0, petardero: 1.15, bruto: 1.25, escudo: 1.3, cencerro: 1.45, tambor: 1.6 },
@@ -144,8 +179,17 @@ const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = nu
   lugar: null,
   oro: 0,
   sinT: 0,
+  /* jefes que ya han venido en esta vuelta, y qué vuelta es */
+  jefV: [],
+  vueltaJ: 0,
 });
-const TURNO = ['capataz', 'artillera', 'mellizos'];
+/** Los jefes que quedan por venir, en orden. No se repite ninguno hasta haberlos visto todos. */
+const quedanJ = (R) => {
+  const orden = (v) => baraja(rng((R.sem ^ 0x7f4a7c15) + v * 977), [...TURNO]),
+    l = orden(R.vueltaJ).filter((k) => !R.jefV.includes(k));
+  /* si solo queda uno, el que lo acompañe es de la vuelta siguiente */
+  return l.length > 1 ? l : [...l, ...orden(R.vueltaJ + 1).filter((k) => !l.includes(k))];
+};
 /** Quién puede venir en una etapa: los dos de siempre y cuatro más. Así cada una tiene su gente. */
 const gente = (r) => {
   const l = [pick2(r, ['mortero', 'perro']), pick2(r, ['bruto', 'petardero'])],
@@ -159,12 +203,11 @@ const defRiesgo = (R) => {
     sem = (R.sem + e * 7919) | 0,
     r = rng(sem ^ 0x2545f491),
     quien = gente(r),
-    jefe = e % 5 ? TURNO[(e - 1 + (R.sem >> 3)) % TURNO.length] : 'krampus',
+    kr = e % 5 === 0,
+    q = quedanJ(R),
+    jefe = kr ? 'krampus' : q[0],
     /* el que se le junta si se patea el altar de la montaña */
-    jefe2 = pick2(
-      r,
-      TURNO.filter((k) => k !== jefe),
-    );
+    jefe2 = q[kr ? 0 : 1];
   return {
     niv: 0,
     mision: 'riesgo',
@@ -180,7 +223,7 @@ const defRiesgo = (R) => {
     /* quién patrulla de salida */
     ronda: ['tira', 'pala', 'tira', ...quien.slice(2).filter((k) => RIE.desde[k] <= Math.pow(RIE.etapa, e - 1) * (e > 1 ? 1.4 : 1))],
     /* lo que se deja preparado al montar la etapa: a media partida no se crea nada */
-    vienen: [...quien, 'falso', JEFES[jefe].tipo, JEFES[jefe2].tipo],
+    vienen: [...quien, 'falso', ...[jefe, jefe2].flatMap((k) => [JEFES[k].tipo, ...(JEFES[k].trae || [])]).filter(Boolean)],
     enemigos: 42,
     ayudas: EFE.ayuda.tope,
     cad: 1,
@@ -216,7 +259,9 @@ class Riesgo {
     this.cen = null; // cúpula abierta: la baliza o un tótem
     this.den = false; // Cardo está dentro
     this.jefes = [];
+    for (const k of [J.def.jefe, J.def.jefe2]) if (k && !JEFES[k].tipo) bultos(J, k);
     this.fri = 0;
+    this.tur = 0; // segundos sin poder curarse
     /* las galletas solo pasan de la etapa a la tienda */
     this.oro = J.def.tienda ? this.R.oro : 0;
     this.R.oro = 0;
@@ -292,13 +337,16 @@ class Riesgo {
   get recarga() {
     return LOCURAS[this.R.equipo].cdR * Math.pow(0.5, this.n('saco'));
   }
+  mete(id) {
+    if (!this.R.inv[id]) this.R.orden.push(id);
+    this.R.inv[id] = this.n(id) + 1;
+  }
   /** Guarda un objeto o cambia la habilidad de la X. `o`: lo que había en el suelo. */
   coge(id, o) {
     const R = this.R,
       J = this.J;
     if (BOTIN[id]) {
-      if (!R.inv[id]) R.orden.push(id);
-      R.inv[id] = this.n(id) + 1;
+      this.mete(id);
       this.stats();
     } else {
       const v = R.equipo,
@@ -335,10 +383,11 @@ class Riesgo {
     }
   }
   cura(n) {
+    if (this.tur > 0) return;
     this.vida = Math.min(this.vidaM, this.vida + n);
   }
   /* ── enemigos ── */
-  /** Vida y daño según el momento de la partida. `el`: ascua (explota al caer) o escarcha (te frena). */
+  /** Vida y daño según el momento de la partida. `el`: qué élite es, si lo es (`ELITE`). */
   dota(m, el) {
     const n = this.nivM - 1,
       e = RIE.elite;
@@ -349,7 +398,9 @@ class Riesgo {
     if (el) {
       m.el = el;
       m.c.esc *= 1.14;
-      m.c.tinta(ELITE[el]);
+      m.colEl = BARRA[el] || ELITE[el];
+      /* el turbio va casi en negro: un gris no se distinguiría */
+      m.c.tinta(ELITE[el], el === 'turbio' ? 0.88 : undefined);
     }
     return m;
   }
@@ -396,14 +447,48 @@ class Riesgo {
       for (let i = 0; i < (JEFES[k].dos ? 2 : 1); i++) {
         const [X, Z] = J.w.hueco(this.r, x + (i ? 5 : -4), z + (a ? -6 : 5), 4, 1.4);
         while (J.malos.length > J.tropa.n - 3 && this.barre());
-        const m = this.llega(this.dota(new Jefe(J, X, Z, k, i + a)));
+        const m = this.llega(this.dota(creaJefe(J, X, Z, k, i + a)));
         this.jefes.push(m);
+        if (k === 'krampus' && this.R.etapa >= RIE.robo.desde) J.luego(1.4, () => this.roba(m));
         J.polvo(m.b.p, 40, 2.4);
       }
     this.jefeV = this.jefes.reduce((s, m) => s + m.vidaM, 0);
     S.boom();
     J.sacude(0.8);
     J.grande(juntos(this.turno.map((k) => JEFES[k].n)), 1.8);
+    /* apunta quién ha venido: hasta que no estén todos no repite */
+    const R = this.R;
+    for (const k of this.turno) {
+      if (k !== 'krampus' && !R.jefV.includes(k)) R.jefV.push(k);
+      if (R.jefV.length >= TURNO.length) ((R.jefV = []), R.vueltaJ++);
+    }
+  }
+  /** Krampus se queda con parte de lo que llevas. Lo suelta a golpes, y todo al acabar. */
+  roba(m) {
+    const J = this.J,
+      B = RIE.robo,
+      l = this.R.orden.flatMap((k) => Array(this.n(k)).fill(k)),
+      n = Math.min(l.length, clamp(Math.round(l.length * B.parte), B.min, B.max));
+    if (m.ko || !n) return;
+    m.saco = baraja(this.r, l).slice(0, n);
+    m.saldo = 0;
+    m.cada = (m.vidaM * B.vida) / n;
+    for (const id of m.saco) this.quita(id);
+    J.ono('¡MÍO!', J.jug.b.p, 'g');
+    J.texto(n > 1 ? `Te roba ${n} objetos` : 'Te roba un objeto', J.jug.b.p);
+    J.sacude(0.5);
+    S.finta();
+  }
+  /** Devuelve uno de los robados, o todos. */
+  devuelve(m, todos) {
+    if (!m.saco?.length) return;
+    if (todos) {
+      for (const id of m.saco.splice(0)) this.mete(id);
+      return this.stats();
+    }
+    const id = m.saco.pop();
+    this.coge(id);
+    this.J.texto(`Recuperas ${BOTIN[id].n}`, this.J.jug.b.p);
   }
   /** El cencerro pide gente: uno más, si cabe. */
   refuerzo() {
@@ -460,9 +545,7 @@ class Riesgo {
       tipo = l[(this.r() * l.length) | 0],
       base = RIE.coste[tipo],
       el =
-        k > RIE.elite.desde && this.r() < 0.18 + 0.03 * k && this.cred > base * RIE.elite.por
-          ? ['ascua', 'escarcha'][(this.r() * 2) | 0]
-          : null,
+        k > RIE.elite.desde && this.r() < 0.18 + 0.03 * k && this.cred > base * RIE.elite.por ? pick2(this.r, elites(this.R.etapa)) : null,
       q = this.punto();
     if (!q) return;
     for (let i = 0; i < (el ? 1 : 4) && vivos + i < tope; i++) {
@@ -480,6 +563,7 @@ class Riesgo {
     const J = this.J,
       G = RIE.roce[como];
     if (m.vida <= 0) return false;
+    if (m.cubre?.()) return true;
     if (G) {
       if (J.t < (m.roce[como] || 0)) return true;
       m.roce[como] = J.t + G;
@@ -515,7 +599,7 @@ class Riesgo {
    * Quien llama se encarga de tumbarlo si llega a cero.
    */
   hiere(m, d, de, { cad, cab, como } = {}) {
-    if (m.ko || m.vida <= 0) return;
+    if (m.ko || m.vida <= 0 || m.cubre?.()) return;
     const R = this.R,
       /* por sorpresa, siempre crítico */
       c = cad && ((!cad.n && m.est === 'ronda') || this.ef.suerte(this.crit, cad));
@@ -528,6 +612,8 @@ class Riesgo {
       m.vida -= d;
       R.dano += d;
       R.por[de] = (R.por[de] || 0) + d;
+      m.duele?.(d);
+      if (m.saco?.length && m.vida > 0) for (m.saldo += d; m.saco.length && m.saldo > m.cada; m.saldo -= m.cada) this.devuelve(m);
     }
     this.num(m, d, espera ? 'gu' : c || cab ? 'cr' : '');
     if (cad && cad.n < EFE.cadena.saltos) this.ef.directo(m, c, como, cad);
@@ -555,14 +641,16 @@ class Riesgo {
   }
   baja(m) {
     const J = this.J,
-      k = m.jefe ? 6 : m.el ? RIE.elite.por : 1,
-      gordo = m.tipo === 'bruto' || m.jefe === 'krampus';
+      k = m.jefe ? 6 : m.el ? RIE.elite.por * (m.el === 'dorado' ? 2 : 1) : 1,
+      gordo = m.tipo === 'bruto' || !(m.tipo in RIE.oro);
     this.R.bajas++;
     if (!m.sinPaga) {
       this.gana((gordo ? RIE.oro.bruto : RIE.oro[m.tipo]) * k, (gordo ? 14 : 5) * k);
       this.migas(m.ojo(v3()), 5 * k);
     }
+    if (m.robo) this.oro += m.robo; // lo que se había llevado un dorado
     m.alCaer?.();
+    this.devuelve(m, true);
     this.ef.cae(m);
     if (m.reto && !--m.reto.quedan) {
       J.ono('¡HECHO!', J.jug.b.p, 'g');
@@ -619,6 +707,16 @@ class Riesgo {
     J.sacude(clamp(k * 2, 0.15, 0.6));
     S.dano();
     this.num(J.jug, d, 'ma');
+    if (m?.el === 'dorado' && this.oro > 0) {
+      const g = Math.min(this.oro, Math.ceil(this.oro * RIE.elite.roba) + 2);
+      this.oro -= g;
+      m.robo = (m.robo || 0) + g;
+      J.texto(`Te roba ${galletas(g)}`, J.jug.b.p);
+      this.migas(J.jug.ojo?.(v3()) || J.jug.b.p, 6);
+    } else if (m?.el === 'turbio') {
+      if (this.tur <= 0) J.texto('Sin cura', J.jug.b.p);
+      this.tur = RIE.elite.turbio;
+    }
     if (m?.el === 'escarcha') this.fri = RIE.elite.frio;
     else if (m?.tipo === 'falso') this.fri = Math.max(this.fri, REV.falso.frena);
     if (this.vida > 0) {
@@ -631,6 +729,8 @@ class Riesgo {
       return;
     }
     if (!this.n('rosco')) {
+      this.vida = 0;
+      for (const q of this.jefes) this.devuelve(q, true);
       this.vida = 0;
       return J.muere(de);
     }
@@ -767,6 +867,7 @@ class Riesgo {
     J.dif.cad = Math.max(0.55, 1.15 - 0.05 * this.coef);
     J.def.turnos = Math.min(8, 3 + Math.floor(this.coef * 0.7));
     this.fri -= dt;
+    this.tur -= dt;
     J.kVel = (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1);
     this.pasoLoca(dt);
     if (!fuera) this.director(dt);
@@ -776,8 +877,54 @@ class Riesgo {
     for (const m of J.malos) {
       if (m.barra > 0) m.barra -= dt;
       m.kv = J.t < m.brio ? REV.tambor.vel : 1;
+      if (m.el) this.pasoElite(m, dt);
     }
     if (J.malos.length > 30) this.barre(3);
+  }
+  /** Lo que hacen por su cuenta dos de los élites. */
+  pasoElite(m, dt) {
+    const J = this.J,
+      p = m.b.p,
+      { cura: C, chispa: H } = RIE.elite,
+      cura = m.el === 'muerdago';
+    if ((!cura && m.el !== 'trueno') || m.ko || m.est !== 'caza' || (m.tE = (m.tE ?? 1) - dt) > 0) return;
+    if (cura) {
+      m.tE = C.cada;
+      for (const q of J.malos) {
+        if (q === m || q.ko || q.jefe || q.vida >= q.vidaM || q.b.p.distanceTo(p) > C.r) continue;
+        q.vida = Math.min(q.vidaM, q.vida + q.vidaM * C.k);
+        q.barra = 1.5;
+        for (let i = 0; i < 8; i++) {
+          const k = i / 7;
+          J.lz.pon(
+            p.x + (q.b.p.x - p.x) * k,
+            p.y + 1.1 + (q.b.p.y - p.y) * k,
+            p.z + (q.b.p.z - p.z) * k,
+            0,
+            0.8,
+            0,
+            0.4,
+            0.13,
+            [1, 7, 2],
+            0.9,
+          );
+        }
+      }
+      return;
+    }
+    m.tE = H.cada;
+    const j = J.jug.b.p;
+    if (hyp(j.x - p.x, j.z - p.z) > 16 || J.marcas.length > 14) return;
+    const q = p.clone();
+    J.avisa(
+      q,
+      H.av,
+      () => {
+        this.estalla(q, H.r, 0.18, ELITE.trueno);
+        this.zona(q, H.r, { tipo: 'boom', kd: m.kd * H.k });
+      },
+      H.r,
+    );
   }
   /** La habilidad de la X: ninguna dura más de lo suyo, y la recarga no empieza hasta que acaba. */
   pasoLoca(dt) {
@@ -795,7 +942,8 @@ class Riesgo {
     const l = this.cosas;
     if (this.cen) return this.den ? [] : [this.cen.p];
     if (this.fase === 'listo' || this.fase === 'tienda') return [l.tri.p];
-    if (this.jefes.length) return this.jefes.map((m) => m.b.p);
+    /* al que se esconde no lo delata la flecha */
+    if (this.jefes.length) return this.jefes.filter((m) => !m.duerme).map((m) => m.b.p);
     const t = l.de('totem').filter((c) => c.viva);
     return t.length ? t.map((c) => c.p) : [l.de('baliza')[0].p];
   }
@@ -813,8 +961,15 @@ const BRASA = [8, 3, 0.6],
 const JUNTA = 0.14;
 const cifra = (d) => (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + 'k' : Math.max(1, Math.round(d)));
 const juntos = (l) => l.join(' y ');
-/** Color de cada élite. */
-const ELITE = { ascua: '#ff5a14', escarcha: '#4fd2ff' };
+/**
+ * Color de cada élite. Ascua explota al caer; escarcha te frena; muérdago cura a los demás; dorado te roba galletas y paga el doble;
+ * trueno deja chispas que estallan; turbio corta tu curación.
+ */
+const ELITE = { ascua: '#ff5a14', escarcha: '#4fd2ff', muerdago: '#4fd05a', dorado: '#ffcf2e', trueno: '#b58cff', turbio: '#2b2140' };
+/** El de su barra de vida, si con el suyo no se lee. */
+const BARRA = { ascua: '#ff8a2e', escarcha: '#6fd8ff', turbio: '#a9a3b8' };
+/** Los que pueden venir en una etapa: el turbio, más tarde. */
+const elites = (e) => Object.keys(ELITE).filter((k) => k !== 'turbio' || e >= 6);
 /** La misión. */
 const RIESGO = {
   t: 'Busca la baliza',
@@ -852,4 +1007,4 @@ const RIESGO = {
 /** La tienda es la misma misión en otro sitio. */
 const TIENDA = { ...RIESGO, t: 'La tienda', plano: 'tienda' };
 
-export { DIFICIL, FRIO, RIE, RIESGO, Riesgo, TIENDA, defDe, defRiesgo, defTienda, nuevaRiesgo, pideXp };
+export { DIFICIL, ELITE, FRIO, RIE, RIESGO, Riesgo, TIENDA, defDe, defRiesgo, defTienda, elites, nuevaRiesgo, pideXp };

@@ -53,6 +53,7 @@ Cuando haya dudas sobre una función nueva, se decide con esto:
 - **La referencia de partida** es _I Am Your Beast_: niveles muy cortos, ritmo alto, un agente retirado al que no dejan en paz. Se toma la sensación, no sus personajes, niveles ni textos.
 - **Las maquetas previas de este proyecto.** De «Desde arriba» vienen el sigilo, los conos y el golpe único. De «Hora helada», la cámara isométrica, el pueblo iluminado y jugar con el tiempo.
 - **El folclore alpino.** Krampus es una figura tradicional de dominio público. Su diseño, su voz y su ejército son propios.
+- **Los jefes de Riesgo.** El Tió (Cataluña y Aragón), el Gato de Yule (Islandia), la Befana (Italia) y el Rey Ratón (el cuento de Hoffmann) también son de dominio público. El diseño es propio.
 - **El tebeo impreso:** contorno de tinta, trama de puntos, onomatopeyas y cartelas amarillas.
 
 ## 3. Historia
@@ -384,7 +385,7 @@ src/
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
 │                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
-│                 Riesgo: jefes · revoltosos · aliados · trajes-riesgo
+│                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas

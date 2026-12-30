@@ -4,7 +4,6 @@
  */
 import * as T from 'three';
 import { Tanda, _a, _k, _m, _x, _y, pinta } from '../actores/rig.js';
-import { ATA } from '../actores/jefes.js';
 import { CAJA, CIL, Lote, M4 } from './geo.js';
 import { MAT, brilla } from './materiales.js';
 import { SIN_N, cam } from '../nucleo/render.js';
@@ -157,11 +156,11 @@ class Senales {
     /* por dónde va a embestir */
     this.franjas.forEach((o, i) => {
       const m = r.jefes[i],
-        H = m?.hace;
-      o.visible = H?.k === 'carga' && !H.va;
-      if (!o.visible) return;
-      o.geometry.posa(w, m.c.p.x, m.c.p.z, (m.radio + 0.9) * 2, ATA.carga.largo, H.yaw);
-      o.material.uniforms.k.value = clamp(H.t / H.av, 0, 1);
+        F = m?.franja;
+      o.visible = !!F;
+      if (!F) return;
+      o.geometry.posa(w, F.x, F.z, F.ancho, F.largo, F.yaw);
+      o.material.uniforms.k.value = clamp(F.k, 0, 1);
     });
     const c = r.cen;
     if (c) this.ult = c;
@@ -212,10 +211,7 @@ class Senales {
         p = _a.set(m.c.p.x, m.c.p.y + 2.25 * m.c.esc, m.c.p.z);
       this.marco.put(_m.compose(p, Q, _x.set(W + 0.12, 0.24, 1)), '#14101f');
       p.addScaledVector(_y.set(1, 0, 0).applyQuaternion(Q), (-W * (1 - k)) / 2);
-      this.lleno.put(
-        _m.compose(p, Q, _x.set(Math.max(0.01, W * k), 0.13, 1)),
-        _k.set(m.el === 'ascua' ? '#ff8a2e' : m.el ? '#6fd8ff' : '#e2323a').multiplyScalar(2.3),
-      );
+      this.lleno.put(_m.compose(p, Q, _x.set(Math.max(0.01, W * k), 0.13, 1)), _k.set(m.colEl || '#e2323a').multiplyScalar(2.3));
     }
     this.marco.f();
     this.lleno.f();

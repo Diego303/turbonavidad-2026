@@ -63,7 +63,7 @@ coeficiente = (1 + minutos × 0,20 × dificultad) × 1,15^(etapa − 1)
 nivel del enemigo = 1 + (coeficiente − 1) / 0,4
 ```
 
-Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con el coeficiente el ritmo de llegada, cuántos disparan a la vez, los precios y, desde 1,9, los enemigos de élite: ascua (explota al caer) y escarcha (te frena). Tramos: Fresquito, Rasca, Helada, Ventisca, Bajo cero, Glaciar, Cero absoluto y Jo, jo, jo.
+Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con el coeficiente el ritmo de llegada, cuántos disparan a la vez, los precios y, desde 1,9, los enemigos de élite. Tramos: Fresquito, Rasca, Helada, Ventisca, Bajo cero, Glaciar, Cero absoluto y Jo, jo, jo.
 
 ### Cosas del mapa
 
@@ -111,16 +111,39 @@ Cada etapa tiene su gente: el tirador y el de la pala siempre, uno de mortero o 
 
 El muñeco falso no lo manda el director: hay tres o más por el mapa, entre otros que sí son de nieve. Se distinguen por las cejas.
 
+### Élites
+
+Aguantan 3,2 veces más, pegan un 40 % más y pagan el cuádruple. Se los distingue por el color y porque su barra de vida se ve siempre.
+
+| Élite    | Color    | Qué hace                                                                                              |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| Ascua    | Naranja  | Explota al caer                                                                                       |
+| Escarcha | Azul     | Sus golpes te frenan                                                                                  |
+| Muérdago | Verde    | Cada 2 s cura un 9 % a los demás a 7,5 m. A los jefes, no                                             |
+| Dorado   | Amarillo | Cada golpe te quita un 15 % de las galletas. Al caer las devuelve y paga el doble que los demás élite |
+| Trueno   | Morado   | Va dejando chispas que avisan y estallan                                                              |
+| Turbio   | Negro    | Sus golpes te dejan 4 s sin poder curarte. Desde la etapa 6                                           |
+
 ### Jefes
 
-| Jefe                   | Ataques                                                                  |
-| ---------------------- | ------------------------------------------------------------------------ |
-| El Capataz             | Pisotón y embestida. Si choca contra una pared, se aturde y se hace daño |
-| La Artillera           | Lluvia de bombas y abanico de brasas                                     |
-| Los Mellizos           | Dos a la vez, abanico y embestida                                        |
-| Krampus, cada 5 etapas | Los cuatro ataques. Suelta un legendario y un raro                       |
+| Jefe                   | Ataques                                                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El Capataz             | Pisotón y embestida. Si choca contra una pared, se aturde y se hace daño                                                                                    |
+| La Artillera           | Lluvia de bombas y abanico de brasas                                                                                                                        |
+| Los Mellizos           | Dos a la vez, abanico y embestida                                                                                                                           |
+| Krampus, cada 5 etapas | Los cuatro ataques. Suelta un legendario y un raro                                                                                                          |
+| El Tió                 | Rueda y rebota, pisotón y lluvia. Cada 5,5 % de vida que le quitas suelta algo: petardos con aviso o galletas y una miga que cura                           |
+| El Gato de Yule        | Invisible hasta que salta, le pegas o se cansa. Deja huellas y a ratos le brillan los ojos. Con menos de media vida, tres saltos seguidos                   |
+| La Befana              | Vuela, y la patada no llega. Suelta carbón al pasar; uno de cada tres se queda encendido y de una patada vuelve a ella. También abanico y pasada en picado  |
+| El Rey Ratón           | Con su corte en pie no le duele nada. Al caer el último ratón se queda pasmado, y no llama a otra hasta perder un 30 % de vida o pasar 13 s                 |
+| El Muñeco              | Pisotón, bolas de nieve y comer nieve, que lo cura si no lo cortas. En cada tercio de vida pierde una bola, que te persigue: de una patada vuelve contra él |
+| El Tren                | Cruza por vías que se marcan 1,35 s antes. Solo le duele el furgón de cola. Cada dos pasadas se queda parado 5,5 s                                          |
 
-Todos avisan en el suelo antes de pegar. No repiten ataque hasta haberlos usado todos. Por debajo de media vida van más deprisa. El gancho te lleva a ellos.
+Todos avisan en el suelo antes de pegar. No repiten ataque hasta haberlos usado todos. Por debajo de media vida van más deprisa. El gancho te lleva a ellos, menos a la Befana cuando vuela: a ella la baja.
+
+Los nueve que no son Krampus salen de una bolsa: ninguno repite hasta que han venido todos. El que se suma con el altar de la montaña también cuenta.
+
+**Krampus ladrón.** Desde la etapa 10 se queda al llegar con un 30 % de tus objetos, entre 2 y 8. Los va soltando a golpes, y vuelven todos al vencerlo o si caes.
 
 ### Cadenas
 
@@ -220,7 +243,10 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
 | `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
 | `src/juego/marcas.js`          | Lo más lejos que se ha llegado, por dificultad                              |
-| `src/actores/jefes.js`         | Los cuatro jefes (`JEFES`) y sus ataques (`ATA`)                            |
+| `src/actores/jefes.js`         | La lista de jefes (`JEFES`), la base y los ataques comunes (`ATA`)          |
+| `src/actores/jefazos.js`       | Los seis jefes con reglas propias. Números en `JZO`                         |
+| `src/actores/bultos.js`        | Los jefes que no son personas: sus mallas y cómo se mueven                  |
+| `src/actores/trajes-jefes.js`  | Forma y color del Gato, la Befana, el Rey Ratón y su corte                  |
 | `src/mundo/mapaRiesgo.js`      | Mapas de 7 × 7 y ambientes (`TEMAS`)                                        |
 | `src/mundo/mapaTienda.js`      | La plaza de la tienda y su luz de noche                                     |
 | `src/actores/aliados.js`       | Los caídos que se levantan con la Máscara de Krampus. Números en `ALI`      |

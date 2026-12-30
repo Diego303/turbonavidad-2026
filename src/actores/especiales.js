@@ -239,4 +239,4 @@ const CLASES = {
 /** Crea un enemigo del tipo dado con la clase que le toca. */
 const crea = (J, x, z, tipo, ruta = null) => new (CLASES[tipo] || Malo)(J, x, z, tipo, ruta);
 
-export { crea };
+export { crea, posaPerro };

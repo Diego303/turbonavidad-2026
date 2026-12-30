@@ -7,6 +7,7 @@ import { JUEGO, JUEGOS, PARTES } from './miembros.js';
 import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
 import './trajes-riesgo.js';
+import './trajes-jefes.js';
 import { MAT, brilla, siluM } from '../mundo/materiales.js';
 import { cam } from '../nucleo/render.js';
 
@@ -223,7 +224,7 @@ class Tropa {
   }
   /** Prepara lo que hace falta para dibujar a un personaje. Los que no salen en el nivel ni se moldean ni ocupan. */
   trae(tipo) {
-    if (this.mi[tipo]) return;
+    if (this.mi[tipo] || !TRAJE[tipo]) return;
     moldea(tipo);
     const J = tipo === 'cardo',
       tr = TRAJE[tipo],
@@ -288,7 +289,8 @@ class Tropa {
   }
   /* dibuja un cuerpo a partir de sus 15 puntos */
   dibuja(c) {
-    if (!this.seVe(c)) return;
+    /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
+    if (c.mallas || c.oculto || !this.seVe(c)) return;
     if (!this.mi[c.tipo]) this.trae(c.tipo);
     const j = c.jv || c.j,
       J = c.jug,

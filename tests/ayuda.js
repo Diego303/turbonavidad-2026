@@ -83,4 +83,23 @@ export function patea(j, q, d = 1.6) {
   j.pataH = new Set();
   return j.pataHaz(f);
 }
+/** Remata a un jefe aunque ahora mismo no le duela nada. */
+export function acaba(m) {
+  m.cubre = () => false;
+  m.vida = 1;
+  m.cae(v3(1, 0, 0), 9, 3, 'patada', 0);
+  assert.ok(m.ko);
+}
+/** Los jefes que se pidan, ya dentro y solos con Cardo en un sitio despejado. */
+export function conJefe(k, etapa = 1, sem = 5) {
+  const j = montaRiesgo(etapa, sem),
+    r = j.rie,
+    [b] = r.cosas.de('baliza');
+  j.def.jefe = k;
+  r.director = () => {};
+  junto(j, b.p, 6);
+  j.malos.length = 0;
+  r.jefe(b.p.x, b.p.z);
+  return { j, r, m: r.jefes[0], b };
+}
 export const cerca = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} no es ${b}`);

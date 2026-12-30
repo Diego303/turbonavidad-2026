@@ -805,6 +805,9 @@ body:not(.riesgo) #hX,
   bottom: max(16px, env(safe-area-inset-bottom));
   width: min(340px, 44vw);
 }
+#rV.tur .ba i {
+  background: #7d8370;
+}
 #rV.mal .ba i {
   background: #e2323a;
 }

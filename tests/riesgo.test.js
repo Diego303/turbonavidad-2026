@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
+import { acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
 import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
-import { JEFES } from '../src/actores/jefes.js';
+import { JEFES, TURNO } from '../src/actores/jefes.js';
 import { TEMAS } from '../src/mundo/mapaRiesgo.js';
 
 const DE = v3(1, 0, 0);
@@ -136,10 +136,7 @@ test('el director manda gente sin pasarse, siempre donde se puede llegar', () =>
 
 /** Remata a los jefes que haya. */
 const remata = (j) => {
-  for (const m of [...j.rie.jefes]) {
-    m.vida = 1;
-    m.cae(DE, 9, 3, 'patada', 0);
-  }
+  for (const m of [...j.rie.jefes]) acaba(m);
 };
 /* el jefe se hace daño solo al embestir contra lo que haya: aquí se le mantiene entero */
 const cargar = (j, c, s, d = 4) =>
@@ -230,15 +227,17 @@ test('cada jefe usa sus ataques, avisa antes y se mueve hacia Cardo; ninguno se 
     j.rie.director = () => {};
     let golpes = 0;
     j.pupa = () => golpes++;
+    /* el Muñeco solo come si está herido */
+    if (k === 'muneco') r.jefes[0].vida *= 0.9;
     anda(j, 40, () => {
       for (const m of r.jefes) {
         if (m.hace) ata.add(m.hace.k);
-        assert.ok(m.pesa && Number.isFinite(m.b.p.x));
+        assert.ok((m.pesa || m.vuela) && Number.isFinite(m.b.p.x));
       }
     });
     assert.deepEqual([...ata].sort(), [...JEFES[k].ata].sort(), k);
     assert.ok(golpes > 0, `${k} no acierta ni a uno quieto`);
-    assert.ok(Math.hypot(r.jefes[0].b.p.x - j.jug.b.p.x, r.jefes[0].b.p.z - j.jug.b.p.z) < 26, `${k} se ha perdido`);
+    if (k !== 'tren') assert.ok(Math.hypot(r.jefes[0].b.p.x - j.jug.b.p.x, r.jefes[0].b.p.z - j.jug.b.p.z) < 26, `${k} se ha perdido`);
   }
 });
 
@@ -284,10 +283,23 @@ test('élites: aguantan y pagan más; la ascua explota al caer y la escarcha fre
   assert.equal(j.kVel, 1);
 });
 
-test('cada cinco etapas toca Krampus; las demás rotan los otros tres', () => {
+test('cada cinco etapas toca Krampus; los otros nueve no se repiten hasta que han venido todos', () => {
   const run = nuevaRiesgo('media', 1234),
-    l = Array.from({ length: 15 }, (_, i) => defRiesgo({ ...run, etapa: i + 1 }).jefe);
-  for (const i of [4, 9, 14]) assert.equal(l[i], 'krampus');
-  assert.equal(new Set(l.filter((k) => k !== 'krampus')).size, 3);
-  assert.equal(l.filter((k) => k === 'krampus').length, 3);
+    l = [];
+  for (let e = 1; e < 23; e++) {
+    const d = defRiesgo({ ...run, etapa: e });
+    assert.deepEqual(defRiesgo({ ...run, etapa: e }).jefe, d.jefe, 'misma partida, mismo jefe');
+    assert.notEqual(d.jefe, d.jefe2);
+    l.push(d.jefe);
+    if (e % 5 === 0) {
+      assert.equal(d.jefe, 'krampus');
+      continue;
+    }
+    run.jefV.push(d.jefe);
+    if (run.jefV.length === TURNO.length) ((run.jefV = []), run.vueltaJ++);
+  }
+  const q = l.filter((k) => k !== 'krampus');
+  assert.equal(TURNO.length, 9);
+  assert.equal(new Set(q.slice(0, 9)).size, 9);
+  assert.equal(new Set(q.slice(9, 18)).size, 9);
 });

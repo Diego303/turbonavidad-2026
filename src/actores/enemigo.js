@@ -28,6 +28,12 @@ const TIPOS = {
   petardero: { esc: 1, arma: null, hp: 1, pt: 150, vel: 7.7, al: 0.01 },
   tambor: { esc: 1.1, arma: 'palillo', hp: 1, pt: 200 },
   falso: { esc: 1, arma: null, hp: 1, pt: 200, tira: true },
+  paje: { esc: 0.78, arma: 'tenedor', hp: 1, pt: 50, vel: 7.4, al: 1.6, golpe: 0.5 },
+  /* jefes: el tamaño lo pone `JEFES`. `bulto`, los que son mallas */
+  gato: { esc: 1, arma: null, hp: 1, pt: 0 },
+  befana: { esc: 1, arma: 'escoba', hp: 1, pt: 0 },
+  raton: { esc: 1, arma: 'sable', hp: 1, pt: 0 },
+  bulto: { esc: 1, arma: null, hp: 1, pt: 0 },
 };
 const IA = {
   vista: 15.5,

@@ -139,11 +139,14 @@ class Efectos {
       this.J.chispa(v3(p.x, p.y + 1, p.z), 14, [3, 3.4, 8]);
       for (const q of this.J.malos) if (!q.ko && q !== m && q.b.p.distanceTo(p) < R) this.prende(q, 1, 'aguardiente');
     }
-    if (n('mazapan') && this.mig.length < EFE.miga.tope) {
-      const q = v3(p.x, p.y + 1, p.z);
-      this.mig.push({ p: q, a: q.clone(), v: v3(rnd(-2.5, 2.5), 5, rnd(-2.5, 2.5)), t: 0, c: EFE.miga.cura * n('mazapan') });
-    }
+    if (n('mazapan')) this.deja(p, EFE.miga.cura * n('mazapan'));
     if (n('mascara') && !m.jefe && m.tipo !== 'vigia' && this.ali.cabe && this.suerte(EFE.mascara)) this.ali.levanta(m);
+  }
+  /** Suelta una miga que cura `c` a quien la coja. */
+  deja(p, c) {
+    if (this.mig.length >= EFE.miga.tope) return;
+    const q = v3(p.x, p.y + 1, p.z);
+    this.mig.push({ p: q, a: q.clone(), v: v3(rnd(-2.5, 2.5), 5, rnd(-2.5, 2.5)), t: 0, c });
   }
   /** Le mete fuego. Si ya ardía, manda el más fuerte. */
   prende(m, k, de) {

@@ -1646,7 +1646,7 @@ class Partida {
         this.ejeY(this.entrePasos(b.p, b.v, _a));
         t.t.baston.put(_m, '#fff');
       } else {
-        const e = b.k === 'bomba' || b.carbon ? 1.9 : b.nieve ? 1.75 : 1.15;
+        const e = b.k === 'bomba' || b.carbon || b.gordo ? 1.9 : b.nieve ? 1.75 : 1.15;
         _m.makeScale(e, e, e).setPosition(this.entrePasos(b.p, b.v, _a));
         t.t.brasa.put(
           _m,
