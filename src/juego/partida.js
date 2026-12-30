@@ -1857,7 +1857,9 @@ class Partida {
     if (this.cine) return this.cine.cam(dt);
     if (this.titulo) {
       this.titulo += dt;
-      return this.planoA(v3(0, 4.2, -1), 0.95 + this.titulo * 0.028, 32 + Math.sin(this.titulo * 0.1) * 3, 0.9);
+      this.planoA(v3(0, 4.2, -1), 0.95 + this.titulo * 0.028, 32 + Math.sin(this.titulo * 0.1) * 3, 0.9);
+      this.esca?.frame(dt);
+      return;
     }
     /* casi siempre se sigue a Cardo; con los hilos, a quien manejas */
     const j = this.jug,

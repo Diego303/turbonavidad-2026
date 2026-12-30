@@ -47,7 +47,8 @@ Partida que acaba cuando uno quiere: cada vez que cae Krampus se puede volver a 
 
 ### Empezar, parar y acabar
 
-- Al entrar se elige Nevadita (0,65), Nevada (1) o Ventisca (1,5): es la `dificultad` de la fórmula de abajo. Las tres empiezan igual y se separan con el tiempo.
+- Al entrar se elige con quién se juega, que sale en grande en la plaza del menú con su ficha al lado, y después la dificultad. Se recuerda el último.
+- La dificultad es Nevadita (0,65), Nevada (1) o Ventisca (1,5): es la `dificultad` de la fórmula de abajo. Las tres empiezan igual y se separan con el tiempo.
 - En la pausa (Esc) se ve todo lo que se lleva, por rareza y con sus copias, y se puede terminar la partida, con una segunda pulsación para confirmar.
 - En pantalla, los iconos de lo que se lleva encogen según cuántos distintos hay: 40, 32, 26 y 22 píxeles. Nunca pasan de tres filas.
 - La R no hace nada mientras se está en pie. Después de caer, empieza otra al momento.

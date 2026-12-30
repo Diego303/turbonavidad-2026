@@ -142,7 +142,7 @@ Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco hab
 Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
 
 - [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
-- [ ] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
+- [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
 - [ ] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
 - [ ] Skup, el sapo de los venenos
 - [ ] Lord Chupón, el que vive de la sangre

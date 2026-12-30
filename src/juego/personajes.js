@@ -10,6 +10,9 @@ const PERSONAJES = {
     juego: '¿A quién traigo y a quién pateo?',
     dif: 1,
     col: '#6f8f45',
+    luz: '#ff5a3c',
+    /** De 0 a 5: aguante, alcance, contra grupos y contra jefes. */
+    pip: [3, 5, 3, 4],
     num: {},
     /** El golpe de cerca: lo que tarda en poder repetirse, cómo se llama en los letreros y qué se oye al tumbar a alguien. */
     golpe: { n: 'Patada', de: 'pata', on: '¡PATAPLAF!', t: 0.34, cd: 0.3 },

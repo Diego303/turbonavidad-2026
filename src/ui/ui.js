@@ -18,12 +18,16 @@ import { mejorMarca } from '../juego/marcas.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { reparto } from '../juego/cuenta.js';
 import { LOCURAS } from '../juego/locuras.js';
+import { PERSONAJES, icoHab } from '../juego/personajes.js';
+import { HISTORIAS } from '../juego/historias.js';
+import { RETRATOS } from './retratos.js';
 import { mmss } from './marcador.js';
 
 const capa = (h, cl = '') => {
   const c = $('capa');
   c.innerHTML = h;
   c.className = cl;
+  c.onkeydown = c.onpointerdown = null;
   c.hidden = false;
   setTimeout(() => (c.querySelector('.bo') || c.querySelector('button'))?.focus({ preventScroll: true }), 60);
   return c;
@@ -128,11 +132,29 @@ function pintaMenu(cur) {
 }
 const donde = (cur) => `Vas por el nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`,
   opcion = (a, n, d, e = '') => `<button class="op" data-a="${a}"><b>${n}</b><span>${d}</span>${e && `<em>${e}</em>`}</button>`;
+/** Qué historia se juega. Las que no están escritas se ven, pero no se abren. `cur`: la partida a medias, si la hay. */
+function eligeHistoria(cur, on) {
+  const c = capa(
+    hoja(
+      'Modo historia',
+      `<div class="his">${Object.entries(HISTORIAS)
+        .map(([k, h], i) => {
+          const r = RETRATOS[PERSONAJES[h.per]?.n];
+          return `<button class="cub" data-a="${k}"${h.niveles ? '' : ' disabled'}><i>${i + 1}</i>${r ? `<img src="${r}" alt="">` : '<u>?</u>'}<b>${h.t || 'Sin escribir'}</b><span>${h.n}</span><em>${h.niveles ? (cur ? donde(cur) : `${h.niveles} niveles. ${h.d}`) : 'Todavía no ha empezado'}</em></button>`;
+        })
+        .join('')}</div>`,
+      '<button class="bo s" data-esc data-a="sale">Volver</button>',
+      'an',
+    ),
+  );
+  setTimeout(() => c.querySelector('.cub')?.focus({ preventScroll: true }), 70);
+  acciones(c, on);
+}
 /** Con una historia a medias: seguirla o empezar otra. */
 function pintaHistoria(cur, on) {
   const c = capa(
     hoja(
-      'Modo historia',
+      'La historia de Cardo',
       `<div class="ops">${opcion('sigue', 'Continuar', donde(cur))}${opcion('nueva', 'Empezar de nuevo', 'Desde el nivel 1. Lo que llevas a medias se pierde')}</div>`,
       '<button class="bo s" data-esc data-a="sale">Volver</button>',
     ),
@@ -239,6 +261,55 @@ function final(r, on) {
     );
   acciones(c, on);
 }
+const DIF = ['', 'Fácil de llevar', 'Media', 'Media-alta', 'Alta'],
+  PIPS = ['Aguante', 'Alcance', 'Grupos', 'Jefes'];
+/** Riesgo de Nieve: con quién. Se le ve en grande en la plaza (`escaparate.js`), y al lado, lo que sabe hacer. `on.mira` lo cambia. */
+function eligePer(quien, on) {
+  const P = PERSONAJES[quien],
+    l = Object.keys(PERSONAJES),
+    hab = Object.entries(P.hab).map(
+      ([k, h]) =>
+        `<li><i>${icoHab(h)}</i><p><b>${h.n}</b><small>${h.cd || ''}<kbd>${k === 'b0' ? clic(0) : k === 'pata' ? clic(2) : tecla(k)}</kbd></small>${junta(h.d)}</p></li>`,
+    ),
+    c = capa(
+      hoja(
+        P.n,
+        `<p class="de">${P.de}</p><p class="fr">${P.f}</p><dl class="pip">${P.pip.map((n, i) => `<dt>${PIPS[i]}</dt><dd aria-label="${n} de 5">${'<i></i>'.repeat(n)}${'<i class="no"></i>'.repeat(5 - n)}</dd>`).join('')}</dl><p class="ju"><span>Manejo: <b>${DIF[P.dif]}</b></span>${P.juego}</p><ul class="hab">${P.pasiva ? `<li class="pas"><i>${icoHab(P.pasiva)}</i><p><b>${P.pasiva.n}</b><small>Siempre</small>${junta(P.pasiva.d)}</p></li>` : ''}${hab.join('')}</ul>`,
+        `<div class="eli" role="group" aria-label="Personajes">${l
+          .map(
+            (k) =>
+              `<button data-a="mira" data-k="${k}" aria-pressed="${k === quien}" aria-label="${PERSONAJES[k].n}" style="--c:${PERSONAJES[k].luz}"><img src="${RETRATOS[PERSONAJES[k].n]}" alt=""></button>`,
+          )
+          .join('')}</div><button class="bo" data-a="va">Elegir</button><button class="bo s" data-esc data-a="sale">Volver</button>`,
+        'per',
+      ),
+      'esc',
+    ),
+    mira = (k) => {
+      S.tic();
+      on.mira(k);
+      eligePer(k, on);
+      setTimeout(() => $('capa').querySelector(`[data-a=mira][data-k=${k}]`)?.focus({ preventScroll: true }), 70);
+    };
+  c.style.setProperty('--c', P.luz);
+  acciones(c, { sale: on.sale, va: () => on.va(quien), mira: (b) => (b.dataset.k === quien ? on.va(quien) : mira(b.dataset.k)) });
+  c.onkeydown = (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
+    if (!d || l.length < 2) return;
+    e.preventDefault();
+    mira(l[(l.indexOf(quien) + d + l.length) % l.length]);
+  };
+  /* arrastrando fuera de la ficha, el personaje gira */
+  c.onpointerdown = (e) => {
+    if (e.target.closest('.cu,button')) return;
+    let x = e.clientX;
+    const m = (q) => (on.gira(q.clientX - x), (x = q.clientX)),
+      s = () => (removeEventListener('pointermove', m), removeEventListener('pointerup', s), removeEventListener('pointercancel', s));
+    addEventListener('pointermove', m);
+    addEventListener('pointerup', s);
+    addEventListener('pointercancel', s);
+  };
+}
 /** Riesgo de Nieve: qué dificultad, qué noche y qué travesuras. `q`: marcas y última elegida. */
 function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
   const dif = Object.entries(DIFICIL)
@@ -270,6 +341,7 @@ function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
         `${e.noche ? `<button class="bo" data-a="va" data-k="dura">Empezar la noche ${e.noche}</button>` : ''}<button class="bo s" data-esc data-a="sale">Volver</button>`,
         'an',
       ),
+      'lad',
     ),
     otra = (m, sel) => {
       S.tic();
@@ -369,8 +441,8 @@ function finRiesgo(r, m, on) {
     capa(
       hoja(
         R.casa ? 'En casa para cenar' : r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío',
-        `${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}`,
-        `${m.abre ? `<button class="bo" data-a="noche">Empezar la noche ${m.abre}</button>` : ''}<button class="bo${m.abre ? ' s' : ''}" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button>`,
+        `${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Con</dt><dd>${PERSONAJES[R.per].n}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}`,
+        `${m.abre ? `<button class="bo" data-a="noche">Empezar la noche ${m.abre}</button>` : ''}<button class="bo${m.abre ? ' s' : ''}" data-a="repite">Otra partida</button><button class="bo s" data-a="otro">Cambiar de personaje</button><button class="bo s" data-a="sale">Salir al título</button>`,
         'an',
       ),
     ),
@@ -546,6 +618,8 @@ export {
   creditos,
   cuaderno,
   desliza,
+  eligeHistoria,
+  eligePer,
   eligeRiesgo,
   final,
   finRiesgo,

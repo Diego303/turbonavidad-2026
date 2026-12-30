@@ -2,8 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PERSONAJES } from '../src/juego/personajes.js';
+import { HISTORIAS } from '../src/juego/historias.js';
+import { RETRATOS } from '../src/ui/retratos.js';
+import { GESTOS } from '../src/actores/gestos.js';
+import { Cuerpo } from '../src/actores/cuerpo.js';
 import { RIE, nuevaRiesgo } from '../src/juego/riesgo.js';
-import { defDe } from '../src/juego/riesgo.js';
 import { EFE } from '../src/juego/efectos.js';
 import { FUENTE } from '../src/juego/cuenta.js';
 import { HEROES } from '../src/actores/trajes-heroes.js';
@@ -11,7 +14,7 @@ import { JUEGO } from '../src/actores/miembros.js';
 import { FORMAS, TRAJE } from '../src/actores/trajes.js';
 import '../src/actores/rig.js';
 import { v3 } from '../src/nucleo/util.js';
-import { anda, calma, cerca, conAzar, da, junto, montaRiesgo, patea, saco } from './ayuda.js';
+import { calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
 
 const TODOS = Object.keys(PERSONAJES);
 /** Una etapa tranquila con el personaje que se pida. */
@@ -79,4 +82,30 @@ test('los golpes en área activan los objetos la mitad', () => {
   };
   cerca(cura('baston'), 4 * EFE.ponche);
   cerca(cura('boom'), 2 * EFE.ponche);
+});
+
+test('historias: la de Cardo se juega; las demás esperan', () => {
+  assert.deepEqual(
+    Object.entries(HISTORIAS)
+      .filter(([, h]) => h.niveles)
+      .map(([k]) => k),
+    ['cardo'],
+  );
+  for (const h of Object.values(HISTORIAS)) assert.ok(h.n && h.per);
+});
+
+test('cada personaje tiene retrato y gesto en el escaparate', () => {
+  for (const k of TODOS) {
+    assert.ok(RETRATOS[PERSONAJES[k].n], `${k}: sin retrato`);
+    assert.equal(typeof GESTOS[k], 'function', k);
+    assert.equal(PERSONAJES[k].pip.length, 4);
+    /* posarlo no puede dar números raros en ningún momento */
+    const c = new Cuerpo({ jug: 1, tipo: k, esc: 1 });
+    for (let t = -0.4; t < 14; t += 0.05) {
+      c.at = c.pata = 0;
+      GESTOS[k](c, t, 0.05);
+      c.posa(0.05, null);
+      for (const p of c.j) assert.ok(Number.isFinite(p.x + p.y + p.z), `${k} a los ${t.toFixed(2)} s`);
+    }
+  }
 });

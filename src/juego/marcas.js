@@ -2,10 +2,11 @@
 import { mem } from '../nucleo/util.js';
 import { DIFICIL } from './riesgo.js';
 import { NOCHES } from './travesuras.js';
+import { quienVale } from './personajes.js';
 
 const CLAVE = 'riesgo';
 /**
- * `{ dif, m, v, n }`: la última dificultad elegida, las marcas (`{ etapa, t }`), cuántas veces se ha vuelto a casa en cada una y hasta
+ * `{ dif, per, m, v, n }`: la última dificultad y el último personaje elegidos, las marcas (`{ etapa, t }`), cuántas veces se ha vuelto a casa en cada una y hasta
  * qué noche está abierta.
  */
 function marcas() {
@@ -19,6 +20,7 @@ function marcas() {
   }
   return {
     dif: Object.hasOwn(DIFICIL, q?.dif ?? '') ? q.dif : 'media',
+    per: quienVale(q?.per),
     m,
     v,
     n: Number.isInteger(q?.n) ? Math.min(NOCHES.length, Math.max(0, q.n)) : 0,
@@ -45,10 +47,10 @@ function apuntaCasa(R) {
   mem.set(CLAVE, q);
   return nueva;
 }
-/** Recuerda la dificultad y devuelve la marca que hay que superar. */
-function eligeDif(dif) {
+/** Recuerda la dificultad y el personaje, y devuelve la marca que hay que superar. */
+function eligeDif(dif, per) {
   const q = marcas();
-  mem.set(CLAVE, { ...q, dif });
+  mem.set(CLAVE, { ...q, dif, per: quienVale(per ?? q.per) });
   return q.m[dif] || null;
 }
 /** La mejor de todas, para el título. */

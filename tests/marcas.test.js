@@ -18,7 +18,7 @@ test('marcas de Riesgo: manda la etapa, luego el tiempo, y cada dificultad lleva
   apuntaMarca({ dif: 'dura', etapa: 2, t: 300 });
   /* un cuarto de hora largo en la etapa 1 no gana a llegar a la 2 */
   apuntaMarca({ dif: 'dura', etapa: 1, t: 2400 });
-  assert.deepEqual(marcas(), { dif: 'dura', m: { dura: { etapa: 2, t: 300 } }, v: {}, n: 0 });
+  assert.deepEqual(marcas(), { dif: 'dura', per: 'cardo', m: { dura: { etapa: 2, t: 300 } }, v: {}, n: 0 });
   apuntaMarca({ dif: 'dura', etapa: 2, t: 310 });
   apuntaMarca({ dif: 'suave', etapa: 4, t: 900 });
   assert.deepEqual(eligeDif('dura'), { etapa: 2, t: 310 });
@@ -29,12 +29,12 @@ test('marcas de Riesgo: lo que no se entiende se tira', () => {
   for (const q of [
     'x',
     7,
-    { dif: 'toString', m: 3, v: 7, n: 'x' },
+    { dif: 'toString', per: 'toString', m: 3, v: 7, n: 'x' },
     { dif: 'nada', v: { media: -1, suave: 1.5 }, n: -4 },
     { dif: 'nada', m: { media: { etapa: '9', t: 1 }, suave: { etapa: 2 }, otra: { etapa: 1, t: 1 } } },
   ]) {
     mem.set('riesgo', q);
-    assert.deepEqual(marcas(), { dif: 'media', m: {}, v: {}, n: 0 });
+    assert.deepEqual(marcas(), { dif: 'media', per: 'cardo', m: {}, v: {}, n: 0 });
   }
 });
 

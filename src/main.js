@@ -19,6 +19,8 @@ import {
   creditos,
   cuaderno,
   desliza,
+  eligeHistoria,
+  eligePer,
   eligeRiesgo,
   final,
   finRiesgo,
@@ -45,6 +47,7 @@ import { LAB, defLab } from './juego/laboratorio.js';
 import { defDe, nuevaRiesgo } from './juego/riesgo.js';
 import { apuntaCasa, apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
+import { Escaparate } from './ui/escaparate.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
@@ -194,20 +197,41 @@ function continua() {
 function riesgo(dif = 'media', sem, intro = true, mas = {}) {
   audio();
   RUN = nuevaRiesgo(dif, sem, null, mas);
-  RUN.marca = eligeDif(RUN.dif);
+  RUN.marca = eligeDif(RUN.dif, RUN.per);
   arranca(intro);
 }
-/** Elegir dificultad antes de salir. */
-function abreRiesgo() {
-  audio();
-  eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, mas), sale: titulo });
+/** Quién sale en grande en la plaza: `[personaje, vista]`, o null. La plaza puede estar aún montándose. */
+let luce = null;
+function escaparate(...q) {
+  luce = q[0] ? q : null;
+  const j = G.J;
+  if (!j?.titulo || j.prep) return;
+  if (luce) (j.esca ??= new Escaparate(j)).pon(...luce);
+  else j.esca?.fuera();
 }
-/** Desde el título: si hay una historia a medias, pregunta si se sigue o se empieza otra. */
+/** Primero con quién y luego la dificultad. */
+function abreRiesgo(quien = marcas().per) {
+  audio();
+  escaparate(quien);
+  eligePer(quien, {
+    mira: (k) => escaparate(k),
+    gira: (d) => G.J?.esca?.arrastra(d),
+    va(per) {
+      S.coge();
+      escaparate(per, 'riesgo');
+      eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, { ...mas, per }), sale: () => abreRiesgo(per) });
+    },
+    sale: titulo,
+  });
+}
+/** Desde el título: qué historia. Con una a medias, pregunta si se sigue o se empieza otra. */
 function historia() {
   const q = recupera();
-  if (!q) return juega(1);
   audio();
-  pintaHistoria(q, { sigue: continua, nueva: () => juega(1), sale: titulo });
+  eligeHistoria(q, {
+    cardo: () => (q ? pintaHistoria(q, { sigue: continua, nueva: () => juega(1), sale: historia }) : juega(1)),
+    sale: titulo,
+  });
 }
 /** El baúl: lo que se abre desde él vuelve a él. `ultimo`: dónde se queda el foco al volver. */
 function abreBaul(ultimo) {
@@ -259,6 +283,7 @@ function otraLab(k = 1) {
 function titulo() {
   olvida();
   quita();
+  escaparate();
   pintaMenu(recupera());
   /* al cerrar un menú abierto desde el título, la plaza sigue ahí */
   if (G.J?.titulo && G.J.gorro === OP.gorro && G.J.def.plaza === plazaHoy()) return;
@@ -284,6 +309,7 @@ function plaza() {
     if (G.J !== j) return;
     j.prep = false;
     FX.neg = 1;
+    if (luce) escaparate(...luce);
     cuadro(1e-4);
     lista();
   });
@@ -361,7 +387,15 @@ function finRie(j) {
   finRiesgo(
     j.rie,
     { marca: RUN.marca, nueva: !RUN.tra.length && supera(RUN, RUN.marca), abre },
-    { repite: otraVez, noche: () => riesgo('dura', undefined, false, { noche: abre }), sale: titulo },
+    {
+      repite: otraVez,
+      noche: () => riesgo('dura', undefined, false, { noche: abre, per: RUN.per }),
+      otro() {
+        titulo();
+        abreRiesgo(RUN.per);
+      },
+      sale: titulo,
+    },
   );
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
@@ -609,6 +643,7 @@ if (location.search.includes('prueba')) {
     UM,
     JUG,
     T,
+    abreRiesgo,
     set RUN(v) {
       RUN = v;
     },

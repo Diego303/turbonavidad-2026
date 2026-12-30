@@ -378,6 +378,12 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
 - **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En los ajustes, que se abren desde el título y desde la pausa, se elige mano, se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
 
+### Elegir historia y personaje
+
+- **Modo historia** abre las portadas de `historias.js`. Solo está escrita la de Cardo; las demás se ven en gris. Con una partida a medias, pregunta si se sigue o se empieza.
+- **Riesgo de Nieve** abre el escaparate (`ui/escaparate.js`): el personaje cae en una peana de la misma plaza que hay detrás del menú, se le puede girar arrastrando y las flechas pasan de uno a otro. No carga otra escena. Lo que hace mientras espera está en `actores/gestos.js`.
+- La cámara se mueve de lado, no gira: el personaje se ve de frente aunque la ficha ocupe media pantalla.
+
 ### Épocas del año
 
 El juego se llama TurboLeche todo el año. En cada época, el menú de inicio cambia de plaza y lleva una etiqueta con la edición. Solo cambia el menú: todo se puede jugar siempre.
