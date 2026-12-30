@@ -648,6 +648,46 @@ body:has(.car) #hud {
 #hAm .dep.on s {
   background: linear-gradient(#ffb0a0 0 26%, #ff4a3a 26% 74%, #c81a1a 74%);
 }
+/* las monedas de Tragaperras: cuántas lleva y, al lado, la carrerilla */
+#hAm .mon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+#hAm .mon s {
+  width: 34px;
+  height: 34px;
+  border: var(--borde);
+  border-radius: 50%;
+  background: radial-gradient(circle, #b8791a 0 14%, #ffdf6c 15% 52%, #f4b92e 53%);
+}
+#hAm .mon em {
+  min-width: 34px;
+  font: var(--peso) 40px/1 var(--f);
+  color: #ffd24a;
+  -webkit-text-stroke: 7px #14101f;
+  paint-order: stroke fill;
+}
+#hAm .mon.seca {
+  animation: seco 0.3s steps(2) infinite;
+}
+#hAm .racha {
+  display: flex;
+  gap: 3px;
+  align-self: center;
+  text-decoration: none;
+}
+#hAm .racha s {
+  width: 13px;
+  height: 22px;
+  border: var(--borde);
+  background: var(--fondo);
+  transform: skewX(-14deg);
+}
+#hAm .racha s.si {
+  background: #ffc83a;
+}
 @keyframes late {
   0%,
   30%,

@@ -119,7 +119,7 @@ const RIE = {
    * Cuánta suerte dan a los objetos los golpes que no son limpios. Los que pillan a varios, la mitad: si no, cuantos más enemigos, más
    * objetos saltarían por cada uno.
    */
-  activa: { escupe: 0.5, aguja: 0.35, sierra: 0.5, boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
+  activa: { escupe: 0.5, aguja: 0.35, sierra: 0.5, moneda: 0.4, cobro: 0.3, boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
   /** Los que repiten contacto: como mucho un golpe cada tantos segundos. */
   roce: { domino: 0.5, objeto: 0.5, reno: 0.45, trineo: 0.4, grito: 0.5, nevada: 0.5 },
   dMalo: {
@@ -956,6 +956,7 @@ class Riesgo {
       this.vida = Math.min(this.vida, this.vidaM);
     }
     this.tD = 0;
+    J.per.herido();
     const k = d / this.vidaM;
     FX.dano = Math.max(FX.dano, clamp(k * 2.4, 0.15, 0.9));
     J.sacude(clamp(k * 2, 0.15, 0.6));
@@ -1286,7 +1287,7 @@ class Riesgo {
   }
 }
 /** Golpes que apenas interrumpen. */
-const LEVE = new Set(['baston', 'bola', 'duende', 'rebote', 'escupe', 'aguja', 'sierra']);
+const LEVE = new Set(['baston', 'bola', 'duende', 'rebote', 'escupe', 'aguja', 'sierra', 'moneda', 'cobro']);
 const CERO = v3();
 /** El golpe de Cardo: de aquí salen todas las cadenas. */
 const DIRECTO = Object.freeze({ n: 0, ya: [] });

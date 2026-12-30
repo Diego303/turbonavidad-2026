@@ -13,7 +13,7 @@ const REMATE = {
 const REMATES = {
   gancho: { n: 'Gancho y patada', d: 'Tráelo con el gancho y acaba con él de una patada' },
   cajon: { n: 'Aplastado', d: 'Tráete un cajón con el gancho y que lo pille por el camino' },
-  pared: { n: 'Contra la pared', d: 'Mándalo de una patada contra un muro' },
+  pared: { n: 'Contra la pared', d: 'Mándalo de un golpe contra un muro' },
   domino: { n: 'Dominó', d: 'Que lo derribe otro cuerpo, pateado o a rastras del gancho' },
   petardo: { n: 'Petardazo', d: 'Que le estalle un petardo, o el petardero que le mandas de vuelta' },
   vuelta: { n: 'Devuelto', d: 'Devuélvele una brasa de una patada' },

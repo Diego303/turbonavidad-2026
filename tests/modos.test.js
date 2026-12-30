@@ -10,6 +10,7 @@ import { LOCURAS, TODAS } from '../src/juego/locuras.js';
 import { PERSONAJES } from '../src/juego/personajes.js';
 import { CHAPU } from '../src/juego/heroes/chapucero.js';
 import { CHUPON } from '../src/juego/heroes/chupon.js';
+import { TRAGA } from '../src/juego/heroes/tragaperras.js';
 import { SKUP } from '../src/juego/heroes/skup.js';
 import { VEN } from '../src/juego/heroes/veneno.js';
 import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
@@ -246,4 +247,24 @@ test('Lord Chupón: lo que dice MODOS.md es lo que hace', () => {
   dice(`Las agujas de Lord Chupón, un ${RIE.activa.aguja * 100} %`);
   assert.equal(PERSONAJES.chupon.hab.gancho.cd, `${R.malo} s`);
   assert.equal(PERSONAJES.chupon.hab.lento.cd, `${B.pide} de sangre`);
+});
+
+test('Tragaperras: lo que dice MODOS.md es lo que hace', () => {
+  const { moneda: M, empujon: E, golpe: G, cobro: Q, carrerilla: C } = TRAGA,
+    N = PERSONAJES.tragaperras.num,
+    co = (n) => String(n).replace('.', ',');
+  dice(`${N.vida} de vida, más ${N.vidaNiv} por nivel: el más frágil. Corre un ${Math.round((TRAGA.corre - 1) * 100)} % más que Cardo`);
+  dice(`Son ${TRAGA.bolsa} y nunca se pierden`);
+  dice(`vuelve sola a los ${TRAGA.vuelve} s`);
+  dice(
+    `suman 1, hasta ${C.tope}, durante ${co(C.t)} s. Cada una da un ${C.vel * 100} % de velocidad y un ${C.d * 100} % de daño. Un golpe le quita ${C.quita}`,
+  );
+  dice(`${co(M.d)} × base, a ${M.lejos} m como mucho, cada ${co(M.cada)} s`);
+  dice(`sale ${E.lejos} m hacia donde se mueve; ${E.largo} m si tiene detrás`);
+  dice(`${E.cargas} cargas, ${E.cd} s cada una`);
+  dice(`${co(G.d)} × base, más ${co(G.mas)} por moneda en la riñonera`);
+  dice(`${co(Q.d)} × base cada una a cada uno que pillen. Recarga: ${co(Q.cd)} s`);
+  dice(`Las monedas de Tragaperras, un ${RIE.activa.moneda * 100} % al ir y un ${RIE.activa.cobro * 100} % al volver`);
+  assert.equal(PERSONAJES.tragaperras.hab.gancho.cd, `${E.cargas} de ${E.cd} s`);
+  assert.equal(PERSONAJES.tragaperras.hab.lento.cd, `${co(Q.cd)} s`);
 });

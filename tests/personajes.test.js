@@ -23,6 +23,11 @@ const TODOS = Object.keys(PERSONAJES);
 /** Una etapa tranquila con el personaje que se pida. */
 const con = (per, etapa = 1, sem = 5) => calma(etapa, sem, 'media', { per });
 
+test('lo que cada uno pone en el marcador no lo esconde', () => {
+  /* con el cartel de nivel (`.car`) a la vista, el marcador desaparece */
+  for (const k of TODOS) assert.doesNotMatch(con(k).per.verB(), /class="[^"]*\bcar\b/, k);
+});
+
 test('cada personaje tiene ficha, cuatro habilidades y cuerpo propio', () => {
   for (const k of TODOS) {
     const p = PERSONAJES[k];

@@ -7,6 +7,7 @@ const RETRATOS = {
   Voz: de('voz'),
   Skup: de('skup'),
   'Lord Chupón': de('chupon'),
+  Tragaperras: de('tragaperras'),
 };
 
 export { RETRATOS };

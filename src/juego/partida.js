@@ -1045,6 +1045,8 @@ class Partida {
       escupe: '¡CHOF!',
       aguja: '¡CHAS!',
       sierra: '¡BRRRAS!',
+      moneda: '¡CLIN!',
+      cobro: '¡CHIN!',
     }[como];
     if (on) this.ono(on, p);
     if (!suyo) this.impacto(p);

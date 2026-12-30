@@ -395,6 +395,42 @@ const S = {
     ton(260, 0.3, 0.12, 'sawtooth', 70, 0, 0.2);
     rui(0.08, 0.2, 700, 'lowpass', 200, 0.24);
   },
+  /* ── Tragaperras ── */
+  tira() {
+    ton(2100, 0.05, 0.05, 'triangle', 1500, 0, 0.05);
+    rui(0.05, 0.08, 2600, 'bandpass', 4200, 0, 0.03, 2);
+  },
+  tintin() {
+    ton(2637, 0.09, 0.03, 'sine', 0, 0, 0.12);
+    ton(3520, 0.07, 0.02, 'sine', 0, 0.05, 0.12);
+  },
+  /** `n`: las que lleva cogidas seguidas. Cada una, un tono más aguda. */
+  coin(n = 0) {
+    const f = 988 * 1.0595 ** Math.min(n, 14);
+    ton(f, 0.06, 0.08, 'square', 0, 0, 0.1);
+    ton(f * 1.335, 0.16, 0.08, 'square', 0, 0.055, 0.2);
+  },
+  /** `k`, de 0 a 1: lo llena que va la riñonera. */
+  bolsazo(k = 1) {
+    rui(0.16, 0.12 + 0.12 * k, 500, 'bandpass', 1900, 0, 0.1);
+    for (let i = 0; i < 1 + Math.round(4 * k); i++) ton(1700 + rnd(1500), 0.07, 0.045, 'triangle', 0, 0.03 + i * 0.028, 0.15);
+  },
+  empuja(k = 0) {
+    ton(k ? 110 : 170, 0.2, 0.26, 'triangle', k ? 620 : 480, 0, 0.1);
+    rui(0.22, 0.24, 700, 'bandpass', 3200, 0, 0.12);
+    ton(2349, 0.12, 0.05, 'triangle', 0, 0.02, 0.2);
+  },
+  /** Rebote sobre una moneda; `n`, cuánta carrerilla lleva. */
+  bota(n = 1) {
+    const f = 392 * 1.122 ** n;
+    ton(f, 0.18, 0.16, 'triangle', f * 2, 0, 0.2);
+    ton(f * 2, 0.14, 0.07, 'square', 0, 0.09, 0.3);
+  },
+  /** Suena a premio. */
+  cobra(n = 6) {
+    aparta(0.5, 0.5);
+    for (let i = 0; i < Math.min(12, 3 + n); i++) ton(1319 * [1, 1.26, 1.5, 2][i % 4], 0.07, 0.06, 'square', 0, i * 0.045, 0.2);
+  },
   hiela() {
     ton(1500, 0.12, 0.05, 'triangle', 700);
   },
@@ -403,7 +439,7 @@ const S = {
  * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
  * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
  */
-const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, plof: 0.06, tos: 0.12, otro: 0.03 };
+const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, plof: 0.06, tos: 0.12, tintin: 0.05, otro: 0.03 };
 for (const k in S) {
   const f = S[k],
     d = JUNTOS[k] ?? JUNTOS.otro;

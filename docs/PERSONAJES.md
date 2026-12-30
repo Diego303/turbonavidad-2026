@@ -2,16 +2,16 @@
 
 Lo que falta por hacer de esta tanda y cómo hacerlo. Lo que ya funciona está en [`MODOS.md`](MODOS.md#personajes); el orden, en [`PLAN.md`](PLAN.md#personajes-y-mapas). Cuando un personaje se termina, sus reglas pasan a `MODOS.md` y de aquí se borran.
 
-**Siguiente paso: Tragaperras.** Después, los seis mapas. Un commit por cada uno, con pruebas, formato, compilación, vista en el navegador y fluidez medida.
+Los cuatro personajes están hechos. **Siguiente paso: los seis mapas.** Un commit por cada uno, con pruebas, formato, compilación, vista en el navegador y fluidez medida.
 
 ## Qué piensa quien juega
 
-| Personaje   | Pregunta                                   | Ritmo              | Estado    |
-| ----------- | ------------------------------------------ | ------------------ | --------- |
-| Cardo       | ¿A quién traigo y a quién pateo?           | Ráfagas            | Hecho     |
-| Skup        | ¿Dónde preparo el terreno?                 | Siembra y espera   | Hecho     |
-| Lord Chupón | ¿A quién me bebo ahora?                    | Caza de uno en uno | Hecho     |
-| Tragaperras | ¿Dónde están mis monedas y por dónde paso? | Sin parar quieto   | Por hacer |
+| Personaje   | Pregunta                                   | Ritmo              | Estado |
+| ----------- | ------------------------------------------ | ------------------ | ------ |
+| Cardo       | ¿A quién traigo y a quién pateo?           | Ráfagas            | Hecho  |
+| Skup        | ¿Dónde preparo el terreno?                 | Siembra y espera   | Hecho  |
+| Lord Chupón | ¿A quién me bebo ahora?                    | Caza de uno en uno | Hecho  |
+| Tragaperras | ¿Dónde están mis monedas y por dónde paso? | Sin parar quieto   | Hecho  |
 
 ## Receta para un personaje nuevo
 
@@ -42,10 +42,11 @@ Lo que falta por hacer de esta tanda y cómo hacerlo. Lo que ya funciona está e
 | `verE()`, `verQ()`, `verB()`                        | El marcador                                                   |
 | `recarga(cd, q)`, `tensa(m)`, `punta`, `soga`       | Si usa el gancho: cuánto tarda, a quién agarra y cómo se ve   |
 | `aguanta()`                                         | Un golpe lo mataría: `true` si sigue en pie por su cuenta     |
+| `herido()`                                          | Le acaban de hacer daño                                       |
 
 Para que los objetos sirvan a todos: `J.mis.lanza?.(J, f)` al disparar, `J.mis.engancha?.(J, m)` al llegar a alguien con la E, `J.kGan` multiplica la recarga de la E, `J.rie.kQ` la de la Q y `J.rie.ef.q()` avisa de que se ha usado. Con `J.lanza > 0`, el disparo lo hace la clase base.
 
-Aros, discos y gotas sobre la cabeza ya están en `heroes/pinceles.js`: valen para los cortes de Chupón y las monedas de Tragaperras.
+Aros, discos, hilos y gotas sobre la cabeza están en `heroes/pinceles.js` y los comparten todos.
 
 ### Cuánto activan los objetos
 
@@ -57,55 +58,6 @@ Aros, discos y gotas sobre la cabeza ya están en `heroes/pinceles.js`: valen pa
 | Monedas de Tragaperras | 0,4 al ir y 0,3 al volver                   |
 | Veneno y sangrado      | 0,2, y solo a menos de 8 m. Más lejos, nada |
 
-## Tragaperras
-
-_Se crió en los recreativos y vaciaba las máquinas a patadas. Le llaman así porque dinero que ve, dinero que se traga._
-
-Es la regla de peso de Cardo al revés: Cardo tira y Tragaperras empuja.
-
-**Ciclo, unos 5 segundos:** disparar, rebotar entre monedas, rodear al enemigo y cobrárselas todas.
-
-| Dato       | Valor                                |
-| ---------- | ------------------------------------ |
-| Vida       | 90, más 26 por nivel (el más frágil) |
-| Daño base  | 20, más 4,2 por nivel                |
-| Velocidad  | Un 10 % más que Cardo                |
-| Bolsa      | 12 monedas                           |
-| Dificultad | Alta                                 |
-
-**Pasiva: Carrerilla.** Cada empujón y cada rebote suman 1 carga, hasta 5, que duran 2,5 s. Cada carga da un 4 % de velocidad y un 8 % de daño. Si le pegan, pierde 2.
-
-**Las monedas.** Lo que dispara se queda en el suelo. Cada moneda es munición, trampolín, proyectil de vuelta y peso en el calcetín. Se recogen al pasar por encima y nunca desaparecen; si una cae donde no se llega, vuelve sola a los 8 s.
-
-| Tecla  | Habilidad           | Qué hace                                                                    | Recarga                |
-| ------ | ------------------- | --------------------------------------------------------------------------- | ---------------------- |
-| Clic   | **Calderilla**      | 0,6 × base. Alcance 14 m. La moneda cae junto a lo que golpea               | 0,15 s                 |
-| E      | **Empujón**         | Suelta una moneda y sale disparado 9 m hacia donde se mueve                 | 2 cargas, 3 s cada una |
-| Patada | **Calcetinazo**     | 1,2 × base, más 0,12 por cada moneda en la bolsa                            | 0,5 s                  |
-| Q      | **¡Lo mío es mío!** | Atrae todas las monedas a la vez, atravesando enemigos: 0,8 × base cada una | 4,5 s                  |
-
-**Empujón.** A los ligeros que tenga detrás los lanza en dirección contraria; si chocan con una pared, se hacen daño. Con una pared o un enemigo pesado detrás, llega a 14 m. **Rebote:** si acaba sobre una moneda suya, la recoge y recupera la carga.
-
-**Calcetinazo.** Con la bolsa llena hace 2,6 × base y manda lejos. Vacía, apenas empuja. Hereda lo que hace la patada.
-
-**Jugadas que tienen que salir bien**
-
-- **Cobro:** vaciar la bolsa contra un bruto, pasarle por detrás y tirar de la Q.
-- **Pinball:** sembrar cuatro monedas en círculo y rebotar entre ellas.
-- **Desahucio:** apoyarse en un guardia para salir volando y que él acabe contra la pared.
-
-**Frenos necesarios**
-
-1. Cada moneda activa objetos al 40 % y, al volver, al 30 %.
-2. El rebote gasta la moneda del suelo.
-3. Las monedas no son las galletas.
-
-**Que se lea en pantalla:** las monedas del suelo brillan y las que tiene al alcance del Empujón llevan un aro. Con la Q lista, una línea fina une cada moneda con él. El calcetín se ve gordo o flaco según la bolsa. Cada moneda recogida suena un tono más aguda.
-
-**Si falla algo:** si resulta caótico, bolsa de 8 y más daño por moneda; si nadie rebota, agranda la zona de «encima»; si mata jefes demasiado rápido, baja Carrerilla del 8 al 5 %. **Lo primero que hay que vigilar** es el jefe con Carrerilla al máximo. Y el Empujón tiene que responder al instante.
-
-**Aspecto** (`TMP/Personaje_Tragaperras.png`): humano con capucha y capa gris oscura a jirones largos que ondean, pelo negro, bigote, barba de días y sonrisa. Broche marrón, cazadora oscura con ribetes verde azulado y morado, camiseta marrón y bandolera de monedas doradas. Guantes sin dedos con vendas, pantalón gris ajustado al tobillo y zapatillas altas blancas, sucias. En una mano, un calcetín negro lleno de monedas; con la otra lanza una.
-
 ## Balance previsto y medido
 
 Previsto en el diseño, sin fallos ni esquivas:
@@ -116,16 +68,18 @@ Previsto en el diseño, sin fallos ni esquivas:
 | Bruto (170)  | 0,6 s          | 1,2 s  | 1,3 s       |
 | Jefe (760)   | De 5,2 a 7,7 s | 6,7 s  | 6,6 s       |
 
-Medido con las reglas del juego: enemigos quietos, sin objetos, nivel 1. «Lejos» es a 8 m y solo con el clic; «cerca», pegado y con todo:
+Medido con las reglas del juego: enemigos quietos, sin objetos, nivel 1. «Lejos» es a 8 m y solo con el clic; «cerca», pegado y con el clic y el golpe:
 
-| Enemigo            | Cardo, lejos | Skup, lejos | Chupón, lejos | Cardo, cerca | Skup, cerca | Chupón, cerca |
-| ------------------ | ------------ | ----------- | ------------- | ------------ | ----------- | ------------- |
-| Uno de 42 de vida  | 0,9 s        | 1,5 s       | 0,9 s         | Al instante  | 0,3 s       | Al instante   |
-| Uno de 170         | 3,5 s        | 4,0 s       | 3,5 s         | 0,6 s        | 1,0 s       | 1,4 s         |
-| Uno de 760         | 16,3 s       | 16,4 s      | 14,2 s        | 3,3 s        | 3,3 s       | 5,7 s         |
-| Ocho juntos de 120 | 17,1 s       | 9,9 s       | 17,5 s        | 1,8 s        | 3,0 s       | 5,7 s         |
+| Enemigo            | Cardo           | Skup         | Chupón          | Tragaperras     |
+| ------------------ | --------------- | ------------ | --------------- | --------------- |
+| Uno de 42 de vida  | 0,9 s / al acto | 1,5 / 0,3 s  | 0,9 s / al acto | 0,6 s / al acto |
+| Uno de 170         | 3,5 / 0,6 s     | 4,4 / 1,0 s  | 3,5 / 1,4 s     | 2,4 / 0,8 s     |
+| Uno de 760         | 16,3 / 3,3 s    | 16,5 / 3,3 s | 14,2 / 5,7 s    | 20,6 / 4,1 s    |
+| Ocho juntos de 120 | 17,1 / 1,8 s    | 9,9 / 3,0 s  | 17,5 / 5,7 s    | 25,0 / 3,8 s    |
 
-Chupón, sin Banquete y mordiendo solo con 4 cortes o para rematar.
+Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 cortes o para rematar. Tragaperras, quieto, sin Carrerilla ni recoger monedas a pie, y con la Q al quedarse sin ninguna: es su peor caso, y moviéndose sube hasta un 40 %.
+
+**Si Tragaperras falla en algo:** si resulta caótico, bolsa de 8 y más daño por moneda; si nadie rebota, más ancho en `blanco` y `detras.cae`; si mata jefes demasiado rápido, Carrerilla del 8 al 5 %.
 
 ## Seis mapas para Riesgo de Nieve
 

@@ -68,6 +68,8 @@ class Heroe {
   repite() {}
   rebote() {}
   dibuja() {}
+  /** Le acaban de hacer daño. */
+  herido() {}
   /** Segundos hasta el siguiente gancho. `q`: a qué se había enganchado; nada, si ha fallado. */
   recarga(cd) {
     return cd;

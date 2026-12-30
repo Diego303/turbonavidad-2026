@@ -142,6 +142,51 @@ const PERSONAJES = {
       i: '<path d="M8 13q0-8 12-8t12 8v14q0 9-12 9T8 27z" fill="#e8e2d2"/><path d="M12 19q8-4 16 0v8q0 5-8 5t-8-5z" fill="#e0202c"/><path d="M12 25h4l2-5 3 9 2-4h5" fill="none" stroke="#fffaf0" stroke-width="2.4"/>',
     },
   },
+  tragaperras: {
+    n: 'Tragaperras',
+    de: 'Leyenda de los recreativos',
+    f: 'Dinero que ve, dinero que se traga.',
+    juego: '¿Dónde están mis monedas?',
+    dif: 4,
+    col: '#7a4f9c',
+    luz: '#ffc83a',
+    pip: [2, 4, 3, 4],
+    num: { vida: 90, vidaNiv: 26 },
+    golpe: { n: 'Riñonazo', otro: 'Otro riñonazo', de: 'bolsa', on: '¡CHINPUM!', t: 0.36, cd: 0.5 },
+    hab: {
+      b0: {
+        n: 'Calderilla',
+        b: 'Moneda',
+        d: 'Tira monedas muy deprisa. Se quedan donde caen: hay doce y se recogen al pasar por encima',
+        i: '<path d="M4 12h9M3 20h7M4 28h9" fill="none" stroke-width="3.4"/><circle cx="25" cy="20" r="12" fill="#f4b92e"/><circle cx="25" cy="20" r="7.5" fill="#ffdf6c"/><path d="M25 16v8" fill="none" stroke-width="3.4"/>',
+      },
+      pata: {
+        n: 'Riñonazo',
+        b: 'Golpe',
+        d: 'Cuantas más monedas lleve encima, más duele y más lejos manda. Devuelve las brasas y abre cofres',
+        i: '<path d="M4 27Q3 9 19 5M10 29q0-12 9-16" fill="none" stroke-width="3.4"/><path d="M21 6q-1 6 1 9M33 6q2 5 1 9" fill="none" stroke="#6a4526" stroke-width="3.6"/><circle cx="23" cy="17" r="4" fill="#f4b92e"/><circle cx="31" cy="17" r="4" fill="#f4b92e"/><path d="M15 20q12 5 23 0 1 15-11 15T15 20z" fill="#7a6a62"/><path d="M19 26q8 3 15 0" fill="none" stroke="#fffaf0" stroke-width="2.4"/>',
+      },
+      gancho: {
+        n: 'Empujón',
+        b: 'Empujón',
+        cd: '2 de 3 s',
+        d: 'Sale disparado hacia donde se mueve y lanza hacia atrás a los ligeros. Si acaba en una moneda suya, recupera la carga',
+        i: '<path d="M4 29q12-17 24-17" fill="none" stroke-width="4"/><path d="m24 5 12 7-12 7z" fill="#5fd07f"/><circle cx="9" cy="31" r="6" fill="#f4b92e"/>',
+      },
+      lento: {
+        n: '¡Lo mío es mío!',
+        b: '¡Mías!',
+        cd: '4,5 s',
+        d: 'Todas las monedas vuelven a la vez y atraviesan a quien pillen por el camino',
+        i: '<circle cx="8" cy="9" r="5" fill="#f4b92e"/><circle cx="33" cy="10" r="5" fill="#f4b92e"/><circle cx="7" cy="31" r="5" fill="#f4b92e"/><circle cx="34" cy="31" r="5" fill="#f4b92e"/><path d="m12 13 5 4M29 14l-5 4M11 28l6-4M30 28l-6-4" fill="none" stroke-width="3"/><circle cx="20" cy="21" r="5.5" fill="#7a4f9c"/>',
+      },
+    },
+    pasiva: {
+      n: 'Carrerilla',
+      d: 'Cada empujón y cada rebote sobre una moneda lo hacen más rápido y más fuerte, hasta cinco veces. Un golpe le quita dos',
+      i: '<path d="M4 31 16 20 4 9h9l12 11-12 11zM18 31l12-11L18 9h7l12 11-12 11z" fill="#f4b92e"/>',
+    },
+  },
 };
 const quienVale = (k) => (Object.hasOwn(PERSONAJES, k ?? '') ? k : 'cardo');
 /** Icono de una habilidad. */

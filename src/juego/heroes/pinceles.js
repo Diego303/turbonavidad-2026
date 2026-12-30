@@ -1,10 +1,11 @@
 /** Señales de los personajes: aros y discos en el suelo y gotas sobre la cabeza de cada enemigo. En cada fotograma: `z`, lo que haga falta y `f`. */
 import * as T from 'three';
-import { Tanda, _a, _k, _m, _x, _y, pinta } from '../../actores/rig.js';
+import { Tanda, _a, _k, _m, _q, _x, _y, pinta } from '../../actores/rig.js';
 import { brilla } from '../../mundo/materiales.js';
 import { cam } from '../../nucleo/render.js';
 import { TI } from '../../nucleo/util.js';
 
+const ARRIBA = new T.Vector3(0, 1, 0);
 /* las formas se guardan de una etapa a otra */
 const F = {};
 const formas = () => {
@@ -19,6 +20,7 @@ const formas = () => {
   F.aro = b(new T.RingGeometry(0.93, 1, 44).rotateX(-Math.PI / 2));
   F.fino = b(new T.RingGeometry(0.965, 1, 64).rotateX(-Math.PI / 2));
   F.disco = b(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2));
+  F.hilo = b(new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
   F.gota = b(new T.ShapeGeometry(g, 5));
   return F;
 };
@@ -35,6 +37,7 @@ class Pinceles {
       aro: t('aro', 24, 3),
       fino: t('fino', 12, 3),
       disco: t('disco', 12, 2),
+      hilo: t('hilo', 14, 2),
       gota: t('gota', 260, 12, { depthTest: false }),
     };
   }
@@ -47,6 +50,13 @@ class Pinceles {
   /** `q`: aro, fino o disco. `k`: brillo; 2,3 es el color tal cual. */
   suelo(q, x, y, z, r, c, k = 2.3) {
     this.t[q].put(_m.makeScale(r, 1, r).setPosition(x, y + 0.16, z), _k.set(c).multiplyScalar(k));
+  }
+  /** Hilo recto entre dos puntos. */
+  hilo(x, y, z, x1, y1, z1, c, k = 1.9, gr = 0.045) {
+    _y.set(x1 - x, y1 - y, z1 - z);
+    const l = _y.length() || 0.01;
+    _q.setFromUnitVectors(ARRIBA, _y.multiplyScalar(1 / l));
+    this.t.hilo.put(_m.compose(_a.set(x, y, z), _q, _x.set(gr, l, gr)), _k.set(c).multiplyScalar(k));
   }
   /** `n` gotas en fila sobre un enemigo. `late`: parpadean. */
   gotas(m, n, c, late) {

@@ -20,6 +20,9 @@ const FUENTE = {
   sangre: { n: 'Sangrado', i: '<path d="M20 4q12 15 12 22a12 12 0 0 1-24 0q0-7 12-22z" fill="#e0202c"/>' },
   desgarro: { n: 'Desgarro', i: PERSONAJES.chupon.hab.gancho.i },
   sierra: { n: 'Banquete', i: PERSONAJES.chupon.hab.lento.i },
+  moneda: { n: 'Calderilla', i: PERSONAJES.tragaperras.hab.b0.i },
+  bolsa: { n: 'Riñonazo', i: PERSONAJES.tragaperras.hab.pata.i },
+  cobro: { n: '¡Lo mío es mío!', i: PERSONAJES.tragaperras.hab.lento.i },
   puño: {
     n: 'Puñetazo',
     i: '<path d="M8 15q0-6 6-6h12q7 0 7 7v8q0 8-9 8H15q-7 0-7-7z" fill="#e8ac86"/><path d="M15 9v9M21 9v9M27 10v8" fill="none"/>',
@@ -51,6 +54,8 @@ const GOLPE = {
   escupe: 'escupe',
   aguja: 'aguja',
   sierra: 'sierra',
+  moneda: 'moneda',
+  cobro: 'cobro',
   puño: 'puño',
   bola: 'lanza',
   brasa: 'vuelta',

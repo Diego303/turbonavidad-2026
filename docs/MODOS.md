@@ -89,7 +89,7 @@ Cada uno tiene su disparo (clic), su golpe de cerca (clic derecho), su movimient
 
 **El golpe de cerca es el mismo para todos por dentro:** abre, paga, enciende, tumba torres y devuelve brasas, lo dé quien lo dé.
 
-**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. Las agujas de Lord Chupón, un 35 %. El veneno y el sangrado, solo a menos de 8 m y una quinta parte.
+**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. Las agujas de Lord Chupón, un 35 %. Las monedas de Tragaperras, un 40 % al ir y un 30 % al volver. El veneno y el sangrado, solo a menos de 8 m y una quinta parte.
 
 #### Cardo
 
@@ -127,6 +127,18 @@ Aristócrata a vapor. Va de uno en uno: pinchar, arrastrar y morder. 130 de vida
 - **Banquete (Q).** Con 50 de sangre abre el pecho y saca dos sierras: gasta 10 por segundo, 14 s como mucho. El clic corta a todos en 3,5 m, 0,9 × base y 1 corte cada 0,3 s. Corre un 20 % más y el arpón recarga en 1 s, pero no se cura: cada mordisco devuelve 10 al depósito. Otra Q lo corta y se queda lo que haya. El Reloj de arena hace que gaste menos.
 - Una esquiva en el último momento le adelanta el arpón 1 s: su Q no tiene recarga.
 
+#### Tragaperras
+
+Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 90 de vida, más 26 por nivel: el más frágil. Corre un 10 % más que Cardo.
+
+- **Las monedas.** Son 12 y nunca se pierden: lo que tira se queda en el suelo, junto a lo que golpea, y se recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
+- **Carrerilla.** Cada empujón y cada rebote suman 1, hasta 5, durante 2,5 s. Cada una da un 4 % de velocidad y un 8 % de daño. Un golpe le quita 2.
+- **Calderilla (clic).** 0,6 × base, a 14 m como mucho, cada 0,15 s.
+- **Empujón (E).** La regla de peso de Cardo, al revés: él empuja. Suelta una moneda y sale 9 m hacia donde se mueve; 14 m si tiene detrás una pared o a alguien que pese. A los ligeros de detrás los lanza al otro lado, y contra una pared se hacen daño. En vuelo nada le da. 2 cargas, 3 s cada una.
+- **Rebote.** Si acaba el Empujón sobre una moneda suya, la recoge y recupera la carga. El rumbo se corrige hacia la que esté a mano, que lleva un aro blanco.
+- **Riñonazo.** 1,2 × base, más 0,12 por moneda en la riñonera. Llena manda lejos; vacía, apenas empuja.
+- **¡Lo mío es mío! (Q).** Vuelven todas a la vez, a través de paredes y enemigos: 0,8 × base cada una a cada uno que pillen. Recarga: 4,5 s. Sin monedas fuera, no se gasta. Con la Q lista, un hilo une cada moneda con él.
+
 ### Remates
 
 Acabar con alguien de una forma vistosa añade **un 50 % de galletas y experiencia**. Encadenar remates distintos, con menos de 8 s entre uno y otro, sube la racha y el premio: ×2 y ×3. Repetir el mismo la deja en uno. Los jefes no cuentan.
@@ -135,7 +147,7 @@ Acabar con alguien de una forma vistosa añade **un 50 % de galletas y experienc
 | --------------- | ----------------------------------------------------------------- |
 | Gancho y patada | Tráelo con el gancho y acaba con él de una patada                 |
 | Aplastado       | Tráete un cajón con el gancho y que lo pille por el camino        |
-| Contra la pared | Mándalo de una patada contra un muro                              |
+| Contra la pared | Mándalo de un golpe contra un muro                                |
 | Dominó          | Que lo derribe otro cuerpo, pateado o a rastras del gancho        |
 | Petardazo       | Que le estalle un petardo, o el petardero que le mandas de vuelta |
 | Devuelto        | Devuélvele una brasa de una patada                                |

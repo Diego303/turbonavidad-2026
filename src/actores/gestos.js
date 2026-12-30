@@ -32,6 +32,17 @@ const GESTOS = {
     S.ret = v > 0.6 && v < 1.4 ? 1 - ((v * 4) % 1) : 0;
     S.muerde = v > 7.4 && v < 7.9 ? (v - 7.4) / 0.5 : -1;
   },
+  /** Juega con una moneda, da un par de riñonazos y tira unas cuantas. */
+  tragaperras(c, t) {
+    const S = c.tra;
+    if (!S) return;
+    const v = t % 9;
+    S.bol = 1;
+    S.juega = v < 3.6 || v > 7;
+    S.gol = v > 4 && v < 4.45 ? (v - 4) / 0.45 : v > 4.7 && v < 5.15 ? (v - 4.7) / 0.45 : -1;
+    S.apu = v > 5.8 && v < 6.8 ? 1 : 0;
+    S.ret = S.apu ? 1 - ((v * 5) % 1) : 0;
+  },
 };
 
 export { GESTOS };
