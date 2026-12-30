@@ -55,14 +55,18 @@ test('un golpe quita vida y tumba al que se queda sin ella; el bruto no tiene bl
   const j = montaRiesgo(1, 5),
     r = j.rie,
     p = j.jug.b.p,
-    m = r.nace('bruto', p.x + 3, p.z);
+    m = r.nace('bruto', p.x + 3, p.z),
+    pega = r.dano * RIE.golpe.baston;
   let n = 0;
   while (!m.ko && n++ < 30) {
+    /* solo el segundo es crítico: con la suerte de verdad, la prueba fallaba de vez en cuando */
+    r.ef.suerte = () => n === 2;
+    m.est = 'caza';
     const v = m.vida;
     m.cae(DE, 8, 3, 'baston', 1);
-    if (!m.ko) cerca(v - m.vida, r.dano * RIE.golpe.baston * (v - m.vida > r.dano * 2 ? 2 : 1));
+    if (!m.ko) cerca(v - m.vida, pega * (n === 2 ? 2 : 1));
   }
-  assert.ok(m.ko && n >= 3 && n <= Math.ceil(RIE.vMalo.bruto / (r.dano * RIE.golpe.baston)));
+  assert.ok(m.ko && n >= 3 && n <= Math.ceil(RIE.vMalo.bruto / pega));
   assert.equal(r.R.bajas, 1);
   assert.ok(r.oro >= RIE.oro.bruto && r.R.xp > 0);
 });
