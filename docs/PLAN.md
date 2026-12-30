@@ -18,7 +18,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] Krampus
 - [x] Final
 - [x] Ruleta de habilidades locas en la historia y laboratorio para probarlas
-- [x] Riesgo de Nieve: partida sin final, con vida, 25 objetos, cuatro jefes y tres dificultades
+- [x] Riesgo de Nieve: partida larga, con vida, 40 objetos, diez jefes y tres dificultades
 - [x] Repaso completo, anterior a la ruleta: un bot que juega con los controles, sin trampas, gana los 15 niveles. En el navegador se ha recorrido el paso de un nivel a otro hasta los créditos, por tramos y dando cada nivel por ganado
 
 ## Fase 0. Ponerlo en línea
@@ -102,6 +102,19 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 - [ ] Escucharla jugando y ajustar volúmenes: `MEZCLA` en `audio.js` y los decibelios de cada pista en `canciones.js`
 
 **Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
+
+## Ampliación. Riesgo de Nieve, más hondo
+
+Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de cerrarla.
+
+- [x] **1.** Cadenas de objetos, altar de la montaña, seis enemigos más y quién ha hecho el daño
+- [x] **2.** 40 objetos, caldero, tienda fuera del tiempo y pantalla despejada
+- [x] **3.** Seis jefes más, Krampus que roba objetos y cuatro élites más
+- [x] **4.** Cuaderno, travesuras, ocho noches y un final
+- [x] **5.** Pactos con Krampus en la tienda
+- [x] Repaso de fluidez de todo lo nuevo: va igual que antes en una etapa normal y algo mejor en una cargada
+
+Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
 
 ## Fase 5. Lanzamiento
 

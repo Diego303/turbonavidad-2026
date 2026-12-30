@@ -2,7 +2,7 @@
 import { baraja, hyp, pick2, rng, ruido, suave, v3 } from '../nucleo/util.js';
 import { Mundo } from './mundo.js';
 import { CELDA, celda, patrulla, vigias } from './celdas.js';
-import { arbolon, bidon, farola, fuente, luces, petardos, pieza, pisadas, reloje, valla } from './piezas.js';
+import { arbolon, bidon, farola, fuente, luces, muneco, petardos, pieza, pisadas, reloje, valla } from './piezas.js';
 import { CIL } from './geo.js';
 import { Jugador } from '../actores/jugador.js';
 import { crea } from '../actores/especiales.js';
@@ -25,12 +25,12 @@ const TEMAS = [
 
 /**
  * Llena J.w, J.jug, J.malos y J.plan: lo que hay que colocar, [qué, x, z]. Las reglas de cada cosa las pone `Riesgo`.
- * @param {{sem:number, tema:object, meta:'baliza'|'totems'}} d
+ * @param {{sem:number, etapa:number, tema:object, meta:'baliza'|'totems', ronda:string[]}} d
  */
 function mapaRiesgo(J, d) {
   const r = rng(d.sem),
     n = ruido(d.sem),
-    tema = d.tema,
+    { tema, ronda } = d,
     h = (x, z) => {
       const k = suave(8, 22, hyp(x, z)),
         b = suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z)));
@@ -40,6 +40,7 @@ function mapaRiesgo(J, d) {
     },
     w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27, trozo: 30 }));
   w.margen = 12.5;
+  w.lim = BORDE - 2; // hasta dónde huye un guardia
   w.humos = [];
   w.tono = tema.tono;
   J.r = r;
@@ -145,6 +146,8 @@ function mapaRiesgo(J, d) {
   pon('puesto', 15);
   pon('azar', 15);
   pon('reto', 20);
+  pon('montana', 18);
+  if (r() < 0.5) pon('caldero', 12);
   for (let i = 0; i < 7; i++) pon('tarro', 4);
   J.plan.push(['baliza', bal.x, bal.z]);
   for (const c of tot) J.plan.push(['totem', c.x, c.z]);
@@ -154,6 +157,14 @@ function mapaRiesgo(J, d) {
     if (hyp(x - ini.x, z - ini.z) > 9 && !J.plan.some((q) => hyp(q[1] - x, q[2] - z) < 2.5)) petardos(J, x, z);
   }
 
+  /* muñecos de nieve: unos son de verdad y otros, no */
+  for (let i = 0; i < 6 + Math.min(4, d.etapa); i++) {
+    const c = pick2(r, resto),
+      [x, z] = w.hueco(r, c.x, c.z, 6.5, 1);
+    if (hyp(x - ini.x, z - ini.z) < 14 || J.plan.some((q) => hyp(q[1] - x, q[2] - z) < 3)) continue;
+    if (i % 2) crea(J, x, z, 'falso');
+    else muneco(w, x, z, r() * Math.PI * 2);
+  }
   /* guardias de ronda. El resto los manda el director */
   vigias(J);
   for (let i = 0; i < 11; i++) {
@@ -164,7 +175,7 @@ function mapaRiesgo(J, d) {
       J,
       x,
       z,
-      pick2(r, ['tira', 'pala', 'tira', 'mortero']),
+      pick2(r, ronda),
       patrulla(r, x, z, 5.5).map((q) => w.hueco(r, q[0], q[1], 1.5, 0.7)),
     );
   }

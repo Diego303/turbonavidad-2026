@@ -7,64 +7,16 @@ import { LOCURAS, usaLoc } from '../src/juego/locuras.js';
 import { RIE } from '../src/juego/riesgo.js';
 import { JUG } from '../src/actores/jugador.js';
 import { rng, v3 } from '../src/nucleo/util.js';
-import { montaRiesgo } from './ayuda.js';
+import { anda, calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
 
 const DE = v3(0, 0, 1),
-  cerca = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} no es ${b}`);
-/** Etapa tranquila: nadie llega, nadie piensa y Cardo no recibe si no se pide. */
-const calma = (etapa = 1, sem = 5) => {
-  const j = montaRiesgo(etapa, sem);
-  j.rie.director = () => {};
-  for (const m of j.malos) m.piensa = () => {};
-  return j;
-};
-const anda = (j, s, f) => {
-  for (let i = 0; i < s * 120; i++) {
-    f?.(i);
-    j.paso(1 / 120, 1 / 120);
-  }
-};
-const da = (j, k, n = 1) => {
-  for (let i = 0; i < n; i++) j.rie.coge(k);
-};
-/** Un enemigo quieto, con vida de sobra, a `x`, `z` metros de Cardo. */
-const saco = (j, x, z, tipo = 'bruto') => {
-  const p = j.jug.b.p,
-    m = j.rie.nace(tipo, p.x + x, p.z + z);
-  m.piensa = () => {};
-  m.vida = m.vidaM = 5000;
-  return m;
-};
-/** Con el azar fijo: `v` es lo que devuelve siempre. */
-const conAzar = (v, f) => {
-  const a = Math.random;
-  Math.random = () => v;
-  try {
-    return f();
-  } finally {
-    Math.random = a;
-  }
-};
-const golpea = (m, como = 'puño') => m.cae(DE, 1, 1, como, 0);
-/** Lleva a Cardo junto a algo y le da una patada de verdad. */
-const patea = (j, q, d = 1.6) => {
-  const p = j.jug.b.p;
-  for (let a = 0; a < 24; a++) {
-    const x = q.x + Math.cos(a / 3.8) * d,
-      z = q.z + Math.sin(a / 3.8) * d;
-    if (!j.w.libre(x, z, 0.4)) continue;
-    p.set(x, j.w.h(x, z), z);
-    j.pataH = new Set();
-    return j.pataHaz(v3(q.x - x, 0, q.z - z).normalize());
-  }
-  assert.fail('no hay sitio al lado');
-};
+  golpea = (m, como = 'puño') => m.cae(DE, 1, 1, como, 0);
 
-test('son 25: doce normales, ocho raros y cinco legendarios, con nombre, texto e icono', () => {
+test('son 40: veinte normales, doce raros y ocho legendarios, con nombre, texto e icono', () => {
   const l = Object.values(BOTIN);
   assert.deepEqual(
     [0, 1, 2].map((r) => l.filter((b) => b.r === r).length),
-    [12, 8, 5],
+    [20, 12, 8],
   );
   for (const b of l) assert.ok(b.n && b.d && b.s && b.i.startsWith('<'));
 });
@@ -185,6 +137,7 @@ test('lo que salta al golpear: ponche, cerilla, espumillón, villancico y cohete
   assert.ok(m.atur >= 1.2);
   m.que = null;
   r.R.inv = { villancico: 1 };
+  r.crit = 0; // lo que tarda en llegar cae fuera del azar fijo
   const [b, c] = [v.vida, w.vida];
   conAzar(0.2, () => golpea(m));
   cerca(b - v.vida, r.dano * 0.8);
@@ -202,6 +155,7 @@ test('explosiones: traca una por patada, carbón al caer y estrella con los crí
   const j = calma(),
     r = j.rie,
     l = [saco(j, 1, 0), saco(j, 1, 1), saco(j, 1, -1)];
+  r.crit = 0;
   for (const q of j.malos) if (!l.includes(q)) q.ko = true;
   r.R.inv = { traca: 1 };
   j.pataH = new Set();
@@ -371,6 +325,7 @@ test('altar del desafío: cinco a la vez, y paga cuando caen todos', () => {
 test('tarro: entre cinco y diez galletas, y desaparece', () => {
   const j = calma(),
     r = j.rie;
+  for (const m of j.malos) m.ko = true; // una patada que tumbe a alguien también paga
   for (const c of r.cosas.de('tarro')) {
     r.oro = 0;
     r.R.t = 0;
@@ -427,6 +382,7 @@ test('en Riesgo cada habilidad dura y recarga lo suyo; el saco sin fondo lo part
     da(j, k);
     j.pupa = () => {};
     const m = saco(j, 0, 5, 'tira');
+    j.mir.copy(m.b.p);
     assert.ok(usaLoc(j, DE), k);
     cerca(j.locCd, D.cdR, 0.01);
     if (!D.dur) continue;

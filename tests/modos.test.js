@@ -1,10 +1,14 @@
+import { PAC, PACTOS } from '../src/juego/pactos.js';
+import { NOCHES, REG, TRAVESURAS } from '../src/juego/travesuras.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOTIN } from '../src/juego/botin.js';
-import { COSAS, SUERTE, AZAR } from '../src/juego/cosas.js';
+import { AZAR, COSAS, OLLA, SUERTE } from '../src/juego/cosas.js';
+import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS } from '../src/juego/locuras.js';
-import { DIFICIL, FRIO, RIE } from '../src/juego/riesgo.js';
+import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
+import { JZO } from '../src/actores/jefazos.js';
 import { RULETA } from '../src/juego/ruleta.js';
 import { JEFES } from '../src/actores/jefes.js';
 
@@ -25,7 +29,10 @@ const tabla = (t, desde = 0) => {
   }
   return o;
 };
-const num = (s) => +s.replace(',', '.').match(/[\d.]+/)?.[0];
+const num = (s) => {
+  const n = s.replace(',', '.').match(/[\d.]+/)?.[0];
+  return n && +n;
+};
 const dice = (s) => assert.ok(doc.includes(s), `MODOS.md no dice «${s}»`);
 
 test('las habilidades de MODOS.md son las del juego, con sus recargas', () => {
@@ -42,7 +49,7 @@ test('las habilidades de MODOS.md son las del juego, con sus recargas', () => {
   dice(`La primera llega a los ${RULETA.primera} segundos`);
 });
 
-test('los 25 objetos de MODOS.md son los del juego, con su rareza y su texto', () => {
+test('los 40 objetos de MODOS.md son los del juego, con su rareza y su texto', () => {
   let i = 0,
     n = 0;
   for (const [r, t] of ['**Normales**', '**Raros**', '**Legendarios**'].entries()) {
@@ -54,8 +61,8 @@ test('los 25 objetos de MODOS.md son los del juego, con su rareza y su texto', (
       n++;
     }
   }
-  assert.equal(n, 25);
-  assert.equal(Object.keys(BOTIN).length, 25);
+  assert.equal(n, 40);
+  assert.equal(Object.keys(BOTIN).length, 40);
 });
 
 test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del juego', () => {
@@ -64,6 +71,7 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     ['Cofre', 'cofre'],
     ['Cofre grande', 'cofreG'],
     ['Tenderete', 'puesto'],
+    ['Mostrador caro', 'cara'],
     ['Saco de locuras', 'equipo'],
     ['Altar de la suerte', 'azar'],
   ])
@@ -75,10 +83,80 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
   assert.ok(px['Altar de la suerte'][1].startsWith(por(AZAR.sale)));
   dice(`${RIE.cupula} s, y ${RIE.cupulaMas} más por etapa`);
   dice(`cúpula de ${RIE.cupulaR} m`);
+  dice(`**${OLLA[0].pide} normales dan un raro y ${OLLA[1].pide} raros, un legendario**`);
+  dice(`Sale un ${por(RIE.tienda.sale)} de las veces, y seguro si llevas ${RIE.tienda.falta === 2 ? 'dos' : '?'} etapas sin verla`);
   for (const D of Object.values(DIFICIL)) dice(`${D.n} (${String(D.k).replace('.', ',')})`);
   dice(`tres cúpulas de ${RIE.totemR} m y ${RIE.totem} s cada una`);
   dice(`(1 + minutos × ${RIE.minuto.toFixed(2).replace('.', ',')} × dificultad) × ${String(RIE.etapa).replace('.', ',')}^(etapa − 1)`);
   dice(`desde ${String(RIE.elite.desde).replace('.', ',')}, los enemigos de élite`);
+  const de = { Tirador: 'tira', 'Perro de nieve': 'perro', Tamborilero: 'tambor', 'Muñeco falso': 'falso' },
+    en = tabla('Enemigo');
+  assert.equal(en.length, Object.keys(RIE.coste).length + 1);
+  for (const [n, v, d, c] of en) {
+    const k = de[n] || n.toLowerCase();
+    assert.deepEqual([num(v), num(d), num(c)], [RIE.vMalo[k], RIE.dMalo[k], k === 'falso' ? undefined : RIE.desde[k] || 1], n);
+  }
+  const E = RIE.elite,
+    con = (v) => String(v).replace('.', ',');
+  assert.deepEqual(
+    tabla('Élite').map(([n]) =>
+      n
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, ''),
+    ),
+    Object.keys(ELITE),
+  );
+  dice(`Aguantan ${con(E.vida)} veces más, pegan un ${por(E.dano - 1)} más`);
+  dice(`Cada ${E.cura.cada} s cura un ${por(E.cura.k)} a los demás a ${con(E.cura.r)} m`);
+  dice(`te quita un ${por(E.roba)} de las galletas`);
+  dice(`te dejan ${E.turbio} s sin poder curarte`);
+  dice(
+    `Desde la etapa ${RIE.robo.desde} se queda al llegar con un ${por(RIE.robo.parte)} de tus objetos, entre ${RIE.robo.min} y ${RIE.robo.max}`,
+  );
+  dice(`Cada ${con(JZO.tio.cada * 100)} % de vida que le quitas suelta algo`);
+  dice(`hasta perder un ${por(JZO.raton.abierto)} de vida o pasar ${JZO.raton.dura} s`);
+  dice(`se marcan ${con(JZO.tren.aviso)} s antes`);
+  dice(`Cada dos pasadas se queda parado ${con(JZO.tren.para)} s`);
+  assert.equal(JZO.tren.pasa, 2);
+  dice(`Se dan ${EFE.cadena.paso} golpes de rebote por paso`);
+  const N = REG.noche,
+    V = tabla('Noche');
+  assert.deepEqual(
+    V.map(([, q]) => q),
+    NOCHES,
+  );
+  assert.deepEqual(
+    V.map(([, , q]) => parseInt(q.replace('−', '-'))),
+    [N.vida, N.cupula - 1, N.caro - 1, N.corre - 1, N.cura - 1, N.oro - 1, N.cad - 1, N.mella].map((v) => Math.round(v * 100)),
+  );
+  dice(`Nunca baja del ${por(N.minimo)} del total`);
+  const P = tabla('Pacto');
+  assert.deepEqual(
+    P,
+    Object.values(PACTOS).map((p) => [p.n, p.b, p.m]),
+  );
+  assert.deepEqual(
+    [PAC.cuernos, PAC.plomo, PAC.corona.quita, PAC.vela.recarga, PAC.impaciente, PAC.espejo.cada, PAC.corazon.cura, PAC.robado.cad],
+    [{ dano: 2, vida: 0.5 }, { vida: 2, vel: 0.65 }, 0.12, 0.5, { carga: 2, radio: 0.5 }, 60, 0.05, 1.5],
+    'los textos de los pactos llevan estos números a mano',
+  );
+  dice(`Da ${PAC.corona.da} galleta`);
+  const T = tabla('Travesura');
+  assert.deepEqual(
+    T.map(([n, d]) => [n, d]),
+    Object.values(TRAVESURAS).map((t) => [t.n, t.d]),
+  );
+  dice(`${REG.enjambre.tope} a la vez como mucho`);
+  dice(`${con(REG.elites.vida)} veces la normal. Pagan ${con(REG.elites.por)}`);
+  dice(`${por(REG.aguinaldo.sale)} cada uno; los élites, ${por(REG.aguinaldo.elite)}`);
+  dice(`Avisa ${REG.rencor.av} s en el suelo`);
+  dice(
+    `hasta ${RIE.tope}, y ${RIE.topes
+      .slice(0, -1)
+      .map(([, n]) => n)
+      .join(', ')} y ${RIE.topes.at(-1)[1]} en los cuatro últimos tramos`,
+  );
   const f = FRIO.map(([, n]) => n);
   dice(`Tramos: ${f.slice(0, -1).join(', ')} y ${f.at(-1)}`);
   assert.deepEqual(

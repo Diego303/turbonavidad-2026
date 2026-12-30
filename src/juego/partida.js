@@ -69,6 +69,7 @@ class Partida {
     this.vuelve = COMBATE.vuelve;
     this.porBaja = 0.6;
     this.kLanza = 1; // de cuántos caídos sale una lanza
+    this.kLejos = 1; // hasta dónde manda la patada
     this.floM = 14;
     FX.velo.k = 0;
     this.t = 0;
@@ -118,6 +119,7 @@ class Partida {
     this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0), [
       'tira',
       ...this.malos.map((m) => m.tipo),
+      ...(this.def.vienen || []),
     ]);
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
@@ -261,7 +263,9 @@ class Partida {
   }
   /** Marca el suelo y, al cabo de `t` segundos, llama a `f`. Con `r`, la marca mide eso y la dibuja quien la pide. */
   avisa(p, t, f, r = 0) {
-    this.marcas.push({ marca: p.clone(), t: 0, fin: t, f, r });
+    const q = { marca: p.clone(), t: 0, fin: t, f, r };
+    this.marcas.push(q);
+    return q;
   }
   /** Entra un guardia nuevo en plena partida. */
   entra(tipo, p) {
@@ -274,6 +278,7 @@ class Partida {
   }
   /** Un guardia más, por donde no se le vea venir. */
   refuerzo(tipo = 'pala') {
+    if (this.mis.refuerzo) return this.mis.refuerzo(this);
     if (this.malos.length >= this.tropa.n - 2) return;
     const j = this.jug.b.p,
       w = this.w;
@@ -418,7 +423,9 @@ class Partida {
     e.className = 'fl ' + cl;
     e.textContent = s;
     $('flo').append(e);
-    this.flo.push({ e, f, t, m: t });
+    const q = { e, f, t, m: t };
+    this.flo.push(q);
+    return q;
   }
   /** Onomatopeya. La pinta el CSS. */
   ono(s, p, cl = '') {
@@ -515,10 +522,10 @@ class Partida {
     if (!hayDOM) return;
     const g = $('gran');
     g.textContent = s;
-    g.classList.remove('va');
-    void g.offsetWidth;
     g.style.setProperty('--t', t + 's');
     g.classList.add('va');
+    /* desde el principio, sin obligar a recolocar la página a mitad del cuadro */
+    for (const a of g.getAnimations()) ((a.currentTime = 0), a.play());
   }
 
   /* ── combate ── */
@@ -659,7 +666,7 @@ class Partida {
     let me = null,
       mm = 4;
     for (const e of this.malos) {
-      if (e.ko || e.tipo === 'vigia') continue;
+      if (e.ko || e.duerme || e.tipo === 'vigia') continue;
       const a = e.b.p.x - p.x,
         b = e.b.p.z - p.z,
         l = hyp(a, b);
@@ -701,7 +708,13 @@ class Partida {
             if (q !== e && !q.ko && q.tipo !== 'vigia' && hyp(q.b.p.x - e.b.p.x, q.b.p.z - e.b.p.z) < 3)
               q.cae(v3(q.b.p.x - e.b.p.x, 0, q.b.p.z - e.b.p.z).normalize(), 9, 4, 'domino', 0);
         }
-        e.cae(d.clone(), 11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0), 4, 'patada', 0);
+        e.cae(
+          d.clone(),
+          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos,
+          4,
+          'patada',
+          0,
+        );
         n++;
       }
     /* una patada al pie de la torre tira al vigía */
@@ -1633,9 +1646,18 @@ class Partida {
         this.ejeY(this.entrePasos(b.p, b.v, _a));
         t.t.baston.put(_m, '#fff');
       } else {
-        const e = b.k === 'bomba' || b.carbon ? 1.9 : 1.15;
+        const e = b.k === 'bomba' || b.carbon || b.gordo ? 1.9 : b.nieve ? 1.75 : 1.15;
         _m.makeScale(e, e, e).setPosition(this.entrePasos(b.p, b.v, _a));
-        t.t.brasa.put(_m, b.d === this ? (b.k === 'bola' ? _k.setRGB(9, 4, 1.2) : _k.setRGB(3, 6, 9)) : _k.setRGB(11, 2.6, 0.4));
+        t.t.brasa.put(
+          _m,
+          b.d === this
+            ? b.k === 'bola'
+              ? _k.setRGB(9, 4, 1.2)
+              : _k.setRGB(3, 6, 9)
+            : b.nieve
+              ? _k.setRGB(9, 3.6, 4)
+              : _k.setRGB(11, 2.6, 0.4),
+        );
       }
     }
     for (const q of this.clav) {
@@ -1731,7 +1753,7 @@ class Partida {
     let n = 0;
     this.cf = !this.cf;
     for (const [mi, m] of this.malos.entries()) {
-      if (m.ko || m.preso || m.est === 'caza' || m.tipo === 'vigia' || hyp(m.b.p.x - this.cx, m.b.p.z - this.cz) > 30) {
+      if (m.ko || m.preso || m.duerme || m.est === 'caza' || m.tipo === 'vigia' || hyp(m.b.p.x - this.cx, m.b.p.z - this.cz) > 30) {
         m.rr = null;
         continue;
       }
@@ -1858,7 +1880,7 @@ class Partida {
       let e = null,
         mm = 13;
       for (const q of this.malos)
-        if (!q.ko && q !== this.titere) {
+        if (!q.ko && !q.duerme && q !== this.titere) {
           const d = hyp(q.b.p.x - p.x, q.b.p.z - p.z) + (q.los ? 0 : 5);
           if (d < mm) {
             mm = d;
@@ -1888,7 +1910,7 @@ class Partida {
     let e = null,
       mm = 30 * (OP.ayuda ?? 1);
     for (const m of this.malos) {
-      if (m.ko || m === this.titere || hyp(m.b.p.x - p.x, m.b.p.z - p.z) > 32) continue;
+      if (m.ko || m.duerme || m === this.titere || hyp(m.b.p.x - p.x, m.b.p.z - p.z) > 32) continue;
       _b.set(m.b.p.x, m.b.p.y + 1, m.b.p.z).project(cam);
       const q = hyp(((_b.x + 1) / 2) * innerWidth - E.rx, ((1 - _b.y) / 2) * innerHeight - E.ry) - (m.tipo === 'vigia' ? 12 : 0);
       if (q < mm) {

@@ -6,6 +6,7 @@
  *   mando(x, z, f, dt, dj)  si devuelve true, sustituye el control de Cardo
  *   gira()                  ángulo que tuerce lo que pide el jugador
  *   malo(m, dt)             mueve a un enemigo `preso`, que mientras tanto no piensa
+ *   puede()                 si serviría de algo usarla ahora. Sin ella, siempre
  *   activa() / corta()      sigue encendida / apágala ya y deja a todos como estaban
  *   resto()                 queda algo en marcha que debe terminar aunque se cambie de habilidad
  *   pose(c) / poseM(m)      postura de Cardo (devuelve cuánto se agacha) / de un preso, en cada fotograma
@@ -24,9 +25,11 @@ import { reno } from '../mundo/piezas.js';
 
 /* ── herramientas comunes ── */
 const FORMAS = {};
+/** La forma `k`, que se guarda. Pedirla al montar el nivel evita moldearla a media partida. */
+const moldea = (k, f) => (FORMAS[k] ??= f().geo());
 /** Malla suelta en la escena. Con `k`, la forma se guarda: poner una habilidad cada 15 s no puede costar un tirón. */
 const suelto = (J, f, mat = MAT.objeto, k) => {
-  const g = k ? (FORMAS[k] ??= f().geo()) : f().geo(),
+  const g = k ? moldea(k, f) : f().geo(),
     m = new T.Mesh(g, mat);
   m.userData.comun = !!k;
   m.castShadow = m.receiveShadow = true;
@@ -134,7 +137,7 @@ const palabra = (s) =>
     let t = null;
     if (hayDOM) {
       const c = document.createElement('canvas'),
-        q = c.getContext('2d');
+        q = c.getContext('2d', { willReadFrequently: true }); // sin acelerar, como en `cromos.js`
       c.height = 176;
       c.width = Math.round((l / h) * 176);
       q.font = '400 126px Bangers, sans-serif';
@@ -526,6 +529,19 @@ const LOCURAS = {
         libera(q);
         if (!q.ko) tumba(J, q, v3(Math.sin(q.yaw), 0, Math.cos(q.yaw)), 1.5, 0.6, 'suelta', 1);
       };
+      /** El guardia al que se apunta. */
+      const elige = () => {
+        let e = null,
+          mm = 7;
+        for (const q of J.malos) {
+          const d = hyp(q.b.p.x - J.mir.x, q.b.p.z - J.mir.z) - (q === J.mirE ? 9 : 0);
+          if (apto(q) && d < mm && Math.abs(q.b.p.y - j.b.p.y) < 6) {
+            mm = d;
+            e = q;
+          }
+        }
+        return e;
+      };
       /** Lo que hace cada uno con lo que lleva en la mano. */
       const ataca = () => {
         const o = m.boca3(),
@@ -560,6 +576,7 @@ const LOCURAS = {
       };
       return {
         activa: () => !!m,
+        puede: () => !!elige(),
         corta: deja,
         fin() {
           quitaM(J, cruz);
@@ -567,15 +584,7 @@ const LOCURAS = {
         },
         usa() {
           if (m) return deja();
-          let e = null,
-            mm = 7;
-          for (const q of J.malos) {
-            const d = hyp(q.b.p.x - J.mir.x, q.b.p.z - J.mir.z) - (q === J.mirE ? 9 : 0);
-            if (apto(q) && d < mm && Math.abs(q.b.p.y - j.b.p.y) < 6) {
-              mm = d;
-              e = q;
-            }
-          }
+          const e = elige();
           if (!e) {
             J.texto('Apunta a un guardia', sobre(j.b.p));
             S.tic();
@@ -1105,6 +1114,7 @@ export {
   formaTrineo,
   libera,
   lleva,
+  moldea,
   muro,
   pasoRestos,
   ponLoc,

@@ -42,6 +42,8 @@ const VOCES = {
   12: [[22, 'No te veo. Pero te oigo las rodillas.']],
   13: [[14, 'Se te escapa el autobús, Cardo.']],
   14: [[20, 'Llevo semanas guardándolo. No me lo despiertes.']],
+  hola: ['Acércate. Hoy regalo.', 'Nada de galletas. Solo una firma.', 'Dos cosas buenas, con su letra pequeña.', 'Tú otra vez. Elige.'],
+  trato: ['Trato hecho.', 'No admito devoluciones.', 'Que lo disfrutes. Casi todo.', 'Firmado. Ya no hay vuelta.'],
   jefe: ['Ven. Tengo carbón para ti.', 'Basta de juegos.', 'Dame eso. Es mío.'],
 };
 /** Lo que enseñan los carteles de los primeros niveles: [tecla, qué hace]. Uno o dos verbos por nivel; el 1, los de moverse. */
@@ -80,4 +82,32 @@ function frase(niv, bien, bajas) {
 }
 const TONO = { Noel: 74, Cardo: 92, Voz: 64, Krampus: 52, Lumbre: 150, Pipa: 210 };
 
-export { CIERRE, CREDITOS, TONO, VOCES, frase, lecciones };
+/** Al volver a casa desde Riesgo de Nieve, por la chimenea. La última, tras las ocho noches. */
+const CASA = [
+  [
+    ['Krampus', '¿Te vas? Ahora que empezaba a nevar.'],
+    ['Cardo', 'Se me enfría la cena.'],
+    ['Krampus', 'Volveré el año que viene.'],
+    ['Cardo', 'Llama antes.'],
+  ],
+  [
+    ['Noel', '¿Queda alguno ahí fuera?'],
+    ['Cardo', 'Los que corrían más que yo.'],
+    ['Noel', 'Entonces quedan muchos.'],
+    ['Cardo', 'Ponme sopa.'],
+  ],
+  [
+    ['Krampus', 'De mi noche no se va nadie.'],
+    ['Cardo', 'Yo. Por la chimenea.'],
+    ['Krampus', 'Eso es cosa del otro.'],
+    ['Cardo', 'Me debe una.'],
+  ],
+  [
+    ['Krampus', 'Ocho noches. Eso no lo había hecho nadie.'],
+    ['Cardo', 'Tampoco lo había pedido nadie.'],
+    ['Krampus', '¿Y ahora qué?'],
+    ['Cardo', 'Ahora, a dormir. Hasta Reyes.'],
+  ],
+];
+
+export { CASA, CIERRE, CREDITOS, TONO, VOCES, frase, lecciones };

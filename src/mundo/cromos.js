@@ -11,7 +11,8 @@ let cuadro;
 function textura(id) {
   if (YA[id]) return YA[id];
   const c = document.createElement('canvas'),
-    q = c.getContext('2d'),
+    /* sin acelerar: si no, la gráfica compila lo suyo para pintar cada icono y se para 50 ms */
+    q = c.getContext('2d', { willReadFrequently: true }),
     t = new T.CanvasTexture(c),
     im = new Image();
   c.width = c.height = 128;

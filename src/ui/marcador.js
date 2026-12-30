@@ -5,11 +5,19 @@ import { S } from '../nucleo/audio.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { JEFES } from '../actores/jefes.js';
 import { LOCURAS } from '../juego/locuras.js';
+import { PACTOS } from '../juego/pactos.js';
 import { tecla } from '../nucleo/entrada.js';
 import { cam } from '../nucleo/render.js';
 
 /** Segundos que se queda la ficha de lo que se acaba de coger. */
 const FICHA = 3.6;
+/** Iconos de lo que se lleva: hasta cuántos distintos, tamaño y cuántos por fila. */
+const TALLA = [
+  [10, 40, 5],
+  [21, 32, 7],
+  [30, 26, 10],
+  [Infinity, 22, 14],
+];
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 class Marcador {
   constructor(rie) {
@@ -17,6 +25,8 @@ class Marcador {
     this.ya = {};
     this.tramo = -1;
     this.tF = 0;
+    this.ico = new Map(); // iconos de lo que lleva: su elemento y cuántos dice
+    $('rI').textContent = '';
     $('rF').classList.remove('v');
   }
   /** ¿Ha cambiado `v` desde la última vez? */
@@ -50,11 +60,12 @@ class Marcador {
     const a = FRIO[i][0],
       b = FRIO[i + 1]?.[0] ?? a * 1.5;
     this.barra('rD', '--p', (i + clamp((k - a) / (b - a), 0, 1)) / FRIO.length);
-    this.texto('rDe', 'Etapa ' + R.etapa);
+    this.texto('rDe', r.fase === 'tienda' ? 'Reloj parado' : `Etapa ${R.etapa}${R.noche ? `, noche ${R.noche}` : ''}`);
     this.texto('rDt', mmss(R.t));
     this.barra('rV', '--v', r.vida / r.vidaM);
     this.barra('rV', '--x', R.xp / pideXp(R.nivel));
     $('rV').classList.toggle('mal', r.vida < r.vidaM * 0.3);
+    if (this.cambia('tur', r.tur > 0)) $('rV').classList.toggle('tur', r.tur > 0);
     this.texto('rVn', `${Math.ceil(r.vida)} / ${Math.round(r.vidaM)}`);
     this.texto('rN', 'Nivel ' + R.nivel);
     this.texto('rO', r.oro);
@@ -68,11 +79,19 @@ class Marcador {
   jefe() {
     const r = this.rie,
       l = r.jefes,
-      d = JEFES[r.J.def.jefe];
+      t = r.turno.map((k) => JEFES[k]);
     if (this.cambia('hayJ', !!l.length)) $('rJ').hidden = !l.length;
     if (!l.length) return;
-    this.texto('rJn', d.n);
-    this.texto('rJs', d.s);
+    this.texto('rJn', t.map((d) => d.n).join(' y '));
+    const ro = l.find((m) => m.saco?.length)?.saco.length;
+    this.texto(
+      'rJs',
+      ro
+        ? `Se ha quedado con ${ro} ${ro > 1 ? 'objetos tuyos' : 'objeto tuyo'}. Pégale`
+        : t.length > 1
+          ? 'Juntos, y sueltan el doble'
+          : l[0].estado?.() || t[0].s,
+    );
     this.barra('rJ', '--v', l.reduce((s, m) => s + Math.max(0, m.vida), 0) / r.jefeV);
   }
   carga() {
@@ -97,9 +116,10 @@ class Marcador {
     this.texto('rPs', l.s);
     if (this.cambia('caro', l.no)) $('rPs').classList.toggle('no', l.no);
     _p.set(c.p.x, c.p.y + c.D.alto, c.p.z).project(cam);
-    /* que no se salga por los lados */
-    const x = clamp(((_p.x + 1) / 2) * innerWidth, 150, innerWidth - 150);
-    e.style.transform = `translate(${x.toFixed(1)}px,${(((1 - _p.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+    /* que no se salga por los lados ni por arriba. El -100 % es su alto: así no hay que medirlo */
+    const x = clamp(((_p.x + 1) / 2) * innerWidth, 150, innerWidth - 150),
+      y = ((1 - _p.y) / 2) * innerHeight;
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,max(-100%,${(8 - y).toFixed(1)}px))`;
   }
   /** La habilidad de la X y cuánto le falta. */
   loca() {
@@ -121,17 +141,43 @@ class Marcador {
       $('bts').classList.toggle('loca', !!id && k >= 1);
     }
   }
-  /** Lo que lleva encima, en el orden en que salió. */
+  /** Lo que lleva encima: los pactos y los objetos, en el orden en que salieron. */
   objetos() {
     const r = this.rie,
-      l = r.R.orden.filter((k) => r.n(k));
-    if (this.cambia('inv', l.map((k) => k + r.n(k)).join()))
-      $('rI').innerHTML = l
-        .map(
-          (k) =>
-            `<div style="--c:${colBotin(k)}" title="${BOTIN[k].n}: ${BOTIN[k].d}">${icoBotin(k)}${r.n(k) > 1 ? `<b>${r.n(k)}</b>` : ''}</div>`,
-        )
-        .join('');
+      l = [...r.R.pac, ...r.R.orden.filter((k) => r.n(k))];
+    if (!this.cambia('inv', l.map((k) => k + r.n(k)).join())) return;
+    /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
+    const e = $('rI'),
+      [, t, c] = TALLA.find(([n]) => l.length <= n);
+    if (this.cambia('talla', t)) {
+      e.style.setProperty('--l', t + 'px');
+      e.style.setProperty('--n', c);
+      e.classList.toggle('mini', t < 30);
+    }
+    /* solo se toca lo que cambia: rehacer cuarenta dibujos por cada objeto que se coge se nota */
+    for (const [k, q] of this.ico)
+      if (!l.includes(k)) {
+        q.e.remove();
+        this.ico.delete(k);
+      }
+    l.forEach((k, i) => {
+      const n = r.n(k);
+      let q = this.ico.get(k);
+      if (!q) {
+        const d = document.createElement('div'),
+          p = PACTOS[k];
+        d.style.setProperty('--c', colBotin(k));
+        d.title = p ? `${p.n}: ${p.b}. ${p.m}` : `${BOTIN[k].n}: ${BOTIN[k].d}`;
+        d.innerHTML = icoBotin(k);
+        this.ico.set(k, (q = { e: d, n: 1 }));
+      }
+      if (q.n !== n && (q.n > 1 || n > 1)) {
+        q.e.querySelector('b')?.remove();
+        if (n > 1) q.e.append(Object.assign(document.createElement('b'), { textContent: n }));
+      }
+      q.n = n;
+      if (e.children[i] !== q.e) e.insertBefore(q.e, e.children[i] || null);
+    });
   }
   /** Qué es lo que acaba de coger. */
   ficha(dt) {
@@ -139,12 +185,15 @@ class Marcador {
       e = $('rF');
     if (this.cambia('visto', v) && v) {
       const b = BOTIN[v.id],
-        d = LOCURAS[v.id];
+        d = LOCURAS[v.id],
+        q = PACTOS[v.id];
       e.innerHTML =
         `<div class="ico" style="--c:${colBotin(v.id)}">${icoBotin(v.id)}</div><div>` +
-        (b
-          ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${b.d}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}</span>`
-          : `<b>${d.n}</b><span>${tecla('loco')}: ${d.co}. Recarga: ${d.cdR} s</span>`) +
+        (q
+          ? `<b>${q.n}</b><span>${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}</span>`
+          : b
+            ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${b.d}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}</span>`
+            : `<b>${d.n}</b><span>${tecla('loco')}: ${d.co}. Recarga: ${d.cdR} s</span>`) +
         '</div>';
       this.tF = FICHA;
       e.classList.add('v');

@@ -303,6 +303,50 @@ body:has(.car) #hud {
 .ops.tres {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
+/* cómo ha ido y quién ha pegado más, uno al lado del otro si caben */
+.cue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 6px 34px;
+  align-items: start;
+}
+.peg h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.peg ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.peg li {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px 0 5px;
+  border: 2px solid #14101f;
+  background: linear-gradient(90deg, #ffcf4a var(--p), #fff8e6 var(--p));
+}
+.peg i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.peg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.peg b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* lo que se lleva en Riesgo, con su explicación */
 .inv {
   display: grid;
@@ -335,6 +379,101 @@ body:has(.car) #hud {
 .inv b {
   display: block;
   font-size: 20px;
+}
+/* la mochila de la pausa se desliza sola: los botones siempre quedan a la vista */
+.moc {
+  max-height: min(44vh, 560px);
+  margin: 14px 0;
+  padding: 2px 10px 2px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.moc h3 {
+  margin: 12px 0 6px;
+  font-size: 20px;
+}
+.moc .inv {
+  margin: 0 0 8px;
+}
+.moc .inv em {
+  display: block;
+  font-style: normal;
+  opacity: 0.72;
+}
+/* el cuaderno: lo que no se ha visto, en silueta */
+.cua {
+  max-height: min(58vh, 680px);
+}
+.cua .no i {
+  background: #c9c4b8;
+}
+.cua .no svg {
+  filter: brightness(0);
+  opacity: 0.5;
+}
+.cua .no b {
+  opacity: 0.55;
+}
+.pes,
+.noc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 14px 0;
+}
+.pes button,
+.noc button,
+.tra button {
+  color: var(--tx-pa, inherit);
+  border: var(--borde);
+  border-radius: var(--radio);
+}
+.pes button {
+  padding: 6px 16px 8px;
+  font: var(--peso) 26px/1.05 var(--f);
+}
+.pes small {
+  display: block;
+  font: 500 16px/1.1 var(--g);
+}
+.noc button {
+  width: 46px;
+  height: 46px;
+  font: var(--peso) 28px/1 var(--f);
+}
+.noc button:disabled {
+  opacity: 0.3;
+}
+.noc p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.tit {
+  margin: 16px 0 8px;
+  font-size: 22px;
+}
+.tra {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+}
+.tra button {
+  padding: 7px 12px 9px;
+  text-align: left;
+  line-height: 1.15;
+}
+.tra b {
+  display: block;
+  font: var(--peso) 23px/1.05 var(--f);
+}
+:is(.pes, .noc, .tra) button:is(:hover, :focus-visible):not(:disabled) {
+  outline: 3px solid var(--ac);
+  outline-offset: 1px;
+}
+:is(.pes, .noc, .tra) button[aria-pressed='true'] {
+  background: var(--ac);
+  color: var(--ac-tx);
 }
 .ops.lis {
   grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
@@ -741,6 +880,9 @@ body:not(.riesgo) #hX,
   bottom: max(16px, env(safe-area-inset-bottom));
   width: min(340px, 44vw);
 }
+#rV.tur .ba i {
+  background: #7d8370;
+}
 #rV.mal .ba i {
   background: #e2323a;
 }
@@ -814,6 +956,10 @@ body:not(.riesgo) #hX,
 }
 .tactil #rD > b {
   font-size: 21px;
+}
+.tactil #rDe {
+  white-space: nowrap;
+  letter-spacing: -0.02em;
 }
 .tactil #rV {
   top: 178px;
@@ -929,31 +1075,35 @@ body:not(.riesgo) #hX,
   position: absolute;
   left: max(20px, env(safe-area-inset-left));
   top: 84px;
+  --l: 40px;
+  --n: 5;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-width: 232px;
+  gap: calc(var(--l) * 0.14);
+  /* `--l`, lo que mide cada icono, y `--n`, cuántos caben por fila, los pone el marcador */
+  max-width: calc(var(--l) * 1.15 * var(--n));
 }
 #rI div {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: var(--l, 40px);
+  height: var(--l, 40px);
   background: var(--c);
   border: 2px solid #14101f;
   border-radius: 50%;
 }
 #rI svg {
+  display: block;
   width: 100%;
   height: 100%;
-  padding: 4px;
+  padding: 9%;
 }
 #rI b {
   position: absolute;
-  right: -5px;
-  bottom: -5px;
-  min-width: 18px;
-  padding: 0 3px;
-  font: 700 15px/18px var(--g);
+  right: calc(var(--l) * -0.12);
+  bottom: calc(var(--l) * -0.12);
+  min-width: calc(var(--l) * 0.4);
+  padding: 0 calc(var(--l) * 0.06);
+  font: 700 max(9.5px, calc(var(--l) * 0.38)) / 1.1 var(--g);
   text-align: center;
   background: #14101f;
   color: #fffdf4;
@@ -1000,27 +1150,28 @@ body:not(.riesgo) #hX,
   font: var(--peso) 28px/1 var(--f);
   margin-bottom: 3px;
 }
-/* en móvil solo una fila: la lista entera está en la pausa */
+/* en móvil, dos filas como mucho: la lista entera está en la pausa */
 .tactil #rI {
+  --t: max(16px, calc(var(--l) * 0.65));
   top: 250px;
-  flex-wrap: nowrap;
   max-width: 46vw;
+  max-height: calc(var(--t) * 2.25);
   overflow: hidden;
-  gap: 4px;
+  gap: 3px;
 }
 .tactil #rI div {
-  flex: none;
-  width: 26px;
-  height: 26px;
+  width: var(--t);
+  height: var(--t);
 }
-.tactil #rI svg {
-  padding: 2px;
+/* tan pequeños, la cifra taparía el dibujo */
+.tactil #rI.mini b {
+  display: none;
 }
 .tactil #rI b {
   right: -1px;
   bottom: -1px;
-  min-width: 12px;
-  font: 700 11px/12px var(--g);
+  min-width: 11px;
+  font: 700 10px/11px var(--g);
 }
 .tactil #rF {
   bottom: 326px;
@@ -1085,6 +1236,10 @@ body:not(.riesgo) #hX,
   color: #ffd21f;
   font-size: 36px;
 }
+.fl.nu.gu {
+  color: #c9a6ff;
+  font-size: 28px;
+}
 .fl.nu.ma {
   color: #ff5a4a;
   font-size: 30px;
@@ -1144,12 +1299,14 @@ body:not(.riesgo) #hX,
   border-top: 0;
   margin-bottom: 4px;
 }
+/* cada uno en su capa: se pinta una vez y luego solo se mueve */
 .fl {
   position: absolute;
   left: 0;
   top: 0;
   white-space: nowrap;
   font-weight: 700;
+  will-change: transform;
 }
 .fl.tx {
   font: var(--peso) 27px/1 var(--f);
@@ -1646,6 +1803,31 @@ input[type='checkbox'] {
   #hObj {
     font-size: 20px;
     max-width: 58vw;
+  }
+}
+@media (max-height: 640px) {
+  /* sin sitio para dos barras: se desliza la hoja entera */
+  .moc {
+    max-height: none;
+    overflow: visible;
+  }
+  /* el cuaderno cabe entero: solo se desliza la lista */
+  .cuad {
+    padding: 12px 24px;
+  }
+  .cuad h2 {
+    font-size: 34px;
+  }
+  .cuad .pes {
+    margin: 6px 0;
+  }
+  .cuad .cua {
+    max-height: max(110px, calc(100dvh - 232px));
+    overflow-y: auto;
+    margin: 6px 0;
+  }
+  .cuad .fi {
+    margin-top: 6px;
   }
 }
 @media (max-height: 520px) {

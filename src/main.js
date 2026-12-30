@@ -17,6 +17,7 @@ import {
   caminos,
   capa,
   creditos,
+  cuaderno,
   eligeRiesgo,
   final,
   finRiesgo,
@@ -37,8 +38,8 @@ import { RUTAS, cruce, retoDe } from './juego/rutas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
-import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
-import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
+import { defDe, nuevaRiesgo } from './juego/riesgo.js';
+import { apuntaCasa, apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM, muestras } from './mundo/materiales.js';
@@ -106,7 +107,7 @@ function arranca(intro) {
   cargando = true;
   const rie = RUN.modo === 'riesgo';
   if (!RUN.reto && !RUN.lab && !rie) guarda(RUN);
-  const def = RUN.lab ? defLab(RUN.lab) : rie ? defRiesgo(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  const def = RUN.lab ? defLab(RUN.lab) : rie ? defDe(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
   if (!RUN.reto) def.giro = giro++;
   document.body.classList.toggle('lab', !!RUN.lab);
   document.body.classList.toggle('riesgo', rie);
@@ -147,7 +148,11 @@ function arranca(intro) {
     else ya();
   };
   if (intro) {
-    const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
+    const s = def.tienda
+      ? 'Fuera del tiempo'
+      : rie
+        ? `Riesgo de Nieve, etapa ${def.etapa}`
+        : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
     capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
     trasPintar(va);
   } else va();
@@ -175,16 +180,22 @@ function continua() {
   document.body.classList.remove('menu');
   q.pend === 3 ? camina() : elige(q.pend);
 }
-/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. `marca`: la que había al empezar. */
-function riesgo(dif = 'media', sem, intro = true) {
+/** Riesgo de Nieve: partida nueva. No toca la campaña guardada. `marca`: la que había al empezar. `mas`: noche y travesuras. */
+function riesgo(dif = 'media', sem, intro = true, mas = {}) {
   audio();
-  RUN = { ...nuevaRiesgo(dif, sem), marca: eligeDif(dif) };
+  RUN = nuevaRiesgo(dif, sem, null, mas);
+  RUN.marca = eligeDif(RUN.dif);
   arranca(intro);
 }
 /** Elegir dificultad antes de salir. */
 function abreRiesgo() {
   audio();
-  eligeRiesgo(marcas(), { va: riesgo, sale: titulo });
+  eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, mas), sale: titulo });
+}
+/** Lo que se ha visto en Riesgo de Nieve. */
+function abreCuaderno() {
+  audio();
+  cuaderno(titulo);
 }
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
@@ -316,17 +327,21 @@ function pausar() {
     );
   abre();
 }
-/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído o lo deja, se acabó la partida. */
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente, y por la puerta, a la tienda; si ha caído o lo deja, se acabó la partida. */
 function finRie(j) {
-  if (j.fin === 'bien') RUN.etapa++;
   /* se apunta en cada etapa: si se cierra la página a medias, la marca queda */
   apuntaMarca(RUN);
-  if (j.fin === 'bien') return arranca(true);
-  finRiesgo(j.rie, { marca: RUN.marca, nueva: supera(RUN, RUN.marca) }, { repite: otraVez, sale: titulo });
+  if (j.fin === 'bien' && !RUN.casa) return arranca(true);
+  const abre = RUN.casa && apuntaCasa(RUN);
+  finRiesgo(
+    j.rie,
+    { marca: RUN.marca, nueva: !RUN.tra.length && supera(RUN, RUN.marca), abre },
+    { repite: otraVez, noche: () => riesgo('dura', undefined, false, { noche: abre }), sale: titulo },
+  );
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
 function otraVez() {
-  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false);
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false, { noche: RUN.noche, tra: RUN.tra });
   arranca(false);
 }
 function resultado(j) {
@@ -519,6 +534,7 @@ montaMenu({
   riesgo: abreRiesgo,
   reto,
   despensa: () => pintaDespensa(titulo),
+  cuaderno: abreCuaderno,
   lab: abreLab,
   otraLab: () => otraLab(),
   ajustes: () => pintaAjustes(titulo),

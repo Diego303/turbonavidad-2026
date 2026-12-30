@@ -460,7 +460,15 @@ class Mundo {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(p, 3));
     g.setAttribute('s', new T.BufferAttribute(s, 1));
-    this.uN = { ti: TI, o: { value: v3() }, c: { value: new T.Color() }, px: { value: 1 }, k: { value: 1 }, g: { value: 1 } };
+    /* `quieto`: fuera del tiempo, ni los copos caen */
+    this.uN = {
+      ti: this.quieto ? { value: 40 } : TI,
+      o: { value: v3() },
+      c: { value: new T.Color() },
+      px: { value: 1 },
+      k: { value: 1 },
+      g: { value: 1 },
+    };
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,

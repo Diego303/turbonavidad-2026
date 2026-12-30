@@ -53,6 +53,7 @@ Cuando haya dudas sobre una función nueva, se decide con esto:
 - **La referencia de partida** es _I Am Your Beast_: niveles muy cortos, ritmo alto, un agente retirado al que no dejan en paz. Se toma la sensación, no sus personajes, niveles ni textos.
 - **Las maquetas previas de este proyecto.** De «Desde arriba» vienen el sigilo, los conos y el golpe único. De «Hora helada», la cámara isométrica, el pueblo iluminado y jugar con el tiempo.
 - **El folclore alpino.** Krampus es una figura tradicional de dominio público. Su diseño, su voz y su ejército son propios.
+- **Los jefes de Riesgo.** El Tió (Cataluña y Aragón), el Gato de Yule (Islandia), la Befana (Italia) y el Rey Ratón (el cuento de Hoffmann) también son de dominio público. El diseño es propio.
 - **El tebeo impreso:** contorno de tinta, trama de puntos, onomatopeyas y cartelas amarillas.
 
 ## 3. Historia
@@ -99,7 +100,7 @@ Título ─► Cartela del nivel ─► (radio) ─► NIVEL ─┬─ caes ─�
 - **Cada partida tiene su semilla**, así que los pueblos cambian de una partida a otra. La primera partida de un jugador usa siempre la misma, elegida porque presenta bien las mecánicas.
 - **Nota por tiempo** (S, A, B o C). El margen crece con el nivel: para la S, 45 s en el 1 y 77 s en el 15.
 
-**Riesgo de Nieve** es otra partida, aparte de esta: sin final, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
+**Riesgo de Nieve** es otra partida, aparte de esta: se acaba cuando uno quiere volver a casa, sin guardar y sin tocar la campaña. Etapas, dificultad y objetos en [`MODOS.md`](MODOS.md).
 
 ## 5. Mecánicas
 
@@ -382,11 +383,12 @@ src/
 ├─ nucleo/        util · entrada · audio · render
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
-│                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas · jefes (Riesgo)
+│                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
+│                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
-│                 Riesgo: riesgo · cosas · botin · efectos · marcas
+│                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
 └─ ui/            menús, marcador de Riesgo y CSS
 ```
@@ -476,6 +478,8 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 | Luces      | Las 16 más importantes de las que se ven, contando el fogonazo                                                                                                               |
 | Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                     |
 | Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista            |
+| Caídos     | En Riesgo, 24 en el suelo como mucho: cada uno cuesta lo mismo que uno en pie                                                                                                |
+| Sonido     | A partir de unas 200 voces nuevas por segundo se callan las flojas. Los golpes fuertes y los avisos pasan siempre                                                            |
 | Partículas | 1800 como máximo, más 160 trozos                                                                                                                                             |
 | Descarga   | Unos 0,4 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo                            |
 
@@ -496,17 +500,18 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
-| Clave    | Contenido                                                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `op2`    | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
-| `mudo`   | Sonido quitado                                                                                                                      |
-| `rec-N`  | Mejor tiempo del nivel N                                                                                                            |
-| `max`    | Nivel más alto alcanzado                                                                                                            |
-| `sabe`   | Consejos ya aprendidos                                                                                                              |
-| `jugado` | Si ya ha jugado alguna vez                                                                                                          |
-| `curso`  | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
-| `riesgo` | Última dificultad y mejor marca de cada una en Riesgo de Nieve. Se revisa al leerla                                                 |
-| `desp`   | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
+| Clave      | Contenido                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `op2`      | Volumen general y de la música, ayuda al apuntar, temblor, rayas, golpe extra, mano, botones del ratón, teclas de cada mano y gorro |
+| `mudo`     | Sonido quitado                                                                                                                      |
+| `rec-N`    | Mejor tiempo del nivel N                                                                                                            |
+| `max`      | Nivel más alto alcanzado                                                                                                            |
+| `sabe`     | Consejos ya aprendidos                                                                                                              |
+| `jugado`   | Si ya ha jugado alguna vez                                                                                                          |
+| `curso`    | Partida en curso: nivel, semilla, mejoras, objetos, camino, fase de Krampus y lo que falte por elegir. Se revisa al leerla          |
+| `riesgo`   | Última dificultad, mejor marca y vueltas a casa de cada una, y noches abiertas en Riesgo de Nieve. Se revisa al leerla              |
+| `cuaderno` | Qué objetos, enemigos y jefes se han visto. Solo claves                                                                             |
+| `desp`     | Galletas, lo comprado, lo puesto y la marca del reto del día. Se revisa al leerla                                                   |
 
 ## 19. Pruebas y despliegue
 

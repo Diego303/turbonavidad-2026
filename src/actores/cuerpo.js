@@ -4,6 +4,8 @@ import { FORMAS } from './trajes.js';
 import './trajes-especiales.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+/** Altura del suelo bajo cada punto de un cuerpo caído, en el paso en curso. */
+const SUELO = new Float64Array(15);
 
 /* rodilla/codo: dos huesos hacia un objetivo */
 function ik(a, t, l1, l2, pista, m) {
@@ -20,6 +22,7 @@ function ik(a, t, l1, l2, pista, m) {
   _b.copy(pista).addScaledVector(_a, -pista.dot(_a)).normalize();
   m.copy(a).addScaledVector(_a, x).addScaledVector(_b, y);
 }
+const HIELO = new T.Color(0.6, 1.15, 1.9);
 class Cuerpo {
   constructor(o = {}) {
     this.j = Array.from({ length: 15 }, () => v3());
@@ -33,7 +36,7 @@ class Cuerpo {
     this.jug = !!o.jug;
     /* traje y proporciones: solo dibujo */
     this.tipo = o.jug ? 'cardo' : o.tipo || 'tira';
-    this.f = FORMAS[this.tipo];
+    this.f = FORMAS[this.tipo] || FORMAS.tira;
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;
     this.aire = 0;
@@ -53,12 +56,26 @@ class Cuerpo {
     this.ult = v3();
     this.res = v3();
     this.tinte = null; // color que tiñe el traje entero
+    this.ciego = false; // sin los ojos encendidos
+    this.oculto = false; // no se le ve
   }
-  /** Tiñe el traje: para distinguir a uno entre iguales. */
-  tinta(c) {
+  /** Tiñe el traje: para distinguir a uno entre iguales. `n`: cuánto. */
+  tinta(c, n = 0.55) {
     const k = new T.Color(c);
-    this.tinte = new T.Color('#fff').lerp(k, 0.55).multiplyScalar(1.25);
-    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, 0.4)) };
+    this.tinte = new T.Color('#fff').lerp(k, n).multiplyScalar(1.25);
+    this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, n - 0.15)) };
+  }
+  /** De hielo de pies a cabeza, o como estaba. */
+  hiela(si) {
+    if (si === !!this.antes) return;
+    if (si) {
+      this.antes = [this.tinte, this.f];
+      this.tinte = HIELO;
+      this.f = { ...this.f, col: this.f.col.map(() => HIELO) };
+    } else {
+      [this.tinte, this.f] = this.antes;
+      this.antes = null;
+    }
   }
   posa(dt, w) {
     const s = this.esc,
@@ -309,8 +326,10 @@ class Cuerpo {
           }
         }
         for (let i = 0; i < 15; i++) {
-          const p = j[i],
-            y = w.h(p.x, p.z) + (i === 2 ? 0.13 : i < 2 ? 0.12 : 0.06);
+          const p = j[i];
+          /* entre vuelta y vuelta casi no se mueve: el suelo se mira una vez por paso */
+          if (!it) SUELO[i] = w.h(p.x, p.z) + (i === 2 ? 0.13 : i < 2 ? 0.12 : 0.06);
+          const y = SUELO[i];
           if (p.y < y) {
             if (!it && i === 0 && v[i].y - p.y > 0.09 && G.J) G.J.polvo(p, 5);
             p.y = y;

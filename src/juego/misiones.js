@@ -19,7 +19,7 @@ import { LAB, repone, susto } from './laboratorio.js';
 import { ponLoc } from './locuras.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { Soga } from './gancho.js';
-import { RIESGO } from './riesgo.js';
+import { RIESGO, TIENDA } from './riesgo.js';
 import { TI, hyp, v3 } from '../nucleo/util.js';
 
 /* ── oleadas: sirven para la casa, el cazador y Krampus ── */
@@ -442,6 +442,7 @@ const MISION = {
 
   /* Laboratorio: una habilidad sola, sin recarga de por medio y sin forma de caer. */
   riesgo: RIESGO,
+  tienda: TIENDA,
   lab: {
     n: 0,
     sola: true,

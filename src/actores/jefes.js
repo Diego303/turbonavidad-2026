@@ -2,14 +2,20 @@
  * Jefes de Riesgo de Nieve. Todos avisan en el suelo antes de pegar y, por debajo de media vida, van más deprisa.
  *   pisoton  círculo a su alrededor        carga    línea recta; si da contra una pared, se aturde y le duele
  *   lluvia   bombas donde vas a estar      abanico  tandas de brasas
- * Cada jefe es un guardia grande con dos o cuatro de esos ataques. No se les coge con ninguna habilidad y el gancho te lleva a ellos.
+ * Los cuatro primeros son un guardia grande con dos o cuatro de esos ataques. Los seis siguientes tienen reglas propias: `jefazos.js`.
+ * No se les coge con ninguna habilidad y el gancho te lleva a ellos, menos a la Befana mientras vuela.
  */
 import { Malo } from './enemigo.js';
 import { S } from '../nucleo/audio.js';
 import { TAU, amor, ang, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { mueve } from '../mundo/fisica.js';
+import { Bulto } from './bultos.js';
 import { _c } from './rig.js';
 
+/**
+ * `tipo`: con qué cuerpo va; sin él, son mallas (`bultos.js`) con el centro a `alto`. `esc`: tamaño para pintarlo y para acertarle.
+ * `v`: vida. `trae`: a quién llama. `mod`: lo que cambia de `ATA`.
+ */
 const JEFES = {
   capataz: { n: 'El Capataz', s: 'Pisa fuerte y embiste', tipo: 'bruto', esc: 2.1, v: 760, vel: 5.2, ata: ['pisoton', 'carga'] },
   artillera: { n: 'La Artillera', s: 'Llueve desde lejos', tipo: 'mortero', esc: 1.8, v: 640, vel: 3.6, ata: ['lluvia', 'abanico'] },
@@ -23,7 +29,52 @@ const JEFES = {
     vel: 5.2,
     ata: ['pisoton', 'carga', 'lluvia', 'abanico'],
   },
+  tio: {
+    n: 'El Tió',
+    s: 'Cuanto más le pegas, más suelta',
+    esc: 2.1,
+    alto: 1.05,
+    v: 820,
+    vel: 3.4,
+    ata: ['rueda', 'pisoton', 'lluvia'],
+    mod: { pisoton: { r: 2.3 } },
+  },
+  gato: { n: 'El Gato de Yule', s: 'No se ve. Mira las huellas', tipo: 'gato', esc: 2.3, v: 620, vel: 8.6, ata: ['salto'] },
+  befana: {
+    n: 'La Befana',
+    s: 'Bájala con el gancho o devuélvele el carbón',
+    tipo: 'befana',
+    esc: 1.5,
+    v: 640,
+    vel: 6.4,
+    ata: ['carbon', 'abanico', 'carga'],
+    mod: { carga: { av: 1, vel: 17, dura: 1.15, largo: 19 } },
+  },
+  raton: {
+    n: 'El Rey Ratón',
+    s: 'Primero, su corte',
+    tipo: 'raton',
+    esc: 1.9,
+    v: 600,
+    vel: 4.6,
+    ata: ['abanico', 'carga', 'pisoton'],
+    trae: ['paje'],
+    mod: { pisoton: { r: 2.4 } },
+  },
+  muneco: {
+    n: 'El Muñeco',
+    s: 'Tres bolas, tres peleas',
+    esc: 2.3,
+    alto: 1.9,
+    v: 860,
+    vel: 3.8,
+    ata: ['pisoton', 'nevada', 'come'],
+    mod: { pisoton: { r: 2.1 } },
+  },
+  tren: { n: 'El Tren', s: 'Solo le duele el último vagón', esc: 2, alto: 1.5, v: 540, vel: 20, ata: [] },
 };
+/** Los que se reparten las etapas. Krampus va aparte: viene cada cinco. */
+const TURNO = Object.keys(JEFES).filter((k) => k !== 'krampus');
 /** Tiempos y medidas de los ataques. `fija`: lo que falta para salir cuando deja de girar hacia ti. */
 const ATA = {
   carga: { av: 0.85, fija: 0.25, vel: 19, dura: 0.95, largo: 17, pausa: 1.6, grogui: 2 },
@@ -36,7 +87,11 @@ class Jefe extends Malo {
   /** `i`: cuál de los dos es, si vienen dos. */
   constructor(J, x, z, clave, i = 0) {
     const d = JEFES[clave];
-    super(J, x, z, d.tipo);
+    super(J, x, z, d.tipo || 'bulto');
+    if (!d.tipo) {
+      this.c = new Bulto(J, clave, d.esc, d.alto);
+      this.c.p.copy(this.b.p);
+    }
     this.jefe = clave;
     this.d = d;
     this.c.esc = d.esc;
@@ -50,6 +105,14 @@ class Jefe extends Malo {
     this.bolsa = [];
     this.grogui = 0;
     this.pasos = 0;
+    this.A = { ...ATA };
+    for (const k in d.mod) this.A[k] = { ...ATA[k], ...d.mod[k] };
+  }
+  /** Por dónde va a pasar, para pintarlo en el suelo: { x, z, yaw, largo, ancho, k }. */
+  get franja() {
+    const H = this.hace;
+    if (H?.k !== 'carga' || H.va) return null;
+    return { x: this.b.p.x, z: this.b.p.z, yaw: H.yaw, largo: this.A.carga.largo, ancho: (this.radio + 0.9) * 2, k: H.t / H.av };
   }
   get pesa() {
     return true;
@@ -74,7 +137,7 @@ class Jefe extends Malo {
       H = this.hace;
     this.los = true;
     this.atur = 0;
-    c.ojo.setRGB(14, 1, 0.4);
+    this.ojos();
     c.agacha = amor(c.agacha, this.grogui > 0 ? 0.9 : 0, 10, dt);
     if (this.grogui > 0) {
       this.grogui -= dt;
@@ -84,8 +147,23 @@ class Jefe extends Malo {
       H.t += dt;
       return this[H.k](H, dt, aj, l);
     }
-    /* se acerca; los que disparan guardan distancia */
-    const tira = this.d.tipo === 'tira' || this.d.tipo === 'mortero',
+    this.ronda(dt, dx, dz, l, aj);
+    this.espera -= dt;
+    if (this.espera > 0 || l > 26) return;
+    this.ataca(this.elige(l > 8), aj);
+  }
+  ojos() {
+    this.c.ojo.setRGB(14, 1, 0.4);
+  }
+  ataca(k, aj) {
+    this.hace = { k, t: 0, n: 0, yaw: aj, av: (this.A[k].av || 0) * (this.ira ? 0.65 : 1) };
+    this['empieza_' + k]?.(this.hace);
+  }
+  /** Entre ataque y ataque se acerca; los que disparan guardan distancia. */
+  ronda(dt, dx, dz, l, aj) {
+    const J = this.J,
+      b = this.b,
+      tira = this.d.tipo === 'tira' || this.d.tipo === 'mortero',
       v = this.d.vel;
     let vx = 0,
       vz = 0;
@@ -98,11 +176,6 @@ class Jefe extends Malo {
       vz = (-dz / l) * v;
     }
     this.anda(dt, vx, vz, aj);
-    this.espera -= dt;
-    if (this.espera > 0 || l > 26) return;
-    const k = this.elige(l > 8);
-    this.hace = { k, t: 0, n: 0, yaw: aj, av: (ATA[k].av || 0) * (this.ira ? 0.65 : 1) };
-    this['empieza_' + k]?.(this.hace);
   }
   /** El ataque siguiente, de una bolsa: no repite hasta haberlos usado todos. De `lejos` no hay pisotón. */
   elige(lejos) {
@@ -119,7 +192,7 @@ class Jefe extends Malo {
   acaba(k) {
     this.hace = null;
     this.c.golpeA = 0;
-    this.espera = ATA[k].pausa * (this.ira ? 0.65 : 1);
+    this.espera = this.A[k].pausa * (this.ira ? 0.65 : 1);
   }
   anda(dt, vx, vz, yaw) {
     const b = this.b,
@@ -157,7 +230,7 @@ class Jefe extends Malo {
   carga(H, dt, aj, l) {
     const J = this.J,
       b = this.b,
-      A = ATA.carga;
+      A = this.A.carga;
     if (H.t < H.av) {
       if (H.t < H.av - A.fija) H.yaw = aj;
       return this.anda(dt, 0, 0, H.yaw);
@@ -177,19 +250,24 @@ class Jefe extends Malo {
     if (!pared && H.t < H.av + A.dura) return;
     this.acaba('carga');
     if (!pared) return;
-    this.grogui = A.grogui;
+    this.choca(A.grogui);
+  }
+  /** Se ha dado contra una pared: queda aturdido y le duele, pero no se remata solo. */
+  choca(t) {
+    const J = this.J,
+      b = this.b;
+    this.grogui = t;
     b.v.set(0, 0, 0);
     J.ono('¡CRAC!', b.p);
     J.sacude(0.7);
     S.boom(0.7);
     J.texto('Aturdido', this.ojo(v3()));
-    /* le duele, pero no se remata solo */
-    J.rie.hiere(this, Math.min(J.rie.dano * 4, this.vida - 1));
+    J.rie.hiere(this, Math.min(J.rie.dano * 4, this.vida - 1), 'choque');
   }
   empieza_pisoton(H) {
     const J = this.J,
       p = this.b.p.clone(),
-      r = ATA.pisoton.r * this.c.esc;
+      r = this.A.pisoton.r * this.c.esc;
     S.carga(1);
     J.avisa(
       p,
@@ -260,4 +338,4 @@ class Jefe extends Malo {
   }
 }
 
-export { ATA, JEFES, Jefe };
+export { ATA, JEFES, Jefe, TURNO };

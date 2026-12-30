@@ -76,9 +76,10 @@ function volumen() {
   A.mus.gain.cancelScheduledValues(0);
   A.mus.gain.value = volMus();
 }
-/** La música se agacha un momento para que se oiga un aviso. */
+/** La música se agacha un momento para que se oiga un aviso. El aviso, además, tiene sitio aunque haya mucho ruido. */
 function aparta(k = 0.6, s = 0.3) {
   if (!A.on || A.mudo) return;
+  sitio();
   const g = A.mus.gain,
     t = A.ctx.currentTime;
   g.cancelScheduledValues(t);
@@ -92,8 +93,37 @@ function audio() {
   A.on = true;
   if (A.ctx.state === 'suspended') A.ctx.resume();
 }
+/**
+ * Cuántas voces nuevas caben: `ritmo` por segundo, con `margen` para los momentos de lío. El último tercio se guarda para las fuertes y para
+ * los avisos (`aparta`). Más de eso ya es ruido, y cada una cuesta dos veces: al crearla y en el hilo del sonido, que si no llega se corta.
+ */
+const VOZ = { ritmo: 200, margen: 48, fuerte: 0.15 };
+let hueco = VOZ.margen,
+  tV = 0;
+const cabe = (v) => {
+  const t = A.ctx.currentTime;
+  hueco = t < tV ? VOZ.margen : Math.min(VOZ.margen, hueco + (t - tV) * VOZ.ritmo);
+  tV = t;
+  if (hueco < (v < VOZ.fuerte ? VOZ.margen / 3 : 1)) return false;
+  hueco--;
+  return true;
+};
+/** Asegura sitio para ocho voces flojas: lo que hay que oír sí o sí. */
+const sitio = () => (hueco = Math.max(hueco, VOZ.margen / 3 + 8));
+/** Envíos a la reverberación: uno por nivel, y lo comparten todas las voces. */
+const ECOS = new Map();
+const eco = (e) => {
+  let g = ECOS.get(e);
+  if (g?.context !== A.ctx) {
+    g = A.ctx.createGain();
+    g.gain.value = e;
+    g.connect(A.eco);
+    ECOS.set(e, g);
+  }
+  return g;
+};
 const ton = (f, d, v, tipo = 'sine', f2 = 0, t0 = 0, e = 0.2) => {
-  if (!A.on || A.mudo) return;
+  if (!A.on || A.mudo || !cabe(v)) return;
   const t = A.ctx.currentTime + t0,
     o = A.ctx.createOscillator(),
     g = A.ctx.createGain();
@@ -105,16 +135,12 @@ const ton = (f, d, v, tipo = 'sine', f2 = 0, t0 = 0, e = 0.2) => {
   g.gain.exponentialRampToValueAtTime(0.0004, t + d);
   o.connect(g);
   g.connect(A.sal);
-  if (e) {
-    const w = A.ctx.createGain();
-    w.gain.value = e;
-    g.connect(w).connect(A.eco);
-  }
+  if (e) g.connect(eco(e));
   o.start(t);
   o.stop(t + d + 0.02);
 };
 const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
-  if (!A.on || A.mudo) return;
+  if (!A.on || A.mudo || !cabe(v)) return;
   const t = A.ctx.currentTime + t0,
     s = A.ctx.createBufferSource(),
     b = A.ctx.createBiquadFilter(),
@@ -129,11 +155,7 @@ const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
   g.gain.exponentialRampToValueAtTime(0.0004, t + d);
   s.connect(b).connect(g);
   g.connect(A.sal);
-  if (e) {
-    const w = A.ctx.createGain();
-    w.gain.value = e;
-    g.connect(w).connect(A.eco);
-  }
+  if (e) g.connect(eco(e));
   s.start(t, rnd(1.4));
   s.stop(t + d + 0.02);
 };
@@ -211,9 +233,11 @@ const S = {
     ton(930, 0.1, 0.07, 'triangle', 0, 0.05);
   },
   meta() {
+    sitio();
     [523, 784, 1046, 1568].forEach((f, i) => ton(f, 0.6, 0.07, 'triangle', 0, i * 0.08, 0.8));
   },
   falla() {
+    sitio();
     [330, 262, 196, 131].forEach((f, i) => ton(f, 0.5, 0.09, 'sawtooth', 0, i * 0.12, 0.5));
   },
   radio() {
@@ -272,8 +296,40 @@ const S = {
     if (v > 0.4) aparta(0.62, 0.5);
     ton(1500, 0.7, 0.085 * v, 'sine', 420, 0, 0.3);
   },
+  /** Tres notas que suben: el villancico pasa de uno a otro. */
+  notas() {
+    for (let i = 0; i < 3; i++) ton(880 * Math.pow(1.2, i), 0.14, 0.05, 'triangle', 0, i * 0.05);
+  },
+  hiela() {
+    ton(1500, 0.12, 0.05, 'triangle', 700);
+  },
 };
+/**
+ * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
+ * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
+ */
+const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, otro: 0.03 };
+for (const k in S) {
+  const f = S[k],
+    d = JUNTOS[k] ?? JUNTOS.otro;
+  let t = -1,
+    n = 0,
+    m = 0;
+  S[k] = (v) => {
+    if (!A.on || A.mudo) return;
+    const a = A.ctx.currentTime,
+      q = +(v ?? 1);
+    if (a - t >= d || a < t) {
+      t = a;
+      n = m = 0;
+    }
+    if (n >= 2 && q <= m) return;
+    n++;
+    m = Math.max(m, q);
+    f(v);
+  };
+}
 /** Lo que la partida le cuenta a la música: velocidad del tiempo, tensión y si se está jugando. `suena`: la canción puesta. Ver `src/musica/`. */
 const MUS = { ten: 0, k: 1, vivo: false, suena: null };
 
-export { A, MUS, S, afina, ahoga, audio, rui, ton, volumen };
+export { A, MUS, S, afina, ahoga, aparta, audio, rui, ton, volumen };

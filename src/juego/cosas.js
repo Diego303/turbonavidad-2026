@@ -7,11 +7,17 @@
  *   ve(r, c)              si toca enseñar el letrero
  *   dice(r, c)            segunda línea del letrero, cuando no hay precio
  *   alPatear(r, c, d)     qué pasa; false si no ha servido de nada
+ *   dibuja(r, c, dt)      en cada fotograma, solo aspecto
+ *   abre                  cuenta como abrir algo: las bengalas saltan
+ *   gratis(c), va(r, c)   ya está pagado; nombre que manda sobre `n`, si da alguno
  */
 import { BOTIN, LOCAS, sacaBotin } from './botin.js';
 import { FORMA } from '../mundo/piezas-riesgo.js';
-import { LOCURAS, suelto } from './locuras.js';
-import { MAT } from '../mundo/materiales.js';
+import { LOCURAS, moldea, suelto } from './locuras.js';
+import { Cuerpo } from '../actores/cuerpo.js';
+import { PACTOS, ofrece } from './pactos.js';
+import { VOCES } from './guion.js';
+import { MAT, lucM } from '../mundo/materiales.js';
 import { S } from '../nucleo/audio.js';
 import { TAU, TI, hyp, lerp, rng, v3 } from '../nucleo/util.js';
 import { cromo, quitaCromo } from '../mundo/cromos.js';
@@ -23,6 +29,7 @@ const SUERTE = {
   puesto: [0.22, 0.02],
   azar: [0.4, 0.05],
   jefe: [0.9, 0.1],
+  cara: [0.88, 0.12],
   krampus: [0, 1],
   extra: [1, 0],
 };
@@ -31,28 +38,143 @@ const galletas = (n) => (n === 1 ? 'una galleta' : `${n} galletas`);
 
 const elCofre = (k, n, px, s) => ({
   n,
+  va: (r, c) => c.g && dicho(r.cosas.elige(c).id),
   px,
   r: 0.85 * s,
   choca: 0.65 * s,
   alto: 2.2,
   gira: true,
   halo: s > 1,
+  abre: true,
+  gratis: (c) => c.g,
   crea(r, c) {
     c.da = sacaBotin(c.az, SUERTE[k]);
     c.tapa = suelto(r.J, FORMA[k + 'T'], MAT.objeto, `r-${k}T`);
     c.tapa.position.set(0, 0.64 * s, -0.44 * s);
     c.m.add(c.tapa);
   },
+  dice: () => 'Patada para llevártelo',
   alPatear(r, c, d) {
+    /* a la carta: ya abierto, se elige uno de tres */
+    if (c.g) {
+      const { id } = r.cosas.elige(c);
+      for (const q of c.g) quitaCromo(r.J, q.m);
+      r.cosas.gasta(c);
+      r.cosas.suelta(id, c.p, d);
+      S.coge();
+      return 'ya';
+    }
     r.J.ono('¡CLAC!', c.p, 'p');
     S.madera(0.8);
     r.J.polvo(c.p, 12);
     c.ab = 0.001;
     r.R.cofres++;
+    if (r.hay('carta')) {
+      const l = [c.da];
+      for (let i = 0; i < 40 && l.length < 3; i++) {
+        const q = sacaBotin(c.az, SUERTE[k]);
+        if (!l.includes(q)) l.push(q);
+      }
+      c.g = l.map((id, i) => muestra(r, c, id, (i - 1) * 1.15, 1.7 * s, 0));
+      c.r = 1.9;
+      return;
+    }
     r.cosas.gasta(c);
     r.cosas.suelta(c.da, c.p, d);
   },
 });
+/** Mostrador con tres cosas a la vista. `una`: al llevarse una se acaban las otras; si no, se venden por separado. */
+const mostrador = (k, px, una) => ({
+  n: (r, c) => dicho(r.cosas.elige(c).id),
+  px,
+  r: 1.9,
+  alto: 3,
+  abre: true,
+  crea(r, c) {
+    c.g = [-1.2, 0, 1.2].map((x) => muestra(r, c, sacaBotin(c.az, SUERTE[k]), x));
+  },
+  alPatear(r, c, d) {
+    const g = r.cosas.elige(c);
+    r.J.ono('¡CLINC!', c.p, 'p');
+    S.coge();
+    for (const q of una ? c.g : [g]) quitaCromo(r.J, q.m);
+    if (!una) c.g = c.g.filter((q) => q !== g);
+    if (una || !c.g.length) r.cosas.gasta(c);
+    r.cosas.suelta(g.id, v3(c.p.x + g.x, c.p.y, c.p.z + 0.6), d);
+  },
+});
+const dicho = (id) => {
+  const b = BOTIN[id];
+  return `${b.n}: ${b.d[0].toLowerCase()}${b.d.slice(1)}`;
+};
+/** Cuelga un objeto a la vista encima de una cosa, a `x` metros de su centro. */
+const muestra = (r, c, id, x, y = 1.25, z = 0.5) => {
+  const m = cromo(r.J, id, 0.95);
+  m.position.set(c.p.x + x, c.p.y + y, c.p.z + z);
+  return { id, m, x };
+};
+/** Qué pide cada olla: cuántos y de qué rareza. */
+const OLLA = [
+  { pide: 3, de: 0, n: 'normales' },
+  { pide: 5, de: 1, n: 'raros' },
+];
+/** Lo que echaría: primero aquello de lo que se llevan menos copias. null si no llega. */
+function echa(R, o) {
+  const l = R.orden.filter((k) => BOTIN[k].r === o.de && R.inv[k]).sort((a, b) => R.inv[a] - R.inv[b]),
+    q = {};
+  let n = o.pide;
+  for (const k of l) {
+    const v = Math.min(n, R.inv[k]);
+    if (v) q[k] = v;
+    n -= v;
+  }
+  return n ? null : q;
+}
+const lista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]);
+/** Olla que cambia objetos por uno mejor, que se ve de antemano. `ollas`: cuáles tiene, de izquierda a derecha. */
+const elCaldero = (ollas) => ({
+  n: (r, c) => dicho(r.cosas.elige(c).id),
+  r: ollas.length > 1 ? 1.9 : 1,
+  choca: 0.8,
+  alto: 3.1,
+  halo: true,
+  crea(r, c) {
+    c.g = ollas.map((i, k) =>
+      Object.assign(muestra(r, c, sacaBotin(c.az, PREMIO[i]), (k - (ollas.length - 1) / 2) * 2.4, 2, 0), { o: OLLA[i], i }),
+    );
+  },
+  no: (r, c) => !echa(r.R, r.cosas.elige(c).o),
+  dice(r, c) {
+    const { o } = r.cosas.elige(c),
+      q = echa(r.R, o);
+    if (q) return `Patada. Echas ${lista(Object.entries(q).map(([k, n]) => BOTIN[k].n + (n > 1 ? ` ×${n}` : '')))}`;
+    const n = r.R.orden.reduce((s, k) => s + (BOTIN[k].r === o.de ? r.n(k) : 0), 0);
+    return `Pide ${o.pide} ${o.n}. Llevas ${n}`;
+  },
+  alPatear(r, c, d) {
+    const g = r.cosas.elige(c),
+      q = echa(r.R, g.o),
+      J = r.J,
+      p = v3(c.p.x + g.x, c.p.y + 1.2, c.p.z);
+    if (!q) {
+      S.tic();
+      J.texto(`Te faltan ${g.o.n}`, p);
+      return false;
+    }
+    for (const k in q) r.quita(k, q[k]);
+    J.ono('¡CHOF!', p);
+    S.boom(0.25);
+    S.muelle();
+    J.polvo(p, 22, 1.5);
+    r.cosas.suelta(g.id, v3(p.x, c.p.y, c.p.z + 0.5), d);
+    quitaCromo(J, g.m);
+    c.g[c.g.indexOf(g)] = Object.assign(muestra(r, c, sacaBotin(c.az, PREMIO[g.i]), g.x, 2, 0), { o: g.o, i: g.i });
+  },
+});
+const PREMIO = [
+  [1, 0],
+  [0, 1],
+];
 const COSAS = {
   cofre: elCofre('cofre', 'Cofre', 1, 1),
   cofreG: elCofre('cofreG', 'Cofre grande', 2, 1.45),
@@ -64,6 +186,7 @@ const COSAS = {
     alto: 2.4,
     gira: true,
     halo: true,
+    abre: true,
     alPatear(r, c, d) {
       /* una que no lleve ya */
       const l = LOCAS.filter((k) => k !== r.R.equipo);
@@ -74,31 +197,11 @@ const COSAS = {
       r.cosas.suelta(l[Math.floor(c.az() * l.length)], c.p, d);
     },
   },
-  puesto: {
-    n: (r, c) => {
-      const b = BOTIN[r.cosas.elige(c).id];
-      return `${b.n}: ${b.d[0].toLowerCase()}${b.d.slice(1)}`;
-    },
-    px: 1,
-    r: 1.9,
-    alto: 3,
-    crea(r, c) {
-      c.g = [-1.2, 0, 1.2].map((q) => {
-        const id = sacaBotin(c.az, SUERTE.puesto),
-          m = cromo(r.J, id, 0.95);
-        m.position.set(c.p.x + q, c.p.y + 1.25, c.p.z + 0.5);
-        return { id, m };
-      });
-    },
-    alPatear(r, c, d) {
-      const g = r.cosas.elige(c);
-      r.J.ono('¡CLINC!', c.p, 'p');
-      S.coge();
-      for (const q of c.g) quitaCromo(r.J, q.m);
-      r.cosas.gasta(c);
-      r.cosas.suelta(g.id, v3(g.m.position.x, c.p.y, c.p.z + 0.6), d);
-    },
-  },
+  puesto: mostrador('puesto', 1, true),
+  surtido: mostrador('puesto', 1),
+  cara: mostrador('cara', 2.4),
+  caldero: elCaldero([0]),
+  ollas: elCaldero([0, 1]),
   azar: {
     n: 'Altar de la suerte',
     px: 0.72,
@@ -107,12 +210,16 @@ const COSAS = {
     alto: 2.8,
     gira: true,
     halo: true,
+    abre: true,
     crea: (r, c) => (c.usos = c.aci = 0),
     alPatear(r, c, d) {
       const J = r.J;
       c.usos++;
       S.muelle();
-      if (c.az() >= AZAR.sale) return J.texto(NADA[Math.floor(c.az() * NADA.length)], v3(c.p.x, c.p.y + 2.2, c.p.z));
+      /* el décimo premiado también juega aquí */
+      let va = false;
+      for (let i = r.n('decimo'); i >= 0 && !va; i--) va = c.az() < AZAR.sale;
+      if (!va) return J.texto(NADA[Math.floor(c.az() * NADA.length)], v3(c.p.x, c.p.y + 2.2, c.p.z));
       J.ono('¡TOMA!', c.p);
       if (++c.aci >= AZAR.aciertos) r.cosas.gasta(c);
       r.cosas.suelta(sacaBotin(c.az, SUERTE.azar), c.p, d);
@@ -133,11 +240,32 @@ const COSAS = {
       r.desafio(c);
     },
   },
+  montana: {
+    n: 'Altar de la montaña',
+    r: 0.95,
+    choca: 0.85,
+    alto: 3,
+    gira: true,
+    halo: true,
+    ve: (r) => r.fase === 'busca',
+    dice: () => 'Patada: vendrán dos jefes y soltarán el doble',
+    alPatear(r, c) {
+      if (r.fase !== 'busca') return (r.J.texto('Ya es tarde', v3(c.p.x, c.p.y + 2.2, c.p.z)), false);
+      r.J.ono('¡QUE VENGAN!', c.p, 'g');
+      S.boom(0.6);
+      S.alerta();
+      r.J.sacude(0.5);
+      r.cosas.gasta(c);
+      r.mont = true;
+      r.objetivo();
+    },
+  },
   tarro: {
     n: 'Tarro de galletas',
     r: 0.55,
     choca: 0.35,
     alto: 1.5,
+    abre: true,
     dice: () => 'Patada para romperlo',
     alPatear(r, c, d) {
       S.cristal();
@@ -171,6 +299,92 @@ const COSAS = {
     alPatear: (r, c) => !r.cen && r.enciende(c),
   },
   trineo: { n: 'El trineo', r: 1.6, choca: 1.2, alto: 2.4, dice: (r) => r.despedida(), alPatear: (r) => r.sale() },
+  puerta: {
+    n: 'La tienda',
+    r: 1.3,
+    choca: 1,
+    alto: 3.8,
+    halo: true,
+    dice: (r) => (r.oro > 0 ? `Patada para entrar con ${galletas(r.oro)}. El reloj se para` : 'Patada para entrar. El reloj se para'),
+    alPatear(r, c) {
+      r.J.ono('¡DING DONG!', c.p);
+      S.cascabel();
+      r.sale('tienda');
+    },
+  },
+  /** El puesto de Krampus: dos pactos a la vista, y se firma uno. Pide dos patadas, que no se puede deshacer. */
+  pacto: {
+    n: (r, c) => PACTOS[r.cosas.elige(c).id].n,
+    r: 1.9,
+    alto: 4.7,
+    halo: true,
+    crea(r, c) {
+      const J = r.J,
+        l = ofrece(r.R, c.az),
+        k = (c.kr = new Cuerpo({ tipo: 'krampus', esc: 1.42, arma: 'baculo' }));
+      c.g = l.map((id, i) => muestra(r, c, id, (i - (l.length - 1) / 2) * 1.9, 1.45, 0.35));
+      c.m.add(suelto(J, FORMA.velas, lucM, 'r-velas'));
+      k.p.set(c.p.x, c.p.y, c.p.z - 1.35);
+      k.posa(0.016, J.w);
+      J.w.cil(c.p.x, c.p.z - 1.35, 0.6, c.p.y - 1, c.p.y + 2.4);
+      (J.extras ??= []).push(k);
+      J.luego(1.6, () => c.viva && J.dice('Krampus', VOCES.hola[r.R.sem % VOCES.hola.length]));
+    },
+    dibuja(r, c, dt) {
+      const p = r.J.jug.b.p;
+      c.kr.yaw = Math.atan2(p.x - c.kr.p.x, p.z - c.kr.p.z);
+      c.kr.posa(dt, r.J.w);
+    },
+    dice(r, c) {
+      const { id } = r.cosas.elige(c),
+        q = PACTOS[id];
+      return c.va === id && r.J.t < c.seg
+        ? 'Otra patada y firmas. No se puede deshacer'
+        : `${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}`;
+    },
+    alPatear(r, c) {
+      const { id } = r.cosas.elige(c),
+        t = r.J.t;
+      if (c.va !== id || !(t < c.seg)) {
+        c.va = id;
+        c.seg = t + 6;
+        c.ya = t + 0.4;
+        S.duda();
+        return false;
+      }
+      if (t < c.ya) return false;
+      for (const q of c.g) quitaCromo(r.J, q.m);
+      r.cosas.gasta(c);
+      r.firma(id);
+    },
+  },
+  /** Solo cuando cae Krampus. Pide dos patadas: se acaba la partida. */
+  casa: {
+    n: 'La chimenea de casa',
+    r: 1.3,
+    choca: 1.05,
+    alto: 3.6,
+    halo: true,
+    crea(r, c) {
+      c.m.add(suelto(r.J, FORMA.fuego, lucM, 'r-fuego'));
+    },
+    dice: (r, c) => (r.J.t < c.seg ? 'Otra patada y a cenar. Se acaba la partida' : 'Patada para volver a casa y ganar'),
+    alPatear(r, c) {
+      /* la segunda, con calma: una ráfaga de patadas no acaba la partida */
+      const t = r.J.t;
+      if (!(t < c.seg)) {
+        c.seg = t + 6;
+        c.ya = t + 0.6;
+        S.lentoSi();
+        r.J.polvo(v3(c.p.x, c.p.y + 2.6, c.p.z), 14, 1.2);
+        return false;
+      }
+      if (t < c.ya) return false;
+      r.J.ono('¡A CASA!', c.p, 'g');
+      S.cascabel(1.3);
+      r.aCasa(c);
+    },
+  },
   /** Una habilidad en el suelo. Sin ninguna en la X se coge al tocarla; si ya se lleva otra, a patadas, para no cambiarla sin querer. */
   loca: {
     n: (r, c) => LOCURAS[c.id].n,
@@ -190,7 +404,21 @@ class Cosas {
     this.rie = rie;
     this.l = [];
     this.orbes = []; // objetos y habilidades por el suelo
-    for (const [k, x, z] of rie.J.plan) this.pon(k, x, z);
+    for (const [k, x, z] of rie.J.plan) {
+      if (rie.hay('aguinaldo') && k.startsWith('cofre')) continue;
+      /* firmados los ocho, Krampus no tiene nada que ofrecer */
+      if (k === 'pacto' && rie.R.pac.length >= Object.keys(PACTOS).length) continue;
+      this.pon(k, x, z);
+    }
+    /* en la tienda el trineo ya espera */
+    const t = rie.J.def.tienda && this.de('trineo')[0];
+    if (t) {
+      t.m.rotation.y = -Math.PI / 4;
+      this.tri = { p: t.p, m: t.m, ya: true };
+    }
+    /* lo que sale al acabar la etapa, moldeado ya */
+    const { puerta, jefe } = rie.J.def;
+    for (const k of ['trineo', ...(puerta ? ['puerta'] : []), ...(jefe === 'krampus' ? ['casa', 'fuego'] : [])]) moldea('r-' + k, FORMA[k]);
     rie.J.w.cg = null;
   }
   de(k) {
@@ -206,7 +434,11 @@ class Cosas {
     c.m = suelto(J, FORMA[k], MAT.objeto, 'r-' + k);
     c.m.position.copy(c.p);
     if (D.gira) c.m.rotation.y = Math.PI / 4 + (az() - 0.5) * 0.5;
-    c.col = k === 'puesto' ? J.w.caja(x, z, 1.95, 0.55, 0, y - 1, y + 0.8) : J.w.cil(x, z, D.choca, y - 1, y + (k === 'tarro' ? 0.7 : 1.3));
+    c.col = D.choca
+      ? k === 'ollas'
+        ? J.w.caja(x, z, 1.9, 0.6, 0, y - 1, y + 1.2)
+        : J.w.cil(x, z, D.choca, y - 1, y + (k === 'tarro' ? 0.7 : 1.3))
+      : J.w.caja(x, z, 1.95, 0.55, 0, y - 1, y + 0.8);
     if (D.halo) c.halo = J.w.halo(x, y + 1.6, z, '#ffd98a', 2.4, 0.3);
     D.crea?.(this.rie, c);
     this.l.push(c);
@@ -222,12 +454,12 @@ class Cosas {
   }
   /** Lo que cuesta ahora mismo. */
   coste(c) {
-    return c.D.px ? Math.round(this.rie.precio(c.D.px) * (c.usos ? Math.pow(AZAR.sube, c.usos) : 1)) : 0;
+    return c.D.px && !c.D.gratis?.(c) ? Math.round(this.rie.precio(c.D.px) * (c.usos ? Math.pow(AZAR.sube, c.usos) : 1)) : 0;
   }
-  /** Del tenderete, lo que Cardo tiene más cerca. */
+  /** De un mostrador o de las ollas, lo que Cardo tiene más cerca. */
   elige(c) {
     const x = this.rie.J.jug.b.p.x - c.p.x;
-    return c.g[x < -0.6 ? 0 : x > 0.6 ? 2 : 1];
+    return c.g.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
   }
   /* ── lo que cae al suelo ── */
   /** Suelta un objeto o una habilidad, hacia el lado contrario a la patada. `cd`: recarga que le quedaba. */
@@ -287,18 +519,58 @@ class Cosas {
   /** Baja del cielo al lado de la baliza. Hasta que no toca el suelo, ni estorba ni se puede usar. */
   baja() {
     const r = this.rie,
-      w = r.J.w,
-      b = this.de('baliza')[0].p;
-    let q = null;
-    for (let i = 0; i < 40 && !q; i++) {
-      const [x, z] = w.hueco(r.r, b.x + 4, b.z + 4, 3, 1.6);
-      if (w.libre(x, z, 1.6) && w.dist(x, z) < 65535) q = v3(x, w.h(x, z), z);
-    }
-    q ||= v3(b.x + 3.6, w.h(b.x + 3.6, b.z), b.z);
-    const m = suelto(r.J, FORMA.trineo, MAT.objeto, 'r-trineo');
+      b = this.de('baliza')[0].p,
+      q = this.sitio(b.x + 4, b.z + 4, 1.6) || v3(b.x + 3.6, r.J.w.h(b.x + 3.6, b.z), b.z),
+      m = suelto(r.J, FORMA.trineo, MAT.objeto, 'r-trineo');
     m.rotation.y = -Math.PI / 4;
     m.visible = false;
     this.tri = { p: q, m, t: 0, a: 0 };
+  }
+  /** Sitio libre y alcanzable cerca de un punto. */
+  sitio(x0, z0, rad, vale = () => true) {
+    const { r, J } = this.rie,
+      w = J.w;
+    for (let i = 0; i < 60; i++) {
+      const [x, z] = w.hueco(r, x0, z0, 3 + i * 0.05, rad);
+      if (w.libre(x, z, rad) && w.dist(x, z) < 65535 && vale(x, z)) return v3(x, w.h(x, z), z);
+    }
+    return null;
+  }
+  /** La puerta de la tienda, cerca de la baliza y aparte del trineo: una patada no puede dar a los dos. false si no cabe. */
+  abrePuerta() {
+    const J = this.rie.J,
+      b = this.de('baliza')[0].p,
+      t = this.tri.p,
+      q = this.sitio(b.x - 1, b.z + 6, 1.2, (x, z) => hyp(x - t.x, z - t.z) > 6.5);
+    if (!q) return false;
+    const c = this.pon('puerta', q.x, q.z);
+    c.m.rotation.y = Math.PI / 4;
+    J.w.rehaz(c.col);
+    J.polvo(c.p, 40, 2);
+    J.ono('¡DING DONG!', c.p);
+    S.cascabel();
+    return true;
+  }
+  /** La chimenea por la que se vuelve a casa, aparte del trineo y de la puerta. */
+  abreCasa() {
+    const J = this.rie.J,
+      b = this.de('baliza')[0].p,
+      l = [this.tri.p, ...this.de('puerta').map((c) => c.p)];
+    let q = null;
+    for (const [x, z] of [
+      [-6, -4],
+      [5, -6],
+      [-7, 5],
+      [8, 1],
+      [0, 0],
+    ])
+      if ((q = this.sitio(b.x + x, b.z + z, 1.3, (X, Z) => l.every((o) => hyp(X - o.x, Z - o.z) > 5.5)))) break;
+    if (!q) return false;
+    const c = this.pon('casa', q.x, q.z);
+    c.m.rotation.y = Math.PI / 4;
+    J.w.rehaz(c.col);
+    J.polvo(c.p, 40, 2);
+    return true;
   }
   pasoTrineo(dt) {
     const T = this.tri,
@@ -327,11 +599,13 @@ class Cosas {
       o.m.position.lerpVectors(o.a, o.p, al);
       if (o.q) o.m.position.y += Math.sin(TI.value * 3 + o.t) * 0.08;
     }
-    for (const c of this.l)
+    for (const c of this.l) {
+      c.D.dibuja?.(this.rie, c, dt);
       if (c.ab && c.ab < 1) {
         c.ab = Math.min(1, c.ab + dt * 4);
         c.tapa.rotation.x = -1.9 * (1 - (1 - c.ab) ** 3);
       }
+    }
     const T = this.tri;
     if (!T || T.ya) return;
     const k = Math.pow(1 - lerp(T.a, T.t, al), 3);
@@ -358,7 +632,11 @@ class Cosas {
         continue;
       }
       r.oro -= g;
-      if (c.D.alPatear(r, c, d) !== false) n++;
+      const q = c.D.alPatear(r, c, d);
+      if (q === false) continue;
+      n++;
+      if (c.D.abre && q !== 'ya') r.ef.abre(c);
+      if (r.J.fin) break;
     }
     return n;
   }
@@ -382,11 +660,11 @@ class Cosas {
     const r = this.rie,
       g = this.coste(c);
     return {
-      n: typeof c.D.n === 'function' ? c.D.n(r, c) : c.D.n,
+      n: c.D.va?.(r, c) || (typeof c.D.n === 'function' ? c.D.n(r, c) : c.D.n),
       s: g ? `Patada, ${galletas(g)}` : c.D.dice(r, c),
-      no: g > r.oro,
+      no: g > r.oro || !!c.D.no?.(r, c),
     };
   }
 }
 
-export { AZAR, COSAS, Cosas, SUERTE, galletas };
+export { AZAR, OLLA, COSAS, Cosas, SUERTE, galletas };

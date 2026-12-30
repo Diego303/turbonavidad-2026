@@ -27,6 +27,7 @@ import {
 } from './piezas.js';
 import { ENTRADA, MURO, puebla } from './generador.js';
 import { mapaRiesgo } from './mapaRiesgo.js';
+import { mapaTienda } from './mapaTienda.js';
 import { Jugador } from '../actores/jugador.js';
 import { regalo } from '../juego/objetos.js';
 import { nace } from '../juego/laboratorio.js';
@@ -128,6 +129,7 @@ function horno(J, x, z, dz) {
 
 const PLANOS = {
   riesgo: mapaRiesgo,
+  tienda: mapaTienda,
   /** La cantina: un barracón de cuatro salas, sin techo, con tres puertas y hornos encendidos. */
   cantina(J, d) {
     const { w, r } = solar(J, d, { apagado: true }),
