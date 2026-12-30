@@ -80,9 +80,10 @@ Todas las etapas tienen el mismo trazado: 7 × 7 celdas y un hito en el centro. 
 - **De nieve:** el pueblo, el bosque, el muelle de carga, la feria y el cuartel.
 - **De otros sitios:**
 
-| Mapa                | Qué hay                                                                             | Hito                        |
-| ------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
-| El campo de tanques | Barro y nieve a manchas, cráteres, trincheras de sacos, búnkeres, granjas en ruinas | El Abuelo, un tanque enorme |
+| Mapa                  | Qué hay                                                                                                       | Hito                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| El campo de tanques   | Barro y nieve a manchas, cráteres, trincheras de sacos, búnkeres, granjas en ruinas                           | El Abuelo, un tanque enorme    |
+| El castillo embrujado | De noche: murallas a medio caer, lápidas, mausoleos, calabazas y fantasmas de adorno, que ni pegan ni reciben | El torreón, con el trono vacío |
 
 Los sacos y el espino cortan el paso, pero se dispara por encima. Las reglas y los números son los mismos en todos.
 

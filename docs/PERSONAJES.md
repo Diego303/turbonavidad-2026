@@ -86,7 +86,7 @@ Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 
 Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embrujado, la Luna o un planeta alienígena y una ciudad normal. Los otros dos, a elegir: la vaquería, por el nombre del juego, y la playa del naufragio, para que haya un sitio con calor. Primero en Riesgo; en la historia, ya se verá.
 
 - [x] El campo de tanques
-- [ ] El castillo embrujado
+- [x] El castillo embrujado
 - [ ] La Luna
 - [ ] La ciudad
 - [ ] La vaquería
