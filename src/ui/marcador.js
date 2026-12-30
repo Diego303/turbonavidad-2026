@@ -10,6 +10,13 @@ import { cam } from '../nucleo/render.js';
 
 /** Segundos que se queda la ficha de lo que se acaba de coger. */
 const FICHA = 3.6;
+/** Iconos de lo que se lleva: hasta cuántos distintos, tamaño y cuántos por fila. */
+const TALLA = [
+  [10, 40, 5],
+  [21, 32, 7],
+  [30, 26, 10],
+  [Infinity, 22, 14],
+];
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 class Marcador {
   constructor(rie) {
@@ -50,7 +57,7 @@ class Marcador {
     const a = FRIO[i][0],
       b = FRIO[i + 1]?.[0] ?? a * 1.5;
     this.barra('rD', '--p', (i + clamp((k - a) / (b - a), 0, 1)) / FRIO.length);
-    this.texto('rDe', 'Etapa ' + R.etapa);
+    this.texto('rDe', r.fase === 'tienda' ? 'Reloj parado' : 'Etapa ' + R.etapa);
     this.texto('rDt', mmss(R.t));
     this.barra('rV', '--v', r.vida / r.vidaM);
     this.barra('rV', '--x', R.xp / pideXp(R.nivel));
@@ -125,13 +132,20 @@ class Marcador {
   objetos() {
     const r = this.rie,
       l = r.R.orden.filter((k) => r.n(k));
-    if (this.cambia('inv', l.map((k) => k + r.n(k)).join()))
-      $('rI').innerHTML = l
+    if (this.cambia('inv', l.map((k) => k + r.n(k)).join())) {
+      /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
+      const e = $('rI'),
+        [, t, c] = TALLA.find(([n]) => l.length <= n);
+      e.style.setProperty('--l', t + 'px');
+      e.style.setProperty('--n', c);
+      e.classList.toggle('mini', t < 30);
+      e.innerHTML = l
         .map(
           (k) =>
             `<div style="--c:${colBotin(k)}" title="${BOTIN[k].n}: ${BOTIN[k].d}">${icoBotin(k)}${r.n(k) > 1 ? `<b>${r.n(k)}</b>` : ''}</div>`,
         )
         .join('');
+    }
   }
   /** Qué es lo que acaba de coger. */
   ficha(dt) {

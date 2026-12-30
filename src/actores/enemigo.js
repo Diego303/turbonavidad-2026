@@ -563,4 +563,4 @@ function huye(m, lejos) {
   return me;
 }
 
-export { IA, Malo, huye };
+export { IA, Malo, TIPOS, huye };

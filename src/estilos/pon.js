@@ -23,7 +23,7 @@ function ponEstilo(w) {
   G.polvo = e.polvo;
   G.humo = e.humo;
   render.estilo(e);
-  w.luz(e);
+  w.luz(w.noche ? { luz: { ...e.luz, ...w.noche } } : e);
   FX.tono.set(...(w.tono || [1, 1, 1]));
 }
 

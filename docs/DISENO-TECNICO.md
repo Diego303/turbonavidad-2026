@@ -382,9 +382,9 @@ src/
 ├─ nucleo/        util · entrada · audio · render
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
-│                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
+│                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
-│                 Riesgo: jefes · revoltosos · trajes-riesgo
+│                 Riesgo: jefes · revoltosos · aliados · trajes-riesgo
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas

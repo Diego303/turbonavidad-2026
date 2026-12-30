@@ -12,11 +12,11 @@ import { anda, calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
 const DE = v3(0, 0, 1),
   golpea = (m, como = 'puño') => m.cae(DE, 1, 1, como, 0);
 
-test('son 25: doce normales, ocho raros y cinco legendarios, con nombre, texto e icono', () => {
+test('son 40: veinte normales, doce raros y ocho legendarios, con nombre, texto e icono', () => {
   const l = Object.values(BOTIN);
   assert.deepEqual(
     [0, 1, 2].map((r) => l.filter((b) => b.r === r).length),
-    [12, 8, 5],
+    [20, 12, 8],
   );
   for (const b of l) assert.ok(b.n && b.d && b.s && b.i.startsWith('<'));
 });
@@ -325,6 +325,7 @@ test('altar del desafío: cinco a la vez, y paga cuando caen todos', () => {
 test('tarro: entre cinco y diez galletas, y desaparece', () => {
   const j = calma(),
     r = j.rie;
+  for (const m of j.malos) m.ko = true; // una patada que tumbe a alguien también paga
   for (const c of r.cosas.de('tarro')) {
     r.oro = 0;
     r.R.t = 0;

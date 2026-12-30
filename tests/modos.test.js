@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOTIN } from '../src/juego/botin.js';
-import { COSAS, SUERTE, AZAR } from '../src/juego/cosas.js';
+import { AZAR, COSAS, OLLA, SUERTE } from '../src/juego/cosas.js';
 import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS } from '../src/juego/locuras.js';
 import { DIFICIL, FRIO, RIE } from '../src/juego/riesgo.js';
@@ -46,7 +46,7 @@ test('las habilidades de MODOS.md son las del juego, con sus recargas', () => {
   dice(`La primera llega a los ${RULETA.primera} segundos`);
 });
 
-test('los 25 objetos de MODOS.md son los del juego, con su rareza y su texto', () => {
+test('los 40 objetos de MODOS.md son los del juego, con su rareza y su texto', () => {
   let i = 0,
     n = 0;
   for (const [r, t] of ['**Normales**', '**Raros**', '**Legendarios**'].entries()) {
@@ -58,8 +58,8 @@ test('los 25 objetos de MODOS.md son los del juego, con su rareza y su texto', (
       n++;
     }
   }
-  assert.equal(n, 25);
-  assert.equal(Object.keys(BOTIN).length, 25);
+  assert.equal(n, 40);
+  assert.equal(Object.keys(BOTIN).length, 40);
 });
 
 test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del juego', () => {
@@ -68,6 +68,7 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     ['Cofre', 'cofre'],
     ['Cofre grande', 'cofreG'],
     ['Tenderete', 'puesto'],
+    ['Mostrador caro', 'cara'],
     ['Saco de locuras', 'equipo'],
     ['Altar de la suerte', 'azar'],
   ])
@@ -79,6 +80,8 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
   assert.ok(px['Altar de la suerte'][1].startsWith(por(AZAR.sale)));
   dice(`${RIE.cupula} s, y ${RIE.cupulaMas} más por etapa`);
   dice(`cúpula de ${RIE.cupulaR} m`);
+  dice(`**${OLLA[0].pide} normales dan un raro y ${OLLA[1].pide} raros, un legendario**`);
+  dice(`Sale un ${por(RIE.tienda.sale)} de las veces, y seguro si llevas ${RIE.tienda.falta === 2 ? 'dos' : '?'} etapas sin verla`);
   for (const D of Object.values(DIFICIL)) dice(`${D.n} (${String(D.k).replace('.', ',')})`);
   dice(`tres cúpulas de ${RIE.totemR} m y ${RIE.totem} s cada una`);
   dice(`(1 + minutos × ${RIE.minuto.toFixed(2).replace('.', ',')} × dificultad) × ${String(RIE.etapa).replace('.', ',')}^(etapa − 1)`);

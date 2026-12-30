@@ -37,7 +37,7 @@ import { RUTAS, cruce, retoDe } from './juego/rutas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
-import { defRiesgo, nuevaRiesgo } from './juego/riesgo.js';
+import { defDe, nuevaRiesgo } from './juego/riesgo.js';
 import { apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
@@ -106,7 +106,7 @@ function arranca(intro) {
   cargando = true;
   const rie = RUN.modo === 'riesgo';
   if (!RUN.reto && !RUN.lab && !rie) guarda(RUN);
-  const def = RUN.lab ? defLab(RUN.lab) : rie ? defRiesgo(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
+  const def = RUN.lab ? defLab(RUN.lab) : rie ? defDe(RUN) : nivel(RUN.niv, RUN.sem, RUTAS[RUN.ruta]);
   if (!RUN.reto) def.giro = giro++;
   document.body.classList.toggle('lab', !!RUN.lab);
   document.body.classList.toggle('riesgo', rie);
@@ -147,7 +147,11 @@ function arranca(intro) {
     else ya();
   };
   if (intro) {
-    const s = rie ? `Riesgo de Nieve, etapa ${def.etapa}` : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
+    const s = def.tienda
+      ? 'Fuera del tiempo'
+      : rie
+        ? `Riesgo de Nieve, etapa ${def.etapa}`
+        : `${ACTOS[def.acto - 1]}, nivel ${def.niv} de ${NIVELES.length}`;
     capa(`<p class="car">${s}<b>${def.nom}</b></p>`);
     trasPintar(va);
   } else va();
@@ -316,9 +320,8 @@ function pausar() {
     );
   abre();
 }
-/** Fin de una etapa de Riesgo: con el trineo, a la siguiente; si ha caído o lo deja, se acabó la partida. */
+/** Fin de una etapa de Riesgo: con el trineo, a la siguiente, y por la puerta, a la tienda; si ha caído o lo deja, se acabó la partida. */
 function finRie(j) {
-  if (j.fin === 'bien') RUN.etapa++;
   /* se apunta en cada etapa: si se cierra la página a medias, la marca queda */
   apuntaMarca(RUN);
   if (j.fin === 'bien') return arranca(true);

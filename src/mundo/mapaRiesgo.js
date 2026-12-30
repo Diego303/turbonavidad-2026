@@ -147,6 +147,7 @@ function mapaRiesgo(J, d) {
   pon('azar', 15);
   pon('reto', 20);
   pon('montana', 18);
+  if (r() < 0.5) pon('caldero', 12);
   for (let i = 0; i < 7; i++) pon('tarro', 4);
   J.plan.push(['baliza', bal.x, bal.z]);
   for (const c of tot) J.plan.push(['totem', c.x, c.z]);

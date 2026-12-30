@@ -26,7 +26,7 @@ const ICONOS = {
 };
 const icono = (k) =>
   `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS[k]}</svg>`;
-let _gr;
+let _gr, _gb;
 /** Regalo cerrado: se abre andando encima, a patadas o trayéndolo con el gancho. */
 function regalo(J, x, z, que) {
   const w = J.w,
@@ -103,6 +103,26 @@ class Objetos {
     this.J.w.esc.add(m);
     return m;
   }
+  /** Echa a rodar una bola de nieve. `como`: qué golpe da. */
+  rueda(p, f, como = 'bola') {
+    const x = p.x + f.x * 1.1,
+      z = p.z + f.z * 1.1;
+    if (!_gb) {
+      _gb = new T.IcosahedronGeometry(1, 3);
+      const q = _gb.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        const s = 1 + Math.sin(q.getX(i) * 7 + q.getY(i) * 5) * Math.cos(q.getZ(i) * 6) * 0.05;
+        q.setXYZ(i, q.getX(i) * s, q.getY(i) * s, q.getZ(i) * s);
+      }
+      _gb.computeVertexNormals();
+      _gb.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(q.count * 3).fill(0.88), 3));
+    }
+    const m = this.malla(_gb, x, p.y, z, MAT.nieve);
+    m.userData.comun = true;
+    const b = { p: v3(x, p.y + 0.05, z), v: v3(f.x * 10, 0, f.z * 10), r: 0.45, h: 0.9, suelo: true };
+    this.a.push({ k: 'bola', como, m, b, r: 0.45, t: 0, n: 0 });
+    S.finta();
+  }
   usa(f) {
     const J = this.J,
       p = J.jug.b.p;
@@ -117,28 +137,7 @@ class Objetos {
       S.madera(0.6);
       J.ono('¡CRAC!', p);
     }
-    if (k === 'bola') {
-      const x = p.x + f.x * 1.1,
-        z = p.z + f.z * 1.1,
-        g = new T.IcosahedronGeometry(1, 3),
-        q = g.attributes.position;
-      for (let i = 0; i < q.count; i++) {
-        const s = 1 + Math.sin(q.getX(i) * 7 + q.getY(i) * 5) * Math.cos(q.getZ(i) * 6) * 0.05;
-        q.setXYZ(i, q.getX(i) * s, q.getY(i) * s, q.getZ(i) * s);
-      }
-      g.computeVertexNormals();
-      g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(q.count * 3).fill(0.88), 3));
-      const m = this.malla(g, x, p.y, z, MAT.nieve);
-      this.a.push({
-        k,
-        m,
-        b: { p: v3(x, p.y + 0.05, z), v: v3(f.x * 10, 0, f.z * 10), r: 0.45, h: 0.9, suelo: true },
-        r: 0.45,
-        t: 0,
-        n: 0,
-      });
-      S.finta();
-    }
+    if (k === 'bola') this.rueda(p, f);
     if (k === 'cascabel') {
       const L = new Lote();
       L.add(ESF(0.2, 12, 9), M4(), '#ffcf3a');
@@ -235,7 +234,7 @@ class Objetos {
         for (const e of J.malos)
           if (!e.ko && Math.abs(e.b.p.y - b.p.y) < 1.8 && hyp(e.b.p.x - b.p.x, e.b.p.z - b.p.z) < q.r + 0.4) {
             e.hp = 1;
-            e.cae(v3(dx, 0, dz), s * 0.9, 4.5, 'bola', 0);
+            e.cae(v3(dx, 0, dz), s * 0.9, 4.5, q.como, 0);
             q.n++;
           }
         for (const o of J.sueltos)
@@ -314,7 +313,7 @@ class Objetos {
     for (const q of this.a)
       if (q.x) {
         w.esc.remove(q.m);
-        q.m.geometry.dispose();
+        if (!q.m.userData.comun) q.m.geometry.dispose();
       }
     this.a = this.a.filter((q) => !q.x);
   }

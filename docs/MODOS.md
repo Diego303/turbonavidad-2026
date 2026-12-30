@@ -43,12 +43,13 @@ Partida sin final. Mapas de 7 por 7 celdas (unos 105 m de lado), vida en vez de 
 3. Objetivo. Se alternan dos:
    - **Baliza** (etapas impares): al patearla sale el jefe y se abre una cúpula de 11 m. Solo carga con Cardo dentro: 45 s, y 4 más por etapa. Hace falta cargarla y acabar con el jefe.
    - **Tótems** (etapas pares): tres cúpulas de 7 m y 13 s cada una. Al encender la tercera sale el jefe.
-4. Baja el trineo. Desde ese momento no llegan más enemigos, pero el reloj sigue. Una patada al trineo lleva a la etapa siguiente. **Las galletas sin gastar se pierden**, y el letrero lo avisa; los objetos que queden por el suelo se recogen solos.
+4. Baja el trineo. Desde ese momento no llegan más enemigos, pero el reloj sigue. Una patada al trineo lleva a la etapa siguiente; si ha salido la puerta de la tienda, se puede pasar antes por ella. **Las galletas sin gastar se pierden**, y el letrero lo avisa; los objetos que queden por el suelo se recogen solos.
 
 ### Empezar, parar y acabar
 
 - Al entrar se elige Nevadita (0,65), Nevada (1) o Ventisca (1,5): es la `dificultad` de la fórmula de abajo. Las tres empiezan igual y se separan con el tiempo.
-- En la pausa se ve todo lo que se lleva y se puede terminar la partida, con una segunda pulsación para confirmar.
+- En la pausa (Esc) se ve todo lo que se lleva, por rareza y con sus copias, y se puede terminar la partida, con una segunda pulsación para confirmar.
+- En pantalla, los iconos de lo que se lleva encogen según cuántos distintos hay: 40, 32, 26 y 22 píxeles. Nunca pasan de tres filas.
 - La R no hace nada mientras se está en pie. Después de caer, empieza otra al momento.
 - Se guarda la mejor marca de cada dificultad: manda la etapa y, dentro de ella, el tiempo aguantado.
 - No se guarda a medias. No toca la campaña, ni las galletas de la despensa, que son otras.
@@ -66,18 +67,30 @@ Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con e
 
 ### Cosas del mapa
 
-| Cosa                | Precio base              | Da                                                    |
-| ------------------- | ------------------------ | ----------------------------------------------------- |
-| Cofre               | 25                       | Un objeto: 20 % raro, 1 % legendario                  |
-| Cofre grande        | 50                       | Un objeto: 78 % raro, 14 % legendario                 |
-| Tenderete           | 25                       | Eliges uno de tres, a la vista                        |
-| Saco de locuras     | 25                       | Una habilidad para la X                               |
-| Altar de la suerte  | 18, sube un 35 % por uso | 45 % de objeto, dos aciertos como mucho               |
-| Altar del desafío   | gratis                   | Cinco enemigos y sus galletas                         |
-| Altar de la montaña | gratis                   | Dos jefes en vez de uno, y el doble de lo que sueltan |
-| Tarro de galletas   | gratis                   | De 5 a 10 galletas                                    |
+| Cosa                | Precio base              | Da                                                                              |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Cofre               | 25                       | Un objeto: 20 % raro, 1 % legendario                                            |
+| Cofre grande        | 50                       | Un objeto: 78 % raro, 14 % legendario                                           |
+| Tenderete           | 25                       | Eliges uno de tres, a la vista                                                  |
+| Mostrador caro      | 60                       | Tres a la vista, raros o legendarios. Se venden por separado. Solo en la tienda |
+| Caldero             | 3 normales               | Un raro, que se ve antes. Sale en la mitad de las etapas                        |
+| Saco de locuras     | 25                       | Una habilidad para la X                                                         |
+| Altar de la suerte  | 18, sube un 35 % por uso | 45 % de objeto, dos aciertos como mucho                                         |
+| Altar del desafío   | gratis                   | Cinco enemigos y sus galletas                                                   |
+| Altar de la montaña | gratis                   | Dos jefes en vez de uno, y el doble de lo que sueltan                           |
+| Tarro de galletas   | gratis                   | De 5 a 10 galletas                                                              |
 
 El altar de la montaña sale una vez por etapa y solo vale antes de llamar al jefe. El segundo es otro distinto, y el trineo no baja hasta que caen los dos.
+
+### El caldero y la tienda
+
+**3 normales dan un raro y 5 raros, un legendario**. El caldero enseña lo que da y su letrero dice qué va a gastar: primero, aquello de lo que se llevan menos copias. Se puede repetir mientras haya qué echar. En las etapas solo hace raros; en la tienda hay dos ollas.
+
+Al acabar una etapa, a veces aparece una puerta cerca del trineo: es la tienda. Sale un 40 % de las veces, y seguro si llevas dos etapas sin verla.
+
+- **El reloj se para.** Dentro no hay enemigos ni sube la dificultad.
+- **Las galletas entran contigo.** Lo que no gastes se pierde al salir.
+- Hay un mostrador normal, otro caro, las dos ollas y el trineo que lleva a la etapa siguiente.
 
 ### Enemigos
 
@@ -121,7 +134,9 @@ Lo que pega un objeto puede activar otro: el villancico salta a otro enemigo y e
 
 Al acabar, «Quién ha pegado más» enseña lo que ha hecho cada cosa: patada, bastón, gancho y cada objeto. Las partes suman el total.
 
-### Los 25 objetos
+### Los 40 objetos
+
+Se acumulan todos. Los porcentajes de daño son sobre el daño base de Cardo.
 
 **Normales**
 
@@ -139,29 +154,44 @@ Al acabar, «Quién ha pegado más» enseña lo que ha hecho cada cosa: patada, 
 | Cazuela de sombrero | Cada golpe te quita 4 menos                            | -4             |
 | Hucha               | +15 % de galletas                                      | +15 %          |
 | Espumillón          | 10 % de aturdir al golpear                             | +10 %          |
+| Nuez con sorpresa   | 8 % de pegar una nuez que explota (200 %)              | +8 %           |
+| Acebo               | 10 % de hacer sangrar (130 % en 3 s). Se acumula       | +10 %          |
+| Aguardiente         | Al caer un enemigo, prende a los que tenga a 4 m       | +1 m           |
+| Bengalas            | Cada cosa que abres lanza 6 cohetes (150 %)            | +3 cohetes     |
+| Botas con clavos    | La patada hace un 30 % más y lanza más lejos           | +30 %          |
+| Peladilla           | +50 % de daño a quien está casi entero                 | +50 %          |
+| Mazapán             | Cada enemigo que cae suelta una miga que cura 8        | +8             |
+| Cuco de pared       | +20 % de daño. Se rompe si bajas del 25 % de vida      | +20 %          |
 
 **Raros**
 
-| Objeto              | Qué hace uno                                         | Cada copia         |
-| ------------------- | ---------------------------------------------------- | ------------------ |
-| Villancico pegadizo | 25 % de que el golpe salte a 3 enemigos cercanos     | +2 enemigos        |
-| Cohete de feria     | 12 % de lanzar un cohete buscador (300 %)            | +150 %             |
-| Ponche casero       | Cada golpe te cura 2                                 | +2                 |
-| Carbón al rojo      | Al caer un enemigo, explota (250 %)                  | +150 % y más radio |
-| Pluma de ganso      | Una finta más seguida                                | +1                 |
-| Cuerda elástica     | El gancho recarga un 25 % antes y hace 200 % de daño | +150 %             |
-| Reloj de arena      | +1 s de tiempo lento y recarga antes                 | +1 s               |
-| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque 4 s    | +2 s y +15 %       |
+| Objeto              | Qué hace uno                                                        | Cada copia         |
+| ------------------- | ------------------------------------------------------------------- | ------------------ |
+| Villancico pegadizo | 25 % de que el golpe salte a 3 enemigos cercanos                    | +2 enemigos        |
+| Cohete de feria     | 12 % de lanzar un cohete buscador (300 %)                           | +150 %             |
+| Ponche casero       | Cada golpe te cura 2                                                | +2                 |
+| Carbón al rojo      | Al caer un enemigo, explota (250 %)                                 | +150 % y más radio |
+| Pluma de ganso      | Una finta más seguida                                               | +1                 |
+| Cuerda elástica     | El gancho recarga un 25 % antes y hace 200 % de daño                | +150 %             |
+| Reloj de arena      | +1 s de tiempo lento y recarga antes                                | +1 s               |
+| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque 4 s                   | +2 s y +15 %       |
+| Caramelo duro       | El bastón rebota hacia otro enemigo (140 %)                         | +1 rebote          |
+| Carámbano           | 8 % de congelar 2 s. Patear a un congelado lo hace estallar (400 %) | +8 % y +100 %      |
+| Imán de nevera      | El gancho arrastra también a los que haya a 4 m                     | +1,5 m             |
+| Bola de nieve       | Cada tercera patada lanza una bola que crece y arrolla (200 %)      | +100 %             |
 
 **Legendarios**
 
-| Objeto              | Qué hace uno                                    | Cada copia  |
-| ------------------- | ----------------------------------------------- | ----------- |
-| Roscón de Reyes     | Si caes, vuelves con toda la vida. Se gasta     | otra vida   |
-| Saco sin fondo      | El objeto de la X recarga en la mitad de tiempo | otra mitad  |
-| Traca final         | Cada patada que acierta explota (300 %)         | +200 %      |
-| Duende en prácticas | Un ayudante te sigue y dispara                  | +1 ayudante |
-| Estrella fugaz      | Los críticos hacen caer una estrella (600 %)    | +400 %      |
+| Objeto              | Qué hace uno                                                                          | Cada copia  |
+| ------------------- | ------------------------------------------------------------------------------------- | ----------- |
+| Roscón de Reyes     | Si caes, vuelves con toda la vida. Se gasta                                           | otra vida   |
+| Saco sin fondo      | El objeto de la X recarga en la mitad de tiempo                                       | otra mitad  |
+| Traca final         | Cada patada que acierta explota (300 %)                                               | +200 %      |
+| Duende en prácticas | Un ayudante te sigue y dispara                                                        | +1 ayudante |
+| Estrella fugaz      | Los críticos hacen caer una estrella (600 %)                                          | +400 %      |
+| Décimo premiado     | Todo lo que va por suerte se tira dos veces                                           | otra tirada |
+| Medianoche          | En tiempo lento tus golpes se guardan. Al acabar estallan juntos, un 50 % más fuertes | +50 %       |
+| Máscara de Krampus  | 25 % de que el que cae se levante y pelee por ti 14 s. Dos como mucho                 | +1 a la vez |
 
 Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, leyendo cuántos se llevan con `n('clave')`. Lo que cambia números fijos va en `Riesgo.stats`; lo que salta al golpear, en `Efectos.directo`; al caer un enemigo, en `Efectos.cae`. Toda tirada pasa por `suerte(p, cad)`, y todo el daño, por `Riesgo.sec(enemigo, daño, 'clave', cad)`: con `cad` puede activar otros; sin él, no.
 
@@ -169,22 +199,22 @@ Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, ley
 
 Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las demás (`misiones.js`). `Partida` no sabe de objetos ni de cúpulas. El estado vive en `J.rie`, que en historia no existe; la ruleta, en `J.rul`, que en Riesgo no existe.
 
-| Gancho          | Qué hace en Riesgo                                              |
-| --------------- | --------------------------------------------------------------- |
-| `paso`          | Reloj, director, cúpula, efectos y objetos                      |
-| `pupa`          | El golpe resta vida en vez de acabar la partida                 |
-| `patea`         | La patada también abre, compra y activa                         |
-| `engancha`      | La cuerda elástica                                              |
-| `refuerzo`      | Quién acude cuando llama el cencerro                            |
-| `baja`          | Galletas, experiencia y premio del jefe                         |
-| `guia`, `frame` | A dónde lleva la flecha; señales del suelo y marcador           |
-| `Riesgo.golpe`  | Lo pregunta `Malo.cae` antes que nada: si le queda vida, no cae |
+| Gancho          | Qué hace en Riesgo                                                    |
+| --------------- | --------------------------------------------------------------------- |
+| `paso`          | Reloj, director, cúpula, efectos y objetos                            |
+| `pupa`          | El golpe resta vida en vez de acabar la partida                       |
+| `patea`         | La patada también abre, compra y activa. Cuenta para la bola de nieve |
+| `engancha`      | La cuerda elástica y el imán                                          |
+| `refuerzo`      | Quién acude cuando llama el cencerro                                  |
+| `baja`          | Galletas, experiencia y premio del jefe                               |
+| `guia`, `frame` | A dónde lleva la flecha; señales del suelo y marcador                 |
+| `Riesgo.golpe`  | Lo pregunta `Malo.cae` antes que nada: si le queda vida, no cae       |
 
 | Archivo                        | Qué hay                                                                     |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `src/juego/riesgo.js`          | Vida, daño, dificultad, director, cúpulas y paso de etapa. Números en `RIE` |
 | `src/juego/cosas.js`           | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo          |
-| `src/juego/botin.js`           | Los 25 objetos: nombre, icono y rareza                                      |
+| `src/juego/botin.js`           | Los 40 objetos: nombre, icono y rareza                                      |
 | `src/juego/efectos.js`         | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`       |
 | `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                            |
 | `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
@@ -192,6 +222,8 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `src/juego/marcas.js`          | Lo más lejos que se ha llegado, por dificultad                              |
 | `src/actores/jefes.js`         | Los cuatro jefes (`JEFES`) y sus ataques (`ATA`)                            |
 | `src/mundo/mapaRiesgo.js`      | Mapas de 7 × 7 y ambientes (`TEMAS`)                                        |
+| `src/mundo/mapaTienda.js`      | La plaza de la tienda y su luz de noche                                     |
+| `src/actores/aliados.js`       | Los caídos que se levantan con la Máscara de Krampus. Números en `ALI`      |
 | `src/mundo/piezas-riesgo.js`   | Forma de cofres, altares, trineo y lo demás                                 |
 | `src/mundo/senales.js`         | Avisos del suelo, cúpulas y barras de vida                                  |
 | `src/ui/marcador.js`           | Marcador. Solo lee                                                          |

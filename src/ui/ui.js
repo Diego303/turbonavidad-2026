@@ -117,7 +117,7 @@ function apunta() {
 /** `rie`: la partida de Riesgo, si es ese modo. Enseña lo que se lleva y, en vez de repetir, deja terminar. */
 function pausa(on, rie) {
   const c = capa(
-    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${llevas(rie.R)}` : ''}<div class="aj">${SONIDO()}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="ajustes">Ajustes</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
+    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.</p>${mochila(rie.R)}` : ''}<div class="aj">${SONIDO()}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="ajustes">Ajustes</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
   );
   c.oninput = apunta;
   c.onclick = (e) => {
@@ -195,6 +195,32 @@ function llevas(R) {
     l = R.orden.filter((k) => R.inv[k]).map((k) => it(k, BOTIN[k].n + (R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''), BOTIN[k].d));
   if (R.equipo) l.unshift(it(R.equipo, LOCURAS[R.equipo].n, `Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}`));
   return l.length ? `<ul class="inv">${l.join('')}</ul>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
+}
+/** Que el signo no se quede solo en la línea de abajo. */
+const junta = (s) => s.replace(/(\d) (%|s|m)\b|(\d) %/g, (q) => q.replace(' ', '\u00a0'));
+/** Lo mismo en la pausa: por rareza, de más copias a menos, y con lo que añade cada copia. */
+function mochila(R) {
+  const ico = (k) => `<i style="--c:${colBotin(k)}">${icoBotin(k)}</i>`,
+    tot = R.orden.reduce((s, k) => s + (R.inv[k] || 0), 0),
+    q = [2, 1, 0]
+      .map((r) => {
+        const l = R.orden.filter((k) => R.inv[k] && BOTIN[k].r === r).sort((a, b) => R.inv[b] - R.inv[a]);
+        return !l.length
+          ? ''
+          : `<h3>${['Normales', 'Raros', 'Legendarios'][r]}</h3><ul class="inv">${l
+              .map(
+                (k) =>
+                  `<li>${ico(k)}<p><b>${BOTIN[k].n}${R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''}</b>${junta(BOTIN[k].d)}${R.inv[k] > 1 ? `<em>Cada copia: ${junta(BOTIN[k].s)}</em>` : ''}</p></li>`,
+              )
+              .join('')}</ul>`;
+      })
+      .join(''),
+    x = R.equipo
+      ? `<ul class="inv"><li>${ico(R.equipo)}<p><b>${LOCURAS[R.equipo].n}</b>Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}</p></li></ul>`
+      : '';
+  return tot || x
+    ? `<div class="moc" tabindex="0" role="region" aria-label="Lo que llevas">${x}${q}</div>`
+    : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
 /** Quién ha hecho el daño, en barras. */
 function pegan(R) {

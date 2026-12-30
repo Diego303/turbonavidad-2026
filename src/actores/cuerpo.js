@@ -20,6 +20,7 @@ function ik(a, t, l1, l2, pista, m) {
   _b.copy(pista).addScaledVector(_a, -pista.dot(_a)).normalize();
   m.copy(a).addScaledVector(_a, x).addScaledVector(_b, y);
 }
+const HIELO = new T.Color(0.6, 1.15, 1.9);
 class Cuerpo {
   constructor(o = {}) {
     this.j = Array.from({ length: 15 }, () => v3());
@@ -60,6 +61,18 @@ class Cuerpo {
     const k = new T.Color(c);
     this.tinte = new T.Color('#fff').lerp(k, 0.55).multiplyScalar(1.25);
     this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, 0.4)) };
+  }
+  /** De hielo de pies a cabeza, o como estaba. */
+  hiela(si) {
+    if (si === !!this.antes) return;
+    if (si) {
+      this.antes = [this.tinte, this.f];
+      this.tinte = HIELO;
+      this.f = { ...this.f, col: this.f.col.map(() => HIELO) };
+    } else {
+      [this.tinte, this.f] = this.antes;
+      this.antes = null;
+    }
   }
   posa(dt, w) {
     const s = this.esc,

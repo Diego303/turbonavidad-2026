@@ -69,6 +69,7 @@ class Partida {
     this.vuelve = COMBATE.vuelve;
     this.porBaja = 0.6;
     this.kLanza = 1; // de cuántos caídos sale una lanza
+    this.kLejos = 1; // hasta dónde manda la patada
     this.floM = 14;
     FX.velo.k = 0;
     this.t = 0;
@@ -707,7 +708,13 @@ class Partida {
             if (q !== e && !q.ko && q.tipo !== 'vigia' && hyp(q.b.p.x - e.b.p.x, q.b.p.z - e.b.p.z) < 3)
               q.cae(v3(q.b.p.x - e.b.p.x, 0, q.b.p.z - e.b.p.z).normalize(), 9, 4, 'domino', 0);
         }
-        e.cae(d.clone(), 11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0), 4, 'patada', 0);
+        e.cae(
+          d.clone(),
+          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos,
+          4,
+          'patada',
+          0,
+        );
         n++;
       }
     /* una patada al pie de la torre tira al vigía */

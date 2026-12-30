@@ -15,7 +15,21 @@ import { mueve } from '../mundo/fisica.js';
 import { _c } from './rig.js';
 
 /** Golpes que no miran por dónde vienen. */
-const DE_LLENO = new Set(['boom', 'bola', 'sorpresa', 'domino', 'torre', 'pared', 'reno', 'trineo', 'caida', 'suelta', 'fuego', 'tacha']);
+const DE_LLENO = new Set([
+  'boom',
+  'bola',
+  'nevada',
+  'sorpresa',
+  'domino',
+  'torre',
+  'pared',
+  'reno',
+  'trineo',
+  'caida',
+  'suelta',
+  'fuego',
+  'tacha',
+]);
 class Escudo extends Malo {
   constructor(...a) {
     super(...a);

@@ -3,7 +3,7 @@
 Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubilado contra Krampus: 15 niveles cortos, todo a un golpe, un gancho de cuerda y tres segundos de tiempo lento para salir de los líos.
 
 - **Modo historia:** la campaña. Cada 15 segundos toca una habilidad loca distinta durante 10: hacer una conga, quitar la gravedad, soltar una estampida de renos.
-- **Riesgo de Nieve:** partida sin final en mapas grandes, con vida, 25 objetos que se acumulan y jefes. Cuanto más tardas, más difícil.
+- **Riesgo de Nieve:** partida sin final en mapas grandes, con vida, 40 objetos que se acumulan y jefes. Cuanto más tardas, más difícil.
 - **Laboratorio:** las habilidades sueltas, para probarlas sin prisa.
 
 Reglas y números de los dos modos: [`docs/MODOS.md`](docs/MODOS.md).

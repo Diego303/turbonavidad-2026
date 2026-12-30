@@ -45,6 +45,8 @@ const GOLPE = {
   boom: 'petardo',
   objeto: 'cajon',
   duende: 'becario',
+  rebote: 'caramelo',
+  nevada: 'nevada',
 };
 /** De quién es un golpe a `m`. Un cuerpo que arrastra el gancho también cuenta como dominó, y en la cabeza dan el bastón y las brasas. */
 const deGolpe = (J, m, como) =>

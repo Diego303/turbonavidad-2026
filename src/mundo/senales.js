@@ -1,11 +1,12 @@
 /**
- * Señales de Riesgo de Nieve en la escena: barras de vida, avisos en el suelo, cúpulas y el haz de la baliza.
+ * Señales de Riesgo de Nieve en la escena: barras de vida, avisos en el suelo, cúpulas, el haz de la baliza, migas y hielo.
  * Solo dibuja: lee las marcas de `J.marcas`, lo que hacen los jefes y la cúpula abierta. Qué pasa y cuándo lo decide `Riesgo`.
  */
 import * as T from 'three';
 import { Tanda, _a, _k, _m, _x, _y, pinta } from '../actores/rig.js';
 import { ATA } from '../actores/jefes.js';
-import { brilla } from './materiales.js';
+import { CAJA, CIL, Lote, M4 } from './geo.js';
+import { MAT, brilla } from './materiales.js';
 import { SIN_N, cam } from '../nucleo/render.js';
 import { TI, amor, clamp } from '../nucleo/util.js';
 
@@ -50,6 +51,17 @@ function calco(g) {
 /* las formas se guardan de una etapa a otra */
 const G = {};
 const forma = (k, f) => (G[k] ??= f());
+/** Puntas de hielo en corona: suben hasta el pecho y dejan ver a quién sujetan. */
+const CARAMBANOS = () => {
+  const L = new Lote();
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.698 + (i % 2) * 0.2,
+      h = [1.25, 0.7, 0.95][i % 3],
+      r = 0.5 + (i % 2) * 0.12;
+    L.add(CIL(0.01, 0.17, h, 5), M4(Math.sin(a) * r, h * 0.42, Math.cos(a) * r, a, 0.22), '#fff');
+  }
+  return L.geo();
+};
 class Senales {
   constructor(rie) {
     this.rie = rie;
@@ -102,7 +114,17 @@ class Senales {
     );
     this.cerco = capa(calco(new T.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2)), u, CERCO, 4);
     this.radio = 0;
-    const b = rie.cosas.de('baliza')[0].p;
+    const suelta = (k, g, n) =>
+      new Tanda(
+        w,
+        forma(k, () => pinta(g(), () => '#fff')),
+        MAT.jugL,
+        n,
+      );
+    this.migas = suelta('miga', () => CAJA(0.26, 0.17, 0.22, 0.04).clone(), 24);
+    this.hielo = suelta('hielo', CARAMBANOS, 24);
+    /* en la tienda se ve todo: no hay baliza ni haz */
+    const b = (rie.cosas.de('baliza')[0] || rie.cosas.tri).p;
     this.haz = capa(
       forma('haz', () => new T.CylinderGeometry(0.7, 0.7, 60, 14, 1, true)),
       { ti: TI, c: { value: AZUL } },
@@ -110,7 +132,7 @@ class Senales {
       5,
     );
     this.haz.position.set(b.x, b.y + 33, b.z);
-    this.haz.visible = true;
+    this.haz.visible = rie.fase !== 'tienda';
     this.haz.frustumCulled = true;
   }
   dibuja(dt) {
@@ -118,6 +140,7 @@ class Senales {
       J = r.J,
       w = J.w;
     this.barras();
+    this.sueltos();
     /* círculos de aviso */
     const l = J.marcas.filter((q) => q.r);
     this.discos.forEach((o, i) => {
@@ -154,6 +177,28 @@ class Senales {
     }
     this.radio = ra;
     if (r.fase === 'listo') this.haz.material.uniforms.c.value = VERDE;
+  }
+  /** Migas de mazapán y el hielo que sujeta a los congelados. */
+  sueltos() {
+    const { ef, J } = this.rie,
+      t = TI.value;
+    this.migas.z();
+    for (const q of ef.mig) {
+      _a.lerpVectors(q.a, q.p, J.al);
+      this.migas.put(_m.makeRotationY(t * 3 + q.p.x).setPosition(_a.x, _a.y + 0.12 + Math.sin(t * 4 + _a.x) * 0.06, _a.z), '#f2d49a');
+    }
+    this.migas.f();
+    this.hielo.z();
+    for (const m of J.malos)
+      if (m.hiel && !m.ko)
+        this.hielo.put(
+          _m
+            .makeRotationY(m.b.p.x * 7)
+            .scale(_x.setScalar(m.c.esc))
+            .setPosition(m.c.p),
+          '#a8e4ff',
+        );
+    this.hielo.f();
   }
   /** Solo sobre quien acaba de recibir y sobre los de élite. */
   barras() {

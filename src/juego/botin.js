@@ -1,5 +1,5 @@
 /**
- * Los 25 objetos de Riesgo de Nieve. Todos se acumulan: `d` dice lo que hace uno y `s`, lo que añade cada copia. `r`: rareza. `i`: icono.
+ * Los 40 objetos de Riesgo de Nieve. Todos se acumulan: `d` dice lo que hace uno y `s`, lo que añade cada copia. `r`: rareza. `i`: icono.
  * Aquí solo están el nombre, el dibujo y el reparto. Lo que cambia un número fijo está en `Riesgo.stats`; lo que salta al pegar, en `efectos.js`.
  */
 import { LOCAS, icoLoca } from './ruleta.js';
@@ -95,6 +95,62 @@ const BOTIN = {
     '+10 %',
     '<path d="M5 12q8 14 15 6t15 6q-3 12-12 6T5 32" fill="none" stroke-width="8"/><path d="M5 12q8 14 15 6t15 6q-3 12-12 6T5 32" fill="none" stroke="#ffd21f" stroke-width="4"/>',
   ),
+  nuez: B(
+    0,
+    'Nuez con sorpresa',
+    '8 % de pegar una nuez que explota (200 %)',
+    '+8 %',
+    '<path d="M20 4q13 3 13 16T20 36Q7 33 7 20T20 4z" fill="#b5763a"/><path d="M20 4v32M13 12q5 4 2 8t1 9M27 12q-5 4-2 8t-1 9" fill="none"/>',
+  ),
+  acebo: B(
+    0,
+    'Acebo',
+    '10 % de hacer sangrar (130 % en 3 s). Se acumula',
+    '+10 %',
+    '<path d="M19 22Q6 24 4 10q5 2 7-2 5 1 5 5 5 2 3 9zM21 22q13 2 15-12-5 2-7-2-5 1-5 5-5 2-3 9z" fill="#2f9a50"/><circle cx="20" cy="25" r="5" fill="#e2323a"/><circle cx="13" cy="31" r="4.6" fill="#e2323a"/><circle cx="27" cy="31" r="4.6" fill="#e2323a"/>',
+  ),
+  aguardiente: B(
+    0,
+    'Aguardiente',
+    'Al caer un enemigo, prende a los que tenga a 4 m',
+    '+1 m',
+    '<path d="M16 4h8v8q6 3 6 10v14H10V22q0-7 6-10z" fill="#5fa8d8"/><path d="M10 21h20v10H10z" fill="#fff"/><path d="M20 30q-5-4 0-8 5 4 0 8z" fill="#ff7a1a"/>',
+  ),
+  bengalas: B(
+    0,
+    'Bengalas',
+    'Cada cosa que abres lanza 6 cohetes (150 %)',
+    '+3 cohetes',
+    '<path d="M7 37 23 18" stroke="#8a8f9c" stroke-width="5"/><path d="M26 4v7M26 18v7M15 15h7M30 15h7M18 7l5 5M34 7l-5 5M34 22l-5-5" stroke="#ff8a1e" stroke-width="4" fill="none"/>',
+  ),
+  clavos: B(
+    0,
+    'Botas con clavos',
+    'La patada hace un 30 % más y lanza más lejos',
+    '+30 %',
+    '<path d="M9 5h11v15l12 5q4 2 3 7H9z" fill="#7a4a2a"/><path d="M12 32v5M19 32v5M26 32v5M33 32v5M9 11h11" stroke-width="3.4" fill="none"/>',
+  ),
+  peladilla: B(
+    0,
+    'Peladilla',
+    '+50 % de daño a quien está casi entero',
+    '+50 %',
+    '<path d="M20 4q12 10 12 20 0 12-12 12T8 24Q8 14 20 4z" fill="#ffb3cf"/><path d="M14 23q1-7 5-10" stroke="#fff" stroke-width="4" fill="none"/>',
+  ),
+  mazapan: B(
+    0,
+    'Mazapán',
+    'Cada enemigo que cae suelta una miga que cura 8',
+    '+8',
+    '<path d="M6 28h28q-2 7-14 7T6 28z" fill="#fff"/><path d="M20 9q5-6 10-1 4 6-2 13l-8 7-8-7Q6 14 10 8q5-5 10 1z" fill="#f2d49a"/><path d="M15 14h.1M25 14h.1M16 19q4 3 8 0" fill="none"/>',
+  ),
+  cuco: B(
+    0,
+    'Cuco de pared',
+    '+20 % de daño. Se rompe si bajas del 25 % de vida',
+    '+20 %',
+    '<path d="M20 3 37 17H3z" fill="#7a4a2a"/><path d="M8 17h24v14H8z" fill="#c98a4b"/><circle cx="20" cy="23" r="5.6" fill="#fff"/><path d="M20 20v3h3M14 31v6M26 31v4" fill="none"/>',
+  ),
   villancico: B(
     1,
     'Villancico pegadizo',
@@ -151,6 +207,34 @@ const BOTIN = {
     '+2 s y +15 %',
     '<path d="M10 12h20v20H10z" fill="#fff"/><path d="M10 12 15 7h20v20l-5 5M30 12l5-5" fill="#d9e8fb"/>',
   ),
+  caramelo: B(
+    1,
+    'Caramelo duro',
+    'El bastón rebota hacia otro enemigo (140 %)',
+    '+1 rebote',
+    '<path d="M12 14 3 9v22l9-5M28 14l9-5v22l-9-5" fill="#fff"/><circle cx="20" cy="20" r="10" fill="#e2323a"/><path d="M13 15q7 3 8 14M20 11q6 5 7 12" stroke="#fff" stroke-width="3" fill="none"/>',
+  ),
+  carambano: B(
+    1,
+    'Carámbano',
+    '8 % de congelar 2 s. Patear a un congelado lo hace estallar (400 %)',
+    '+8 % y +100 %',
+    '<path d="M6 5h28l-4 11-3-2-6 23-7-20-4 4z" fill="#9fe0ff"/><path d="m18 11 2 11" stroke="#fff" stroke-width="3" fill="none"/>',
+  ),
+  iman: B(
+    1,
+    'Imán de nevera',
+    'El gancho arrastra también a los que haya a 4 m',
+    '+1,5 m',
+    '<path d="M7 6h9v14a4 4 0 0 0 8 0V6h9v14a13 13 0 0 1-26 0z" fill="#e2323a"/><path d="M7 6h9v7H7zM24 6h9v7h-9z" fill="#fff"/>',
+  ),
+  nevada: B(
+    1,
+    'Bola de nieve',
+    'Cada tercera patada lanza una bola que crece y arrolla (200 %)',
+    '+100 %',
+    '<circle cx="23" cy="21" r="13" fill="#fff"/><path d="M14 26q8 5 17-1M16 15q4-4 8-3M3 12h6M2 20h5M4 28h5" fill="none"/>',
+  ),
   rosco: B(
     2,
     'Roscón de Reyes',
@@ -185,6 +269,27 @@ const BOTIN = {
     'Los críticos hacen caer una estrella (600 %)',
     '+400 %',
     '<path d="m20 3 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd21f"/>',
+  ),
+  decimo: B(
+    2,
+    'Décimo premiado',
+    'Todo lo que va por suerte se tira dos veces',
+    'otra tirada',
+    '<path d="M4 10h32v7q-4 3 0 6v7H4v-7q4-3 0-6z" fill="#ffd21f"/><path d="M11 16h9M11 24h16M28 10v4M28 26v4" fill="none"/>',
+  ),
+  medianoche: B(
+    2,
+    'Medianoche',
+    'En tiempo lento tus golpes se guardan. Al acabar estallan juntos, un 50 % más fuertes',
+    '+50 %',
+    '<circle cx="20" cy="20" r="15" fill="#2a2360"/><path d="M20 21V9M20 21l4-8" stroke="#ffd21f" stroke-width="3.6"/><path d="M35 20h-3M20 35v-3M5 20h3" stroke="#fff" stroke-width="3" fill="none"/>',
+  ),
+  mascara: B(
+    2,
+    'Máscara de Krampus',
+    '25 % de que el que cae se levante y pelee por ti 14 s. Dos como mucho',
+    '+1 a la vez',
+    '<path d="M10 14Q2 11 4 2q3 6 10 7M30 14q8-3 6-12-3 6-10 7" fill="#f4e6c8"/><path d="M9 11q11-6 22 0 1 12-4 19l-7 7-7-7Q8 23 9 11z" fill="#a8322a"/><path d="m13 18 5 2M27 18l-5 2M15 27q5 4 10 0" fill="none"/>',
   ),
 };
 /** Icono de un objeto o de una habilidad. */
