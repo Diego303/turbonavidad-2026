@@ -101,6 +101,7 @@ class Senales {
     this.discos = Array.from({ length: 24 }, () =>
       capa(calco(new T.RingGeometry(0, 1, 40, 6).rotateX(-Math.PI / 2)), { k: { value: 0 }, g: { value: 0 } }, DISCO, 4),
     );
+    this.iD = 0; // por qué disco se empieza a buscar
     this.franjas = Array.from({ length: 4 }, () =>
       capa(calco(new T.PlaneGeometry(1, 1, 2, 16).rotateX(-Math.PI / 2).translate(0, 0, 0.5)), { k: { value: 0 } }, FRANJA, 4),
     );
@@ -140,26 +141,18 @@ class Senales {
       w = J.w;
     this.barras();
     this.sueltos();
-    /* círculos de aviso */
-    const l = J.marcas.filter((q) => q.r);
-    this.discos.forEach((o, i) => {
-      const q = l[i];
-      o.visible = !!q;
-      if (!q) return;
-      if (o.q !== q) {
-        o.q = q;
-        o.geometry.posa(w, q.marca.x, q.marca.z, q.r);
-        o.material.uniforms.g.value = 0.3 / q.r;
-      }
-      o.material.uniforms.k.value = q.t / q.fin;
-    });
+    this.avisos();
     /* por dónde va a embestir */
     this.franjas.forEach((o, i) => {
       const m = r.jefes[i],
         F = m?.franja;
       o.visible = !!F;
       if (!F) return;
-      o.geometry.posa(w, F.x, F.z, F.ancho, F.largo, F.yaw);
+      /* las vías del tren no se mueven: con una vez basta */
+      if (o.x !== F.x || o.z !== F.z || o.yaw !== F.yaw || o.largo !== F.largo) {
+        o.geometry.posa(w, F.x, F.z, F.ancho, F.largo, F.yaw);
+        ({ x: o.x, z: o.z, yaw: o.yaw, largo: o.largo } = F);
+      }
       o.material.uniforms.k.value = clamp(F.k, 0, 1);
     });
     const c = r.cen;
@@ -176,6 +169,29 @@ class Senales {
     }
     this.radio = ra;
     if (r.fase === 'listo') this.haz.material.uniforms.c.value = VERDE;
+  }
+  /** Círculos de aviso. Cada uno conserva su disco hasta que acaba: colocarlo son 287 alturas y un envío a la gráfica. */
+  avisos() {
+    const l = this.rie.J.marcas,
+      D = this.discos;
+    for (const o of D) {
+      if (o.q && !l.includes(o.q)) o.q = null;
+      o.visible = !!o.q;
+      if (o.q) o.material.uniforms.k.value = o.q.t / o.q.fin;
+    }
+    for (const q of l) {
+      if (!q.r || D.some((o) => o.q === q)) continue;
+      /* por turno: el que se acaba de soltar puede estar aún en la gráfica */
+      for (let i = 0; i < D.length && D[this.iD].q; i++) this.iD = (this.iD + 1) % D.length;
+      const o = D[this.iD];
+      if (o.q) break;
+      this.iD = (this.iD + 1) % D.length;
+      o.q = q;
+      o.visible = true;
+      o.geometry.posa(this.rie.J.w, q.marca.x, q.marca.z, q.r);
+      o.material.uniforms.g.value = 0.3 / q.r;
+      o.material.uniforms.k.value = q.t / q.fin;
+    }
   }
   /** Migas de mazapán y el hielo que sujeta a los congelados. */
   sueltos() {

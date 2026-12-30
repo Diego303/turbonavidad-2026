@@ -277,6 +277,15 @@ class Falso extends Malo {
     this.c.boca = null;
   }
 }
+/** Las tres articulaciones de cada brazo y de cada pierna, y de qué lado van. */
+const BRAZOS = [
+    [3, 4, 5, -1],
+    [6, 7, 8, 1],
+  ],
+  PIERNAS = [
+    [9, 10, 11, -1],
+    [12, 13, 14, 1],
+  ];
 /** Tres bolas de nieve sobre las 15 articulaciones de siempre: anda a saltos y las piernas van dentro de la de abajo. */
 function posaNieve(c, dt) {
   const s = c.esc,
@@ -299,20 +308,14 @@ function posaNieve(c, dt) {
   L(0, 0.42 + sal, 0, j[0]);
   L(va, 1.12 + sal * 1.12, 0.02 * mv + ya * 0.12, j[1]);
   L(va * 1.6, 1.62 + sal * 1.2, 0.05 * mv + ya * 0.18 - atras * 0.08, j[2]);
-  for (const [h, r, t, i] of [
-    [3, 4, 5, -1],
-    [6, 7, 8, 1],
-  ]) {
+  for (const [h, r, t, i] of BRAZOS) {
     const a = i > 0 ? atras : 0,
       b = i > 0 ? ya : 0;
     L(i * 0.33, 1.22 + sal, 0, j[h]);
     L(i * lerp(0.6, 0.5, a + b), 1.34 + sal + alza * 0.5 + a * 0.2, lerp(0.02, -0.2, a) + b * 0.25, j[r]);
     L(i * lerp(0.86, 0.4, a + b), 1.5 + sal + alza + a * 0.35 - b * 0.15, lerp(0.05, -0.42, a) + b * 0.62, j[t]);
   }
-  for (const [h, r, t, i] of [
-    [9, 10, 11, -1],
-    [12, 13, 14, 1],
-  ]) {
+  for (const [h, r, t, i] of PIERNAS) {
     L(i * 0.15, 0.36 + sal, 0, j[h]);
     L(i * 0.16, 0.22 + sal, 0, j[r]);
     L(i * 0.16, 0.1 + sal, 0.04, j[t]);

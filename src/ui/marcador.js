@@ -25,6 +25,8 @@ class Marcador {
     this.ya = {};
     this.tramo = -1;
     this.tF = 0;
+    this.ico = new Map(); // iconos de lo que lleva: su elemento y cuántos dice
+    $('rI').textContent = '';
     $('rF').classList.remove('v');
   }
   /** ¿Ha cambiado `v` desde la última vez? */
@@ -114,11 +116,10 @@ class Marcador {
     this.texto('rPs', l.s);
     if (this.cambia('caro', l.no)) $('rPs').classList.toggle('no', l.no);
     _p.set(c.p.x, c.p.y + c.D.alto, c.p.z).project(cam);
-    /* que no se salga por los lados ni por arriba. El alto se mide solo cuando cambia lo escrito */
-    if (this.cambia('altoP', l.n + l.s)) this.alP = e.offsetHeight + 8;
+    /* que no se salga por los lados ni por arriba. El -100 % es su alto: así no hay que medirlo */
     const x = clamp(((_p.x + 1) / 2) * innerWidth, 150, innerWidth - 150),
-      y = Math.max(((1 - _p.y) / 2) * innerHeight, this.alP);
-    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      y = ((1 - _p.y) / 2) * innerHeight;
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,max(-100%,${(8 - y).toFixed(1)}px))`;
   }
   /** La habilidad de la X y cuánto le falta. */
   loca() {
@@ -144,20 +145,39 @@ class Marcador {
   objetos() {
     const r = this.rie,
       l = [...r.R.pac, ...r.R.orden.filter((k) => r.n(k))];
-    if (this.cambia('inv', l.map((k) => k + r.n(k)).join())) {
-      /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
-      const e = $('rI'),
-        [, t, c] = TALLA.find(([n]) => l.length <= n);
+    if (!this.cambia('inv', l.map((k) => k + r.n(k)).join())) return;
+    /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
+    const e = $('rI'),
+      [, t, c] = TALLA.find(([n]) => l.length <= n);
+    if (this.cambia('talla', t)) {
       e.style.setProperty('--l', t + 'px');
       e.style.setProperty('--n', c);
       e.classList.toggle('mini', t < 30);
-      e.innerHTML = l
-        .map(
-          (k) =>
-            `<div style="--c:${colBotin(k)}" title="${PACTOS[k] ? `${PACTOS[k].n}: ${PACTOS[k].b}. ${PACTOS[k].m}` : `${BOTIN[k].n}: ${BOTIN[k].d}`}">${icoBotin(k)}${r.n(k) > 1 ? `<b>${r.n(k)}</b>` : ''}</div>`,
-        )
-        .join('');
     }
+    /* solo se toca lo que cambia: rehacer cuarenta dibujos por cada objeto que se coge se nota */
+    for (const [k, q] of this.ico)
+      if (!l.includes(k)) {
+        q.e.remove();
+        this.ico.delete(k);
+      }
+    l.forEach((k, i) => {
+      const n = r.n(k);
+      let q = this.ico.get(k);
+      if (!q) {
+        const d = document.createElement('div'),
+          p = PACTOS[k];
+        d.style.setProperty('--c', colBotin(k));
+        d.title = p ? `${p.n}: ${p.b}. ${p.m}` : `${BOTIN[k].n}: ${BOTIN[k].d}`;
+        d.innerHTML = icoBotin(k);
+        this.ico.set(k, (q = { e: d, n: 1 }));
+      }
+      if (q.n !== n && (q.n > 1 || n > 1)) {
+        q.e.querySelector('b')?.remove();
+        if (n > 1) q.e.append(Object.assign(document.createElement('b'), { textContent: n }));
+      }
+      q.n = n;
+      if (e.children[i] !== q.e) e.insertBefore(q.e, e.children[i] || null);
+    });
   }
   /** Qué es lo que acaba de coger. */
   ficha(dt) {

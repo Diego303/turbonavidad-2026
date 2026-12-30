@@ -78,7 +78,11 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **Todo daño de un objeto va por `Riesgo.sec`,** con quién lo ha hecho y la cadena. Por ahí pasa el tope de rebotes por paso; restar vida a mano se lo salta.
 - **Un jefe que no es persona es un `Bulto`** (`bultos.js`): sus mallas se montan escondidas al empezar la etapa y él las mueve en `c.pon`. Si a ratos no le duele nada, `cubre()`; si algo pasa al recibir, `duele(d)`; si marca una franja en el suelo, `franja`.
 - **Un enemigo, objeto o jefe nuevo lleva su ficha** en `ui/fichas.js`: hay una prueba.
-- **Los efectos de sonido repetidos se recortan** (`JUNTOS` en `audio.js`): dos iguales a la vez como mucho. Cada uno crea sus nodos, y veinte a la vez se comían medio fotograma.
+- **Los efectos de sonido repetidos se recortan** (`JUNTOS` en `audio.js`): dos iguales a la vez como mucho. Cada uno crea sus nodos, y veinte a la vez se comían medio fotograma. Además se recortan las voces flojas a partir de unas 200 por segundo (`VOZ`): los golpes fuertes y lo que llama a `aparta` o a `sitio` siempre pasan. Lo que suena por cada enemigo o cada rebote va en `S`, no con `ton` suelto.
+- **Un lienzo 2D pequeño lleva `willReadFrequently`.** Sin eso lo pinta la gráfica, y la primera vez que salía un icono se paraba unos 50 ms.
+- **A media partida no se mide la página** (`offsetWidth`, `getBoundingClientRect`): obliga a recolocarla entera. Una animación se reinicia con `getAnimations()`.
+- **Lo que solo sale al final de la etapa se moldea al empezar** (`moldea` en `locuras.js`): trineo, puerta y la casa de Krampus.
+- **Quien pueda llegar a media etapa tiene que estar en `def.vienen`:** si no, su cuerpo se hace en ese momento. Hay una prueba.
 - **En el marcador se escribe con `pon`,** que no toca la página si el valor es el mismo.
 - **El rendimiento se mide con la gráfica real y en ventana,** no solo con el cálculo. La primera carga, con un perfil de navegador nuevo: el de siempre ya lo tiene todo compilado.
 

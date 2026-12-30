@@ -13,7 +13,7 @@
  */
 import { BOTIN, LOCAS, sacaBotin } from './botin.js';
 import { FORMA } from '../mundo/piezas-riesgo.js';
-import { LOCURAS, suelto } from './locuras.js';
+import { LOCURAS, moldea, suelto } from './locuras.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { PACTOS, ofrece } from './pactos.js';
 import { VOCES } from './guion.js';
@@ -416,6 +416,9 @@ class Cosas {
       t.m.rotation.y = -Math.PI / 4;
       this.tri = { p: t.p, m: t.m, ya: true };
     }
+    /* lo que sale al acabar la etapa, moldeado ya */
+    const { puerta, jefe } = rie.J.def;
+    for (const k of ['trineo', ...(puerta ? ['puerta'] : []), ...(jefe === 'krampus' ? ['casa', 'fuego'] : [])]) moldea('r-' + k, FORMA[k]);
     rie.J.w.cg = null;
   }
   de(k) {

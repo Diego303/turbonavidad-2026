@@ -1299,12 +1299,14 @@ body:not(.riesgo) #hX,
   border-top: 0;
   margin-bottom: 4px;
 }
+/* cada uno en su capa: se pinta una vez y luego solo se mueve */
 .fl {
   position: absolute;
   left: 0;
   top: 0;
   white-space: nowrap;
   font-weight: 700;
+  will-change: transform;
 }
 .fl.tx {
   font: var(--peso) 27px/1 var(--f);

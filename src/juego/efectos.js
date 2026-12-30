@@ -156,13 +156,15 @@ class Efectos {
   }
   congela(m) {
     const J = this.J;
-    if (!m.hiel) J.ono('¡CRIC!', m.b.p, 'p');
+    if (!m.hiel) {
+      J.ono('¡CRIC!', m.b.p, 'p');
+      S.hiela();
+    }
     m.hiel = J.t + EFE.hielo.t;
     m.atur = Math.max(m.atur, EFE.hielo.t);
     m.ap = m.gA = m.c.golpeA = 0;
     m.c.boca = null;
     m.c.hiela(true);
-    ton(1500, 0.12, 0.05, 'triangle', 700);
   }
   estallaHielo(m, k, cad) {
     this.deshiela(m);
@@ -300,7 +302,7 @@ class Efectos {
       this.rie.sec(b, this.rie.dano * EFE.salto.d, 'villancico', cad);
       a = b;
     }
-    if (ya.size > 1) for (let i = 0; i < 3; i++) ton(880 * Math.pow(1.2, i), 0.14, 0.05, 'triangle', 0, i * 0.05);
+    if (ya.size > 1) S.notas();
   }
   /** El que está en pie más cerca de `p`. */
   cerca(p, r, vale = () => true) {

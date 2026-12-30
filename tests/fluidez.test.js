@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { monta } from './ayuda.js';
+import { anda, calma, monta, montaRiesgo } from './ayuda.js';
 import { H } from '../src/juego/partida.js';
 import { E, olvida } from '../src/nucleo/entrada.js';
 import { JUG } from '../src/actores/jugador.js';
+import { RIE } from '../src/juego/riesgo.js';
+import { TRAVESURAS } from '../src/juego/travesuras.js';
+import { v3 } from '../src/nucleo/util.js';
 
 /** Avanza como el bucle real, a `fps`, y devuelve lo que se mueve en pantalla cada fotograma. */
 function filma(j, q, ts, n, fps = 60) {
@@ -95,4 +98,90 @@ test('una explosión vuelve a mover a un caído que ya estaba quieto', () => {
   j.empuja(m, p.clone().add(new Vector3(1, 0, 0)), 5);
   for (let i = 0; i < 20; i++) m.c.verlet(j.w, 1 / 60);
   assert.ok(m.c.jv && m.c.j[0].distanceTo(p) > 0.3);
+});
+
+test('nadie llega a media etapa sin tener ya hecho su cuerpo', () => {
+  const traje = (j) => {
+    const trae = j.tropa.trae.bind(j.tropa),
+      l = [];
+    j.tropa.trae = (t) => {
+      if (!j.tropa.mi[t]) l.push(t);
+      trae(t);
+    };
+    return () => {
+      for (const m of j.malos) if (!m.c.mallas && !j.tropa.mi[m.c.tipo]) l.push(m.c.tipo);
+      return [...new Set(l)];
+    };
+  };
+  for (const [etapa, sem, tra] of [
+    [1, 5],
+    [5, 8],
+    [2, 3, ['bando']],
+    [3, 4, ['bando']],
+    [6, 7, Object.keys(TRAVESURAS)],
+  ]) {
+    const j = montaRiesgo(etapa, sem, 'dura', { tra }),
+      r = j.rie,
+      falta = traje(j),
+      p = j.jug.b.p;
+    j.pupa = () => {};
+    r.R.t = 900; // que ya manden a todos
+    /* lo que trae gente: el desafío, el cencerro, los jefes y el director */
+    r.desafio({ p, az: () => 0.99 });
+    r.refuerzo();
+    r.mont = true;
+    r.jefe(p.x, p.z);
+    anda(j, 6, () => (r.cred = 200));
+    assert.deepEqual(falta(), [], `etapa ${etapa}, semilla ${sem}, ${tra || 'sin travesuras'}`);
+  }
+});
+
+test('cada aviso del suelo se coloca una sola vez, aunque acaben otros antes', () => {
+  const j = calma(),
+    s = j.rie.senal,
+    p = j.jug.b.p;
+  let n = 0;
+  for (const o of s.discos) {
+    const f = o.geometry.posa;
+    o.geometry.posa = (...a) => (n++, f(...a));
+  }
+  for (let i = 0; i < 8; i++) j.avisa(v3(p.x + i, p.y, p.z), 0.2 + i * 0.1, () => {}, 2);
+  s.dibuja(0.016);
+  assert.equal(n, 8);
+  anda(j, 0.45, () => s.dibuja(0.008));
+  const quedan = j.marcas.filter((q) => q.r).length;
+  assert.ok(quedan > 2 && quedan < 8, `quedan ${quedan}`);
+  assert.equal(n, 8, 'los que siguen no se recolocan');
+  assert.equal(s.discos.filter((o) => o.visible).length, quedan);
+  /* el siguiente no reutiliza el que se acaba de soltar: puede estar aún en la gráfica */
+  const suelto = s.discos.findIndex((o) => !o.q);
+  j.avisa(v3(p.x, p.y, p.z), 1, () => {}, 3);
+  s.dibuja(0.016);
+  assert.equal(n, 9);
+  assert.equal(s.discos[suelto].q, null);
+  /* con más avisos que discos no falla, y al acabar todos no queda ninguno */
+  for (let i = 0; i < 40; i++) j.avisa(v3(p.x, p.y, p.z), 0.1, () => {}, 1);
+  s.dibuja(0.016);
+  assert.ok(s.discos.every((o) => o.visible));
+  anda(j, 1.2);
+  s.dibuja(0.016);
+  assert.ok(!s.discos.some((o) => o.visible));
+});
+
+test('en una matanza no se amontonan los caídos, y se va antes el que más tiempo lleva', () => {
+  const j = calma(),
+    r = j.rie,
+    p = j.jug.b.p,
+    caidos = () => j.malos.filter((m) => m.ko);
+  for (let i = 0; i < 60; i++) {
+    const m = r.nace('pala', p.x + 5, p.z + (i % 7));
+    m.piensa = () => {};
+    m.vida = 1;
+    m.cae(v3(1, 0, 0), 5, 3, 'fuego', 1);
+    for (const q of caidos()) q.c.rag.t += 0.05; // sin dibujar no les pasa el tiempo
+    anda(j, 0.05);
+    assert.ok(caidos().length <= RIE.caidos + 1, `${caidos().length} caídos`);
+    assert.ok(j.malos.includes(m), 'el recién tumbado sigue ahí');
+  }
+  assert.ok(caidos().length >= RIE.caidos - 1);
 });

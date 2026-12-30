@@ -522,10 +522,10 @@ class Partida {
     if (!hayDOM) return;
     const g = $('gran');
     g.textContent = s;
-    g.classList.remove('va');
-    void g.offsetWidth;
     g.style.setProperty('--t', t + 's');
     g.classList.add('va');
+    /* desde el principio, sin obligar a recolocar la página a mitad del cuadro */
+    for (const a of g.getAnimations()) ((a.currentTime = 0), a.play());
   }
 
   /* ── combate ── */

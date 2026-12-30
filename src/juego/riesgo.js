@@ -40,6 +40,8 @@ const RIE = {
     [9.5, 26],
     [14, 28],
   ],
+  /** Caídos en el suelo, como mucho: cada uno se dibuja igual que uno en pie. */
+  caidos: 24,
   /** Cúpulas: segundos dentro para cargarlas y radio. La baliza tarda `cupulaMas` más por etapa. */
   cupula: 45,
   cupulaMas: 4,
@@ -249,7 +251,7 @@ const defRiesgo = (R) => {
         ? quien
         : ['tira', 'pala', 'tira', ...quien.slice(2).filter((k) => RIE.desde[k] <= Math.pow(RIE.etapa, e - 1) * (e > 1 ? 1.4 : 1))],
     /* lo que se deja preparado al montar la etapa: a media partida no se crea nada */
-    vienen: [...quien, 'falso', ...[jefe, jefe2].flatMap((k) => [JEFES[k].tipo, ...(JEFES[k].trae || [])]).filter(Boolean)],
+    vienen: [...quien, 'pala', 'falso', ...[jefe, jefe2].flatMap((k) => [JEFES[k].tipo, ...(JEFES[k].trae || [])]).filter(Boolean)],
     enemigos: 56,
     ayudas: EFE.ayuda.tope,
     cad: 1,
@@ -599,9 +601,17 @@ class Riesgo {
   get prisa() {
     return this.fase === 'carga' || this.fase === 'jefe';
   }
-  /** Quita de la escena al que lleve más tiempo en el suelo. Los bastones que tuviera clavados vuelven. */
+  /** Quita de la escena al que lleve más tiempo en el suelo, si lleva al menos `t`. Los bastones que tuviera clavados vuelven. */
   barre(t = 0) {
-    const m = this.J.malos.find((q) => q.ko && !(q.c.rag?.t < t));
+    let m = null,
+      mm = -1;
+    for (const q of this.J.malos) {
+      const s = q.ko ? (q.c.rag?.t ?? 99) : -1;
+      if (s >= t && s > mm) {
+        mm = s;
+        m = q;
+      }
+    }
     if (m) this.retira(m);
     return !!m;
   }
@@ -1038,7 +1048,9 @@ class Riesgo {
       mira = (this.tV -= dt) < 0,
       p = J.jug.b.p;
     if (mira) this.tV = 0.5;
+    let caidos = 0;
     for (const m of J.malos) {
+      if (m.ko) caidos++;
       if (m.barra > 0) m.barra -= dt;
       m.kv = (J.t < m.brio ? REV.tambor.vel : 1) * corre;
       /* al cuaderno, en cuanto se le tiene cerca */
@@ -1048,7 +1060,8 @@ class Riesgo {
       }
       if (m.el) this.pasoElite(m, dt);
     }
-    if (J.malos.length > 30) this.barre(3);
+    if (caidos > RIE.caidos) this.barre();
+    else if (J.malos.length > 30) this.barre(3);
   }
   /** Lo que hacen por su cuenta dos de los élites. */
   pasoElite(m, dt) {

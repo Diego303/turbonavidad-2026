@@ -75,11 +75,15 @@ class Motas {
       q.x += q.vx * dt;
       q.y += q.vy * dt;
       q.z += q.vz * dt;
-      if (q.g > 3 && q.y < w.h(q.x, q.z) + 0.03) {
-        q.y = w.h(q.x, q.z) + 0.03;
-        q.vy *= -0.35;
-        q.vx *= 0.6;
-        q.vz *= 0.6;
+      /* solo al bajar: la altura del suelo es lo más caro de una mota */
+      if (q.g > 3 && q.vy < 0) {
+        const y = w.h(q.x, q.z) + 0.03;
+        if (q.y < y) {
+          q.y = y;
+          q.vy *= -0.35;
+          q.vx *= 0.6;
+          q.vz *= 0.6;
+        }
       }
       const e = Math.max(0, q.l / q.m);
       l[n++] = q.x;

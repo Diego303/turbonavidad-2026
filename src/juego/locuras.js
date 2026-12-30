@@ -25,9 +25,11 @@ import { reno } from '../mundo/piezas.js';
 
 /* ── herramientas comunes ── */
 const FORMAS = {};
+/** La forma `k`, que se guarda. Pedirla al montar el nivel evita moldearla a media partida. */
+const moldea = (k, f) => (FORMAS[k] ??= f().geo());
 /** Malla suelta en la escena. Con `k`, la forma se guarda: poner una habilidad cada 15 s no puede costar un tirón. */
 const suelto = (J, f, mat = MAT.objeto, k) => {
-  const g = k ? (FORMAS[k] ??= f().geo()) : f().geo(),
+  const g = k ? moldea(k, f) : f().geo(),
     m = new T.Mesh(g, mat);
   m.userData.comun = !!k;
   m.castShadow = m.receiveShadow = true;
@@ -135,7 +137,7 @@ const palabra = (s) =>
     let t = null;
     if (hayDOM) {
       const c = document.createElement('canvas'),
-        q = c.getContext('2d');
+        q = c.getContext('2d', { willReadFrequently: true }); // sin acelerar, como en `cromos.js`
       c.height = 176;
       c.width = Math.round((l / h) * 176);
       q.font = '400 126px Bangers, sans-serif';
@@ -1112,6 +1114,7 @@ export {
   formaTrineo,
   libera,
   lleva,
+  moldea,
   muro,
   pasoRestos,
   ponLoc,

@@ -478,6 +478,8 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 | Luces      | Las 16 más importantes de las que se ven, contando el fogonazo                                                                                                               |
 | Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                     |
 | Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista            |
+| Caídos     | En Riesgo, 24 en el suelo como mucho: cada uno cuesta lo mismo que uno en pie                                                                                                |
+| Sonido     | A partir de unas 200 voces nuevas por segundo se callan las flojas. Los golpes fuertes y los avisos pasan siempre                                                            |
 | Partículas | 1800 como máximo, más 160 trozos                                                                                                                                             |
 | Descarga   | Unos 0,4 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo                            |
 

@@ -66,7 +66,7 @@ nivel del enemigo = 1 + (coeficiente − 1) / 0,4
 
 Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con el coeficiente el ritmo de llegada, cuántos disparan a la vez, los precios y, desde 1,9, los enemigos de élite. Tramos: Fresquito, Rasca, Helada, Ventisca, Bajo cero, Glaciar, Cero absoluto y Jo, jo, jo.
 
-Enemigos a la vez: hasta 20, y 22, 24, 26 y 28 en los cuatro últimos tramos.
+Enemigos a la vez: hasta 20, y 22, 24, 26 y 28 en los cuatro últimos tramos. En el suelo quedan 24 caídos como mucho: después desaparece el que más tiempo lleve.
 
 ### Las ocho noches
 

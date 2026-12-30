@@ -1,7 +1,7 @@
 /** Los efectos de sonido cuando se amontonan. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { A, S } from '../src/nucleo/audio.js';
+import { A, S, ton } from '../src/nucleo/audio.js';
 
 /** Un equipo de sonido de mentira que cuenta lo que se crea. */
 const finge = () => {
@@ -48,4 +48,30 @@ test('sonido: de un mismo efecto suenan dos a la vez como mucho; uno más fuerte
   A.ctx = A.mus = null;
   S.golpe();
   assert.equal(van(), 0);
+});
+
+test('sonido: hay un tope de voces por segundo, y ni los golpes fuertes ni los avisos se quedan fuera', () => {
+  const van = finge();
+  let n = 0;
+  /* cuatro segundos pidiendo mil notas por segundo */
+  for (let i = 0; i < 400; i++) {
+    A.ctx.currentTime = 1 + i * 0.01;
+    for (let k = 0; k < 10; k++) ton(900, 0.1, 0.05);
+    n += van();
+  }
+  assert.ok(n > 700 && n < 900, `${n} voces`);
+  for (let k = 0; k < 60; k++) ton(900, 0.1, 0.05);
+  van();
+  ton(900, 0.1, 0.05);
+  assert.equal(van(), 0, 'no cabe otra floja');
+  ton(110, 0.2, 0.36);
+  assert.equal(van(), 1, 'una fuerte, sí');
+  S.alerta();
+  assert.equal(van(), 2, 'y el aviso entero');
+  for (let k = 0; k < 60; k++) ton(900, 0.1, 0.05);
+  van();
+  S.meta();
+  assert.equal(van(), 4, 'y las cuatro notas de la meta');
+  A.on = false;
+  A.ctx = A.mus = null;
 });
