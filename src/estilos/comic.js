@@ -42,6 +42,7 @@ const E_COMIC = {
       float b=borde(p+wo*.7,1.35*g);float gz=(id>.5&&id<.9)?1.:.92;c=mix(c,vec3(.055,.04,.10),b*gz);
       vec3 bl=texture(tB,p).rgb;c+=bl*.12*vec3(1.,.8,.5);
       /* líneas de velocidad durante el tiempo lento */if(lento>.01){vec2 r=(u-foco.xy)*vec2(re.x/re.y,1.);float a=atan(r.y,r.x),n=vn(vec2(a*34.,floor(ti*9.)*7.)),k=step(.62,n)*smoothstep(.36+.2*n,.95,length(r));c=mix(c,vec3(lum(c))*vec3(1.,.93,.72),lento*.45);c=mix(c,vec3(.06,.04,.12),k*lento);}
+      /* fuera de la cúpula: gris por todas partes, menos lo rojo, que son avisos, y un marco rojo de tinta que late */if(fuera>.01){float r=length((u-.5)*vec2(1.,.92)),k=smoothstep(.40,.66,r+.018*sin(ti*5.)+.05*(vn(gl_FragCoord.xy/(26.*g))-.5))*fuera;c=mix(c,vec3(lum(c))*vec3(1.,.93,.95),.72*fuera*(1.-smoothstep(.18,.42,c.r-max(c.g,c.b))));c=mix(c,vec3(.80,.06,.09)*(.45+.55*lum(c)),k*.8);}
       /* golpe: estrella de tinta alrededor del impacto */if(gol.z>.01){vec2 r=(u-gol.xy)*vec2(re.x/re.y,1.);float l=length(r),a=atan(r.y,r.x),n=vn(vec2(a*9.+gol.x*50.,3.)),d=.05+.09*gol.z*(.5+n),k=step(.56,vn(vec2(a*17.+gol.y*90.,8.)))*step(d*.75,l)*step(l,d*1.9);c=mix(c,mix(vec3(1.,.96,.7),vec3(.06,.04,.12),step(.5,fract(a*7.))),k*step(.12,gol.z));}
       /* el ambiente tiñe el escenario; a los personajes, solo un poco */c*=(.985+.03*vn(gl_FragCoord.xy/1.7))*(id>.5?mix(vec3(1.),tono,.35):tono);sal=vec4(fin(pow(max(c,vec3(0.)),vec3(.80)),vec3(1.3,.08,.1)),1.);}`,
 };

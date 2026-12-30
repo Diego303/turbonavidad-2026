@@ -159,9 +159,11 @@ const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
   s.start(t, rnd(1.4));
   s.stop(t + d + 0.02);
 };
-/** Ahoga o abre el sonido global (0 = normal, 1 = tiempo lento). */
-const ahoga = (k) => {
-  if (A.fil) for (const f of [A.fil, A.filM]) f.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+/** Ahoga o abre el sonido (0 = normal, 1 = tiempo lento). `m`: la música, si va por su cuenta. */
+const ahoga = (k, m = k) => {
+  if (!A.fil) return;
+  A.fil.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+  A.filM.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(m, 0.5)), A.ctx.currentTime, 0.05);
 };
 const S = {
   paso(v = 1) {
@@ -299,6 +301,22 @@ const S = {
   /** Tres notas que suben: el villancico pasa de uno a otro. */
   notas() {
     for (let i = 0; i < 3; i++) ton(880 * Math.pow(1.2, i), 0.14, 0.05, 'triangle', 0, i * 0.05);
+  },
+  /** Cardo sale de la cúpula, y vuelve a entrar. */
+  fuera() {
+    aparta(0.6, 0.4);
+    ton(330, 0.5, 0.16, 'sawtooth', 82, 0, 0.5);
+    ton(660, 0.4, 0.05, 'triangle', 165, 0.02, 0.5);
+  },
+  dentro() {
+    ton(196, 0.26, 0.12, 'triangle', 392, 0, 0.4);
+    ton(587, 0.3, 0.06, 'sine', 0, 0.12, 0.6);
+  },
+  /** Remate con gracia: dos notas, más arriba cuanto más larga es la racha. */
+  remate(n = 1) {
+    const f = 784 * Math.pow(1.189, n - 1);
+    ton(f, 0.16, 0.08, 'triangle', 0, 0.03, 0.4);
+    ton(f * 1.5, 0.26, 0.08, 'triangle', 0, 0.1, 0.5);
   },
   hiela() {
     ton(1500, 0.12, 0.05, 'triangle', 700);

@@ -41,7 +41,7 @@ Partida que acaba cuando uno quiere: cada vez que cae Krampus se puede volver a 
 1. Se nace en un borde. La flecha marca la baliza, que siempre está lejos.
 2. Se explora: patrullas, cofres y altares. **Todo se abre a patadas**, y la patada paga.
 3. Objetivo. Se alternan dos:
-   - **Baliza** (etapas impares): al patearla sale el jefe y se abre una cúpula de 11 m. Solo carga con Cardo dentro: 45 s, y 4 más por etapa. Hace falta cargarla y acabar con el jefe.
+   - **Baliza** (etapas impares): al patearla sale el jefe y se abre una cúpula de 11 m. Solo carga con Cardo dentro: 45 s, y 4 más por etapa. Fuera se apaga la música, la página pierde el color y se enrojecen los bordes; vale también para los tótems. Hace falta cargarla y acabar con el jefe.
    - **Tótems** (etapas pares): tres cúpulas de 7 m y 13 s cada una. Al encender la tercera sale el jefe.
 4. Baja el trineo. Desde ese momento no llegan más enemigos, pero el reloj sigue. Una patada al trineo lleva a la etapa siguiente; si ha salido la puerta de la tienda, se puede pasar antes por ella. **Las galletas sin gastar se pierden**, y el letrero lo avisa; los objetos que queden por el suelo se recogen solos.
 
@@ -66,7 +66,37 @@ nivel del enemigo = 1 + (coeficiente − 1) / 0,4
 
 Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con el coeficiente el ritmo de llegada, cuántos disparan a la vez, los precios y, desde 1,9, los enemigos de élite. Tramos: Fresquito, Rasca, Helada, Ventisca, Bajo cero, Glaciar, Cero absoluto y Jo, jo, jo.
 
+`Dificultad` también cuenta en la vida que vuelve sola: en Nevadita, un 50 % más; en Ventisca, un 40 % menos.
+
 Enemigos a la vez: hasta 20, y 22, 24, 26 y 28 en los cuatro últimos tramos. En el suelo quedan 24 caídos como mucho: después desaparece el que más tiempo lleve.
+
+### Cómo se pelea
+
+Números propios de Riesgo, en `RIE`. La historia sigue con los suyos.
+
+- **Bastones.** Manteniendo pulsado sale uno cada 0,36 s, sin huecos: hay cuatro, y cada uno vuelve a los 1,35 s de salir de la mano. El brazo lanza al salir el bastón y carga mientras llega el siguiente. Con el café, todo a la vez y más deprisa. Sin bastones no hay gesto: parpadean los huecos del marcador. Con alguien pegado, puñetazo.
+- **Cuánto pegan.** Un bastón, el 85 % del daño; en la cabeza, el 130 %, y una patada, el 250 %. Un tirador o un pala aguantan de 2 a 7 bastones, según lo avanzada que vaya la partida: la patada es la que tumba.
+- **Aquí no hay sigilo.** Los guardias que patrullan te notan a 17 m si te tienen a la vista, miren donde miren, y tardan 0,35 s en reaccionar. Agachado, a la mitad. No hay conos. Cualquier golpe, también el de un objeto, despierta al momento a quien lo recibe y a los que estén a 15 m. El primero sobre uno tranquilo es crítico.
+- **Vida.** Vuelven 0,6 por segundo y 0,12 más por nivel. Subir de nivel da daño y sitio para más vida, pero **no cura**. Encender un tótem devuelve un 15 %.
+- **Galletas.** Cada baja paga entre 2 y 6; un bruto, 9. Los pagos suben con el frío menos que los precios (exponente 0,85 frente a 1,25): no da para abrirlo todo.
+
+### Remates
+
+Acabar con alguien de una forma vistosa añade **un 50 % de galletas y experiencia**. Encadenar remates distintos, con menos de 8 s entre uno y otro, sube la racha y el premio: ×2 y ×3. Repetir el mismo la deja en uno. Los jefes no cuentan.
+
+| Remate          | Cómo                                                              |
+| --------------- | ----------------------------------------------------------------- |
+| Gancho y patada | Tráelo con el gancho y acaba con él de una patada                 |
+| Aplastado       | Tráete un cajón con el gancho y que lo pille por el camino        |
+| Contra la pared | Mándalo de una patada contra un muro                              |
+| Dominó          | Que lo derribe otro cuerpo, pateado o a rastras del gancho        |
+| Petardazo       | Que le estalle un petardo, o el petardero que le mandas de vuelta |
+| Devuelto        | Devuélvele una brasa de una patada                                |
+| Al vuelo        | Patéalo en plena finta o llegando con el gancho                   |
+| Hecho añicos    | Congélalo y dale una patada                                       |
+| Torre abajo     | Patea el pie de su torre                                          |
+
+El gancho cuenta durante 2 s desde el tirón. Al acabar la partida sale cuántos se han hecho.
 
 ### Las ocho noches
 
@@ -80,7 +110,7 @@ Para cuando Ventisca se queda corta. La primera se abre al volver a casa en Vent
 | 4     | Los enemigos corren más                                  | +15 %                                         |
 | 5     | Te curas la mitad                                        | −50 %                                         |
 | 6     | Ganas menos galletas                                     | −25 %                                         |
-| 7     | Los enemigos atacan más seguido                          | −20 % de espera                               |
+| 7     | Los enemigos atacan más a menudo                         | −20 % de espera                               |
 | 8     | Cada golpe te quita vida máxima hasta la etapa siguiente | 30 % del golpe. Nunca baja del 30 % del total |
 
 Desde la quinta hay, además, un enemigo más a la vez por noche.
@@ -89,20 +119,20 @@ Desde la quinta hay, además, un enemigo más a la vez por noche.
 
 Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alguna puesta **no cuenta la marca ni se abren noches**.
 
-| Travesura     | Qué cambia                                     | Detalle                                                                    |
-| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
-| Cristal       | El triple de daño, un cuarto de vida           |                                                                            |
-| Enjambre      | El doble de enemigos, la mitad de vida         | 40 a la vez como mucho. Los jefes, enteros                                 |
-| Solo élites   | Todos lo son                                   | Con menos vida que un élite suelto: 1,7 veces la normal. Pagan 1,6         |
-| Aguinaldo     | Los enemigos sueltan objetos. No hay cofres    | 13 % cada uno; los élites, 40 %. Quedan tenderetes, altares y tienda       |
-| Un solo bando | En cada etapa, un único tipo de enemigo        | Cualquiera, desde la primera. Nunca cencerros ni tamborileros              |
-| Rencor        | Al caer, dejan un petardo encendido            | Avisa 1 s en el suelo. También daña a los suyos                            |
-| Con prisa     | El frío va el doble de rápido y pagan el doble |                                                                            |
-| A la carta    | Cada cofre te deja elegir uno de tres          | La primera patada paga y abre; la segunda se lleva el que tengas más cerca |
+| Travesura     | Qué cambia                                                    | Detalle                                                                    |
+| ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Cristal       | El triple de daño, pero un cuarto de la vida                  |                                                                            |
+| Enjambre      | El doble de enemigos, con la mitad de vida                    | 40 a la vez como mucho. Los jefes, enteros                                 |
+| Solo élites   | Todos los enemigos son élites                                 | Con menos vida que un élite suelto: 1,7 veces la normal. Pagan 1,6         |
+| Aguinaldo     | Los enemigos sueltan objetos. No hay cofres                   | 13 % cada uno; los élites, 40 %. Quedan tenderetes, altares y tienda       |
+| Un solo bando | En cada etapa, un único tipo de enemigo                       | Cualquiera, desde la primera. Nunca cencerros ni tamborileros              |
+| Rencor        | Los enemigos dejan un petardo encendido al caer               | Avisa 1 s en el suelo. También daña a los suyos                            |
+| Con prisa     | El frío sube el doble de rápido y los enemigos pagan el doble |                                                                            |
+| A la carta    | Cada cofre te deja elegir uno de tres                         | La primera patada paga y abre; la segunda se lleva el que tengas más cerca |
 
 ### El cuaderno
 
-Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un pacto, al firmarlo.
+Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
 
 ### Cosas del mapa
 
@@ -115,9 +145,9 @@ Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los en
 | Caldero             | 3 normales               | Un raro, que se ve antes. Sale en la mitad de las etapas                        |
 | Saco de locuras     | 25                       | Una habilidad para la X                                                         |
 | Altar de la suerte  | 18, sube un 35 % por uso | 45 % de objeto, dos aciertos como mucho                                         |
-| Altar del desafío   | gratis                   | Cinco enemigos y sus galletas                                                   |
+| Altar del desafío   | gratis                   | Cinco enemigos, sus galletas y 12 más                                           |
 | Altar de la montaña | gratis                   | Dos jefes en vez de uno, y el doble de lo que sueltan                           |
-| Tarro de galletas   | gratis                   | De 5 a 10 galletas                                                              |
+| Tarro de galletas   | gratis                   | De 3 a 6 galletas                                                               |
 
 El altar de la montaña sale una vez por etapa y solo vale antes de llamar al jefe. El segundo es otro distinto, y el trineo no baja hasta que caen los dos.
 
@@ -135,18 +165,18 @@ Al acabar una etapa, a veces aparece una puerta cerca del trineo: es la tienda. 
 
 En su puesto de la tienda enseña dos y **te llevas uno por visita, gratis**: el precio es lo malo que trae. Se firma con dos patadas, la segunda con calma, porque no se puede deshacer. Van aparte de los objetos, con su color: ni el caldero los gasta ni Krampus los roba. No se repite ninguno, y firmados los ocho el puesto no sale.
 
-| Pacto              | Lo bueno                                          | Lo malo                                                   |
-| ------------------ | ------------------------------------------------- | --------------------------------------------------------- |
-| Cuernos de cristal | El doble de daño                                  | La mitad de vida                                          |
-| Botas de plomo     | El doble de vida                                  | Un 35 % más lento                                         |
-| Corona astillada   | Cada golpe tuyo da galletas                       | Cada golpe que recibes te quita un 12 % de las que llevas |
-| Vela negra         | La habilidad de la X recarga en la mitad          | Se usa sola en cuanto está lista                          |
-| Baliza impaciente  | Las cúpulas cargan el doble de rápido             | Miden la mitad                                            |
-| Espejo egoísta     | Cada minuto, otra copia del objeto que más llevas | A cambio de otro cualquiera                               |
-| Corazón de carbón  | Cada enemigo que cae te cura un 5 %               | Nada más te cura                                          |
-| Reloj robado       | Atacas un 50 % más rápido                         | Te quedas sin tiempo lento                                |
+| Pacto              | Lo bueno                                              | Lo malo                                                   |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------------- |
+| Cuernos de cristal | El doble de daño                                      | La mitad de vida                                          |
+| Botas de plomo     | El doble de vida                                      | Vas un 35 % más lento                                     |
+| Corona astillada   | La mitad de tus golpes dan galletas                   | Cada golpe que recibes te quita un 12 % de las que llevas |
+| Vela negra         | La habilidad de la X se recarga en la mitad de tiempo | Se usa sola en cuanto está lista                          |
+| Baliza impaciente  | Las cúpulas cargan el doble de rápido                 | Miden la mitad                                            |
+| Espejo egoísta     | Cada minuto, otra copia del objeto que más llevas     | A cambio de otro cualquiera                               |
+| Corazón de carbón  | Cada enemigo que cae te cura un 5 %                   | Nada más te cura                                          |
+| Reloj robado       | Atacas un 50 % más rápido                             | Te quedas sin tiempo lento                                |
 
-- La Corona paga por golpe directo, no por los rebotes de los objetos. Da 1 galleta, que sube con el frío como las demás.
+- La Corona paga por golpe directo, no por los rebotes de los objetos. Da 1 galleta la mitad de las veces, y sube con el frío como las demás.
 - La Vela solo se ofrece si llevas algo en la X, y en la tienda no salta.
 - El Espejo cuenta el tiempo de partida, así que en la tienda se para. Con un solo tipo de objeto no hace nada.
 
@@ -221,28 +251,28 @@ Se acumulan todos. Los porcentajes de daño son sobre el daño base de Cardo.
 
 **Normales**
 
-| Objeto              | Qué hace uno                                           | Cada copia     |
-| ------------------- | ------------------------------------------------------ | -------------- |
-| Galleta de jengibre | +25 de vida máxima                                     | +25            |
-| Polvorón            | +10 % de daño                                          | +10 %          |
-| Café con leche      | Atacas un 15 % más rápido                              | +15 %          |
-| Zapatillas de lana  | +12 % de velocidad                                     | +12 %          |
-| Ojo de botón        | 10 % de golpe crítico, el doble de daño                | +10 %          |
-| Cerilla             | 15 % de prender al golpear                             | +15 %          |
-| Caldo de la abuela  | Si no te pegan en 5 s, recuperas 4 de vida por segundo | +4             |
-| Tirita con dibujos  | 12 % de que un golpe no cuente                         | cada vez menos |
-| Bastón de repuesto  | Llevas un bastón más                                   | +1             |
-| Cazuela de sombrero | Cada golpe te quita 4 menos                            | -4             |
-| Hucha               | +15 % de galletas                                      | +15 %          |
-| Espumillón          | 10 % de aturdir al golpear                             | +10 %          |
-| Nuez con sorpresa   | 8 % de pegar una nuez que explota (200 %)              | +8 %           |
-| Acebo               | 10 % de hacer sangrar (130 % en 3 s). Se acumula       | +10 %          |
-| Aguardiente         | Al caer un enemigo, prende a los que tenga a 4 m       | +1 m           |
-| Bengalas            | Cada cosa que abres lanza 6 cohetes (150 %)            | +3 cohetes     |
-| Botas con clavos    | La patada hace un 30 % más y lanza más lejos           | +30 %          |
-| Peladilla           | +50 % de daño a quien está casi entero                 | +50 %          |
-| Mazapán             | Cada enemigo que cae suelta una miga que cura 8        | +8             |
-| Cuco de pared       | +20 % de daño. Se rompe si bajas del 25 % de vida      | +20 %          |
+| Objeto              | Qué hace uno                                             | Cada copia                |
+| ------------------- | -------------------------------------------------------- | ------------------------- |
+| Galleta de jengibre | +25 de vida máxima                                       | +25                       |
+| Polvorón            | +10 % de daño                                            | +10 %                     |
+| Café con leche      | Atacas un 15 % más rápido                                | +15 %                     |
+| Zapatillas de lana  | +12 % de velocidad                                       | +12 %                     |
+| Ojo de botón        | 10 % de dar un golpe crítico, que hace el doble de daño  | +10 %                     |
+| Cerilla             | 15 % de prender fuego al golpear                         | +15 %                     |
+| Caldo de la abuela  | Si no te pegan en 7 s, recuperas 2 de vida por segundo   | +2                        |
+| Tirita con dibujos  | 12 % de que un golpe no te haga nada                     | suma, pero cada vez menos |
+| Bastón de repuesto  | 20 % de lanzar dos bastones a la vez                     | +20 %                     |
+| Cazuela de sombrero | Cada golpe te quita 4 puntos menos de vida               | −4                        |
+| Hucha               | 5 % de que un enemigo lleve encima una bolsa de galletas | +5 %                      |
+| Espumillón          | 10 % de aturdir al golpear                               | +10 %                     |
+| Nuez con sorpresa   | 8 % de dejar pegada una nuez que explota (200 %)         | +8 %                      |
+| Acebo               | 10 % de hacer sangrar (130 % en 3 s). Se acumula         | +10 %                     |
+| Aguardiente         | Al caer un enemigo, arden los que tenga a menos de 4 m   | +1 m                      |
+| Bengalas            | Cada cosa que abres lanza 6 cohetes (150 %)              | +3 cohetes                |
+| Botas con clavos    | La patada hace un 30 % más de daño y lanza más lejos     | +30 %                     |
+| Peladilla           | +50 % de daño a quien conserva casi toda la vida         | +50 %                     |
+| Mazapán             | Cada enemigo que cae suelta una miga que te cura 8       | +8                        |
+| Cuco de pared       | +20 % de daño. Se rompe si bajas del 25 % de vida        | +20 %                     |
 
 **Raros**
 
@@ -250,29 +280,29 @@ Se acumulan todos. Los porcentajes de daño son sobre el daño base de Cardo.
 | ------------------- | ------------------------------------------------------------------- | ------------------ |
 | Villancico pegadizo | 25 % de que el golpe salte a 3 enemigos cercanos                    | +2 enemigos        |
 | Cohete de feria     | 12 % de lanzar un cohete buscador (300 %)                           | +150 %             |
-| Ponche casero       | Cada golpe te cura 2                                                | +2                 |
+| Ponche casero       | Cada golpe que das te cura 1                                        | +1                 |
 | Carbón al rojo      | Al caer un enemigo, explota (250 %)                                 | +150 % y más radio |
-| Pluma de ganso      | Una finta más seguida                                               | +1                 |
-| Cuerda elástica     | El gancho recarga un 25 % antes y hace 200 % de daño                | +150 %             |
-| Reloj de arena      | +1 s de tiempo lento y recarga antes                                | +1 s               |
-| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque 4 s                   | +2 s y +15 %       |
-| Caramelo duro       | El bastón rebota hacia otro enemigo (140 %)                         | +1 rebote          |
+| Pluma de ganso      | Puedes hacer una finta más seguida                                  | +1                 |
+| Cuerda elástica     | El gancho se recarga un 25 % antes y hace daño (200 %)              | +150 %             |
+| Reloj de arena      | +1 s de tiempo lento, y se recarga antes                            | +1 s               |
+| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque durante 4 s           | +2 s y +15 %       |
+| Caramelo duro       | El bastón rebota hacia otro enemigo (70 %)                          | +1 rebote          |
 | Carámbano           | 8 % de congelar 2 s. Patear a un congelado lo hace estallar (400 %) | +8 % y +100 %      |
-| Imán de nevera      | El gancho arrastra también a los que haya a 4 m                     | +1,5 m             |
-| Bola de nieve       | Cada tercera patada lanza una bola que crece y arrolla (200 %)      | +100 %             |
+| Imán de nevera      | El gancho arrastra también a los que estén a menos de 4 m           | +1,5 m             |
+| Bola de nieve       | Una de cada tres patadas lanza una bola que crece y arrolla (200 %) | +100 %             |
 
 **Legendarios**
 
 | Objeto              | Qué hace uno                                                                          | Cada copia  |
 | ------------------- | ------------------------------------------------------------------------------------- | ----------- |
-| Roscón de Reyes     | Si caes, vuelves con toda la vida. Se gasta                                           | otra vida   |
-| Saco sin fondo      | El objeto de la X recarga en la mitad de tiempo                                       | otra mitad  |
+| Roscón de Reyes     | Si caes, te levantas con toda la vida. Se gasta                                       | otra vida   |
+| Saco sin fondo      | La habilidad de la X se recarga en la mitad de tiempo                                 | otra mitad  |
 | Traca final         | Cada patada que acierta explota (300 %)                                               | +200 %      |
 | Duende en prácticas | Un ayudante te sigue y dispara                                                        | +1 ayudante |
 | Estrella fugaz      | Los críticos hacen caer una estrella (600 %)                                          | +400 %      |
-| Décimo premiado     | Todo lo que va por suerte se tira dos veces                                           | otra tirada |
+| Décimo premiado     | Todo lo que depende de la suerte se tira dos veces                                    | otra tirada |
 | Medianoche          | En tiempo lento tus golpes se guardan. Al acabar estallan juntos, un 50 % más fuertes | +50 %       |
-| Máscara de Krampus  | 25 % de que el que cae se levante y pelee por ti 14 s. Dos como mucho                 | +1 a la vez |
+| Máscara de Krampus  | 25 % de que quien cae se levante y pelee por ti durante 14 s. Dos a la vez como mucho | +1 a la vez |
 
 Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, leyendo cuántos se llevan con `n('clave')`. Lo que cambia números fijos va en `Riesgo.stats`; lo que salta al golpear, en `Efectos.directo`; al caer un enemigo, en `Efectos.cae`. Toda tirada pasa por `suerte(p, cad)`, y todo el daño, por `Riesgo.sec(enemigo, daño, 'clave', cad)`: con `cad` puede activar otros; sin él, no.
 
@@ -288,7 +318,11 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `engancha`      | La cuerda elástica y el imán                                          |
 | `refuerzo`      | Quién acude cuando llama el cencerro                                  |
 | `baja`          | Galletas, experiencia y premio del jefe                               |
+| `remate`        | Qué remate ha sido y su racha. Lo paga `baja`                         |
+| `lanza`         | Sale un bastón: el de repuesto                                        |
 | `guia`, `frame` | A dónde lleva la flecha; señales del suelo y marcador                 |
+| `J.cad`         | Segundos entre bastón y bastón. A cero, el ritmo de la historia       |
+| `J.vig`         | Cómo se dan cuenta los guardias. Sin él, conos                        |
 | `Riesgo.golpe`  | Lo pregunta `Malo.cae` antes que nada: si le queda vida, no cae       |
 
 | Archivo                        | Qué hay                                                                     |
@@ -297,6 +331,7 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `src/juego/cosas.js`           | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo          |
 | `src/juego/botin.js`           | Los 40 objetos: nombre, icono y rareza                                      |
 | `src/juego/efectos.js`         | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`       |
+| `src/juego/remates.js`         | Qué cuenta como remate, y su premio (`REMATE`)                              |
 | `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                            |
 | `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
 | `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
@@ -320,5 +355,5 @@ El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 
 ### Pendiente de afinar jugando
 
-- La curva solo la ha probado un bot, que esquiva mejor que una persona. Empieza por `RIE` y `DIFICIL`.
+- La curva se ajustó con lo que contó quien la jugó y se comprobó con un bot, que esquiva mejor que una persona. Falta volver a jugarla. Empieza por `RIE` y `DIFICIL`.
 - Quedan sin hacer: desbloqueos, más de un personaje y guardar a media partida.

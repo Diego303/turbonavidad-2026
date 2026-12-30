@@ -114,6 +114,17 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] **5.** Pactos con Krampus en la tienda
 - [x] Repaso de fluidez de todo lo nuevo: va igual que antes en una etapa normal y algo mejor en una cargada
 
+**Repaso con lo que dijo quien la jugó.** Trece puntos, medidos contra `b59e059` con 16 partidas automáticas antes y después:
+
+- [x] Bastón más flojo y con su propio ritmo; brazo y disparo van a la vez
+- [x] Menos galletas y menos vida gratis; subir de nivel ya no cura; la hucha va por suerte
+- [x] Guardias que se enteran por cercanía y avisan al primer golpe, sin conos
+- [x] Remates con premio y racha, y su sección en el cuaderno
+- [x] Aviso al salir de la cúpula, flecha que ya no señala al revés, siluetas solo de los vivos y marcador con fondo
+- [x] El Tren: la patada le da una vez y los vagones no se atraviesan
+- [x] Repaso de textos de Riesgo
+- [ ] Volver a jugarla con personas
+
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
 
 ## Fase 5. Lanzamiento

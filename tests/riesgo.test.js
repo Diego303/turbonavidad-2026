@@ -104,7 +104,7 @@ test('de casi lleno no se cae de un golpe, y la vida vuelve poco a poco', () => 
   cerca(r.vida - v, RIE.regen);
 });
 
-test('subir de nivel da vida, daño y cura', () => {
+test('subir de nivel da daño y sitio para más vida, pero no cura', () => {
   const j = montaRiesgo(1, 5),
     r = j.rie;
   r.vida = 50;
@@ -112,7 +112,7 @@ test('subir de nivel da vida, daño y cura', () => {
   assert.equal(r.R.nivel, 2);
   assert.equal(r.vidaM, RIE.vida + RIE.vidaNiv);
   cerca(r.dano, RIE.dano + RIE.danoNiv);
-  cerca(r.vida, 50 + RIE.vidaNiv + r.vidaM * 0.25);
+  assert.equal(r.vida, 50);
 });
 
 test('el director manda gente sin pasarse, siempre donde se puede llegar', () => {
@@ -200,7 +200,7 @@ test('etapa de tótems: tres cúpulas, luego el jefe, luego el trineo', () => {
     r.vida = 40;
     cargar(j, t, RIE.totem + 0.3, 3);
     assert.equal(t.car, 1);
-    assert.ok(r.vida > 40 + r.vidaM * 0.29, 'encender un tótem cura');
+    assert.ok(r.vida > 40 + r.vidaM * (RIE.curaTotem - 0.01), 'encender un tótem cura');
     assert.equal(j.obj[0].v, i === 2 ? 3 : i + 1);
   });
   assert.equal(r.fase, 'jefe');

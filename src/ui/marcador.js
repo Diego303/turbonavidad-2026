@@ -89,7 +89,7 @@ class Marcador {
       ro
         ? `Se ha quedado con ${ro} ${ro > 1 ? 'objetos tuyos' : 'objeto tuyo'}. Pégale`
         : t.length > 1
-          ? 'Juntos, y sueltan el doble'
+          ? 'Van juntos y sueltan el doble'
           : l[0].estado?.() || t[0].s,
     );
     this.barra('rJ', '--v', l.reduce((s, m) => s + Math.max(0, m.vida), 0) / r.jefeV);

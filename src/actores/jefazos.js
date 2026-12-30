@@ -138,7 +138,7 @@ class Tio extends Jefe {
       r = J.rie,
       p = this.b.p;
     if (this.nS++ % 3 === 1) {
-      r.gana(4, 0);
+      r.gana(2, 0);
       r.migas(this.ojo(v3()), 8);
       r.ef.deja(v3(p.x, p.y + 1.6, p.z), r.vidaM * 0.06);
       J.ono('¡PLOP!', p, 'p');
@@ -506,14 +506,14 @@ class Raton extends Jefe {
   }
   estado() {
     const n = this.vivos;
-    return n ? `Su corte: ${n}` : 'Ahora, a por él';
+    return n ? (n > 1 ? `Le quedan ${n} ratones` : 'Le queda un ratón') : 'Ahora, a por él';
   }
   /** Mientras quede uno de los suyos no le duele nada. */
   cubre() {
     if (!this.vivos) return false;
     if (this.J.t > this.avisa) {
       this.avisa = this.J.t + 1.2;
-      this.J.texto('Primero, su corte', this.ojo(v3()));
+      this.J.texto('Primero, los ratones', this.ojo(v3()));
       S.rebota();
     }
     return true;
@@ -849,13 +849,16 @@ class Tren extends Jefe {
       r: 1.3,
       viva: false,
       act() {},
+      /* no cuenta como acierto. Si la misma patada ha pillado también al furgón, ni se nota */
       golpe: () => {
+        if (J.pata > 0 && J.pataH?.has(this)) return false;
         S.rebota();
         if (J.t > (this.dijo || 0)) {
           this.dijo = J.t + 1;
-          J.texto('Solo el último', q.p);
+          J.texto('Solo el último vagón', q.p);
         }
         J.chispa(v3(q.p.x, q.p.y + 0.3, q.p.z), 6);
+        return false;
       },
     }));
     J.vivos.push(...this.chapas);
@@ -868,6 +871,8 @@ class Tren extends Jefe {
         m.position.lerpVectors(q.a, q.p, J.al ?? 1).y -= 1.3;
         if (this.v > 1) m.position.y += Math.sin(J.t * 38 + i * 2) * 0.03;
         m.rotation.set(0, this.via.yaw, 0);
+        /* al recibir solo se encoge el furgón */
+        if (i < 3) m.scale.setScalar(1);
       }
     };
     c.posa(0.016);
@@ -876,7 +881,7 @@ class Tren extends Jefe {
     return o.set(this.b.p.x, this.b.p.y + 0.42 * this.c.esc + 1.2, this.b.p.z);
   }
   estado() {
-    return this.est2 === 'para' ? 'Sin vapor: a por el furgón' : 'Solo le duele el último vagón';
+    return this.est2 === 'para' ? 'Se ha parado. Pégale al último vagón' : 'Pégale al último vagón';
   }
   /** Bajo tierra no le llega nada, tampoco el fuego. */
   cubre() {
@@ -983,7 +988,8 @@ class Tren extends Jefe {
         J.ono('¡CHUUU!', this.coches[0].p);
         ton(370, 0.5, 0.1, 'sawtooth', 360);
       }
-      return this.coloca();
+      this.coloca();
+      return this.empuja();
     }
     this.v = amor(this.v, T.vel * (this.ira ? 1.15 : 1), 3, dt);
     this.s += this.v * dt;
@@ -1002,9 +1008,10 @@ class Tren extends Jefe {
         dz = J.jug.b.p.z - V.z,
         a = dx * Math.sin(V.yaw) + dz * Math.cos(V.yaw),
         l = Math.abs(dx * Math.cos(V.yaw) - dz * Math.sin(V.yaw));
-      if (l < TALLA.tren.ancho + 0.3 && a > 0 && a < V.l && a < this.s + 1.5 && a > this.s - T.sep * 3 - 1.5)
+      if (l < TALLA.tren.ancho + 0.3 && a > 0 && a < V.l && a < this.s + 1.9 && a > this.s - T.sep * 3 - 1.5)
         J.pupa(1, this.coches[0].p, this);
     }
+    this.empuja();
     if (this.s - T.sep * 3 > this.via.l) {
       this.est2 = 'fuera';
       this.tE = T.descansa * k + (this.freno === null ? 0.3 : 0);
@@ -1063,6 +1070,31 @@ class Tren extends Jefe {
             0.1,
           );
       }
+    }
+  }
+  /** Los vagones son macizos: a Cardo lo dejan a un lado, el que tenga más cerca y esté libre. Antes se metía dentro al patearlos. */
+  empuja() {
+    const J = this.J,
+      V = this.via,
+      p = J.jug.b.p,
+      r = J.jug.b.r;
+    if (!V || J.jug.dash > 0) return;
+    const s = Math.sin(V.yaw),
+      c = Math.cos(V.yaw),
+      X = TALLA.tren.ancho + r,
+      Z = TALLA.tren.largo / 2 + r;
+    for (const q of this.coches) {
+      if (!q.ve || p.y > q.p.y + 1) continue;
+      const dx = p.x - q.p.x,
+        dz = p.z - q.p.z,
+        a = dx * s + dz * c,
+        l = dx * c - dz * s;
+      if (Math.abs(l) >= X || Math.abs(a) >= Z) continue;
+      const lado = (k) => [p.x + c * (k * X - l), p.z - s * (k * X - l)],
+        k = l < 0 ? -1 : 1,
+        o = [lado(k), lado(-k)].find(([x, z]) => J.w.libre(x, z, r));
+      if (o) ((p.x = o[0]), (p.z = o[1]));
+      return;
     }
   }
   cae(...a) {

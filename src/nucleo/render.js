@@ -14,6 +14,7 @@ const FX = {
   vel: 0,
   onda: 9,
   borr: 0, // lo que ha bebido Cardo: la página baila
+  fuera: 0, // cúpula abierta y Cardo fuera: la página pierde color y se enrojece por los bordes
   foco: new T.Vector3(0.5, 0.5, 20),
   gol: new T.Vector3(0.5, 0.5, 0),
   tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
@@ -91,7 +92,7 @@ const GLSL_RUIDO =
 
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
-uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
+uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,fuera,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 ${GLSL_RUIDO}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.1)*.27+vn(p*4.3)*.23;}
@@ -153,6 +154,7 @@ const render = (() => {
     vel: { value: 0 },
     onda: { value: 9 },
     borr: { value: 0 },
+    fuera: { value: 0 },
     cn: { value: 0.5 },
     cf: { value: 900 },
     esc: { value: 1 },
@@ -311,7 +313,7 @@ const render = (() => {
       U.cn.value = cam.near;
       U.cf.value = cam.far;
       U.ti.value = TI.value % 100;
-      for (const k of ['dano', 'lento', 'neg', 'vel', 'onda', 'borr']) U[k].value = FX[k];
+      for (const k of ['dano', 'lento', 'neg', 'vel', 'onda', 'borr', 'fuera']) U[k].value = FX[k];
       const F = FX.velo;
       U.velo.value.set(F.p.x, F.p.y, F.p.z, F.k);
       U.noche.value = F.noche ? 1 : 0;

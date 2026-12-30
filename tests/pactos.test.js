@@ -1,7 +1,7 @@
 /** Los pactos con Krampus: el puesto de la tienda y lo que hace cada uno. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { anda, calma, cerca, da } from './ayuda.js';
+import { anda, calma, cerca, conAzar, da } from './ayuda.js';
 import { BOTIN, LOCAS } from '../src/juego/botin.js';
 import { PAC, PACTOS, ofrece } from '../src/juego/pactos.js';
 import { Partida } from '../src/juego/partida.js';
@@ -104,14 +104,16 @@ test('cuernos y plomo: daño, vida y velocidad, y se multiplican entre ellos', (
   cerca(con('cuernos', 'plomo').rie.vidaM, vidaM);
 });
 
-test('corona: cada golpe da galletas y cada golpe recibido quita una parte; los rebotes no pagan', () => {
+test('corona: la mitad de los golpes da galletas y cada golpe recibido quita una parte; los rebotes no pagan', () => {
   const j = con('corona'),
     r = j.rie,
     m = duro(j);
   r.oro = 0;
-  pega(j, m);
+  conAzar(PAC.corona.sale + 0.01, () => pega(j, m));
+  assert.equal(r.oro, 0);
+  conAzar(PAC.corona.sale - 0.01, () => pega(j, m));
   assert.equal(r.oro, 1);
-  r.sec(m, 5, 'cohete');
+  conAzar(0, () => r.sec(m, 5, 'cohete'));
   assert.equal(r.oro, 1);
   r.oro = 100;
   j.inv = 0;

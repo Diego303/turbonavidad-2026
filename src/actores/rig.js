@@ -239,7 +239,7 @@ class Tropa {
         s.renderOrder = 8;
         s.userData.comun = true;
         this.w.esc.add(s);
-        this.silu.push([s, o]);
+        this.silu.push([s, o, this.t[k]]);
       };
     this.mi[tipo] = PARTES.map((p) => {
       const j = PZ.mi[JUEGO[tipo]]?.[p] ? JUEGO[tipo] : 'guardia';
@@ -255,6 +255,10 @@ class Tropa {
     cam.updateMatrixWorld();
     VISTA.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   }
+  /** Los que se dibujen a partir de aquí no se ven a través de las paredes. */
+  corta() {
+    for (const q of this.silu) q[3] = q[2].n;
+  }
   /** ¿Se ve, él o su sombra? A quien queda fuera no se le dibuja: en un mapa grande son casi todos. */
   seVe(c) {
     BULTO.center.copy((c.jv || c.j)[0]);
@@ -263,11 +267,11 @@ class Tropa {
   }
   f() {
     for (const k in this.t) this.t[k].f();
-    for (const [s, o] of this.silu) {
+    for (const [s, o, , n] of this.silu) {
       s.geometry = o.geometry;
       s.instanceMatrix = o.instanceMatrix;
-      s.count = o.count;
-      s.visible = o.visible;
+      s.count = Math.min(n ?? 0, o.count);
+      s.visible = s.count > 0;
     }
   }
   /** El rastro de Cardo: solo el bulto del cuerpo, teñido. */

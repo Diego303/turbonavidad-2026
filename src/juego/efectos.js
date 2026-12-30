@@ -17,6 +17,10 @@ const EFE = {
   /** `k`: lo que queda de la suerte en cada salto. `paso`: rebotes por paso; el resto espera al siguiente. `cola`: cuántos pueden esperar. */
   cadena: { k: 0.5, saltos: 3, paso: 12, cola: 160 },
   tirita: 0.14,
+  /** Bastón de repuesto: con qué frecuencia sale otro, por copia. */
+  repuesto: 0.2,
+  /** Ponche: vida por golpe y copia. */
+  ponche: 1,
   prende: { t: 3, cada: 0.5, d: 0.55 },
   aturde: 1.2,
   salto: { p: 0.25, r: 9, d: 0.8 },
@@ -84,7 +88,7 @@ class Efectos {
       r = this.rie,
       n = (k) => (cad.ya.includes(k) ? 0 : r.n(k)),
       va = (k, p) => n(k) && this.suerte(p, cad);
-    r.cura(2 * n('ponche') * EFE.cadena.k ** cad.n);
+    r.cura(EFE.ponche * n('ponche') * EFE.cadena.k ** cad.n);
     if (va('cerilla', 0.15 * n('cerilla'))) this.prende(m, Math.max(1, 0.15 * n('cerilla')), 'cerilla');
     if (va('acebo', EFE.sangra.p * n('acebo'))) {
       m.san ??= { n: 0, t: 0, s: EFE.sangra.cada };
@@ -194,6 +198,18 @@ class Efectos {
         .normalize();
     S.rebota();
     J.luego(0.02, () => J.bala('baston', o, d.multiplyScalar(EFE.rebote.vel), J, { eco: 1, como: 'rebote', sal: n - 1, ya: [m] }));
+  }
+  /** Bastón de repuesto: a veces sale otro detrás. Con cinco copias, siempre; a partir de ahí, a veces salen tres. */
+  repuesto(d) {
+    const J = this.J,
+      p = EFE.repuesto * this.rie.n('baston');
+    for (let i = Math.floor(p) + (p % 1 && this.suerte(p % 1) ? 1 : 0); i > 0; i--)
+      J.luego(0.08 * i, () => {
+        const b = J.jug.b.p,
+          o = v3(b.x + d.x * 0.3, b.y + 1.05, b.z + d.z * 0.3);
+        J.bala('baston', o, J.apuntaA(o, d, 34, 0.13, 46).multiplyScalar(46), J, { eco: 1, como: 'baston' });
+        S.lanza();
+      });
   }
   /** Una patada más, acierte o no. `h`: la lista de pateados, que es otra en cada patada. */
   patea(d, h) {

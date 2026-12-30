@@ -13,6 +13,7 @@ import { RULETA } from '../src/juego/ruleta.js';
 import { JEFES } from '../src/actores/jefes.js';
 
 /* Las reglas están escritas en docs/MODOS.md: si un número cambia en un sitio y no en el otro, esto lo dice. */
+import { REMATE, REMATES } from '../src/juego/remates.js';
 const doc = readFileSync(new URL('../docs/MODOS.md', import.meta.url), 'utf8');
 /** Filas de la tabla que empieza por la cabecera `t`. */
 const tabla = (t, desde = 0) => {
@@ -141,7 +142,33 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     [{ dano: 2, vida: 0.5 }, { vida: 2, vel: 0.65 }, 0.12, 0.5, { carga: 2, radio: 0.5 }, 60, 0.05, 1.5],
     'los textos de los pactos llevan estos números a mano',
   );
-  dice(`Da ${PAC.corona.da} galleta`);
+  dice(`Da ${PAC.corona.da} galleta la mitad de las veces`);
+  assert.equal(PAC.corona.sale, 0.5);
+  assert.deepEqual(
+    tabla('Remate'),
+    Object.values(REMATES).map((q) => [q.n, q.d]),
+  );
+  dice(`un ${por(REMATE.mas)} de galletas y experiencia`);
+  dice(`con menos de ${REMATE.dura} s entre uno y otro`);
+  dice(`durante ${REMATE.gancho} s desde el tirón`);
+  const G = RIE.golpe;
+  dice(`sale uno cada ${con(RIE.cad)} s`);
+  dice(`cada uno vuelve a los ${con(RIE.vuelve)} s`);
+  dice(`el ${por(G.baston)} del daño; en la cabeza, el ${por(G.cabeza)}, y una patada, el ${por(G.patada)}`);
+  dice(`te notan a ${RIE.vig.ve} m`);
+  dice(`tardan ${con(RIE.vig.tarda)} s en reaccionar`);
+  assert.equal(RIE.vig.agacha, 0.5);
+  dice(`a los que estén a ${RIE.vig.grito} m`);
+  dice(`Vuelven ${con(RIE.regen)} por segundo y ${con(RIE.regenNiv)} más por nivel`);
+  dice(`Encender un tótem devuelve un ${por(RIE.curaTotem)}`);
+  dice(`exponente ${con(RIE.paga)} frente a 1,25`);
+  dice(`en Nevadita, un ${por(DIFICIL.suave.cura - 1)} más; en Ventisca, un ${por(1 - DIFICIL.dura.cura)} menos`);
+  assert.equal(BOTIN.caldo.d, `Si no te pegan en ${RIE.caldo.tras} s, recuperas ${RIE.caldo.da} de vida por segundo`);
+  assert.equal(BOTIN.hucha.s, `+${por(RIE.bolsa.sale)}`);
+  assert.equal(BOTIN.baston.s, `+${por(EFE.repuesto)}`);
+  assert.equal(BOTIN.ponche.s, `+${EFE.ponche}`);
+  assert.equal(BOTIN.caramelo.d, `El bastón rebota hacia otro enemigo (${por(G.rebote)})`);
+  assert.equal(px['Altar del desafío'][1], `Cinco enemigos, sus galletas y ${RIE.desafio} más`);
   const T = tabla('Travesura');
   assert.deepEqual(
     T.map(([n, d]) => [n, d]),

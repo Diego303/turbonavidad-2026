@@ -271,7 +271,7 @@ const COSAS = {
       S.cristal();
       r.cosas.gasta(c, true);
       r.migas(v3(c.p.x, c.p.y + 0.4, c.p.z), 9, d);
-      r.gana(5 + c.az() * 5, 0);
+      r.gana(3 + c.az() * 3, 0);
     },
   },
   baliza: {

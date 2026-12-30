@@ -210,7 +210,7 @@ class Gancho {
     this.ta.copy(o);
     this.t = 0;
     S.gancho();
-    J.jug.atT = 0.3;
+    J.jug.atT = J.jug.atD = 0.3;
     J.usado('gancho');
     return true;
   }

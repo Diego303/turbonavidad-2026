@@ -37,7 +37,9 @@ class Jugador {
     this.fx = this.fxM = this.fxT = 0;
     this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
     this.patT = 0;
-    this.atT = 0;
+    this.atT = 0; // lo que queda del gesto de lanzar, y cuánto dura entero
+    this.atD = 0.3;
+    this.tira = false; // detrás de este va otro
     this.pasoN = 0;
     this.som = [];
     this.mira = v3(x, 1, z - 5);
@@ -238,7 +240,8 @@ class Jugador {
     /* la habilidad puede mandar en la postura: dice cuánto se agacha y coloca pies, manos y cabeza */
     const ag = this.J.loc?.pose?.(c);
     c.agacha = amor(c.agacha, ag ?? (this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0), 16, dt);
-    c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / 0.3) : 0;
+    c.sigue = this.tira;
+    c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / this.atD) : this.tira && c.at > 0 ? 1e-3 : 0;
     c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / 0.34) : 0;
     c.apunta = amor(c.apunta, this.J.lanza > 0 ? 1 : 0, 12, dt);
     c.posa(dt, this.J.w);

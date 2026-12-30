@@ -621,6 +621,16 @@ body:has(.car) #hud {
 #hAm.fuego i {
   opacity: 0.35;
 }
+/* ninguno en la mano: parpadean los huecos */
+#hAm.seco i {
+  animation: seco 0.3s steps(2) infinite;
+}
+@keyframes seco {
+  50% {
+    opacity: 0.9;
+    box-shadow: inset 0 0 0 3px #d3202f;
+  }
+}
 #hAm b {
   font: var(--peso) 44px/0.95 var(--f);
   color: #ffb04a;
@@ -844,12 +854,23 @@ body:not(.riesgo) #hX,
 .riesgo :is(#hT, #hO, #hHp, #rul) {
   display: none;
 }
+/* con fondo: sin él, la tinta de vallas y casas se confunde con las letras */
+.riesgo :is(#hQ, #rV) {
+  background: var(--fondo);
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  text-shadow: none;
+}
+.riesgo #hQ {
+  width: fit-content;
+  padding: 5px 13px 7px;
+}
 /* no hay objetos sueltos, pero los demás botones no se mueven de sitio */
 .riesgo #bts [data-k='objeto'] {
   visibility: hidden;
 }
 .riesgo #hB {
-  bottom: max(100px, calc(env(safe-area-inset-bottom) + 86px));
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 110px));
 }
 #rie .ba {
   position: relative;
@@ -879,6 +900,7 @@ body:not(.riesgo) #hX,
   left: max(20px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   width: min(340px, 44vw);
+  padding: 8px 10px 5px;
 }
 #rV.tur .ba i {
   background: #7d8370;
@@ -949,7 +971,7 @@ body:not(.riesgo) #hX,
   border-top: 11px solid var(--tx);
 }
 .tactil #rD {
-  top: 64px;
+  top: 74px;
   right: max(14px, env(safe-area-inset-right));
   width: 168px;
   padding: 5px 9px;
@@ -962,9 +984,16 @@ body:not(.riesgo) #hX,
   letter-spacing: -0.02em;
 }
 .tactil #rV {
-  top: 178px;
+  top: 150px;
   bottom: auto;
   width: min(46vw, 260px);
+  padding: 5px 8px 3px;
+}
+.riesgo.tactil #hQ {
+  padding: 2px 9px 4px;
+}
+.riesgo.tactil #hObj {
+  font-size: 18px;
 }
 /* jefe: quién es y cuánto le queda */
 #rJ {
@@ -978,6 +1007,12 @@ body:not(.riesgo) #hX,
 #rJ > b {
   display: block;
   font: var(--peso) 34px/1 var(--f);
+}
+#rJ > span {
+  display: inline-block;
+  padding: 0 10px 2px;
+  background: var(--fondo);
+  text-shadow: none;
 }
 #rJ .ba {
   margin-top: 3px;
@@ -1074,7 +1109,7 @@ body:not(.riesgo) #hX,
 #rI {
   position: absolute;
   left: max(20px, env(safe-area-inset-left));
-  top: 84px;
+  top: 100px;
   --l: 40px;
   --n: 5;
   display: flex;
@@ -1153,7 +1188,7 @@ body:not(.riesgo) #hX,
 /* en móvil, dos filas como mucho: la lista entera está en la pausa */
 .tactil #rI {
   --t: max(16px, calc(var(--l) * 0.65));
-  top: 250px;
+  top: 236px;
   max-width: 46vw;
   max-height: calc(var(--t) * 2.25);
   overflow: hidden;
@@ -1187,7 +1222,7 @@ body:not(.riesgo) #hX,
   font-size: 22px;
 }
 .tactil #rJ {
-  top: 282px;
+  top: 298px;
   width: 80vw;
 }
 .tactil #rJ > b {
@@ -1310,6 +1345,10 @@ body:not(.riesgo) #hX,
 }
 .fl.tx {
   font: var(--peso) 27px/1 var(--f);
+}
+/* remate con gracia: lo que ha sido y lo que paga */
+.fl.re {
+  font: var(--peso) 32px/1 var(--f);
 }
 /* ruidos de quien no se ve: iguales en todos los estilos, porque son información */
 .fl.ru {
@@ -1642,7 +1681,7 @@ input[type='checkbox'] {
   /* con esquinas rectas del todo, Chrome da por tapado el lienzo detrás de la caja y a veces deja un hueco negro en otro sitio */
   --radio: 1px;
 }
-[data-estilo='comic'] :is(#menu h1, #gran, .fl.tx, .fl.sg, .ra, #hT, #hAm b) {
+[data-estilo='comic'] :is(#menu h1, #gran, .fl.tx, .fl.re, .fl.sg, .ra, #hT, #hAm b) {
   color: #ffd21f;
   -webkit-text-stroke: 0.075em #14101f;
   paint-order: stroke fill;

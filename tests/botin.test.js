@@ -44,9 +44,6 @@ test('objetos que cambian números fijos', () => {
   cerca(r.dano, d * 1.3);
   da(j, 'boton', 2);
   cerca(r.crit, 0.23);
-  da(j, 'baston', 2);
-  assert.equal(j.bastM, RIE.bastones + 2);
-  assert.equal(j.bast, RIE.bastones + 2);
   da(j, 'arena');
   assert.equal(j.jug.ltM, JUG.lentoT + 1);
   da(j, 'elastico', 2);
@@ -57,14 +54,52 @@ test('objetos que cambian números fijos', () => {
   cerca(j.kVel, 1.12);
   cerca(j.kCad, 1.3);
   cerca(j.vuelve, RIE.vuelve / 1.3);
-  r.oro = 0;
-  da(j, 'hucha', 2);
-  r.R.t = 0;
-  r.gana(100, 0);
-  assert.equal(r.oro, 130);
 });
 
-test('caldo: solo si llevas cinco segundos sin que te peguen', () => {
+test('hucha: no paga más cada baja, a veces trae una bolsa', () => {
+  const j = calma(),
+    r = j.rie,
+    cae = (v) => {
+      const m = saco(j, 3, 0, 'tira', 1);
+      r.oro = 0;
+      conAzar(v, () => m.cae(DE, 5, 3, 'fuego', 0));
+      assert.ok(m.ko);
+      return r.oro;
+    };
+  assert.equal(cae(0), RIE.oro.tira, 'sin hucha, nada');
+  da(j, 'hucha', 2);
+  assert.equal(cae(RIE.bolsa.sale * 2 + 0.01), RIE.oro.tira);
+  assert.equal(cae(RIE.bolsa.sale * 2 - 0.01), RIE.oro.tira + RIE.bolsa.da);
+});
+
+test('bastón de repuesto: a veces sale otro detrás, que no gasta', () => {
+  const j = calma(),
+    tira = (v) => {
+      j.bast = j.bastM;
+      j.cdA = 0;
+      conAzar(v, () => {
+        n = 0;
+        j.ataca(j.jug.b.p.clone().setY(1), DE);
+        anda(j, 0.12);
+      });
+      return n;
+    },
+    bala = j.bala;
+  let n = 0;
+  j.bala = function (...a) {
+    n++;
+    return bala.apply(this, a);
+  };
+  assert.equal(tira(0), 1);
+  da(j, 'baston', 2);
+  assert.equal(tira(0.41), 1);
+  assert.equal(tira(0.39), 2);
+  assert.equal(j.bast, RIE.bastones - 1, 'solo se gasta uno');
+  da(j, 'baston', 3);
+  assert.equal(tira(0.99), 2, 'con cinco, siempre');
+});
+
+test('caldo: solo si llevas un rato sin que te peguen', () => {
   const j = calma(),
     r = j.rie;
   da(j, 'caldo', 2);
@@ -72,9 +107,9 @@ test('caldo: solo si llevas cinco segundos sin que te peguen', () => {
   r.tD = 0;
   anda(j, 1);
   cerca(r.vida, 20 + RIE.regen, 0.05);
-  r.tD = 6;
+  r.tD = RIE.caldo.tras + 0.1;
   anda(j, 1);
-  cerca(r.vida, 20 + 2 * RIE.regen + 8, 0.1);
+  cerca(r.vida, 20 + 2 * RIE.regen + 2 * RIE.caldo.da, 0.1);
 });
 
 test('lo que quita daño: tirita y cazuela; y el roscón devuelve a la vida una vez', () => {
@@ -123,7 +158,7 @@ test('lo que salta al golpear: ponche, cerilla, espumillón, villancico y cohete
   r.vida = 50;
   da(j, 'ponche', 2);
   conAzar(0.99, () => golpea(m));
-  assert.equal(r.vida, 54);
+  assert.equal(r.vida, 52);
   /* fuego: sigue quitando vida solo */
   da(j, 'cerilla');
   conAzar(0.1, () => golpea(m));
@@ -322,7 +357,7 @@ test('altar del desafío: cinco a la vez, y paga cuando caen todos', () => {
   });
 });
 
-test('tarro: entre cinco y diez galletas, y desaparece', () => {
+test('tarro: entre tres y seis galletas, y desaparece', () => {
   const j = calma(),
     r = j.rie;
   for (const m of j.malos) m.ko = true; // una patada que tumbe a alguien también paga
@@ -330,7 +365,7 @@ test('tarro: entre cinco y diez galletas, y desaparece', () => {
     r.oro = 0;
     r.R.t = 0;
     patea(j, c.p, 1);
-    assert.ok(r.oro >= 5 && r.oro <= 10, `${r.oro} galletas`);
+    assert.ok(r.oro >= 3 && r.oro <= 6, `${r.oro} galletas`);
     assert.ok(!c.viva && !c.m.visible);
   }
 });

@@ -388,7 +388,7 @@ src/
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
-│                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas
+│                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
 └─ ui/            menús, marcador de Riesgo y CSS
 ```
