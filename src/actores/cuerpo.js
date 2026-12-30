@@ -53,6 +53,7 @@ class Cuerpo {
     this.ult = v3();
     this.res = v3();
     this.tinte = null; // color que tiñe el traje entero
+    this.ciego = false; // sin los ojos encendidos
   }
   /** Tiñe el traje: para distinguir a uno entre iguales. */
   tinta(c) {

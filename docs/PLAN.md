@@ -103,6 +103,18 @@ Reglas y números en [`MODOS.md`](MODOS.md).
 
 **Hecho cuando** quien prueba Riesgo quiere otra partida al caer.
 
+## Ampliación. Riesgo de Nieve, más hondo
+
+Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de cerrarla.
+
+- [x] **1.** Cadenas de objetos, altar de la montaña, seis enemigos más y quién ha hecho el daño
+- [ ] **2.** 40 objetos, caldero, tienda fuera del tiempo y pantalla despejada
+- [ ] **3.** Seis jefes más, Krampus que roba objetos y cuatro élites más
+- [ ] **4.** Cuaderno, travesuras, ocho noches y un final
+- [ ] **5.** Pactos con Krampus en la tienda
+
+Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
+
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3

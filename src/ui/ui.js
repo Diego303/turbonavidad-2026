@@ -11,6 +11,7 @@ import { LAB } from '../juego/laboratorio.js';
 import { DIFICIL } from '../juego/riesgo.js';
 import { mejorMarca } from '../juego/marcas.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
+import { reparto } from '../juego/cuenta.js';
 import { LOCURAS } from '../juego/locuras.js';
 import { mmss } from './marcador.js';
 
@@ -195,12 +196,23 @@ function llevas(R) {
   if (R.equipo) l.unshift(it(R.equipo, LOCURAS[R.equipo].n, `Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}`));
   return l.length ? `<ul class="inv">${l.join('')}</ul>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
+/** Quién ha hecho el daño, en barras. */
+function pegan(R) {
+  const l = reparto(R.por);
+  if (!l.length) return '';
+  return `<div class="peg"><h3>Quién ha pegado más</h3><ul>${l
+    .map(
+      (q) =>
+        `<li style="--c:${q.c};--p:${(q.p * 100).toFixed(1)}%"><i>${q.i}</i><b>${q.n}</b><span>${Math.round(q.d).toLocaleString('es-ES')}</span></li>`,
+    )
+    .join('')}</ul></div>`;
+}
 /** Cómo ha ido la partida de Riesgo. `m`: la marca que había y si se ha superado. */
 function finRiesgo(r, m, on) {
   const R = r.R;
   acciones(
     capa(
-      `<div class="pa an"><h2>${r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío'}</h2><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}</dd><dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd><dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${llevas(R)}<div class="fi"><button class="bo" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+      `<div class="pa an"><h2>${r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío'}</h2><div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}</dd><dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd><dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}<div class="fi"><button class="bo" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
     ),
     on,
   );

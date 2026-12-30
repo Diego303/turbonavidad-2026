@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict';
 import { Partida } from '../src/juego/partida.js';
 import { nivel } from '../src/juego/niveles.js';
 import { defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { olvida } from '../src/nucleo/entrada.js';
+import { v3 } from '../src/nucleo/util.js';
 
 /** Monta una partida real sin navegador: mismo generador, mismas colisiones, sin dibujar. */
 export function monta(n, sem) {
@@ -26,3 +28,59 @@ export function montaRiesgo(etapa, sem, dif = 'media') {
   j.vivo = true;
   return j;
 }
+
+/** Etapa tranquila: nadie llega, nadie piensa y Cardo no recibe si no se pide. */
+export function calma(etapa = 1, sem = 5, dif) {
+  const j = montaRiesgo(etapa, sem, dif);
+  j.rie.director = () => {};
+  for (const m of j.malos) m.piensa = () => {};
+  return j;
+}
+/** Deja pasar `s` segundos. `f` se llama en cada paso. */
+export function anda(j, s, f) {
+  for (let i = 0; i < s * 120; i++) {
+    f?.(i);
+    j.paso(1 / 120, 1 / 120);
+  }
+}
+export function da(j, k, n = 1) {
+  for (let i = 0; i < n; i++) j.rie.coge(k);
+}
+/** Un enemigo quieto, con vida de sobra, a `x`, `z` metros de Cardo. */
+export function saco(j, x, z, tipo = 'bruto', vida = 5000) {
+  const p = j.jug.b.p,
+    m = j.rie.nace(tipo, p.x + x, p.z + z);
+  m.piensa = () => {};
+  m.vida = m.vidaM = vida;
+  return m;
+}
+/** Con el azar fijo: `v` es lo que devuelve siempre. */
+export function conAzar(v, f) {
+  const a = Math.random;
+  Math.random = () => v;
+  try {
+    return f();
+  } finally {
+    Math.random = a;
+  }
+}
+/** Pone a Cardo a `d` metros de algo, sin meterlo dentro de nada, y dice hacia dónde queda. */
+export function junto(j, q, d) {
+  const p = j.jug.b.p;
+  for (let a = 0; a < 24; a++) {
+    const x = q.x + Math.cos(a / 3.8) * d,
+      z = q.z + Math.sin(a / 3.8) * d;
+    if (!j.w.libre(x, z, 0.4)) continue;
+    p.set(x, j.w.h(x, z), z);
+    j.jug.b.v.set(0, 0, 0);
+    return v3(q.x - x, 0, q.z - z).normalize();
+  }
+  assert.fail('no hay sitio al lado');
+}
+/** Patada de verdad: por la partida, no por dentro. */
+export function patea(j, q, d = 1.6) {
+  const f = junto(j, q, d);
+  j.pataH = new Set();
+  return j.pataHaz(f);
+}
+export const cerca = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} no es ${b}`);

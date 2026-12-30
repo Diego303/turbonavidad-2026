@@ -3,7 +3,7 @@
  *   tira     lanzabrasas, mantiene distancia         pala     corre y golpea
  *   bruto    blindado, aguanta un golpe              mortero  lanza bombas en arco: marca el suelo
  *   vigia    en lo alto de una torre, con foco
- * Los que tienen reglas propias (escudo, cencerro, perro, el Afinador) están en especiales.js, y Krampus en krampus.js.
+ * Los que tienen reglas propias (escudo, cencerro, perro, el Afinador) están en especiales.js, los de Riesgo en revoltosos.js y Krampus en krampus.js.
  * Estados: ronda → sospecha → caza → (ko)
  */
 import * as T from 'three';
@@ -24,6 +24,10 @@ const TIPOS = {
   krampus: { esc: 1.62, arma: 'baculo', hp: 9, pt: 1000 },
   mortero: { esc: 1.1, arma: 'tubo', hp: 1, pt: 150 },
   vigia: { esc: 1.04, arma: 'lanza', hp: 1, pt: 150 },
+  /* solo en Riesgo de Nieve */
+  petardero: { esc: 1, arma: null, hp: 1, pt: 150, vel: 7.7, al: 0.01 },
+  tambor: { esc: 1.1, arma: 'palillo', hp: 1, pt: 200 },
+  falso: { esc: 1, arma: null, hp: 1, pt: 200, tira: true },
 };
 const IA = {
   vista: 15.5,
@@ -64,6 +68,8 @@ class Malo {
     this.vis = new Set();
     /* lo lleva una habilidad (conga, hilos, sin gravedad): ni ve, ni oye, ni piensa */
     this.preso = false;
+    /* ritmo al andar: lo sube el tamborilero */
+    this.kv = 1;
     J.malos.push(this);
     this.c.p.copy(this.b.p);
     this.c.yaw = this.yaw;
@@ -128,7 +134,7 @@ class Malo {
       j = J.jug,
       w = J.w,
       V = this.tipo === 'vigia',
-      T1 = this.tipo === 'tira' || V,
+      T1 = this.tipo === 'tira' || V || !!this.T.tira,
       M = this.tipo === 'mortero';
     this.t += dt;
     this.atur -= dt;
@@ -329,8 +335,8 @@ class Malo {
       wx /= l;
       wz /= l;
     }
-    b.v.x = amor(b.v.x, wx * vel, 9, dt);
-    b.v.z = amor(b.v.z, wz * vel, 9, dt);
+    b.v.x = amor(b.v.x, wx * vel * this.kv, 9, dt);
+    b.v.z = amor(b.v.z, wz * vel * this.kv, 9, dt);
     if (!V) {
       b.v.y -= 24 * dt;
       mueve(w, b, dt, { pega: 0.7 });
@@ -468,7 +474,8 @@ class Malo {
   cae(dir, f = 9, ar = 3.4, como = '', pt = 1) {
     if (this.ko) return;
     const J = this.J;
-    if (J.rie?.golpe(this, dir, f, como)) return;
+    /* un efecto puede haberlo tumbado mientras tanto */
+    if (J.rie?.golpe(this, dir, f, como) || this.ko) return;
     if (this.hp > 1 && como !== 'boom') {
       this.hp--;
       this.atur = 0.9;
@@ -526,4 +533,34 @@ class Malo {
   }
 }
 
-export { IA, Malo };
+/** Dirección que más aleja de Cardo sin meterse en un rincón; null si ya está lejos. */
+function huye(m, lejos) {
+  const w = m.J.w,
+    p = m.b.p,
+    j = m.J.jug.b.p,
+    d = hyp(p.x - j.x, p.z - j.z);
+  if (d > lejos) return null;
+  let me = null,
+    mm = -1e9;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU,
+      x = Math.sin(a),
+      z = Math.cos(a);
+    let n = 0;
+    for (const k of [1.2, 2.6, 4.2, 6]) {
+      const X = p.x + x * k,
+        Z = p.z + z * k;
+      if (!w.libre(X, Z, 0.4) || Math.max(Math.abs(X), Math.abs(Z)) > (w.lim ?? 36)) break;
+      n = hyp(X - j.x, Z - j.z) - d + k * 0.35;
+    }
+    n += (m.hx || 0) * x + (m.hz || 0) * z;
+    if (n > mm) {
+      mm = n;
+      me = [x, z];
+    }
+  }
+  [m.hx, m.hz] = me;
+  return me;
+}
+
+export { IA, Malo, huye };

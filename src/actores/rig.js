@@ -6,6 +6,7 @@ import { CIL, M4 } from '../mundo/geo.js';
 import { JUEGO, JUEGOS, PARTES } from './miembros.js';
 import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
+import './trajes-riesgo.js';
 import { MAT, brilla, siluM } from '../mundo/materiales.js';
 import { cam } from '../nucleo/render.js';
 
@@ -318,7 +319,7 @@ class Tropa {
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
     t[J ? 'cabJ' : 'cab-' + tr].put(_m, c.tinte || '#fff');
-    if (!J && !c.rag && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
+    if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],
       [6, 7, 8],

@@ -59,7 +59,7 @@ class Senales {
           w,
           forma('cuadro', () => pinta(new T.PlaneGeometry(1, 1), () => '#fff')),
           brilla('#fff', { vertexColors: true, depthTest: false }),
-          44,
+          60,
           false,
         );
         t.m.renderOrder = orden;
@@ -87,10 +87,10 @@ class Senales {
       };
     this.marco = barra(10);
     this.lleno = barra(11);
-    this.discos = Array.from({ length: 16 }, () =>
+    this.discos = Array.from({ length: 24 }, () =>
       capa(calco(new T.RingGeometry(0, 1, 40, 6).rotateX(-Math.PI / 2)), { k: { value: 0 }, g: { value: 0 } }, DISCO, 4),
     );
-    this.franjas = Array.from({ length: 2 }, () =>
+    this.franjas = Array.from({ length: 4 }, () =>
       capa(calco(new T.PlaneGeometry(1, 1, 2, 16).rotateX(-Math.PI / 2).translate(0, 0, 0.5)), { k: { value: 0 } }, FRANJA, 4),
     );
     const u = { k: { value: 0 }, ti: TI, d: { value: 1 } };

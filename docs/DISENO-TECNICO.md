@@ -383,10 +383,11 @@ src/
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
 │                 Riesgo: mapaRiesgo · piezas-riesgo · senales · cromos
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas · jefes (Riesgo)
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
+│                 Riesgo: jefes · revoltosos · trajes-riesgo
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
-│                 Riesgo: riesgo · cosas · botin · efectos · marcas
+│                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
 └─ ui/            menús, marcador de Riesgo y CSS
 ```

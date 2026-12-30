@@ -276,4 +276,4 @@ const S = {
 /** Lo que la partida le cuenta a la música: velocidad del tiempo, tensión y si se está jugando. `suena`: la canción puesta. Ver `src/musica/`. */
 const MUS = { ten: 0, k: 1, vivo: false, suena: null };
 
-export { A, MUS, S, afina, ahoga, audio, rui, ton, volumen };
+export { A, MUS, S, afina, ahoga, aparta, audio, rui, ton, volumen };

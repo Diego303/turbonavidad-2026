@@ -4,9 +4,11 @@
  *   cencerro  no pelea: huye, despierta a todos y pide refuerzos           (desde el acto 3)
  *   perro     sigue tus huellas; agachado no las dejas                     (acto 4)
  *   afin      el Afinador: no se le puede tumbar, solo atar con el gancho  (nivel 7)
+ * El petardero, el tamborilero y el muñeco falso, que solo salen en Riesgo de Nieve, están en `revoltosos.js`.
  */
 import { Krampus } from './krampus.js';
-import { Malo } from './enemigo.js';
+import { Falso, Petardero, Tamborilero } from './revoltosos.js';
+import { Malo, huye } from './enemigo.js';
 import { S, ton } from '../nucleo/audio.js';
 import { TAU, amor, ang, hyp, rnd, v3 } from '../nucleo/util.js';
 import { mueve } from '../mundo/fisica.js';
@@ -76,35 +78,6 @@ class Cencerro extends Malo {
   huida() {
     return huye(this, 13);
   }
-}
-/** Dirección que más aleja de Cardo sin meterse en un rincón; null si ya está lejos. */
-function huye(m, lejos) {
-  const w = m.J.w,
-    p = m.b.p,
-    j = m.J.jug.b.p,
-    d = hyp(p.x - j.x, p.z - j.z);
-  if (d > lejos) return null;
-  let me = null,
-    mm = -1e9;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU,
-      x = Math.sin(a),
-      z = Math.cos(a);
-    let n = 0;
-    for (const k of [1.2, 2.6, 4.2, 6]) {
-      const X = p.x + x * k,
-        Z = p.z + z * k;
-      if (!w.libre(X, Z, 0.4) || Math.abs(X) > 36 || Math.abs(Z) > 36) break;
-      n = hyp(X - j.x, Z - j.z) - d + k * 0.35;
-    }
-    n += (m.hx || 0) * x + (m.hz || 0) * z;
-    if (n > mm) {
-      mm = n;
-      me = [x, z];
-    }
-  }
-  [m.hx, m.hz] = me;
-  return me;
 }
 class Perro extends Malo {
   constructor(...a) {
@@ -239,8 +212,17 @@ class Afinador extends Malo {
     this.J.texto(this.atado ? 'Ya está atado' : 'Vivo: con el gancho', this.b.p);
   }
 }
-const CLASES = { krampus: Krampus, escudo: Escudo, cencerro: Cencerro, perro: Perro, afin: Afinador };
+const CLASES = {
+  krampus: Krampus,
+  escudo: Escudo,
+  cencerro: Cencerro,
+  perro: Perro,
+  afin: Afinador,
+  petardero: Petardero,
+  tambor: Tamborilero,
+  falso: Falso,
+};
 /** Crea un enemigo del tipo dado con la clase que le toca. */
 const crea = (J, x, z, tipo, ruta = null) => new (CLASES[tipo] || Malo)(J, x, z, tipo, ruta);
 
-export { crea, huye };
+export { crea };

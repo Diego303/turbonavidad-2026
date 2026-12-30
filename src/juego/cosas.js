@@ -133,6 +133,26 @@ const COSAS = {
       r.desafio(c);
     },
   },
+  montana: {
+    n: 'Altar de la montaña',
+    r: 0.95,
+    choca: 0.85,
+    alto: 3,
+    gira: true,
+    halo: true,
+    ve: (r) => r.fase === 'busca',
+    dice: () => 'Patada: vendrán dos jefes y soltarán el doble',
+    alPatear(r, c) {
+      if (r.fase !== 'busca') return (r.J.texto('Ya es tarde', v3(c.p.x, c.p.y + 2.2, c.p.z)), false);
+      r.J.ono('¡QUE VENGAN!', c.p, 'g');
+      S.boom(0.6);
+      S.alerta();
+      r.J.sacude(0.5);
+      r.cosas.gasta(c);
+      r.mont = true;
+      r.objetivo();
+    },
+  },
   tarro: {
     n: 'Tarro de galletas',
     r: 0.55,

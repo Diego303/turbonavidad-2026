@@ -43,6 +43,19 @@ const FORMA = {
     for (const s of [-1, 1]) L.add(CONO(0.2, 1.1), M4(s * 0.4, 1.2, 0, 0, 0, -s * 0.5), '#c4161f');
     return L;
   },
+  /** Dos picos nevados sobre el pedestal: vienen dos. */
+  montana() {
+    const L = pie();
+    for (const [x, z, r, h, g] of [
+      [-0.3, 0.05, 0.62, 1.7, 0.3],
+      [0.38, -0.08, 0.5, 1.2, 1.1],
+    ]) {
+      L.add(CONO(r, h, 6), M4(x, 0.45 + h / 2, z, g), '#5f6b80');
+      L.add(CONO(r * 0.52, h * 0.5, 6), M4(x, 0.47 + h * 0.76, z, g), '#fffdf4');
+      for (const s of [-1, 1]) L.add(CONO(0.05, 0.3, 5), M4(x + s * 0.13, 0.55 + h, z, 0, 0, -s * 0.6), '#c4161f');
+    }
+    return L;
+  },
   tarro: () =>
     new Lote()
       .add(CIL(0.32, 0.3, 0.6, 12), M4(0, 0.3, 0), '#bfe6fa')

@@ -66,15 +66,37 @@ Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con e
 
 ### Cosas del mapa
 
-| Cosa               | Precio base              | Da                                      |
-| ------------------ | ------------------------ | --------------------------------------- |
-| Cofre              | 25                       | Un objeto: 20 % raro, 1 % legendario    |
-| Cofre grande       | 50                       | Un objeto: 78 % raro, 14 % legendario   |
-| Tenderete          | 25                       | Eliges uno de tres, a la vista          |
-| Saco de locuras    | 25                       | Una habilidad para la X                 |
-| Altar de la suerte | 18, sube un 35 % por uso | 45 % de objeto, dos aciertos como mucho |
-| Altar del desafío  | gratis                   | Cinco enemigos y sus galletas           |
-| Tarro de galletas  | gratis                   | De 5 a 10 galletas                      |
+| Cosa                | Precio base              | Da                                                    |
+| ------------------- | ------------------------ | ----------------------------------------------------- |
+| Cofre               | 25                       | Un objeto: 20 % raro, 1 % legendario                  |
+| Cofre grande        | 50                       | Un objeto: 78 % raro, 14 % legendario                 |
+| Tenderete           | 25                       | Eliges uno de tres, a la vista                        |
+| Saco de locuras     | 25                       | Una habilidad para la X                               |
+| Altar de la suerte  | 18, sube un 35 % por uso | 45 % de objeto, dos aciertos como mucho               |
+| Altar del desafío   | gratis                   | Cinco enemigos y sus galletas                         |
+| Altar de la montaña | gratis                   | Dos jefes en vez de uno, y el doble de lo que sueltan |
+| Tarro de galletas   | gratis                   | De 5 a 10 galletas                                    |
+
+El altar de la montaña sale una vez por etapa y solo vale antes de llamar al jefe. El segundo es otro distinto, y el trineo no baja hasta que caen los dos.
+
+### Enemigos
+
+Cada etapa tiene su gente: el tirador y el de la pala siempre, uno de mortero o perro, uno de bruto o petardero, y dos más al azar. `Coeficiente` es desde cuándo los manda el director.
+
+| Enemigo        | Vida | Daño | Coeficiente | Qué hace                                                                             | Cómo se le gana                                                 |
+| -------------- | ---- | ---- | ----------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Tirador        | 42   | 13   | 1           | Dispara brasas                                                                       | Se las devuelves                                                |
+| Pala           | 56   | 17   | 1           | Corre y golpea de cerca                                                              | Adelantarse                                                     |
+| Mortero        | 50   | 24   | 1           | Bomba con aviso en el suelo                                                          | Salir del círculo                                               |
+| Perro de nieve | 34   | 12   | 1           | Sigue tus huellas y salta                                                            | Patada                                                          |
+| Petardero      | 30   | 28   | 1,15        | Corre hacia ti, enciende la mecha y a los 0,8 s revienta. A los suyos también les da | Una patada lo manda contra los suyos. Si revienta solo, no paga |
+| Bruto          | 170  | 30   | 1,25        | Aguanta y embiste                                                                    | Patada, pared o petardos                                        |
+| Escudo         | 62   | 16   | 1,3         | De frente lo para todo                                                               | La espalda, o quitárselo con el gancho                          |
+| Cencerro       | 48   | 10   | 1,45        | Llama a más gente. Dos como mucho                                                    | El primero                                                      |
+| Tamborilero    | 64   | 10   | 1,6         | A 10 m de él, los suyos corren y pegan un 30 % más. Huye de ti. Dos como mucho       | El primero: el gancho lo trae                                   |
+| Muñeco falso   | 70   | 10   | —           | Un adorno más hasta que te acercas a 5 m. Sus tres bolas te frenan                   | Pegarle dormido es golpe crítico                                |
+
+El muñeco falso no lo manda el director: hay tres o más por el mapa, entre otros que sí son de nieve. Se distinguen por las cejas.
 
 ### Jefes
 
@@ -86,6 +108,18 @@ Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con e
 | Krampus, cada 5 etapas | Los cuatro ataques. Suelta un legendario y un raro                       |
 
 Todos avisan en el suelo antes de pegar. No repiten ataque hasta haberlos usado todos. Por debajo de media vida van más deprisa. El gancho te lleva a ellos.
+
+### Cadenas
+
+Lo que pega un objeto puede activar otro: el villancico salta a otro enemigo y ese salto lanza un cohete.
+
+- Tres saltos como mucho, y en cada uno la suerte se queda en la mitad.
+- Un objeto no sale dos veces en la misma cadena.
+- El fuego no activa nada.
+- Se dan 12 golpes de rebote por paso. El resto espera al siguiente, para que una traca grande no dé un tirón. No se pierde ninguno.
+- Todo número que salta sobre el mismo enemigo en 0,14 s se suma en uno.
+
+Al acabar, «Quién ha pegado más» enseña lo que ha hecho cada cosa: patada, bastón, gancho y cada objeto. Las partes suman el total.
 
 ### Los 25 objetos
 
@@ -129,7 +163,7 @@ Todos avisan en el suelo antes de pegar. No repiten ataque hasta haberlos usado 
 | Duende en prácticas | Un ayudante te sigue y dispara                  | +1 ayudante |
 | Estrella fugaz      | Los críticos hacen caer una estrella (600 %)    | +400 %      |
 
-Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, leyendo cuántos se llevan con `n('clave')`. Lo que cambia números fijos va en `Riesgo.stats`; lo que salta al golpear, en `Efectos.directo`; al caer un enemigo, en `Efectos.cae`.
+Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, leyendo cuántos se llevan con `n('clave')`. Lo que cambia números fijos va en `Riesgo.stats`; lo que salta al golpear, en `Efectos.directo`; al caer un enemigo, en `Efectos.cae`. Toda tirada pasa por `suerte(p, cad)`, y todo el daño, por `Riesgo.sec(enemigo, daño, 'clave', cad)`: con `cad` puede activar otros; sin él, no.
 
 ### Cómo se engancha al juego base
 
@@ -141,27 +175,30 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `pupa`          | El golpe resta vida en vez de acabar la partida                 |
 | `patea`         | La patada también abre, compra y activa                         |
 | `engancha`      | La cuerda elástica                                              |
+| `refuerzo`      | Quién acude cuando llama el cencerro                            |
 | `baja`          | Galletas, experiencia y premio del jefe                         |
 | `guia`, `frame` | A dónde lleva la flecha; señales del suelo y marcador           |
 | `Riesgo.golpe`  | Lo pregunta `Malo.cae` antes que nada: si le queda vida, no cae |
 
-| Archivo                      | Qué hay                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| `src/juego/riesgo.js`        | Vida, daño, dificultad, director, cúpulas y paso de etapa. Números en `RIE` |
-| `src/juego/cosas.js`         | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo          |
-| `src/juego/botin.js`         | Los 25 objetos: nombre, icono y rareza                                      |
-| `src/juego/efectos.js`       | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`       |
-| `src/juego/marcas.js`        | Lo más lejos que se ha llegado, por dificultad                              |
-| `src/actores/jefes.js`       | Los cuatro jefes (`JEFES`) y sus ataques (`ATA`)                            |
-| `src/mundo/mapaRiesgo.js`    | Mapas de 7 × 7 y ambientes (`TEMAS`)                                        |
-| `src/mundo/piezas-riesgo.js` | Forma de cofres, altares, trineo y lo demás                                 |
-| `src/mundo/senales.js`       | Avisos del suelo, cúpulas y barras de vida                                  |
-| `src/ui/marcador.js`         | Marcador. Solo lee                                                          |
+| Archivo                        | Qué hay                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `src/juego/riesgo.js`          | Vida, daño, dificultad, director, cúpulas y paso de etapa. Números en `RIE` |
+| `src/juego/cosas.js`           | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo          |
+| `src/juego/botin.js`           | Los 25 objetos: nombre, icono y rareza                                      |
+| `src/juego/efectos.js`         | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`       |
+| `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                            |
+| `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
+| `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
+| `src/juego/marcas.js`          | Lo más lejos que se ha llegado, por dificultad                              |
+| `src/actores/jefes.js`         | Los cuatro jefes (`JEFES`) y sus ataques (`ATA`)                            |
+| `src/mundo/mapaRiesgo.js`      | Mapas de 7 × 7 y ambientes (`TEMAS`)                                        |
+| `src/mundo/piezas-riesgo.js`   | Forma de cofres, altares, trineo y lo demás                                 |
+| `src/mundo/senales.js`         | Avisos del suelo, cúpulas y barras de vida                                  |
+| `src/ui/marcador.js`           | Marcador. Solo lee                                                          |
 
 El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 
 ### Pendiente de afinar jugando
 
 - La curva solo la ha probado un bot, que esquiva mejor que una persona. Empieza por `RIE` y `DIFICIL`.
-- Aquí no salen el del escudo, el cencerro ni el perro de nieve.
 - Quedan sin hacer: desbloqueos, más de un personaje y guardar a media partida.

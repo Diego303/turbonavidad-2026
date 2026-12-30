@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOTIN } from '../src/juego/botin.js';
 import { COSAS, SUERTE, AZAR } from '../src/juego/cosas.js';
+import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS } from '../src/juego/locuras.js';
 import { DIFICIL, FRIO, RIE } from '../src/juego/riesgo.js';
 import { RULETA } from '../src/juego/ruleta.js';
@@ -25,7 +26,10 @@ const tabla = (t, desde = 0) => {
   }
   return o;
 };
-const num = (s) => +s.replace(',', '.').match(/[\d.]+/)?.[0];
+const num = (s) => {
+  const n = s.replace(',', '.').match(/[\d.]+/)?.[0];
+  return n && +n;
+};
 const dice = (s) => assert.ok(doc.includes(s), `MODOS.md no dice «${s}»`);
 
 test('las habilidades de MODOS.md son las del juego, con sus recargas', () => {
@@ -79,6 +83,14 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
   dice(`tres cúpulas de ${RIE.totemR} m y ${RIE.totem} s cada una`);
   dice(`(1 + minutos × ${RIE.minuto.toFixed(2).replace('.', ',')} × dificultad) × ${String(RIE.etapa).replace('.', ',')}^(etapa − 1)`);
   dice(`desde ${String(RIE.elite.desde).replace('.', ',')}, los enemigos de élite`);
+  const de = { Tirador: 'tira', 'Perro de nieve': 'perro', Tamborilero: 'tambor', 'Muñeco falso': 'falso' },
+    en = tabla('Enemigo');
+  assert.equal(en.length, Object.keys(RIE.coste).length + 1);
+  for (const [n, v, d, c] of en) {
+    const k = de[n] || n.toLowerCase();
+    assert.deepEqual([num(v), num(d), num(c)], [RIE.vMalo[k], RIE.dMalo[k], k === 'falso' ? undefined : RIE.desde[k] || 1], n);
+  }
+  dice(`Se dan ${EFE.cadena.paso} golpes de rebote por paso`);
   const f = FRIO.map(([, n]) => n);
   dice(`Tramos: ${f.slice(0, -1).join(', ')} y ${f.at(-1)}`);
   assert.deepEqual(

@@ -68,11 +68,11 @@ class Marcador {
   jefe() {
     const r = this.rie,
       l = r.jefes,
-      d = JEFES[r.J.def.jefe];
+      t = r.turno.map((k) => JEFES[k]);
     if (this.cambia('hayJ', !!l.length)) $('rJ').hidden = !l.length;
     if (!l.length) return;
-    this.texto('rJn', d.n);
-    this.texto('rJs', d.s);
+    this.texto('rJn', t.map((d) => d.n).join(' y '));
+    this.texto('rJs', t.length > 1 ? 'Juntos, y sueltan el doble' : t[0].s);
     this.barra('rJ', '--v', l.reduce((s, m) => s + Math.max(0, m.vida), 0) / r.jefeV);
   }
   carga() {

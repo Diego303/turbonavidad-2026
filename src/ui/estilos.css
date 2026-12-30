@@ -303,6 +303,50 @@ body:has(.car) #hud {
 .ops.tres {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
+/* cómo ha ido y quién ha pegado más, uno al lado del otro si caben */
+.cue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 6px 34px;
+  align-items: start;
+}
+.peg h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.peg ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.peg li {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px 0 5px;
+  border: 2px solid #14101f;
+  background: linear-gradient(90deg, #ffcf4a var(--p), #fff8e6 var(--p));
+}
+.peg i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.peg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.peg b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* lo que se lleva en Riesgo, con su explicación */
 .inv {
   display: grid;

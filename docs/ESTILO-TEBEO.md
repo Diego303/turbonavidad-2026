@@ -223,16 +223,16 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 
 ## 11. Dónde se toca
 
-| Quiero cambiar…                                         | Está en                                              |
-| ------------------------------------------------------- | ---------------------------------------------------- |
-| Luz, sombra, trama, grosor de tinta                     | `src/estilos/comic.js`                               |
-| Proporciones de los personajes                          | `gordo` y `cabeza`, en el mismo archivo              |
-| Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']` |
-| Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`                              |
-| Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                            |
-| Cómo se modela: secciones, tubos, correas, pelo         | `src/actores/modelo.js`                              |
-| Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`            |
-| Iconos de objetos                                       | `ICONOS`, en `src/juego/objetos.js`                  |
+| Quiero cambiar…                                         | Está en                                                              |
+| ------------------------------------------------------- | -------------------------------------------------------------------- |
+| Luz, sombra, trama, grosor de tinta                     | `src/estilos/comic.js`                                               |
+| Proporciones de los personajes                          | `gordo` y `cabeza`, en el mismo archivo                              |
+| Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']`                 |
+| Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`, `trajes-especiales.js` y `trajes-riesgo.js` |
+| Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                                            |
+| Cómo se modela: secciones, tubos, correas, pelo         | `src/actores/modelo.js`                                              |
+| Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`                            |
+| Iconos de objetos                                       | `ICONOS`, en `src/juego/objetos.js`                                  |
 
 Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña o `'g'` si es grande. Para las líneas: `J.impacto(punto)`.
 

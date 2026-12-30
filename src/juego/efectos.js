@@ -1,15 +1,18 @@
 /**
  * Lo que hacen en combate los objetos de Riesgo de Nieve. Cada uno mira cuántas copias se llevan con `n('clave')`.
- *   directo(m, crit, como)  al acertar un golpe de Cardo
- *   cae(m)                  al caer un enemigo
- *   paso(dt)                lo que sigue en marcha: fuego, cohetes, estrellas y ayudantes
- * El daño que hacen es secundario (`Riesgo.sec`): no dispara más efectos, así que no hay cadenas sin fin.
+ *   directo(m, crit, como, cad)  al acertar un golpe de Cardo o de uno de sus objetos
+ *   cae(m)                       al caer un enemigo
+ *   paso(dt)                     lo que sigue en marcha: fuego, cohetes, estrellas y ayudantes
+ * Cadenas: lo que pega un objeto (`Riesgo.sec`) puede activar otro. `cad` dice por dónde va: `n`, saltos que lleva, y `ya`, qué objetos
+ * han salido. Acaban siempre: cada salto tiene menos suerte, son tres como mucho y ninguno se repite. El fuego no lleva `cad`: no encadena.
  */
 import { Cuerpo } from '../actores/cuerpo.js';
 import { S, ton } from '../nucleo/audio.js';
 import { TAU, amor, ang, hyp, lerp, rnd, v3 } from '../nucleo/util.js';
 
 const EFE = {
+  /** `k`: lo que queda de la suerte en cada salto. `paso`: rebotes por paso; el resto espera al siguiente. `cola`: cuántos pueden esperar. */
+  cadena: { k: 0.5, saltos: 3, paso: 12, cola: 160 },
   tirita: 0.14,
   prende: { t: 3, cada: 0.5, d: 0.55 },
   aturde: 1.2,
@@ -29,58 +32,89 @@ class Efectos {
     this.az = 0; // lo que queda de subidón
     this.es = -1;
     this.pat = null;
+    this.reb = 0; // rebotes de este paso
+    this.cola = []; // los que esperan
   }
-  directo(m, crit, como) {
+  /** Toda la suerte de los objetos pasa por aquí. */
+  suerte(p, cad) {
+    return Math.random() < p * EFE.cadena.k ** (cad?.n || 0);
+  }
+  /** Un salto más de la cadena, por el objeto `k`. */
+  sigue(k, cad) {
+    return { n: (cad?.n || 0) + 1, ya: [...(cad?.ya || []), k] };
+  }
+  /** Reparte los rebotes entre varios pasos: true si este tiene que esperar. */
+  espera(m, d, de, cad) {
+    const C = EFE.cadena;
+    if (this.reb < C.paso) {
+      this.reb++;
+      return false;
+    }
+    /* con la cola llena, pega ya, pero sin seguir la cadena */
+    if (this.cola.length < C.cola) this.cola.push([m, d, de, cad]);
+    else this.rie.hiere(m, d, de);
+    return true;
+  }
+  directo(m, crit, como, cad) {
     const J = this.J,
       r = this.rie,
-      n = (k) => r.n(k);
-    r.cura(2 * n('ponche'));
-    if (Math.random() < 0.15 * n('cerilla'))
+      n = (k) => (cad.ya.includes(k) ? 0 : r.n(k)),
+      va = (k, p) => n(k) && this.suerte(p, cad);
+    r.cura(2 * n('ponche') * EFE.cadena.k ** cad.n);
+    if (va('cerilla', 0.15 * n('cerilla')))
       m.que = { t: EFE.prende.t, s: EFE.prende.cada, d: r.dano * EFE.prende.d * Math.max(1, 0.15 * n('cerilla')) };
-    if (!m.jefe && Math.random() < 0.1 * n('espumillon')) {
+    if (!m.jefe && va('espumillon', 0.1 * n('espumillon'))) {
       m.atur = Math.max(m.atur, EFE.aturde);
       J.ono('¡BZZ!', m.b.p, 'p');
     }
-    if (n('villancico') && Math.random() < EFE.salto.p) this.salta(m, 1 + 2 * n('villancico'));
-    if (n('cohete') && Math.random() < EFE.cohete.p) {
+    if (va('villancico', EFE.salto.p)) this.salta(m, 1 + 2 * n('villancico'), this.sigue('villancico', cad));
+    if (va('cohete', EFE.cohete.p)) {
       const p = J.jug.b.p;
-      this.co.push({ p: v3(p.x, p.y + 2, p.z), v: v3(rnd(-4, 4), 9, rnd(-4, 4)), o: m, d: r.dano * (1.5 + 1.5 * n('cohete')), t: 0 });
+      this.co.push({
+        p: v3(p.x, p.y + 2, p.z),
+        v: v3(rnd(-4, 4), 9, rnd(-4, 4)),
+        o: m,
+        d: r.dano * (1.5 + 1.5 * n('cohete')),
+        t: 0,
+        cad: this.sigue('cohete', cad),
+      });
       S.silba(0.3);
     }
     /* una explosión por patada, por muchos que pille */
     if (como === 'patada' && n('traca') && this.pat !== J.pataH) {
       this.pat = J.pataH;
-      this.revienta(m.b.p, 3 + 0.4 * n('traca'), 1 + 2 * n('traca'));
+      this.revienta(m.b.p, 3 + 0.4 * n('traca'), 1 + 2 * n('traca'), 'traca', this.sigue('traca', cad));
     }
     if (crit && n('estrella') && J.t > this.es) {
       this.es = J.t + EFE.estrella.cada;
-      this.ast.push({ p: m.b.p.clone(), t: 0 });
+      this.ast.push({ p: m.b.p.clone(), t: 0, cad: this.sigue('estrella', cad) });
     }
   }
   cae(m) {
     const n = (k) => this.rie.n(k),
       p = m.b.p.clone();
-    if (n('carbon')) this.J.luego(0.1, () => this.revienta(p, 3 + 0.7 * n('carbon'), 1 + 1.5 * n('carbon')));
+    if (n('carbon'))
+      this.J.luego(0.1, () => this.revienta(p, 3 + 0.7 * n('carbon'), 1 + 1.5 * n('carbon'), 'carbon', this.sigue('carbon')));
     if (n('azucar')) this.az = 2 + 2 * n('azucar');
   }
-  /** Explosión de Cardo: `k`, daño en múltiplos del base. A él no le hace nada. */
-  revienta(p, r, k, son = 0.35) {
+  /** Explosión de Cardo: `k`, daño en múltiplos del base; `de`, quién la ha hecho. A él no le hace nada. */
+  revienta(p, r, k, de, cad, son = 0.35) {
     const J = this.J,
       q = p.clone();
     this.rie.estalla(q, r, son);
     J.luego(0.03, () => {
-      for (const m of J.malos) if (!m.ko && m.b.p.distanceTo(q) < r + (m.jefe ? 1 : 0)) this.rie.sec(m, this.rie.dano * k);
+      for (const m of J.malos) if (!m.ko && m.b.p.distanceTo(q) < r + (m.jefe ? 1 : 0)) this.rie.sec(m, this.rie.dano * k, de, cad);
     });
   }
   /** El villancico: de uno al más cercano, y de ese al siguiente. */
-  salta(m, veces) {
+  salta(m, veces, cad) {
     const ya = new Set([m]);
     for (let a = m; ya.size <= veces;) {
       const b = this.cerca(a.b.p, EFE.salto.r, (q) => !ya.has(q));
       if (!b) break;
       this.rayo(a, b);
       ya.add(b);
-      this.rie.sec(b, this.rie.dano * EFE.salto.d);
+      this.rie.sec(b, this.rie.dano * EFE.salto.d, 'villancico', cad);
       a = b;
     }
     if (ya.size > 1) for (let i = 0; i < 3; i++) ton(880 * Math.pow(1.2, i), 0.14, 0.05, 'triangle', 0, i * 0.05);
@@ -109,6 +143,8 @@ class Efectos {
   }
   paso(dt) {
     this.az -= dt;
+    this.reb = 0;
+    while (this.cola.length && this.reb < EFE.cadena.paso) this.rie.sec(...this.cola.shift());
     this.fuego(dt);
     this.cohetes(dt);
     this.estrellas(dt);
@@ -142,7 +178,7 @@ class Efectos {
       }
       if ((q.s -= dt) <= 0) {
         q.s += EFE.prende.cada;
-        this.rie.sec(m, q.d);
+        this.rie.sec(m, q.d, 'cerilla');
       }
     }
   }
@@ -163,7 +199,7 @@ class Efectos {
       J.lz.pon(c.p.x, c.p.y, c.p.z, 0, 0, 0, 0.3, 0.2, [7, 2, 0.5], 0.9);
       if (l > 0.9 + (c.o.jefe ? 0.6 : 0)) continue;
       c.x = true;
-      this.rie.sec(c.o, c.d);
+      this.rie.sec(c.o, c.d, 'cohete', c.cad);
       J.chispa(c.p, 14);
       S.petardo();
     }
@@ -178,7 +214,7 @@ class Efectos {
       J.lz.pon(a.p.x + 7 * k, a.p.y + 0.5 + 13 * k, a.p.z - 7 * k, 0, 0, 0, 0.28, 0.34, [9, 7, 1.5], 1);
       if (k > 0) continue;
       J.ono('¡CLIN!', a.p, 'p');
-      this.revienta(a.p, E.r, 2 + 4 * this.rie.n('estrella'), 0.2);
+      this.revienta(a.p, E.r, 2 + 4 * this.rie.n('estrella'), 'estrella', a.cad, 0.2);
     }
     if (this.ast.some((a) => a.t >= E.cae)) this.ast = this.ast.filter((a) => a.t < E.cae);
   }

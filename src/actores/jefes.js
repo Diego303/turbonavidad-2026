@@ -184,7 +184,7 @@ class Jefe extends Malo {
     S.boom(0.7);
     J.texto('Aturdido', this.ojo(v3()));
     /* le duele, pero no se remata solo */
-    J.rie.hiere(this, Math.min(J.rie.dano * 4, this.vida - 1));
+    J.rie.hiere(this, Math.min(J.rie.dano * 4, this.vida - 1), 'choque');
   }
   empieza_pisoton(H) {
     const J = this.J,
