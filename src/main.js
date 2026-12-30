@@ -18,6 +18,7 @@ import {
   capa,
   creditos,
   cuaderno,
+  desliza,
   eligeRiesgo,
   final,
   finRiesgo,
@@ -25,7 +26,9 @@ import {
   mejora,
   montaMenu,
   pausa,
+  pintaBaul,
   pintaDespensa,
+  pintaHistoria,
   pintaMenu,
   pintaReto,
   pintaAjustes,
@@ -193,10 +196,24 @@ function abreRiesgo() {
   audio();
   eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, mas), sale: titulo });
 }
-/** Lo que se ha visto en Riesgo de Nieve. */
-function abreCuaderno() {
+/** Desde el título: si hay una historia a medias, pregunta si se sigue o se empieza otra. */
+function historia() {
+  const q = recupera();
+  if (!q) return juega(1);
   audio();
-  cuaderno(titulo);
+  pintaHistoria(q, { sigue: continua, nueva: () => juega(1), sale: titulo });
+}
+/** El baúl: lo que se abre desde él vuelve a él. `ultimo`: dónde se queda el foco al volver. */
+function abreBaul(ultimo) {
+  const a = (k) => () => abreBaul(k);
+  audio();
+  pintaBaul({
+    ultimo,
+    despensa: () => pintaDespensa(a('despensa')),
+    cuaderno: () => cuaderno(a('cuaderno')),
+    lab: () => abreLab(a('lab')),
+    sale: titulo,
+  });
 }
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
@@ -210,8 +227,8 @@ function reto() {
     sale: titulo,
   });
 }
-/** Laboratorio: lista de mecánicas. Se abre desde el título o al pausar dentro. No toca la partida guardada. */
-function abreLab() {
+/** Laboratorio: lista de mecánicas. Se abre desde el baúl o al pausar dentro. No toca la partida guardada. */
+function abreLab(vuelve = titulo) {
   const j = G.J,
     d = j?.def.lab;
   audio();
@@ -221,7 +238,7 @@ function abreLab() {
       RUN = { niv: 3, mej: {}, sem: 77, lab: id };
       arranca(false);
     },
-    sigue: () => (d ? sigue(j) : titulo()),
+    sigue: () => (d ? sigue(j) : vuelve()),
     sale: titulo,
   });
 }
@@ -458,10 +475,12 @@ function bucle(t) {
   if (mide) mide(dr);
   if (ritmo.mira(dr * 1e3)) escala();
 }
-/** Pausa o sigue: Esc, P y el botón Start del mando. */
+/** Pausa, sigue o, en cualquier otra ventana, vuelve a la de antes: Esc, P y el botón Start del mando. */
 function conmuta() {
-  const s = document.querySelector('[data-a=sigue][data-esc]');
-  s ? s.click() : pausar();
+  const s = document.querySelector('#capa [data-esc]');
+  if (!s) return pausar();
+  /* volver no es elegir a ciegas: vale nada más abrirse la ventana (`detail`, como un clic de ratón) */
+  s.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: s.dataset.a === 'sale' ? 1 : 0 }));
 }
 const ENT = {
   audio,
@@ -506,6 +525,12 @@ const ENT = {
       b && b.click();
       return true;
     }
+    /* una ventana larga también se desliza con las flechas, menos encima de una barra, que las usa para lo suyo */
+    const d = { ArrowDown: 70, ArrowUp: -70, PageDown: 300, PageUp: -300 }[e.code];
+    if (c && d && e.target.type !== 'range' && desliza(d)) {
+      e.preventDefault();
+      return true;
+    }
     return c && e.target.closest?.('input,button') !== null && e.code !== 'KeyR';
   },
 };
@@ -531,13 +556,10 @@ document.addEventListener('visibilitychange', () => {
 });
 OP.gorro = despensa().gorro;
 montaMenu({
-  juega,
-  continua,
+  historia,
   riesgo: abreRiesgo,
   reto,
-  despensa: () => pintaDespensa(titulo),
-  cuaderno: abreCuaderno,
-  lab: abreLab,
+  baul: () => abreBaul(),
   otraLab: () => otraLab(),
   ajustes: () => pintaAjustes(titulo),
 });

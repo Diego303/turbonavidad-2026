@@ -129,6 +129,7 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 
 - [x] Nombre nuevo, TurboLeche, sin perder lo guardado
 - [x] Ediciones por época: etiqueta con el año y plaza propia en el menú. De momento, Navidad y la normal
+- [x] Menú con cinco botones y un baúl para lo demás; ventanas que nunca se cortan
 - [ ] Más personajes además de Cardo, que se desbloquean en la historia
 - [ ] Más mapas
 - [ ] Más épocas, empezando por Halloween

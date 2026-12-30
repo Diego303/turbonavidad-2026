@@ -299,7 +299,7 @@ Son 24 y algunas se acumulan.
 
 **Caminos.** Después de la mejora se elige por dónde ir al nivel siguiente: uno tranquilo o uno que paga mejor (`RUTAS` en `rutas.js`). El orden de la historia no cambia. El camino altera el número de guardias, su cadencia, el oído o los bastones, siempre a través de `nivel()`, y paga galletas, una segunda mejora o un objeto.
 
-**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en el título: un objeto para empezar cada partida y gorros, que no cambian nada.
+**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en la despensa, dentro del baúl: un objeto para empezar cada partida y gorros, que no cambian nada.
 
 **Reto de hoy.** Un solo nivel con semilla, camino y mejoras sacados de la fecha: el mismo para todos. No toca la partida guardada. La primera victoria del día da 3 galletas.
 
@@ -370,6 +370,8 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 - **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
 - **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
 - **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
+- **Título:** cinco botones. Modo historia, Riesgo de Nieve, reto de hoy, baúl (despensa, cuaderno y laboratorio) y ajustes. Con una historia a medias, el primero pregunta si se sigue o se empieza otra.
+- **Ventanas:** todas salen de `hoja` (`ui.js`) y nunca pasan del alto de la pantalla. El título y los botones se quedan a la vista y se desliza lo de en medio, con la rueda, el dedo, las flechas o AvPág. Esc y la B del mando vuelven a la anterior. Con una abierta, el marcador se esconde.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
 - **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.

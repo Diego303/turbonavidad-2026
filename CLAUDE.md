@@ -15,6 +15,8 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 - `pnpm verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
 - `pnpm formato`: aplica Prettier
 
+Después de cada cambio, y no solo al final: todas las pruebas, verlo en el navegador y comprobar que sigue yendo fluido.
+
 ## Ramas y despliegue
 
 - Se trabaja en `develop` (o en ramas `feat/…`, `fix/…` que salen de ella). CI comprueba, no publica.
@@ -87,6 +89,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **A media partida no se mide la página** (`offsetWidth`, `getBoundingClientRect`): obliga a recolocarla entera. Una animación se reinicia con `getAnimations()`.
 - **Lo que solo sale al final de la etapa se moldea al empezar** (`moldea` en `locuras.js`): trineo, puerta y la casa de Krampus.
 - **Quien pueda llegar a media etapa tiene que estar en `def.vienen`:** si no, su cuerpo se hace en ese momento. Hay una prueba.
+- **Una ventana nueva se hace con `hoja`** (`ui.js`), nunca con HTML suelto en `capa`: es lo que evita que se corte en pantallas bajas. Con `data-esc` en el botón que sale. Hay una prueba.
 - **En el marcador se escribe con `pon`,** que no toca la página si el valor es el mismo.
 - **El rendimiento se mide con la gráfica real y en ventana,** no solo con el cálculo. La primera carga, con un perfil de navegador nuevo: el de siempre ya lo tiene todo compilado.
 

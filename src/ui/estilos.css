@@ -165,8 +165,7 @@ dt {
   gap: 16px;
 }
 #jugar,
-#aRie,
-#seguir {
+#aRie {
   font-size: clamp(30px, 6vh, 44px);
   padding: 14px 34px 16px;
   white-space: nowrap;
@@ -391,14 +390,7 @@ body:has(.car) #hud {
   display: block;
   font-size: 20px;
 }
-/* la mochila de la pausa se desliza sola: los botones siempre quedan a la vista */
-.moc {
-  max-height: min(44vh, 560px);
-  margin: 14px 0;
-  padding: 2px 10px 2px 2px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
+/* la mochila de la pausa */
 .moc h3 {
   margin: 12px 0 6px;
   font-size: 20px;
@@ -406,15 +398,12 @@ body:has(.car) #hud {
 .moc .inv {
   margin: 0 0 8px;
 }
-.moc .inv em {
+.inv em {
   display: block;
   font-style: normal;
   opacity: 0.72;
 }
 /* el cuaderno: lo que no se ha visto, en silueta */
-.cua {
-  max-height: min(58vh, 680px);
-}
 .cua .no i {
   background: #c9c4b8;
 }
@@ -1473,25 +1462,30 @@ body:not(.riesgo) #hX,
   min-height: 44px;
 }
 
-/* paneles */
+/* ventanas: la hoja nunca pasa del alto de la pantalla. El título y los botones se quedan y se desliza lo de en medio */
 #capa {
   position: fixed;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center start;
-  padding: 24px clamp(20px, 8vw, 130px);
+  padding: max(24px, env(safe-area-inset-top)) clamp(20px, 8vw, 130px) max(24px, env(safe-area-inset-bottom));
   background: var(--velo);
 }
 #capa.baja {
   place-items: end start;
   background: linear-gradient(0deg, var(--fondo), transparent 70%);
 }
-body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
-  opacity: 0;
+/* con una ventana delante, el marcador solo estorba */
+body:has(#capa > .pa) #hud {
+  visibility: hidden;
 }
 .pa {
+  display: flex;
+  flex-direction: column;
   max-width: 720px;
+  max-height: 100%;
   width: 100%;
   background: var(--fondo);
   border: var(--borde);
@@ -1504,8 +1498,31 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   padding: 0 0 12px;
 }
 .pa h2 {
-  font-size: clamp(44px, 6.4vw, 74px);
+  flex: none;
+  font-size: clamp(44px, min(6.4vw, 10vh), 74px);
   line-height: 0.95;
+}
+/* los márgenes negativos dejan sitio al borde de lo que está elegido, que sobresale. Las sombras de los cantos avisan de que hay más */
+.cu {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 6px -10px 0;
+  padding: 0 10px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tx) transparent;
+  background:
+    linear-gradient(var(--fondo) 40%, transparent) 0 0 / 100% 44px no-repeat local,
+    linear-gradient(transparent, var(--fondo) 60%) 0 100% / 100% 44px no-repeat local,
+    linear-gradient(rgba(20, 16, 31, 0.3), transparent) 0 0 / 100% 12px no-repeat scroll,
+    linear-gradient(transparent, rgba(20, 16, 31, 0.3)) 0 100% / 100% 12px no-repeat scroll;
+}
+.baja .cu {
+  background: none;
+}
+.cu > :first-child {
+  margin-top: 8px;
 }
 .fr {
   margin: 16px 0;
@@ -1517,10 +1534,11 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   margin-right: 6px;
 }
 .fi {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 22px;
+  margin-top: 16px;
 }
 .res {
   display: flex;
@@ -1529,7 +1547,7 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   flex-wrap: wrap;
 }
 .ra {
-  font-size: clamp(130px, 19vw, 230px);
+  font-size: clamp(110px, min(19vw, 34vh), 230px);
   line-height: 0.76;
   color: var(--ac);
 }
@@ -1546,6 +1564,15 @@ dl {
   gap: 12px 18px;
   align-items: center;
   margin: 18px 0;
+}
+/* las dos barras de sonido, en una fila si caben */
+.aj.so {
+  grid-template-columns: repeat(2, auto minmax(90px, 220px));
+}
+@media (max-width: 700px) {
+  .aj.so {
+    grid-template-columns: auto minmax(0, 260px);
+  }
 }
 .aj .c {
   grid-column: 1 / -1;
@@ -1855,32 +1882,48 @@ input[type='checkbox'] {
     max-width: 58vw;
   }
 }
-@media (max-height: 640px) {
-  /* sin sitio para dos barras: se desliza la hoja entera */
-  .moc {
-    max-height: none;
-    overflow: visible;
+/* con poca altura, menos aire: lo que se gana es para lo de en medio */
+@media (max-height: 760px) {
+  #capa {
+    padding-top: 14px;
+    padding-bottom: 20px;
   }
-  /* el cuaderno cabe entero: solo se desliza la lista */
-  .cuad {
-    padding: 12px 24px;
+  .pa {
+    padding: 20px 28px;
   }
-  .cuad h2 {
-    font-size: 34px;
-  }
-  .cuad .pes {
-    margin: 6px 0;
-  }
-  .cuad .cua {
-    max-height: max(110px, calc(100dvh - 232px));
-    overflow-y: auto;
-    margin: 6px 0;
-  }
-  .cuad .fi {
-    margin-top: 6px;
+  .fr {
+    margin: 12px 0;
+    font-size: 21px;
   }
 }
 @media (max-height: 520px) {
+  #capa {
+    padding: 8px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left));
+  }
+  .pa {
+    padding: 10px 20px 12px;
+  }
+  .pa h2 {
+    font-size: 34px;
+  }
+  .pa .fi {
+    margin-top: 8px;
+  }
+  .pa .bo {
+    min-height: 44px;
+    padding: 7px 22px 8px;
+    font-size: 25px;
+  }
+  .cu .ops:not(.dos) {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+  .cu .op {
+    padding: 8px 14px 10px;
+    line-height: 1.2;
+  }
+  .cu .op b {
+    font-size: 27px;
+  }
   #menu h1 {
     font-size: clamp(40px, 15vh, 80px) !important;
   }
@@ -1892,8 +1935,7 @@ input[type='checkbox'] {
     margin: 0.5em 0;
   }
   #jugar,
-  #aRie,
-  #seguir {
+  #aRie {
     font-size: 28px;
     padding: 10px 34px;
   }

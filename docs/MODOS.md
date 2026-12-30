@@ -30,7 +30,7 @@ La campaña de 15 niveles de siempre, con las habilidades locas dando vueltas en
 
 Código: `src/juego/ruleta.js` para el ritmo (`RULETA`) y `src/juego/locuras.js` para las habilidades. Las recargas están en cada entrada de `LOCURAS`: `cd` para historia, `cdR` y `dur` para Riesgo. En Riesgo, la recarga de las que duran empieza cuando acaban.
 
-**Laboratorio.** Desde el título se prueban sueltas las ocho y cinco más que no salen en el juego (`laboratorio.js`). Ahí no se cae y los guardias vuelven.
+**Laboratorio.** Desde el baúl del título se prueban sueltas las ocho y cinco más que no salen en el juego (`laboratorio.js`). Ahí no se cae y los guardias vuelven.
 
 ## Riesgo de Nieve
 
@@ -132,7 +132,7 @@ Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alg
 
 ### El cuaderno
 
-Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
+En el baúl del título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
 
 ### Cosas del mapa
 

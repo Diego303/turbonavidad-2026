@@ -25,9 +25,31 @@ const capa = (h, cl = '') => {
   c.innerHTML = h;
   c.className = cl;
   c.hidden = false;
-  c.scrollTop = 0;
   setTimeout(() => (c.querySelector('.bo') || c.querySelector('button'))?.focus({ preventScroll: true }), 60);
   return c;
+};
+/**
+ * Una ventana: título arriba y botones abajo, siempre a la vista. Si no cabe, se desliza solo lo de en medio.
+ * `cl`: `an`, ancha; `lab` y `cuad`, las suyas.
+ */
+const hoja = (tit, cu, bot = '', cl = '') =>
+  `<div class="pa ${cl}">${tit ? `<h2>${tit}</h2>` : ''}<div class="cu">${cu}</div>${bot ? `<div class="fi">${bot}</div>` : ''}</div>`;
+/** Lo que se desliza de la ventana abierta. */
+const rueda = () => $('capa').querySelector('.cu');
+/** Vuelve a pintar una ventana sin perder el sitio, y deja el foco en `sel`. */
+const repinta = (f, sel) => {
+  const y = rueda()?.scrollTop || 0;
+  f();
+  if (rueda()) rueda().scrollTop = y;
+  if (sel) setTimeout(() => $('capa').querySelector(sel)?.focus({ preventScroll: true }), 70);
+};
+/** Con el teclado y con la rueda encima del título o de los botones también se desliza. `true` si se ha movido. */
+const desliza = (d) => {
+  const c = rueda(),
+    y = c?.scrollTop;
+  if (!c) return false;
+  c.scrollTop += d;
+  return c.scrollTop !== y;
 };
 const quita = () => {
   $('capa').hidden = true;
@@ -78,39 +100,59 @@ const acciones = (c, on) => {
 };
 
 function montaMenu(on) {
-  $('jugar').onclick = $('nueva').onclick = () => on.juega(1);
-  $('seguir').onclick = () => on.continua();
+  $('jugar').onclick = () => on.historia();
   $('aRie').onclick = () => on.riesgo();
   $('reto').onclick = () => on.reto();
-  $('desp').onclick = () => on.despensa();
-  $('aCua').onclick = () => on.cuaderno();
-  $('aLab').onclick = () => on.lab();
+  $('aBau').onclick = () => on.baul();
   $('labS').onclick = () => on.otraLab();
   $('aAj').onclick = () => on.ajustes();
+  $('capa').addEventListener('wheel', (e) => e.target.closest('.cu') || desliza(e.deltaY), { passive: true });
 }
 const llega = (m) => `etapa ${m.etapa} en ${mmss(m.t)}`;
 /** `cur`: partida guardada, si la hay. */
 function pintaMenu(cur) {
-  const s = $('seguir'),
-    j = $('jugar'),
+  const j = $('jugar'),
     e = edicion(epocaHoy());
   $('edi').textContent = e;
   $('edi').hidden = !e;
-  s.hidden = $('nueva').hidden = !cur;
-  j.hidden = !!cur;
-  if (cur) s.lastElementChild.textContent = `Historia, nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`;
+  j.lastElementChild.textContent = cur ? donde(cur) : 'Quince niveles hasta Krampus';
   const q = despensa(),
     r = retoDe(),
     m = mejorMarca();
   $('aRie').lastElementChild.textContent = m ? `Tu marca, ${llega(m)}` : 'A ver cuánto aguantas';
   $('reto').lastElementChild.textContent =
     q.dia === r.reto && q.mejor ? `Tu marca, ${reloj(q.mejor)}` : `${NIVELES[r.niv - 1].nom}, nivel ${r.niv}`;
-  $('desp').lastElementChild.textContent = q.g === 1 ? '1 galleta' : `${q.g} galletas`;
-  const f = fichas();
-  $('aCua').lastElementChild.textContent = `${f.filter((x) => sabe(x.k)).length} de ${f.length} vistos`;
   const t = matchMedia('(pointer:coarse)').matches;
   $('tec').innerHTML = (t ? TOQUES() : TECLAS()).map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
-  setTimeout(() => (cur ? s : j).focus({ preventScroll: true }), 60);
+  setTimeout(() => j.focus({ preventScroll: true }), 60);
+}
+const donde = (cur) => `Vas por el nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`,
+  opcion = (a, n, d, e = '') => `<button class="op" data-a="${a}"><b>${n}</b><span>${d}</span>${e && `<em>${e}</em>`}</button>`;
+/** Con una historia a medias: seguirla o empezar otra. */
+function pintaHistoria(cur, on) {
+  const c = capa(
+    hoja(
+      'Modo historia',
+      `<div class="ops">${opcion('sigue', 'Continuar', donde(cur))}${opcion('nueva', 'Empezar de nuevo', 'Desde el nivel 1. Lo que llevas a medias se pierde')}</div>`,
+      '<button class="bo s" data-esc data-a="sale">Volver</button>',
+    ),
+  );
+  setTimeout(() => c.querySelector('.op')?.focus({ preventScroll: true }), 70);
+  acciones(c, on);
+}
+/** Lo que no es jugar: la despensa, el cuaderno y el laboratorio. */
+function pintaBaul(on) {
+  const g = despensa().g,
+    f = fichas(),
+    c = capa(
+      hoja(
+        'Baúl',
+        `<div class="ops">${opcion('despensa', 'Despensa', 'Gorros y algo para empezar la historia', g === 1 ? '1 galleta' : `${g} galletas`)}${opcion('cuaderno', 'Cuaderno', 'Lo que has visto en Riesgo de Nieve', `${f.filter((x) => sabe(x.k)).length} de ${f.length}`)}${opcion('lab', 'Laboratorio', 'Las habilidades sueltas, para probarlas sin prisa')}</div>`,
+        '<button class="bo s" data-esc data-a="sale">Volver</button>',
+      ),
+    );
+  setTimeout(() => c.querySelector(`[data-a=${on.ultimo || 'despensa'}]`)?.focus({ preventScroll: true }), 70);
+  acciones(c, on);
 }
 const barra = (id, n, v, max = 1, paso = 0.05) =>
   `<label for="${id}">${n}</label><input id="${id}" type="range" min="0" max="${max}" step="${paso}" value="${v}">`;
@@ -128,7 +170,12 @@ function apunta() {
 /** `rie`: la partida de Riesgo, si es ese modo. Enseña lo que se lleva y, en vez de repetir, deja terminar. */
 function pausa(on, rie) {
   const c = capa(
-    `<div class="pa${rie ? ' an' : ''}"><h2>En pausa</h2>${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.${puesto(rie.R)}</p>${mochila(rie.R)}` : ''}<div class="aj">${SONIDO()}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}<div class="fi"><button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="ajustes">Ajustes</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}</div></div>`,
+    hoja(
+      'En pausa',
+      `${rie ? `<p class="fr">Etapa ${rie.R.etapa}, ${mmss(rie.R.t)}, nivel ${rie.R.nivel}. ${rie.oro === 1 ? '1 galleta' : `${rie.oro} galletas`}.${puesto(rie.R)}</p>` : ''}<div class="aj so">${SONIDO()}</div>${MUS.suena ? `<p class="sub">Suena <b>${MUS.suena.n}</b>. ${MUS.suena.v}.</p>` : ''}${rie ? mochila(rie.R) : ''}`,
+      `<button class="bo" data-esc data-a="sigue">Seguir</button>${rie ? '' : '<button class="bo s" data-a="repite">Repetir nivel</button>'}<button class="bo s" data-a="ajustes">Ajustes</button>${rie ? '<button class="bo s" data-a="acaba">Terminar partida</button>' : '<button class="bo s" data-a="sale">Salir al título</button>'}`,
+      rie ? 'an' : '',
+    ),
   );
   c.oninput = apunta;
   c.onclick = (e) => {
@@ -149,7 +196,11 @@ function pintaAjustes(sale, rie) {
   const mano1 = (z, n, d) =>
       `<button class="op" data-a="mano" data-z="${z}" aria-pressed="${!!OP.zurdo === !!z}"><b>${n}</b><span>${d}</span></button>`,
     c = capa(
-      `<div class="pa"><h2>Ajustes</h2><div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button></div></div>`,
+      hoja(
+        'Ajustes',
+        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
+        '<button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button>',
+      ),
     );
   c.oninput = apunta;
   const otra = () => pintaAjustes(sale, rie);
@@ -165,10 +216,7 @@ function pintaAjustes(sale, rie) {
     mano(b) {
       mano(!!b.dataset.z);
       mem.set('op2', OP);
-      const y = c.scrollTop;
-      otra();
-      c.scrollTop = y;
-      setTimeout(() => c.querySelector(`[data-z='${b.dataset.z}']`)?.focus({ preventScroll: true }), 70);
+      repinta(otra, `[data-z='${b.dataset.z}']`);
     },
   });
 }
@@ -177,8 +225,16 @@ function final(r, on) {
     sig = { A: 0, B: 1, C: 2 }[r.ra],
     c = capa(
       r.bien
-        ? `<div class="pa"><div class="res"><div class="ra">${r.ra}</div><div><h2>${r.reto ? 'Reto superado' : r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta && !r.reto ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}${r.galletas ? `<dt>Galletas</dt><dd>+${r.galletas}</dd>` : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi">${r.reto ? '' : `<button class="bo" data-esc data-a="sigue">${r.acaba ? 'Créditos' : 'Siguiente nivel'}</button>`}<button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`
-        : `<div class="pa"><h2>${j.motivo || 'Has caído'}</h2><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p><div class="fi"><button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+        ? hoja(
+            '',
+            `<div class="res"><div class="ra">${r.ra}</div><div><h2>${r.reto ? 'Reto superado' : r.acaba ? 'Nochebuena salvada' : 'Nivel superado'}</h2><dl><dt>Tiempo</dt><dd>${reloj(r.t)}${r.nueva ? ', tu mejor marca' : ''}</dd>${r.nueva ? '' : `<dt>Tu marca</dt><dd>${reloj(r.re)}</dd>`}${sig === undefined ? '' : `<dt>Para la ${'SAB'[sig]}</dt><dd>menos de ${reloj(r.R[sig])}</dd>`}<dt>Bajas</dt><dd>${j.bajas}</dd>${j.vistos ? '' : '<dt>Sigilo</dt><dd>nadie te ha visto</dd>'}${j.conCarta && !r.reto ? '<dt>Carta</dt><dd>encontrada: eliges dos mejoras</dd>' : ''}${r.galletas ? `<dt>Galletas</dt><dd>+${r.galletas}</dd>` : ''}</dl></div></div><p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p>`,
+            `${r.reto ? '' : `<button class="bo" data-esc data-a="sigue">${r.acaba ? 'Créditos' : 'Siguiente nivel'}</button>`}<button class="bo s" data-a="repite">Repetir</button><button class="bo s" data-a="sale">Salir al título</button>`,
+          )
+        : hoja(
+            j.motivo || 'Has caído',
+            `<p class="fr"><b>${r.fr[0]}</b> ${r.fr[1]}</p>`,
+            '<button class="bo" data-a="repite">Otra vez</button><button class="bo s" data-a="sale">Salir al título</button>',
+          ),
       r.bien ? '' : 'baja',
     );
   acciones(c, on);
@@ -198,23 +254,26 @@ function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
             `<button data-a="noche" data-n="${i + 1}" aria-pressed="${e.noche === i + 1}"${i < q.n ? '' : ' disabled'} aria-label="Noche ${i + 1}">${i + 1}</button>`,
         ).join(
           '',
-        )}<p>${e.noche ? `${NOCHES[e.noche - 1]}${e.noche > 1 ? ', y lo de las anteriores' : ''}.` : 'Las ocho noches: Ventisca, y algo peor en cada una.'}</p></div>${e.noche ? `<button class="bo" data-a="va" data-k="dura">Empezar la noche ${e.noche}</button>` : ''}`,
+        )}<p>${e.noche ? `${NOCHES[e.noche - 1]}${e.noche > 1 ? ', y lo de las anteriores' : ''}.` : 'Las ocho noches: Ventisca, y algo peor en cada una.'}</p></div>`,
     c = capa(
-      `<div class="pa an"><h2>Riesgo de Nieve</h2><p class="fr">Junta galletas, abre cofres a patadas, busca la baliza y acaba con el jefe. Cuanto más tardas, más frío hace. Krampus llega cada cinco etapas: cuando cae, vuelves a casa y ganas, o sigues.</p><div class="ops tres"${e.noche ? ' hidden' : ''}>${dif}</div>${noches}<h3 class="tit">Travesuras</h3><div class="tra">${Object.entries(
-        TRAVESURAS,
-      )
-        .map(([k, t]) => `<button data-a="tra" data-k="${k}" aria-pressed="${e.tra.includes(k)}"><b>${t.n}</b><span>${t.d}</span></button>`)
-        .join(
-          '',
-        )}</div><p class="sub">${e.tra.length ? 'Con travesuras no cuenta la marca ni se abren noches.' : 'Cambian una regla. Puedes juntar varias.'} Si cierras a medias, la partida se pierde.</p><div class="fi"><button class="bo s" data-esc data-a="sale">Volver</button></div></div>`,
+      hoja(
+        'Riesgo de Nieve',
+        `<p class="fr">Junta galletas, abre cofres a patadas, busca la baliza y acaba con el jefe. Cuanto más tardas, más frío hace. Krampus llega cada cinco etapas: cuando cae, vuelves a casa y ganas, o sigues.</p><div class="ops tres"${e.noche ? ' hidden' : ''}>${dif}</div>${noches}<h3 class="tit">Travesuras</h3><div class="tra">${Object.entries(
+          TRAVESURAS,
+        )
+          .map(
+            ([k, t]) => `<button data-a="tra" data-k="${k}" aria-pressed="${e.tra.includes(k)}"><b>${t.n}</b><span>${t.d}</span></button>`,
+          )
+          .join(
+            '',
+          )}</div><p class="sub">${e.tra.length ? 'Con travesuras no cuenta la marca ni se abren noches.' : 'Cambian una regla. Puedes juntar varias.'} Si cierras a medias, la partida se pierde.</p>`,
+        `${e.noche ? `<button class="bo" data-a="va" data-k="dura">Empezar la noche ${e.noche}</button>` : ''}<button class="bo s" data-esc data-a="sale">Volver</button>`,
+        'an',
+      ),
     ),
-    /* se vuelve a pintar sin perder el sitio */
     otra = (m, sel) => {
-      const y = c.scrollTop;
       S.tic();
-      eligeRiesgo(q, on, { ...e, ...m });
-      c.scrollTop = y;
-      setTimeout(() => c.querySelector(sel)?.focus({ preventScroll: true }), 70);
+      repinta(() => eligeRiesgo(q, on, { ...e, ...m }), sel);
     };
   setTimeout(() => c.querySelector(`[data-a=va][data-k=${q.dif}]`)?.focus({ preventScroll: true }), 70);
   acciones(c, {
@@ -234,18 +293,23 @@ function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
 function cuaderno(sale, sec = 'objetos') {
   const l = SECCION[sec].l(),
     c = capa(
-      `<div class="pa an cuad"><h2>Cuaderno</h2><div class="pes" role="group" aria-label="Secciones">${Object.entries(SECCION)
-        .map(([k, s]) => {
-          const t = s.l();
-          return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter((f) => sabe(f.k)).length} de ${t.length}</small></button>`;
-        })
-        .join('')}</div><div class="moc cua" tabindex="0" role="region" aria-label="${SECCION[sec].n}"><ul class="inv">${l
-        .map((f) =>
-          sabe(f.k)
-            ? `<li><i style="--c:${f.c}">${f.i}</i><p><b>${f.n}</b>${junta(f.d)}<em>${junta(f.g)}</em></p></li>`
-            : `<li class="no"><i>${f.i}</i><p><b>Sin ver</b></p></li>`,
-        )
-        .join('')}</ul></div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button></div></div>`,
+      hoja(
+        'Cuaderno',
+        `<div class="pes" role="group" aria-label="Secciones">${Object.entries(SECCION)
+          .map(([k, s]) => {
+            const t = s.l();
+            return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter((f) => sabe(f.k)).length} de ${t.length}</small></button>`;
+          })
+          .join('')}</div><ul class="inv cua" aria-label="${SECCION[sec].n}">${l
+          .map((f) =>
+            sabe(f.k)
+              ? `<li><i style="--c:${f.c}">${f.i}</i><p><b>${f.n}</b>${junta(f.d)}<em>${junta(f.g)}</em></p></li>`
+              : `<li class="no"><i>${f.i}</i><p><b>Sin ver</b></p></li>`,
+          )
+          .join('')}</ul>`,
+        '<button class="bo" data-esc data-a="sale">Volver</button>',
+        'an cuad',
+      ),
     );
   setTimeout(() => c.querySelector(`[data-k=${sec}]`)?.focus({ preventScroll: true }), 70);
   acciones(c, { sale, ir: (b) => (S.tic(), cuaderno(sale, b.dataset.k)) });
@@ -283,9 +347,7 @@ function mochila(R) {
   const pac = R.pac.length
     ? `<h3>Pactos</h3><ul class="inv">${R.pac.map((k) => `<li>${ico(k)}<p><b>${PACTOS[k].n}</b>${junta(PACTOS[k].b)}<em>${junta(PACTOS[k].m)}</em></p></li>`).join('')}</ul>`
     : '';
-  return tot || x || pac
-    ? `<div class="moc" tabindex="0" role="region" aria-label="Lo que llevas">${x}${pac}${q}</div>`
-    : '<p class="sub">Aún no llevas ningún objeto.</p>';
+  return tot || x || pac ? `<div class="moc">${x}${pac}${q}</div>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
 /** Quién ha hecho el daño, en barras. */
 function pegan(R) {
@@ -305,7 +367,12 @@ function finRiesgo(r, m, on) {
   const R = r.R;
   acciones(
     capa(
-      `<div class="pa an"><h2>${R.casa ? 'En casa para cenar' : r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío'}</h2>${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}<div class="fi">${m.abre ? `<button class="bo" data-a="noche">Empezar la noche ${m.abre}</button>` : ''}<button class="bo${m.abre ? ' s' : ''}" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button></div></div>`,
+      hoja(
+        R.casa ? 'En casa para cenar' : r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío',
+        `${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}`,
+        `${m.abre ? `<button class="bo" data-a="noche">Empezar la noche ${m.abre}</button>` : ''}<button class="bo${m.abre ? ' s' : ''}" data-a="repite">Otra partida</button><button class="bo s" data-a="sale">Salir al título</button>`,
+        'an',
+      ),
     ),
     on,
   );
@@ -318,7 +385,10 @@ const pareja = (mej, k) => {
 /** Dos caminos hasta el nivel siguiente. */
 function caminos(l, sig, cb) {
   const c = capa(
-    `<div class="pa"><h2>¿Por dónde vas?</h2><p class="sub">Siguiente: ${sig}</p><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${RUTAS[k].n}</b><span>${RUTAS[k].d}</span><em>${paga(RUTAS[k])}</em></button>`).join('')}</div></div>`,
+    hoja(
+      '¿Por dónde vas?',
+      `<p class="sub">Siguiente: ${sig}</p><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${RUTAS[k].n}</b><span>${RUTAS[k].d}</span><em>${paga(RUTAS[k])}</em></button>`).join('')}</div>`,
+    ),
   );
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
@@ -334,17 +404,18 @@ function pintaDespensa(sale) {
         })
         .join('');
   const c = capa(
-    `<div class="pa"><h2>Despensa</h2><p class="fr">Tienes ${q.g === 1 ? 'una galleta' : `${q.g} galletas`}. Se ganan acabando niveles, y más si es rápido o sin que te vean.</p><p class="sub">Para empezar</p><div class="ops dos">${fila('objeto')}</div><p class="sub">Gorros</p><div class="ops dos">${fila('gorro')}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button></div></div>`,
+    hoja(
+      'Despensa',
+      `<p class="fr">Tienes ${q.g === 1 ? 'una galleta' : `${q.g} galletas`}. Se ganan acabando niveles, y más si es rápido o sin que te vean.</p><p class="sub">Para empezar</p><div class="ops dos">${fila('objeto')}</div><p class="sub">Gorros</p><div class="ops dos">${fila('gorro')}</div>`,
+      '<button class="bo" data-esc data-a="sale">Volver</button>',
+    ),
   );
   acciones(c, {
     sale,
     toca(b) {
-      const y = c.scrollTop,
-        k = b.dataset.k;
+      const k = b.dataset.k;
       toca(k) ? S.coge() : (S.tic(), aviso('Te faltan galletas'));
-      pintaDespensa(sale);
-      c.scrollTop = y;
-      setTimeout(() => c.querySelector(`[data-k=${k}]`)?.focus({ preventScroll: true }), 70);
+      repinta(() => pintaDespensa(sale), `[data-k=${k}]`);
     },
   });
 }
@@ -354,7 +425,11 @@ function pintaReto(q, on) {
     R = RUTAS[q.ruta];
   acciones(
     capa(
-      `<div class="pa"><h2>Reto de hoy</h2><p class="fr">Nivel ${q.niv}, ${NIVELES[q.niv - 1].nom}. El mismo pueblo para todos, solo hoy.</p><dl class="cred"><dt>${R.n}</dt><dd>${R.d}</dd><dt>Llevas</dt><dd>${listaMej(q.mej).join(', ')}</dd>${m.dia === q.reto && m.mejor ? `<dt>Tu marca</dt><dd>${reloj(m.mejor)}</dd>` : '<dt>Premio</dt><dd>3 galletas la primera vez</dd>'}</dl><div class="fi"><button class="bo" data-a="va">Empezar</button><button class="bo s" data-esc data-a="sale">Volver</button></div></div>`,
+      hoja(
+        'Reto de hoy',
+        `<p class="fr">Nivel ${q.niv}, ${NIVELES[q.niv - 1].nom}. El mismo pueblo para todos, solo hoy.</p><dl class="cred"><dt>${R.n}</dt><dd>${R.d}</dd><dt>Llevas</dt><dd>${listaMej(q.mej).join(', ')}</dd>${m.dia === q.reto && m.mejor ? `<dt>Tu marca</dt><dd>${reloj(m.mejor)}</dd>` : '<dt>Premio</dt><dd>3 galletas la primera vez</dd>'}</dl>`,
+        '<button class="bo" data-a="va">Empezar</button><button class="bo s" data-esc data-a="sale">Volver</button>',
+      ),
     ),
     on,
   );
@@ -362,16 +437,19 @@ function pintaReto(q, on) {
 /** Lista de mecánicas del laboratorio. `ahora`: la que se está probando, si hay alguna. */
 function laboratorio(ahora, on) {
   const c = capa(
-    `<div class="pa lab"><h2>Laboratorio</h2><p class="sub">Habilidades sueltas, para probarlas sin prisa. Aquí no caes y los guardias vuelven. Todas van con la ${tecla('loco')}.</p><div class="ops lis">${Object.entries(
-      LAB,
-    )
-      .map(
-        ([k, l]) =>
-          `<button class="op" data-a="prueba" data-k="${k}" aria-pressed="${k === ahora}"><b>${l.n}</b><span>${l.d}</span></button>`,
+    hoja(
+      'Laboratorio',
+      `<p class="sub">Habilidades sueltas, para probarlas sin prisa. Aquí no caes y los guardias vuelven. Todas van con la ${tecla('loco')}.</p><div class="ops lis">${Object.entries(
+        LAB,
       )
-      .join(
-        '',
-      )}</div><div class="fi"><button class="bo" data-esc data-a="sigue">${ahora ? 'Seguir' : 'Volver'}</button>${ahora ? '<button class="bo s" data-a="sale">Salir al título</button>' : ''}</div></div>`,
+        .map(
+          ([k, l]) =>
+            `<button class="op" data-a="prueba" data-k="${k}" aria-pressed="${k === ahora}"><b>${l.n}</b><span>${l.d}</span></button>`,
+        )
+        .join('')}</div>`,
+      `<button class="bo" data-esc data-a="sigue">${ahora ? 'Seguir' : 'Volver'}</button>${ahora ? '<button class="bo s" data-a="sale">Salir al título</button>' : ''}`,
+      'lab',
+    ),
   );
   acciones(c, { ...on, prueba: (b) => on.prueba(b.dataset.k) });
 }
@@ -392,18 +470,19 @@ const ACCIONES = {
 /** Cambiar teclas: se elige una acción y se pulsa la tecla nueva. */
 function pintaTeclas(sale) {
   const c = capa(
-    `<div class="pa"><h2>Teclas${OP.zurdo ? ' de zurdo' : ''}</h2><p class="fr">Elige una acción y pulsa su tecla nueva. Si ya la usaba otra, se cambian.</p><div class="ops dos te">${Object.keys(
-      ACCIONES,
-    )
-      .map((k) => `<button class="op" data-a="pon" data-k="${k}"><i>${tecla(k)}</i><span>${ACCIONES[k]}</span></button>`)
-      .join(
-        '',
-      )}</div><div class="fi"><button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="serie">Como venían</button></div></div>`,
+    hoja(
+      `Teclas${OP.zurdo ? ' de zurdo' : ''}`,
+      `<p class="fr">Elige una acción y pulsa su tecla nueva. Si ya la usaba otra, se cambian.</p><div class="ops dos te">${Object.keys(
+        ACCIONES,
+      )
+        .map((k) => `<button class="op" data-a="pon" data-k="${k}"><i>${tecla(k)}</i><span>${ACCIONES[k]}</span></button>`)
+        .join('')}</div>`,
+      '<button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="serie">Como venían</button>',
+    ),
   );
   const otra = (k) => {
     mem.set('op2', OP);
-    pintaTeclas(sale);
-    if (k) setTimeout(() => $('capa').querySelector(`[data-k=${k}]`)?.focus(), 70);
+    repinta(() => pintaTeclas(sale), k && `[data-k=${k}]`);
   };
   acciones(c, {
     sale,
@@ -441,14 +520,21 @@ function pintaTeclas(sale) {
 }
 function creditos(on) {
   const c = capa(
-    `<div class="pa"><h2>Feliz Navidad</h2><dl class="cred">${CREDITOS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="fi"><button class="bo" data-esc data-a="sale">Volver al título</button></div></div>`,
+    hoja(
+      'Feliz Navidad',
+      `<dl class="cred">${CREDITOS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`,
+      '<button class="bo" data-esc data-a="sale">Volver al título</button>',
+    ),
   );
   acciones(c, on);
 }
 function mejora(l, n, mej, cb) {
   S.meta();
   const c = capa(
-    `<div class="pa"><h2>${n > 1 ? 'Elige dos mejoras' : 'Elige una mejora'}</h2><div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${MEJORAS[k].n}</b><span>${MEJORAS[k].d}</span>${pareja(mej, k)}</button>`).join('')}</div></div>`,
+    hoja(
+      n > 1 ? 'Elige dos mejoras' : 'Elige una mejora',
+      `<div class="ops">${l.map((k) => `<button class="op" data-a="toma" data-k="${k}"><b>${MEJORAS[k].n}</b><span>${MEJORAS[k].d}</span>${pareja(mej, k)}</button>`).join('')}</div>`,
+    ),
   );
   acciones(c, { toma: (b) => cb(b.dataset.k) });
 }
@@ -459,6 +545,7 @@ export {
   capa,
   creditos,
   cuaderno,
+  desliza,
   eligeRiesgo,
   final,
   finRiesgo,
@@ -467,7 +554,9 @@ export {
   montaMenu,
   pausa,
   pintaAjustes,
+  pintaBaul,
   pintaDespensa,
+  pintaHistoria,
   pintaMenu,
   pintaReto,
   pintaTeclas,

@@ -4,7 +4,7 @@ Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubi
 
 - **Modo historia:** la campaña. Cada 15 segundos toca una habilidad loca distinta durante 10: hacer una conga, quitar la gravedad, soltar una estampida de renos.
 - **Riesgo de Nieve:** partida larga en mapas grandes, con vida, 40 objetos que se acumulan y diez jefes. Cuanto más tardas, más difícil. Se gana al volver a casa, con ocho noches y ocho travesuras para complicarlo.
-- **Laboratorio:** las habilidades sueltas, para probarlas sin prisa.
+- **Baúl:** la despensa, el cuaderno con todo lo que has visto y el laboratorio, para probar las habilidades sueltas.
 
 Reglas y números de los dos modos: [`docs/MODOS.md`](docs/MODOS.md).
 
