@@ -1,7 +1,7 @@
 /** Menú, pausa, resultados y mejoras. Solo pinta HTML; las decisiones las toma main.js. */
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
-import { asigna, clic, guardaTeclas, mano, tecla } from '../nucleo/entrada.js';
+import { asigna, clic, conTeclas, guardaTeclas, mano, tecla } from '../nucleo/entrada.js';
 import { MUS, S, volumen } from '../nucleo/audio.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
@@ -17,7 +17,7 @@ import { sabe } from '../juego/cuaderno.js';
 import { mejorMarca } from '../juego/marcas.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { reparto } from '../juego/cuenta.js';
-import { LOCURAS } from '../juego/locuras.js';
+import { TODAS } from '../juego/locuras.js';
 import { PERSONAJES, icoHab } from '../juego/personajes.js';
 import { HISTORIAS } from '../juego/historias.js';
 import { RETRATOS } from './retratos.js';
@@ -75,7 +75,7 @@ const TECLAS = () => [
   [tecla('objeto'), 'usar el objeto que lleves'],
   [tecla('loco'), 'la habilidad loca que toque'],
   [tecla('finta'), 'finta; atraviesas los disparos'],
-  [tecla('lento'), 'tiempo lento, 3 segundos'],
+  [tecla('lento'), 'tiempo lento, o tu especial en Riesgo'],
   [tecla('agacha'), 'agacharte y pasar inadvertido'],
   [tecla('otra'), 'repetir al momento'],
 ];
@@ -388,14 +388,14 @@ function cuaderno(sale, sec = 'objetos') {
 }
 /** La habilidad de la X y los objetos, en el orden en que salieron, con lo que hace cada uno. */
 function llevas(R) {
-  const it = (k, n, d) => `<li><i style="--c:${colBotin(k)}">${icoBotin(k)}</i><p><b>${n}</b>${d}</p></li>`,
+  const it = (k, n, d) => `<li><i style="--c:${colBotin(k)}">${icoBotin(k)}</i><p><b>${n}</b>${conTeclas(d)}</p></li>`,
     l = R.orden.filter((k) => R.inv[k]).map((k) => it(k, BOTIN[k].n + (R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''), BOTIN[k].d));
   for (const k of R.pac) l.unshift(it(k, PACTOS[k].n, `${PACTOS[k].b}. ${PACTOS[k].m}`));
-  if (R.equipo) l.unshift(it(R.equipo, LOCURAS[R.equipo].n, `Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}`));
+  if (R.equipo) l.unshift(it(R.equipo, TODAS[R.equipo].n, `Con la ${tecla('loco')}. ${TODAS[R.equipo].co}`));
   return l.length ? `<ul class="inv">${l.join('')}</ul>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
 /** Que el signo no se quede solo en la línea de abajo. */
-const junta = (s) => s.replace(/(\d) (%|s|m)\b|(\d) %/g, (q) => q.replace(' ', '\u00a0'));
+const junta = (s) => conTeclas(s).replace(/(\d) (%|s|m)\b|(\d) %/g, (q) => q.replace(' ', '\u00a0'));
 /** Lo mismo en la pausa: por rareza, de más copias a menos, y con lo que añade cada copia. */
 function mochila(R) {
   const ico = (k) => `<i style="--c:${colBotin(k)}">${icoBotin(k)}</i>`,
@@ -414,7 +414,7 @@ function mochila(R) {
       })
       .join(''),
     x = R.equipo
-      ? `<ul class="inv"><li>${ico(R.equipo)}<p><b>${LOCURAS[R.equipo].n}</b>Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}</p></li></ul>`
+      ? `<ul class="inv"><li>${ico(R.equipo)}<p><b>${TODAS[R.equipo].n}</b>Con la ${tecla('loco')}. ${TODAS[R.equipo].co}</p></li></ul>`
       : '';
   const pac = R.pac.length
     ? `<h3>Pactos</h3><ul class="inv">${R.pac.map((k) => `<li>${ico(k)}<p><b>${PACTOS[k].n}</b>${junta(PACTOS[k].b)}<em>${junta(PACTOS[k].m)}</em></p></li>`).join('')}</ul>`

@@ -28,6 +28,8 @@ La campaña de 15 niveles de siempre, con las habilidades locas dando vueltas en
 | Bocadillo     | Grita: la palabra empuja             | 0,7 s               | 7 s               | un uso                    |
 | Trineo        | Sube y atropella                     | 0,3 s               | 18 s              | 9 s                       |
 
+En Riesgo sale una más de los sacos. Reloj de bolsillo: todo se frena menos tú durante 3 s. Recarga: 20 s.
+
 Código: `src/juego/ruleta.js` para el ritmo (`RULETA`) y `src/juego/locuras.js` para las habilidades. Las recargas están en cada entrada de `LOCURAS`: `cd` para historia, `cdR` y `dur` para Riesgo. En Riesgo, la recarga de las que duran empieza cuando acaban.
 
 **Laboratorio.** Desde el baúl del título se prueban sueltas las ocho y cinco más que no salen en el juego (`laboratorio.js`). Ahí no se cae y los guardias vuelven.
@@ -80,6 +82,24 @@ Números propios de Riesgo, en `RIE`. La historia sigue con los suyos.
 - **Aquí no hay sigilo.** Los guardias que patrullan te notan a 17 m si te tienen a la vista, miren donde miren, y tardan 0,35 s en reaccionar. Agachado, a la mitad. No hay conos. Cualquier golpe, también el de un objeto, despierta al momento a quien lo recibe y a los que estén a 15 m. El primero sobre uno tranquilo es crítico.
 - **Vida.** Vuelven 0,6 por segundo y 0,12 más por nivel. Subir de nivel da daño y sitio para más vida, pero **no cura**. Encender un tótem devuelve un 15 %.
 - **Galletas.** Cada baja paga entre 2 y 6; un bruto, 9. Los pagos suben con el frío menos que los precios (exponente 0,85 frente a 1,25): no da para abrirlo todo.
+
+### Personajes
+
+Cada uno tiene su disparo (clic), su golpe de cerca (clic derecho), su movimiento (E) y su especial (Q). La finta, la X y los objetos son de todos. Una esquiva en el último momento adelanta la Q.
+
+**El golpe de cerca es el mismo para todos por dentro:** abre, paga, enciende, tumba torres y devuelve brasas, lo dé quien lo dé.
+
+**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad.
+
+#### Cardo
+
+Lo de siempre: bastones, patada y gancho. En Riesgo cambia la Q.
+
+- **Chapuza.** Martillea 0,7 s y sale un objeto de los 40: 75 % normal, 21 % raro y 4 % legendario; dura 45 s y se rompe. La primera de cada etapa es para siempre.
+- Otra Q en el último martillazo sube una rareza. Un aro que se cierra marca cuándo. Solo hay un intento.
+- Se recarga con 12 bajas. Empieza cargada y la cuenta sigue de una etapa a otra.
+- Lo prestado no vale para el caldero, ni se lo lleva Krampus, ni lo cambia el espejo. En pantalla lleva el borde a rayas.
+- En su historia la Q sigue siendo el tiempo lento: ahí se muere de un golpe y los niveles cuentan con él.
 
 ### Remates
 
@@ -175,7 +195,7 @@ En su puesto de la tienda enseña dos y **te llevas uno por visita, gratis**: el
 | Baliza impaciente  | Las cúpulas cargan el doble de rápido                 | Miden la mitad                                            |
 | Espejo egoísta     | Cada minuto, otra copia del objeto que más llevas     | A cambio de otro cualquiera                               |
 | Corazón de carbón  | Cada enemigo que cae te cura un 5 %                   | Nada más te cura                                          |
-| Reloj robado       | Atacas un 50 % más rápido                             | Te quedas sin tiempo lento                                |
+| Reloj robado       | Atacas un 50 % más rápido                             | La Q cuesta el doble de recargar                          |
 
 - La Corona paga por golpe directo, no por los rebotes de los objetos. Da 1 galleta la mitad de las veces, y sube con el frío como las demás.
 - La Vela solo se ofrece si llevas algo en la X, y en la tienda no salta.
@@ -248,49 +268,49 @@ Al acabar, «Quién ha pegado más» enseña lo que ha hecho cada cosa: patada, 
 
 ### Los 40 objetos
 
-Se acumulan todos. Los porcentajes de daño son sobre el daño base de Cardo.
+Se acumulan todos. Los porcentajes de daño son sobre el daño base de quien se juega. «La E» y «la Q» son su movimiento y su especial: en pantalla sale la tecla que tenga puesta cada uno.
 
 **Normales**
 
-| Objeto              | Qué hace uno                                             | Cada copia                |
-| ------------------- | -------------------------------------------------------- | ------------------------- |
-| Galleta de jengibre | +25 de vida máxima                                       | +25                       |
-| Polvorón            | +10 % de daño                                            | +10 %                     |
-| Café con leche      | Atacas un 15 % más rápido                                | +15 %                     |
-| Zapatillas de lana  | +12 % de velocidad                                       | +12 %                     |
-| Ojo de botón        | 10 % de dar un golpe crítico, que hace el doble de daño  | +10 %                     |
-| Cerilla             | 15 % de prender fuego al golpear                         | +15 %                     |
-| Caldo de la abuela  | Si no te pegan en 7 s, recuperas 2 de vida por segundo   | +2                        |
-| Tirita con dibujos  | 12 % de que un golpe no te haga nada                     | suma, pero cada vez menos |
-| Bastón de repuesto  | 20 % de lanzar dos bastones a la vez                     | +20 %                     |
-| Cazuela de sombrero | Cada golpe te quita 4 puntos menos de vida               | −4                        |
-| Hucha               | 5 % de que un enemigo lleve encima una bolsa de galletas | +5 %                      |
-| Espumillón          | 10 % de aturdir al golpear                               | +10 %                     |
-| Nuez con sorpresa   | 8 % de dejar pegada una nuez que explota (200 %)         | +8 %                      |
-| Acebo               | 10 % de hacer sangrar (130 % en 3 s). Se acumula         | +10 %                     |
-| Aguardiente         | Al caer un enemigo, arden los que tenga a menos de 4 m   | +1 m                      |
-| Bengalas            | Cada cosa que abres lanza 6 cohetes (150 %)              | +3 cohetes                |
-| Botas con clavos    | La patada hace un 30 % más de daño y lanza más lejos     | +30 %                     |
-| Peladilla           | +50 % de daño a quien conserva casi toda la vida         | +50 %                     |
-| Mazapán             | Cada enemigo que cae suelta una miga que te cura 8       | +8                        |
-| Cuco de pared       | +20 % de daño. Se rompe si bajas del 25 % de vida        | +20 %                     |
+| Objeto              | Qué hace uno                                                 | Cada copia                |
+| ------------------- | ------------------------------------------------------------ | ------------------------- |
+| Galleta de jengibre | +25 de vida máxima                                           | +25                       |
+| Polvorón            | +10 % de daño                                                | +10 %                     |
+| Café con leche      | Atacas un 15 % más rápido                                    | +15 %                     |
+| Zapatillas de lana  | +12 % de velocidad                                           | +12 %                     |
+| Ojo de botón        | 10 % de dar un golpe crítico, que hace el doble de daño      | +10 %                     |
+| Cerilla             | 15 % de prender fuego al golpear                             | +15 %                     |
+| Caldo de la abuela  | Si no te pegan en 7 s, recuperas 2 de vida por segundo       | +2                        |
+| Tirita con dibujos  | 12 % de que un golpe no te haga nada                         | suma, pero cada vez menos |
+| Bastón de repuesto  | 20 % de disparar dos veces                                   | +20 %                     |
+| Cazuela de sombrero | Cada golpe te quita 4 puntos menos de vida                   | −4                        |
+| Hucha               | 5 % de que un enemigo lleve encima una bolsa de galletas     | +5 %                      |
+| Espumillón          | 10 % de aturdir al golpear                                   | +10 %                     |
+| Nuez con sorpresa   | 8 % de dejar pegada una nuez que explota (200 %)             | +8 %                      |
+| Acebo               | 10 % de hacer sangrar (130 % en 3 s). Se acumula             | +10 %                     |
+| Aguardiente         | Al caer un enemigo, arden los que tenga a menos de 4 m       | +1 m                      |
+| Bengalas            | Cada cosa que abres lanza 6 cohetes (150 %)                  | +3 cohetes                |
+| Botas con clavos    | Tu golpe de cerca hace un 30 % más de daño y lanza más lejos | +30 %                     |
+| Peladilla           | +50 % de daño a quien conserva casi toda la vida             | +50 %                     |
+| Mazapán             | Cada enemigo que cae suelta una miga que te cura 8           | +8                        |
+| Cuco de pared       | +20 % de daño. Se rompe si bajas del 25 % de vida            | +20 %                     |
 
 **Raros**
 
-| Objeto              | Qué hace uno                                                        | Cada copia         |
-| ------------------- | ------------------------------------------------------------------- | ------------------ |
-| Villancico pegadizo | 25 % de que el golpe salte a 3 enemigos cercanos                    | +2 enemigos        |
-| Cohete de feria     | 12 % de lanzar un cohete buscador (300 %)                           | +150 %             |
-| Ponche casero       | Cada golpe que das te cura 1                                        | +1                 |
-| Carbón al rojo      | Al caer un enemigo, explota (250 %)                                 | +150 % y más radio |
-| Pluma de ganso      | Puedes hacer una finta más seguida                                  | +1                 |
-| Cuerda elástica     | El gancho se recarga un 25 % antes y hace daño (200 %)              | +150 %             |
-| Reloj de arena      | +1 s de tiempo lento, y se recarga antes                            | +1 s               |
-| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque durante 4 s           | +2 s y +15 %       |
-| Caramelo duro       | El bastón rebota hacia otro enemigo (70 %)                          | +1 rebote          |
-| Carámbano           | 8 % de congelar 2 s. Patear a un congelado lo hace estallar (400 %) | +8 % y +100 %      |
-| Imán de nevera      | El gancho arrastra también a los que estén a menos de 4 m           | +1,5 m             |
-| Bola de nieve       | Una de cada tres patadas lanza una bola que crece y arrolla (200 %) | +100 %             |
+| Objeto              | Qué hace uno                                                                   | Cada copia                      |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------- |
+| Villancico pegadizo | 25 % de que el golpe salte a 3 enemigos cercanos                               | +2 enemigos                     |
+| Cohete de feria     | 12 % de lanzar un cohete buscador (300 %)                                      | +150 %                          |
+| Ponche casero       | Cada golpe que das te cura 1                                                   | +1                              |
+| Carbón al rojo      | Al caer un enemigo, explota (250 %)                                            | +150 % y más radio              |
+| Pluma de ganso      | Puedes hacer una finta más seguida                                             | +1                              |
+| Cuerda elástica     | La E se recarga un 25 % antes y hace daño (200 %)                              | +150 %                          |
+| Reloj de arena      | La Q cuesta un 15 % menos de recargar                                          | −15 %, cada vez de lo que queda |
+| Subidón de azúcar   | Tras una baja, +30 % de velocidad y de ataque durante 4 s                      | +2 s y +15 %                    |
+| Caramelo duro       | Tu disparo rebota hacia otro enemigo (70 %)                                    | +1 rebote                       |
+| Carámbano           | 8 % de congelar 2 s. Un golpe de cerca a un congelado lo hace estallar (400 %) | +8 % y +100 %                   |
+| Imán de nevera      | La E arrastra también a los que estén a menos de 4 m                           | +1,5 m                          |
+| Bola de nieve       | Uno de cada tres golpes de cerca lanza una bola que crece y arrolla (200 %)    | +100 %                          |
 
 **Legendarios**
 
@@ -298,11 +318,11 @@ Se acumulan todos. Los porcentajes de daño son sobre el daño base de Cardo.
 | ------------------- | ------------------------------------------------------------------------------------- | ----------- |
 | Roscón de Reyes     | Si caes, te levantas con toda la vida. Se gasta                                       | otra vida   |
 | Saco sin fondo      | La habilidad de la X se recarga en la mitad de tiempo                                 | otra mitad  |
-| Traca final         | Cada patada que acierta explota (300 %)                                               | +200 %      |
+| Traca final         | Cada golpe de cerca que acierta explota (300 %)                                       | +200 %      |
 | Duende en prácticas | Un ayudante te sigue y dispara                                                        | +1 ayudante |
 | Estrella fugaz      | Los críticos hacen caer una estrella (600 %)                                          | +400 %      |
 | Décimo premiado     | Todo lo que depende de la suerte se tira dos veces                                    | otra tirada |
-| Medianoche          | En tiempo lento tus golpes se guardan. Al acabar estallan juntos, un 50 % más fuertes | +50 %       |
+| Medianoche          | Tras usar la Q, tus golpes se guardan 4 s. Luego estallan juntos, un 50 % más fuertes | +50 %       |
 | Máscara de Krampus  | 25 % de que quien cae se levante y pelee por ti durante 14 s. Dos a la vez como mucho | +1 a la vez |
 
 Para añadir uno: una entrada en `BOTIN` (`src/juego/botin.js`) y su efecto, leyendo cuántos se llevan con `n('clave')`. Lo que cambia números fijos va en `Riesgo.stats`; lo que salta al golpear, en `Efectos.directo`; al caer un enemigo, en `Efectos.cae`. Toda tirada pasa por `suerte(p, cad)`, y todo el daño, por `Riesgo.sec(enemigo, daño, 'clave', cad)`: con `cad` puede activar otros; sin él, no.

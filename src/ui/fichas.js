@@ -1,8 +1,8 @@
 /** Fichas del cuaderno: nombre, dibujo, qué hace y cómo se le gana. Los objetos ya traen lo suyo en `botin.js` y `locuras.js`. */
-import { BOTIN, LOCAS, colBotin, icoBotin } from '../juego/botin.js';
+import { BOTIN, LOCAS_RIE, colBotin, icoBotin } from '../juego/botin.js';
 import { ELITE, RIE } from '../juego/riesgo.js';
 import { JEFES } from '../actores/jefes.js';
-import { LOCURAS } from '../juego/locuras.js';
+import { TODAS } from '../juego/locuras.js';
 import { PACTOS, PACTO_COL } from '../juego/pactos.js';
 import { REMATE, REMATES } from '../juego/remates.js';
 
@@ -169,7 +169,7 @@ const SECCION = {
       ...Object.keys(BOTIN)
         .sort((a, b) => BOTIN[a].r - BOTIN[b].r)
         .map((k) => ({ k: 'o.' + k, n: BOTIN[k].n, i: icoBotin(k), c: colBotin(k), d: BOTIN[k].d, g: `Cada copia: ${BOTIN[k].s}` })),
-      ...LOCAS.map((k) => ({ k: 'o.' + k, n: LOCURAS[k].n, i: icoBotin(k), c: colBotin(k), d: LOCURAS[k].co, g: 'Habilidad de la X' })),
+      ...LOCAS_RIE.map((k) => ({ k: 'o.' + k, n: TODAS[k].n, i: icoBotin(k), c: colBotin(k), d: TODAS[k].co, g: 'Habilidad de la X' })),
     ],
   },
   enemigos: {

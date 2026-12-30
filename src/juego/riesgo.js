@@ -16,7 +16,7 @@ import { REV } from '../actores/revoltosos.js';
 import { BOTIN, sacaBotin } from './botin.js';
 import { Cosas, SUERTE, galletas } from './cosas.js';
 import { EFE, Efectos } from './efectos.js';
-import { LOCURAS, ponLoc, usaLoc } from './locuras.js';
+import { TODAS, ponLoc, usaLoc } from './locuras.js';
 import { CASA, VOCES } from './guion.js';
 import { REG, limpia } from './travesuras.js';
 import { PAC, PACTOS } from './pactos.js';
@@ -205,6 +205,9 @@ const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = nu
   modo: 'riesgo',
   /* con quién se juega */
   per: quienVale(per),
+  /* objetos que se rompen solos ({ id, t }), bajas que faltan para otra Chapuza y en qué etapa se montó la última que no se rompe */
+  prest: [],
+  chap: { falta: 0, etapa: 0 },
   dif: noche ? 'dura' : dif,
   noche,
   tra: limpia(tra),
@@ -403,8 +406,11 @@ class Riesgo {
       (this.pacto('cuernos') ? PAC.cuernos.dano : 1);
     this.crit = 0.03 + 0.1 * this.n('boton');
     J.bastM = J.per.bast;
-    J.jug.ltM = JUG.lentoT + this.n('arena');
-    if ((J.sinReloj = this.pacto('robado'))) {
+    /** Lo que cuesta recargar la Q, sobre lo que dice su ficha. */
+    this.kQ = 0.85 ** this.n('arena') * (this.pacto('robado') ? PAC.robado.q : 1);
+    /* aquí el reloj solo lo tiene quien lo lleve en la X */
+    if (!J.sinReloj) {
+      J.sinReloj = true;
       J.jug.lento = false;
       J.jug.lt = 0;
     }
@@ -438,7 +444,7 @@ class Riesgo {
   }
   /** Segundos que tarda en recargar la habilidad de la X. */
   get recarga() {
-    return LOCURAS[this.R.equipo].cdR * Math.pow(0.5, this.n('saco')) * (this.pacto('vela') ? PAC.vela.recarga : 1);
+    return TODAS[this.R.equipo].cdR * Math.pow(0.5, this.n('saco')) * (this.pacto('vela') ? PAC.vela.recarga : 1);
   }
   mete(id) {
     if (!this.R.inv[id]) this.R.orden.push(id);
@@ -481,13 +487,13 @@ class Riesgo {
   /** El espejo: una copia más del que más se lleva, a cambio de otro cualquiera. */
   refleja() {
     const R = this.R,
-      l = R.orden.filter((k) => this.n(k));
+      l = R.orden.filter((k) => this.fijo(k));
     if (l.length < 2) return;
     const a = l.reduce((m, k) => (this.n(k) > this.n(m) ? k : m)),
       o = l.filter((k) => k !== a),
       b = o[Math.floor(Math.random() * o.length)];
     this.mete(a);
-    this.quita(b);
+    this.quita(b, 1, true);
     this.visto = { id: a, n: this.n(a) };
     this.J.texto(`Espejo: adiós, ${BOTIN[b].n}`, this.J.jug.b.p);
     S.cristal();
@@ -528,8 +534,23 @@ class Riesgo {
     S.cristal();
   }
   /** Deja de llevar `n` copias de un objeto. */
-  quita(id, n = 1) {
+  /** Copias que no se van a romper solas. */
+  fijo(id) {
+    return this.n(id) - this.R.prest.filter((q) => q.id === id).length;
+  }
+  /** Un objeto que dura `t` segundos. */
+  presta(id, t) {
+    this.coge(id);
+    this.R.prest.push({ id, t });
+    this.visto.t = t;
+  }
+  /** Quita copias. Primero las prestadas, salvo si se pide que sean de las `fijas`. */
+  quita(id, n = 1, fijas) {
     const R = this.R;
+    for (let i = 0; i < n && !fijas; i++) {
+      const q = R.prest.findIndex((p) => p.id === id);
+      if (q >= 0) R.prest.splice(q, 1);
+    }
     R.inv[id] = Math.max(0, this.n(id) - n);
     if (!R.inv[id]) R.orden = R.orden.filter((k) => k !== id);
     this.stats();
@@ -639,13 +660,13 @@ class Riesgo {
   roba(m) {
     const J = this.J,
       B = RIE.robo,
-      l = this.R.orden.flatMap((k) => Array(this.n(k)).fill(k)),
+      l = this.R.orden.flatMap((k) => Array(this.fijo(k)).fill(k)),
       n = Math.min(l.length, clamp(Math.round(l.length * B.parte), B.min, B.max));
     if (m.ko || !n) return;
     m.saco = baraja(this.r, l).slice(0, n);
     m.saldo = 0;
     m.cada = (m.vidaM * B.vida) / n;
-    for (const id of m.saco) this.quita(id);
+    for (const id of m.saco) this.quita(id, 1, true);
     J.ono('¡MÍO!', J.jug.b.p, 'g');
     J.texto(n > 1 ? `Te roba ${n} objetos` : 'Te roba un objeto', J.jug.b.p);
     J.sacude(0.5);
@@ -802,7 +823,7 @@ class Riesgo {
     if (c) d *= 2;
     if (cad && m.vida > m.vidaM * 0.9) d *= 1 + 0.5 * this.n('peladilla');
     m.barra = 3;
-    const espera = cad && this.J.jug.lento && this.n('medianoche');
+    const espera = cad && this.ef.calla && this.n('medianoche');
     if (espera) this.ef.aparta(m, d, de);
     else {
       m.vida -= d;
@@ -1138,6 +1159,7 @@ class Riesgo {
     J.kVel = J.per.vel * (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1) * (this.pacto('plomo') ? PAC.plomo.vel : 1);
     this.pasoLoca(dt);
     if (!fuera) {
+      this.pasoPrest(dt);
       this.pasoPactos(dt);
       this.director(dt);
     }
@@ -1162,6 +1184,22 @@ class Riesgo {
     }
     if (caidos > RIE.caidos) this.barre();
     else if (J.malos.length > 30) this.barre(3);
+  }
+  /** Lo prestado se rompe al acabarse el tiempo. Unos segundos antes, avisa. */
+  pasoPrest(dt) {
+    for (const q of [...this.R.prest]) {
+      const a = q.t;
+      if ((q.t -= dt) > 0) {
+        if (a > 3 && q.t <= 3) S.tic();
+        continue;
+      }
+      this.quita(q.id);
+      S.madera(0.5);
+      const p = this.J.jug.b.p;
+      this.J.texto(`Adiós, ${BOTIN[q.id].n}`, p);
+      for (let i = 0; i < 6; i++)
+        this.J.tr.pon(v3(p.x, p.y + 1.1, p.z), v3(rnd(-3, 3), rnd(2, 5), rnd(-3, 3)), [0.12, 0.05, 0.14], '#9aa4b5', 3);
+    }
   }
   /** Lo que hacen por su cuenta dos de los élites. */
   pasoElite(m, dt) {

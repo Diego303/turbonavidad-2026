@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 import { BOTIN } from '../src/juego/botin.js';
 import { AZAR, COSAS, OLLA, SUERTE } from '../src/juego/cosas.js';
 import { EFE } from '../src/juego/efectos.js';
-import { LOCURAS } from '../src/juego/locuras.js';
+import { LOCURAS, TODAS } from '../src/juego/locuras.js';
+import { PERSONAJES } from '../src/juego/personajes.js';
+import { CHAPU } from '../src/juego/heroes/chapucero.js';
 import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
 import { JZO } from '../src/actores/jefazos.js';
 import { RULETA } from '../src/juego/ruleta.js';
@@ -166,8 +168,16 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
   assert.equal(BOTIN.caldo.d, `Si no te pegan en ${RIE.caldo.tras} s, recuperas ${RIE.caldo.da} de vida por segundo`);
   assert.equal(BOTIN.hucha.s, `+${por(RIE.bolsa.sale)}`);
   assert.equal(BOTIN.baston.s, `+${por(EFE.repuesto)}`);
+  assert.equal(
+    BOTIN.medianoche.d,
+    `Tras usar la Q, tus golpes se guardan ${EFE.eco} s. Luego estallan juntos, un ${por(EFE.guarda)} más fuertes`,
+  );
+  assert.equal(PERSONAJES.cardo.hab.lento.cd, `${CHAPU.bajas} bajas`);
+  dice(`${por(1 - CHAPU.sale[0] - CHAPU.sale[1])} normal, ${por(CHAPU.sale[0])} raro y ${por(CHAPU.sale[1])} legendario`);
+  dice(`dura ${CHAPU.dura} s y se rompe`);
+  dice(`${TODAS.reloj.n}: ${TODAS.reloj.co.toLowerCase()} durante ${TODAS.reloj.dur} s. Recarga: ${TODAS.reloj.cdR} s`);
   assert.equal(BOTIN.ponche.s, `+${EFE.ponche}`);
-  assert.equal(BOTIN.caramelo.d, `El bastón rebota hacia otro enemigo (${por(G.rebote)})`);
+  assert.equal(BOTIN.caramelo.d, `Tu disparo rebota hacia otro enemigo (${por(G.rebote)})`);
   assert.equal(px['Altar del desafío'][1], `Cinco enemigos, sus galletas y ${RIE.desafio} más`);
   const T = tabla('Travesura');
   assert.deepEqual(

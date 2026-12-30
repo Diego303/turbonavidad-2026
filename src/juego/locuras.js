@@ -20,6 +20,7 @@ import { base, mueve, rayo, tapa } from '../mundo/fisica.js';
 import { CAJA, CIL, ESF, Lote, M4 } from '../mundo/geo.js';
 import { S, rui, ton } from '../nucleo/audio.js';
 import { E, toma } from '../nucleo/entrada.js';
+import { FX } from '../nucleo/render.js';
 import { Tanda, _m, _y, _z, pinta } from '../actores/rig.js';
 import { reno } from '../mundo/piezas.js';
 
@@ -1046,6 +1047,41 @@ const LOCURAS = {
   },
 };
 /** El mismo trineo con el que se escapa en Riesgo de Nieve. */
+/** Las que solo salen en Riesgo. En la historia, el reloj lo lleva Cardo en la Q. */
+const PROPIAS = {
+  reloj: {
+    n: 'Reloj de bolsillo',
+    co: 'Todo se frena menos tú',
+    como: 'X para el tiempo 3 segundos. Con otra X lo sueltas antes.',
+    cdR: 20,
+    dur: 3,
+    apaga: true,
+    crea(J) {
+      const j = J.jug;
+      return {
+        activa: () => j.lento,
+        corta() {
+          j.lento = false;
+          S.lentoNo();
+        },
+        usa() {
+          if (j.lento) {
+            this.corta();
+            return;
+          }
+          j.lento = true;
+          j.lleno = false;
+          j.tic = 0;
+          j.lt = j.ltM;
+          S.lentoSi();
+          FX.onda = 0;
+        },
+        paso() {},
+      };
+    },
+  },
+};
+const TODAS = { ...LOCURAS, ...PROPIAS };
 function formaTrineo() {
   const L = new Lote();
   L.add(CAJA(0.95, 0.12, 1.9, 0.04), M4(0, 0.42, 0), '#c5202c');
@@ -1060,7 +1096,7 @@ function formaTrineo() {
 
 /* ── ponerlas, quitarlas y usarlas ── */
 /** Pone la habilidad `id` en J.loc. Si había otra, la retira antes. `de`: de qué lista sale (el laboratorio tiene más). */
-function ponLoc(J, id, de = LOCURAS) {
+function ponLoc(J, id, de = TODAS) {
   quitaLoc(J);
   J.locId = id;
   J.locD = de[id];
@@ -1110,6 +1146,7 @@ function pasoRestos(J, dt, dj) {
 
 export {
   LOCURAS,
+  TODAS,
   arrolla,
   cercaDe,
   coge,

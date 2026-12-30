@@ -51,6 +51,10 @@ class Heroe {
   acierta() {}
   /** Un enemigo ha caído. */
   baja() {}
+  /** Una esquiva en el último momento: adelanta la Q. */
+  justa() {}
+  /** Lo que se agacha, si la postura es suya; y de paso coloca lo que haga falta. */
+  pose() {}
   /** Se acaba de dar un golpe de cerca, acierte o no. */
   golpea() {}
   repite() {}
@@ -71,8 +75,8 @@ class Heroe {
   }
   /** Iconos y nombres del marcador, y los de los botones táctiles. */
   rotula() {
-    const H = this.d.hab,
-      rie = !!this.J.rie;
+    const rie = this.J.run.modo === 'riesgo',
+      H = rie ? this.d.hab : { ...this.d.hab, ...this.d.his };
     for (const [id, k] of [
       ['hG', 'gancho'],
       ['hR', 'lento'],

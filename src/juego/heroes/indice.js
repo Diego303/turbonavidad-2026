@@ -1,7 +1,9 @@
 /** Qué clase lleva cada personaje. */
 import { Cardo } from './cardo.js';
+import { Chapucero } from './chapucero.js';
 
 const CLASES = { cardo: Cardo };
-const creaHeroe = (J) => new CLASES[J.quien](J);
+/** En Riesgo, Cardo cambia el reloj por el martillo. */
+const creaHeroe = (J) => new (J.quien === 'cardo' && J.run.modo === 'riesgo' ? Chapucero : CLASES[J.quien])(J);
 
 export { creaHeroe };

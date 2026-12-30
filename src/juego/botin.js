@@ -2,7 +2,7 @@
  * Los 40 objetos de Riesgo de Nieve. Todos se acumulan: `d` dice lo que hace uno y `s`, lo que añade cada copia. `r`: rareza. `i`: icono.
  * Aquí solo están el nombre, el dibujo y el reparto. Lo que cambia un número fijo está en `Riesgo.stats`; lo que salta al pegar, en `efectos.js`.
  */
-import { LOCAS, icoLoca } from './ruleta.js';
+import { LOCAS_RIE, icoLoca } from './ruleta.js';
 import { PACTOS, PACTO_COL } from './pactos.js';
 
 const RAREZA = [
@@ -71,7 +71,7 @@ const BOTIN = {
   baston: B(
     0,
     'Bastón de repuesto',
-    '20 % de lanzar dos bastones a la vez',
+    '20 % de disparar dos veces',
     '+20 %',
     '<path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke-width="9"/><path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 32v-4M14 22v-4M24 9l3 2" stroke="#e2323a" stroke-width="5"/>',
   ),
@@ -127,7 +127,7 @@ const BOTIN = {
   clavos: B(
     0,
     'Botas con clavos',
-    'La patada hace un 30 % más de daño y lanza más lejos',
+    'Tu golpe de cerca hace un 30 % más de daño y lanza más lejos',
     '+30 %',
     '<path d="M9 5h11v15l12 5q4 2 3 7H9z" fill="#7a4a2a"/><path d="M12 32v5M19 32v5M26 32v5M33 32v5M9 11h11" stroke-width="3.4" fill="none"/>',
   ),
@@ -190,15 +190,15 @@ const BOTIN = {
   elastico: B(
     1,
     'Cuerda elástica',
-    'El gancho se recarga un 25 % antes y hace daño (200 %)',
+    'La E se recarga un 25 % antes y hace daño (200 %)',
     '+150 %',
     '<path d="M8 6q24 4 12 10T10 24q8 6 20 0" fill="none" stroke-width="7"/><path d="M8 6q24 4 12 10T10 24q8 6 20 0" fill="none" stroke="#e0b06c" stroke-width="3.5"/><path d="M30 24v7a4 4 0 0 1-8 0" fill="none"/>',
   ),
   arena: B(
     1,
     'Reloj de arena',
-    '+1 s de tiempo lento, y se recarga antes',
-    '+1 s',
+    'La Q cuesta un 15 % menos de recargar',
+    '−15 %, cada vez de lo que queda',
     '<path d="M10 5h20M10 35h20M12 5q0 10 8 15-8 5-8 15h16q0-10-8-15 8-5 8-15z" fill="#bfe6fa"/><path d="M15 32q5-6 10 0z" fill="#ffd21f"/>',
   ),
   azucar: B(
@@ -211,28 +211,28 @@ const BOTIN = {
   caramelo: B(
     1,
     'Caramelo duro',
-    'El bastón rebota hacia otro enemigo (70 %)',
+    'Tu disparo rebota hacia otro enemigo (70 %)',
     '+1 rebote',
     '<path d="M12 14 3 9v22l9-5M28 14l9-5v22l-9-5" fill="#fff"/><circle cx="20" cy="20" r="10" fill="#e2323a"/><path d="M13 15q7 3 8 14M20 11q6 5 7 12" stroke="#fff" stroke-width="3" fill="none"/>',
   ),
   carambano: B(
     1,
     'Carámbano',
-    '8 % de congelar 2 s. Patear a un congelado lo hace estallar (400 %)',
+    '8 % de congelar 2 s. Un golpe de cerca a un congelado lo hace estallar (400 %)',
     '+8 % y +100 %',
     '<path d="M6 5h28l-4 11-3-2-6 23-7-20-4 4z" fill="#9fe0ff"/><path d="m18 11 2 11" stroke="#fff" stroke-width="3" fill="none"/>',
   ),
   iman: B(
     1,
     'Imán de nevera',
-    'El gancho arrastra también a los que estén a menos de 4 m',
+    'La E arrastra también a los que estén a menos de 4 m',
     '+1,5 m',
     '<path d="M7 6h9v14a4 4 0 0 0 8 0V6h9v14a13 13 0 0 1-26 0z" fill="#e2323a"/><path d="M7 6h9v7H7zM24 6h9v7h-9z" fill="#fff"/>',
   ),
   nevada: B(
     1,
     'Bola de nieve',
-    'Una de cada tres patadas lanza una bola que crece y arrolla (200 %)',
+    'Uno de cada tres golpes de cerca lanza una bola que crece y arrolla (200 %)',
     '+100 %',
     '<circle cx="23" cy="21" r="13" fill="#fff"/><path d="M14 26q8 5 17-1M16 15q4-4 8-3M3 12h6M2 20h5M4 28h5" fill="none"/>',
   ),
@@ -253,7 +253,7 @@ const BOTIN = {
   traca: B(
     2,
     'Traca final',
-    'Cada patada que acierta explota (300 %)',
+    'Cada golpe de cerca que acierta explota (300 %)',
     '+200 %',
     '<path d="M8 12h8v18H8zM17 9h8v18h-8zM26 13h7v18h-7z" fill="#e2323a"/><path d="M12 12q0-6 5-7M21 9q2-5 6-5M29 13q4-4 7-3" fill="none"/>',
   ),
@@ -281,7 +281,7 @@ const BOTIN = {
   medianoche: B(
     2,
     'Medianoche',
-    'En tiempo lento tus golpes se guardan. Al acabar estallan juntos, un 50 % más fuertes',
+    'Tras usar la Q, tus golpes se guardan 4 s. Luego estallan juntos, un 50 % más fuertes',
     '+50 %',
     '<circle cx="20" cy="20" r="15" fill="#2a2360"/><path d="M20 21V9M20 21l4-8" stroke="#ffd21f" stroke-width="3.6"/><path d="M35 20h-3M20 35v-3M5 20h3" stroke="#fff" stroke-width="3" fill="none"/>',
   ),
@@ -301,11 +301,11 @@ const icoBotin = (k) =>
 /** Color del círculo que lleva detrás. */
 const colBotin = (k) => (BOTIN[k] ? RAREZA[BOTIN[k].r].c : PACTOS[k] ? PACTO_COL : '#ffb52e');
 const POR_RAREZA = RAREZA.map((_, r) => Object.keys(BOTIN).filter((k) => BOTIN[k].r === r));
-/** Saca un objeto con el azar `r`. `p`: probabilidad de raro y de legendario; el resto, normal. */
-const sacaBotin = (r, [raro, leg]) => {
+/** Saca un objeto con el azar `r`. `p`: probabilidad de raro y de legendario; el resto, normal. `mas`: rarezas que sube. */
+const sacaBotin = (r, [raro, leg], mas = 0) => {
   const q = r(),
-    l = POR_RAREZA[q < leg ? 2 : q < leg + raro ? 1 : 0];
+    l = POR_RAREZA[Math.min(2, (q < leg ? 2 : q < leg + raro ? 1 : 0) + mas)];
   return l[Math.floor(r() * l.length)];
 };
 
-export { BOTIN, LOCAS, RAREZA, colBotin, icoBotin, sacaBotin };
+export { BOTIN, LOCAS_RIE, RAREZA, colBotin, icoBotin, sacaBotin };

@@ -97,6 +97,13 @@ const tecla = (k) => {
   const c = SUYA[k];
   return NOMBRES[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
 };
+/** Los textos dicen «la E», «la Q» y «la X»: cada uno lee las teclas que tenga puestas, y en táctil, lo que son. */
+const conTeclas = (s) =>
+  s.replace(/\b(la|otra) ([EQX])\b/gi, (_, a, k) => {
+    if (!E.tac) return `${a} ${tecla({ E: 'gancho', Q: 'lento', X: 'loco' }[k])}`;
+    const t = { E: 'tu movimiento', Q: 'tu especial', X: 'tu habilidad' }[k];
+    return a.toLowerCase() === 'otra' ? 'otro toque' : a === 'La' ? 'T' + t.slice(1) : t;
+  });
 mano(!!OP.zurdo);
 /** Botón del ratón que hace de principal (0) y de secundario (2): hay zurdos que los llevan cambiados y otros que no. */
 const boton = (b) => (OP.reves && b !== 1 ? 2 - b : b);
@@ -338,6 +345,7 @@ export {
   conecta,
   mando,
   olvida,
+  conTeclas,
   olvidaAcc,
   pulsa,
   rumbo,

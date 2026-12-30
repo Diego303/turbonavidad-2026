@@ -1,11 +1,10 @@
 /** Objetos, tienda y habilidad fija de Riesgo de Nieve. Números de `docs/MODOS.md`. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOTIN, LOCAS, sacaBotin } from '../src/juego/botin.js';
+import { BOTIN, LOCAS_RIE as LOCAS, sacaBotin } from '../src/juego/botin.js';
 import { AZAR, SUERTE } from '../src/juego/cosas.js';
-import { LOCURAS, usaLoc } from '../src/juego/locuras.js';
+import { TODAS, usaLoc } from '../src/juego/locuras.js';
 import { RIE } from '../src/juego/riesgo.js';
-import { JUG } from '../src/actores/jugador.js';
 import { rng, v3 } from '../src/nucleo/util.js';
 import { anda, calma, cerca, conAzar, da, patea, saco } from './ayuda.js';
 
@@ -45,7 +44,7 @@ test('objetos que cambian números fijos', () => {
   da(j, 'boton', 2);
   cerca(r.crit, 0.23);
   da(j, 'arena');
-  assert.equal(j.jug.ltM, JUG.lentoT + 1);
+  cerca(r.kQ, 0.85);
   da(j, 'elastico', 2);
   cerca(j.kGan, 0.5625);
   da(j, 'zapas');
@@ -413,7 +412,7 @@ test('en Riesgo cada habilidad dura y recarga lo suyo; el saco sin fondo lo part
   for (const k of LOCAS) {
     const j = calma(),
       r = j.rie,
-      D = LOCURAS[k];
+      D = TODAS[k];
     da(j, k);
     j.pupa = () => {};
     const m = saco(j, 0, 5, 'tira');

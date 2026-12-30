@@ -4,9 +4,9 @@ import { $, clamp, v3 } from '../nucleo/util.js';
 import { S } from '../nucleo/audio.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { JEFES } from '../actores/jefes.js';
-import { LOCURAS } from '../juego/locuras.js';
+import { TODAS } from '../juego/locuras.js';
 import { PACTOS } from '../juego/pactos.js';
-import { tecla } from '../nucleo/entrada.js';
+import { conTeclas, tecla } from '../nucleo/entrada.js';
 import { cam } from '../nucleo/render.js';
 
 /** Segundos que se queda la ficha de lo que se acaba de coger. */
@@ -145,6 +145,7 @@ class Marcador {
   objetos() {
     const r = this.rie,
       l = [...r.R.pac, ...r.R.orden.filter((k) => r.n(k))];
+    this.prestados();
     if (!this.cambia('inv', l.map((k) => k + r.n(k)).join())) return;
     /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
     const e = $('rI'),
@@ -167,7 +168,7 @@ class Marcador {
         const d = document.createElement('div'),
           p = PACTOS[k];
         d.style.setProperty('--c', colBotin(k));
-        d.title = p ? `${p.n}: ${p.b}. ${p.m}` : `${BOTIN[k].n}: ${BOTIN[k].d}`;
+        d.title = p ? `${p.n}: ${p.b}. ${conTeclas(p.m)}` : `${BOTIN[k].n}: ${conTeclas(BOTIN[k].d)}`;
         d.innerHTML = icoBotin(k);
         this.ico.set(k, (q = { e: d, n: 1 }));
       }
@@ -179,20 +180,33 @@ class Marcador {
       if (e.children[i] !== q.e) e.insertBefore(q.e, e.children[i] || null);
     });
   }
+  /** Lo que se va a romper lleva el borde a rayas, y parpadea al final. */
+  prestados() {
+    const p = this.rie.R.prest;
+    if (!this.cambia('prest', p.map((q) => q.id + (q.t < 6)).join() + this.ico.size)) return;
+    for (const [k, q] of this.ico) {
+      const l = p.filter((a) => a.id === k);
+      q.e.classList.toggle('pre', !!l.length);
+      q.e.classList.toggle(
+        'fin',
+        l.some((a) => a.t < 6),
+      );
+    }
+  }
   /** Qué es lo que acaba de coger. */
   ficha(dt) {
     const v = this.rie.visto,
       e = $('rF');
     if (this.cambia('visto', v) && v) {
       const b = BOTIN[v.id],
-        d = LOCURAS[v.id],
+        d = TODAS[v.id],
         q = PACTOS[v.id];
       e.innerHTML =
         `<div class="ico" style="--c:${colBotin(v.id)}">${icoBotin(v.id)}</div><div>` +
         (q
-          ? `<b>${q.n}</b><span>${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}</span>`
+          ? `<b>${q.n}</b><span>${q.b}. A cambio: ${conTeclas(q.m[0].toLowerCase() + q.m.slice(1))}</span>`
           : b
-            ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${b.d}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}</span>`
+            ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${conTeclas(b.d)}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}${v.t ? `. Dura ${v.t} s` : ''}</span>`
             : `<b>${d.n}</b><span>${tecla('loco')}: ${d.co}. Recarga: ${d.cdR} s</span>`) +
         '</div>';
       this.tF = FICHA;

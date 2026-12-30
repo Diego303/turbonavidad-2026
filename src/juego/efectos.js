@@ -36,7 +36,9 @@ const EFE = {
   iman: { r: 2.5, mas: 1.5, t: 0.5, v: 21 },
   rebote: { r: 13, vel: 46 },
   bola: { cada: 3, tope: 4 },
+  /** Medianoche: cuánto más pegan los golpes guardados y cuánto se guardan tras la Q. */
   guarda: 0.5,
+  eco: 4,
   mascara: 0.25,
   /** Ayudantes: cuántos se ven como mucho. Los que pasen de ahí hacen disparar más deprisa a los demás. */
   ayuda: { tope: 7, cada: 0.85, al: 15, vel: 34, r: 1.7 },
@@ -57,6 +59,7 @@ class Efectos {
     this.pie = null; // última patada contada
     this.nPie = 0;
     this.arr = []; // los que arrastra el imán
+    this.eco = 0; // lo que queda para que suene Medianoche, tras usar la Q
     this.lenA = false;
     this.gua = new Set(); // enemigos con golpes guardados
     this.ali = new Aliados(this);
@@ -268,7 +271,15 @@ class Efectos {
     }
     if (this.arr.some((a) => a.x)) this.arr = this.arr.filter((a) => !a.x);
   }
-  /** Medianoche: el golpe se apunta y espera a que acabe el tiempo lento. */
+  /** Se acaba de usar la Q. */
+  q() {
+    this.eco = EFE.eco;
+  }
+  /** ¿Se guardan ahora los golpes? Tras la Q y mientras dure el reloj de la X. */
+  get calla() {
+    return this.eco > 0 || this.J.jug.lento;
+  }
+  /** Medianoche: el golpe se apunta y espera a la campanada. */
   aparta(m, d, de) {
     (m.gua ??= {})[de] = (m.gua[de] || 0) + d;
     this.gua.add(m);
@@ -348,8 +359,9 @@ class Efectos {
     if (this.arr.length) this.arrastra(dt);
     this.ayudantes(dt);
     this.ali.paso(dt);
-    if (this.lenA && !this.J.jug.lento) this.suenan();
-    this.lenA = this.J.jug.lento;
+    this.eco -= dt;
+    if (this.lenA && !this.calla) this.suenan();
+    this.lenA = this.calla;
   }
   sangre(dt) {
     const J = this.J,

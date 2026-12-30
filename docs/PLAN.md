@@ -143,7 +143,7 @@ Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su
 
 - [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
 - [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
-- [ ] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
+- [x] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
 - [ ] Skup, el sapo de los venenos
 - [ ] Lord Chupón, el que vive de la sangre
 - [ ] Tragaperras, el de las monedas

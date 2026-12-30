@@ -973,6 +973,7 @@ class Partida {
     if (j.esq) return;
     j.esq = true;
     j.suma(1, true);
+    this.per.justa();
     this.texto('Por los pelos', v3(j.b.p.x, j.b.p.y + 1.6, j.b.p.z));
     S.lleno();
     this.frena(0.12, 0.2);

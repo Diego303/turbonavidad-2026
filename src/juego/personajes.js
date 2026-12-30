@@ -15,7 +15,7 @@ const PERSONAJES = {
     pip: [3, 5, 3, 4],
     num: {},
     /** El golpe de cerca: lo que tarda en poder repetirse, cómo se llama en los letreros y qué se oye al tumbar a alguien. */
-    golpe: { n: 'Patada', de: 'pata', on: '¡PATAPLAF!', t: 0.34, cd: 0.3 },
+    golpe: { n: 'Patada', otro: 'Otra patada', de: 'pata', on: '¡PATAPLAF!', t: 0.34, cd: 0.3 },
     hab: {
       b0: {
         n: 'Bastones',
@@ -36,9 +36,18 @@ const PERSONAJES = {
         i: '<path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke="#14101f" stroke-width="9"/><path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 33v-5M14 22v-5M17 9l4-1M28 13v4" stroke="#e2323a" stroke-width="5"/>',
       },
       lento: {
+        n: 'Chapuza',
+        b: 'Chapuza',
+        cd: '12 bajas',
+        d: 'Monta un objeto al azar que dura 45 s. El primero de cada etapa es para siempre. Otra Q en el último martillazo, y sale mejor',
+        i: '<path d="M6 35 22 17" fill="none" stroke-width="8"/><path d="M6 35 22 17" fill="none" stroke="#c98a4b" stroke-width="4"/><path d="m15 9 9-6 13 13-6 9-5-5-3 1-4-5 1-3z" fill="#9aa4b5"/><path d="M4 8l4 3M9 3l2 5M3 15h5" fill="none" stroke="#e2323a" stroke-width="3"/>',
+      },
+    },
+    /** En su historia no hay Chapuza: se muere de un golpe y los niveles cuentan con el reloj. */
+    his: {
+      lento: {
         n: 'Tiempo lento',
         b: 'Lento',
-        d: 'Todo se frena menos tú, durante 3 segundos',
         i: '<circle cx="20" cy="21" r="14" fill="#fffdf4"/><path d="M20 12v9l6 4M16 3h8" fill="none" stroke-width="3.4"/>',
       },
     },

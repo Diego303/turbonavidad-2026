@@ -219,7 +219,7 @@ class Jugador {
     c.vel.copy(b.v);
     c.aire = amor(c.aire, this.tir ? 1 : this.dash > 0 ? 0.55 : 0, 20, dt);
     /* la habilidad puede mandar en la postura: dice cuánto se agacha y coloca pies, manos y cabeza */
-    const ag = this.J.loc?.pose?.(c);
+    const ag = this.J.loc?.pose?.(c) ?? this.J.per.pose(c, dt);
     c.agacha = amor(c.agacha, ag ?? (this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0), 16, dt);
     c.sigue = this.tira;
     c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / this.atD) : this.tira && c.at > 0 ? 1e-3 : 0;

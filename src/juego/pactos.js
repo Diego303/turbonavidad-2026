@@ -50,7 +50,7 @@ const PACTOS = {
   robado: {
     n: 'Reloj robado',
     b: 'Atacas un 50 % más rápido',
-    m: 'Te quedas sin tiempo lento',
+    m: 'La Q cuesta el doble de recargar',
     i: '<circle cx="20" cy="23" r="13" fill="#ffcf3a"/><circle cx="20" cy="23" r="9" fill="#fffdf4"/><path d="M16 4h8v6h-8z" fill="#ffcf3a"/><path d="M20 17v6l5 3" fill="none"/><path d="M6 36 34 8" stroke="#e2323a" stroke-width="4"/>',
   },
 };
@@ -65,7 +65,7 @@ const PAC = {
   impaciente: { carga: 2, radio: 0.5 },
   espejo: { cada: 60 },
   corazon: { cura: 0.05 },
-  robado: { cad: 1.5 },
+  robado: { cad: 1.5, q: 2 },
 };
 /** Los que enseña el puesto esta vez, con el azar `r`. La vela, solo si se lleva algo en la X. */
 function ofrece(R, r) {

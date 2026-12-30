@@ -1151,6 +1151,14 @@ body:not(.riesgo) #hX,
   border: 2px solid #14101f;
   border-radius: 50%;
 }
+/* prestado: se va a romper */
+#rI .pre {
+  outline: 3px dashed #fffdf4;
+  outline-offset: 1px;
+}
+#rI .fin {
+  animation: lat 0.3s infinite alternate;
+}
 #rI svg {
   display: block;
   width: 100%;
