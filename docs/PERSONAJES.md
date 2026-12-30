@@ -83,12 +83,25 @@ Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 
 
 ## Seis mapas para Riesgo de Nieve
 
-Pedidos: campo de tanques abandonado de la Segunda Guerra Mundial, castillo en ruinas embrujado, la Luna o un planeta alienígena y una ciudad normal. Los otros dos, a elegir. Primero en Riesgo; en la historia, ya se verá.
+Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embrujado, la Luna o un planeta alienígena y una ciudad normal. Los otros dos, a elegir: la vaquería, por el nombre del juego, y la playa del naufragio, para que haya un sitio con calor. Primero en Riesgo; en la historia, ya se verá.
 
-- `mundo/mapaRiesgo.js`: 7 × 7 celdas de 14,5 m y `BORDE` a 53 m. `TEMAS` tiene los cinco de ahora, `{ n, mez, hito, tono }`, y la etapa coge el que toca según la semilla.
-- `mundo/celdas.js`: qué cabe en cada celda. `mundo/mapaTienda.js`: ejemplo de luz propia con `w.noche` y `w.tono`.
-- **Lo que falta por inventar es el suelo.** `ponEstilo` fija los colores por nivel, y `cielo`, `bosque` y `cierra` ponen siempre nieve, pinos y cordillera. Hace falta un dato por mapa para el suelo, el borde y el cielo, y devolverlo a su sitio al salir.
-- Siguen valiendo las reglas de siempre: misma semilla, mismo mapa; todo objetivo alcanzable; a lo alto se sube andando; nada se compila a media partida.
+- [x] El campo de tanques
+- [ ] El castillo embrujado
+- [ ] La Luna
+- [ ] La ciudad
+- [ ] La vaquería
+- [ ] La playa del naufragio
+
+### Receta para un mapa nuevo
+
+1. Un archivo en `mundo/mapas/`, dado de alta en `OTROS` (`mapaRiesgo.js`). `tanques.js` sirve de modelo. Lo que puede traer está escrito encima de `NEVADOS`.
+2. **Suelo:** `amb.suelo` son los colores que se ven en sombra, media luz y luz; con seis, hay un segundo suelo donde diga `mancha`. No lo pinta el material, sino el pase de tebeo, y por eso no se compila nada. Claro y con poco color: encima se tiene que distinguir todo.
+3. **Luz, partículas y sonido de los pasos:** el resto de `amb`. `ponEstilo` lo pone entero en cada nivel, así que no mancha al siguiente.
+4. **Construcciones:** con `Obra`, que coloca por su centro y su giro, y los lotes de siempre. Dentro de ±5 m, para que los pasillos queden libres. Nada de más de unos 6 m: la cámara tiene que ver detrás.
+5. **Árboles:** tres formas en `flora.js`. **Borde:** `cerca`, con `alLargo`, que ya cierra el paso.
+6. Al menos 12 cajones y algo que tape a media altura. `cajones` en casi todas las celdas: es lo que se lanza.
+7. `tests/riesgo.test.js` recorre todos los de `OTROS`: que se llegue a todo y no falte nada. Unos 350 000 triángulos fijos, como el pueblo.
+8. Para verlo: `__t.riesgo('media', 12, false, { mapa: 'El campo de tanques' })`.
 
 ## Flecos de Skup
 

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { conSemilla, acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
+import { conSemilla, acaba, alcanza, anda, cerca, junto, montaRiesgo, palanca, patea } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
 import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { JEFES, TURNO } from '../src/actores/jefes.js';
-import { TEMAS } from '../src/mundo/mapaRiesgo.js';
+import { BORDE, NEVADOS, OTROS, TEMAS, temaDe } from '../src/mundo/mapaRiesgo.js';
 
 const DE = v3(1, 0, 0);
 
@@ -30,11 +30,71 @@ for (const sem of [1, 5, 77, 2026, 31337])
     }
   });
 
-test('misma semilla, misma etapa; cinco ambientes seguidos', () => {
+for (const { n: mapa } of OTROS)
+  test(`${mapa}: se llega a todo y no falta nada`, () => {
+    for (const [e, sem] of [
+      [1, 4],
+      [2, 19],
+      [3, 733],
+      [4, 90210],
+    ]) {
+      const j = montaRiesgo(e, sem, 'media', { mapa }),
+        p = j.jug.b.p,
+        ve = alcanza(j.w, p.x, p.z),
+        id = `etapa ${e}, semilla ${sem}`,
+        hay = (k) => j.plan.filter((q) => q[0] === k).length;
+      assert.equal(j.def.nom, mapa);
+      assert.ok(j.w.libre(p.x, p.z, 0.4), `${id}: se nace dentro de algo`);
+      for (const [k, x, z] of j.plan) {
+        let ok = false;
+        for (let a = 0; a < 16 && !ok; a++) ok = ve(x + Math.cos(a / 2.55) * 3, z + Math.sin(a / 2.55) * 3);
+        assert.ok(ok, `${id}: ${k} encerrado`);
+      }
+      for (const m of j.malos) if (m.tipo !== 'vigia') assert.ok(ve(m.b.p.x, m.b.p.z), `${id}: ${m.tipo} encerrado`);
+      assert.equal(hay('totem'), e % 2 ? 0 : 3, id);
+      assert.ok(hay('cofre') >= 4 && hay('equipo') >= 1 && hay('puesto') === 1 && hay('tarro') >= 5, `${id}: faltan cosas`);
+      /* con lo que se lanza y se rompe, que es media pelea */
+      assert.ok(j.sueltos.filter((s) => s.tipo === 'cajon').length >= 12, `${id}: sin cajones`);
+      assert.ok(j.sueltos.filter((s) => s.tipo === 'petardo').length >= 3, `${id}: sin petardos`);
+    }
+  });
+
+for (const { n: mapa } of OTROS)
+  test(`${mapa}: con enemigos y jefe, nadie se sale ni se atasca nada`, () =>
+    conSemilla(7, () => {
+      const j = montaRiesgo(1, 21, 'media', { mapa }),
+        r = j.rie,
+        [b] = r.cosas.de('baliza'),
+        p = j.jug.b.p;
+      j.pupa = () => {};
+      junto(j, b.p, 5);
+      r.enciende(b);
+      for (const m of j.malos) m.alerta();
+      const a = p.clone();
+      anda(j, 12, (i) => {
+        /* da vueltas al hito del jefe y va pegando */
+        palanca(j, b.p.x + Math.cos(i / 160) * 9, b.p.z + Math.sin(i / 160) * 9);
+        if (i % 60 === 0) j.patea(DE.clone());
+        for (const m of j.malos) if (!m.ko) assert.ok(Math.max(Math.abs(m.b.p.x), Math.abs(m.b.p.z)) < BORDE + 1, `${m.tipo} fuera`);
+      });
+      palanca(j);
+      assert.ok(r.jefes.length && p.distanceTo(a) > 1);
+      assert.ok(
+        j.malos.some((m) => !m.ko && m.b.p.distanceTo(p) < 22),
+        'llegan hasta él',
+      );
+    }));
+
+test('misma semilla, misma etapa; no se repite un sitio hasta verlos todos', () => {
   const pinta = (j) => JSON.stringify([j.plan, j.malos.map((m) => [m.tipo, m.b.p.x, m.b.p.z])]);
   assert.equal(pinta(montaRiesgo(2, 77)), pinta(montaRiesgo(2, 77)));
   assert.notEqual(pinta(montaRiesgo(2, 77)), pinta(montaRiesgo(2, 78)));
-  assert.equal(new Set([1, 2, 3, 4, 5].map((e) => montaRiesgo(e, 9).def.nom)).size, TEMAS.length);
+  for (const s of [9, 10, 11]) {
+    const l = TEMAS.map((_, i) => temaDe(s, i + 1));
+    assert.equal(new Set(l).size, TEMAS.length);
+    assert.equal(temaDe(s, 1), temaDe(s, TEMAS.length + 1));
+    assert.notEqual(NEVADOS.includes(l[0]), NEVADOS.includes(l[1]), 'se turnan');
+  }
 });
 
 test('la dificultad sigue la fórmula y no para', () => {

@@ -18,12 +18,14 @@ const FX = {
   foco: new T.Vector3(0.5, 0.5, 20),
   gol: new T.Vector3(0.5, 0.5, 0),
   tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
+  /** Color del suelo en sombra, media luz y luz; lo mismo del segundo suelo (`Mundo.suelo`), y la trama. Los pone `ponEstilo`. */
+  suelo: Array.from({ length: 7 }, () => new T.Vector3()),
 };
 /** Velo de oscuridad o ventisca. `k` 0..1, `p` (x, z, radio) de Cardo, `luces` hasta 16 [x, z, radio, fuerza]. */
 FX.velo = { k: 0, p: new T.Vector3(), noche: true, luces: [] };
 const cam = new T.PerspectiveCamera(37, 1, 0.5, 900);
 /** Identidad de cada píxel, guardada en el alfa de la normal. Los estilos la usan para tratar distinto nieve, objetos y personajes. */
-const ID = { fondo: 0, nieve: 0.2, objeto: 0.4, malo: 0.6, jugador: 0.8, luz: 1 };
+const ID = { fondo: 0, suelo: 0.2, nieve: 0.28, objeto: 0.4, malo: 0.6, jugador: 0.8, luz: 1 };
 
 /**
  * Borde de la sombra. Mismo filtro que el suave de Three (3 × 3 con mezcla), pero la gráfica compara y mezcla sola y los pesos
@@ -92,7 +94,7 @@ const GLSL_RUIDO =
 
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
-uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,fuera,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;
+uniform sampler2D tC,tN,tD,tB,tA,tP;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,fuera,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;uniform vec3 sue[7];
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 ${GLSL_RUIDO}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.1)*.27+vn(p*4.3)*.23;}
@@ -161,6 +163,7 @@ const render = (() => {
     foco: { value: FX.foco },
     gol: { value: FX.gol },
     tono: { value: FX.tono },
+    sue: { value: FX.suelo },
     velo: { value: new T.Vector4() },
     noche: { value: 1 },
     lu: { value: Array.from({ length: 16 }, () => new T.Vector4()) },

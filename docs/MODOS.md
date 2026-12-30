@@ -73,6 +73,19 @@ Cada nivel enemigo suma un 36 % de vida y un 25 % de daño. También suben con e
 
 Enemigos a la vez: hasta 20, y 22, 24, 26 y 28 en los cuatro últimos tramos. En el suelo quedan 24 caídos como mucho: después desaparece el que más tiempo lleve.
 
+### Dónde se juega
+
+Todas las etapas tienen el mismo trazado: 7 × 7 celdas y un hito en el centro. Se turnan un sitio de nieve y uno de los otros, cada grupo barajado con la semilla. No se repite ninguno hasta haberlos visto todos.
+
+- **De nieve:** el pueblo, el bosque, el muelle de carga, la feria y el cuartel.
+- **De otros sitios:**
+
+| Mapa                | Qué hay                                                                             | Hito                        |
+| ------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
+| El campo de tanques | Barro y nieve a manchas, cráteres, trincheras de sacos, búnkeres, granjas en ruinas | El Abuelo, un tanque enorme |
+
+Los sacos y el espino cortan el paso, pero se dispara por encima. Las reglas y los números son los mismos en todos.
+
 ### Cómo se pelea
 
 Números propios de Riesgo, en `RIE`. La historia sigue con los suyos.
@@ -384,35 +397,36 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `J.vig`         | Cómo se dan cuenta los guardias. Sin él, conos                        |
 | `Riesgo.golpe`  | Lo pregunta `Malo.cae` antes que nada: si le queda vida, no cae       |
 
-| Archivo                        | Qué hay                                                                     |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `src/juego/riesgo.js`          | Vida, daño, dificultad, director, cúpulas y paso de etapa. Números en `RIE` |
-| `src/juego/cosas.js`           | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo          |
-| `src/juego/botin.js`           | Los 40 objetos: nombre, icono y rareza                                      |
-| `src/juego/efectos.js`         | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`       |
-| `src/juego/remates.js`         | Qué cuenta como remate, y su premio (`REMATE`)                              |
-| `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                            |
-| `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                     |
-| `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
-| `src/juego/marcas.js`          | Lo más lejos que se ha llegado, vueltas a casa y noches abiertas            |
-| `src/juego/travesuras.js`      | Travesuras y noches. Números en `REG`                                       |
-| `src/juego/pactos.js`          | Los ocho pactos y sus números (`PAC`)                                       |
-| `src/juego/cuaderno.js`        | Qué se ha visto ya                                                          |
-| `src/ui/fichas.js`             | Texto y dibujo de cada ficha del cuaderno                                   |
-| `src/actores/jefes.js`         | La lista de jefes (`JEFES`), la base y los ataques comunes (`ATA`)          |
-| `src/actores/jefazos.js`       | Los seis jefes con reglas propias. Números en `JZO`                         |
-| `src/actores/bultos.js`        | Los jefes que no son personas: sus mallas y cómo se mueven                  |
-| `src/actores/trajes-jefes.js`  | Forma y color del Gato, la Befana, el Rey Ratón y su corte                  |
-| `src/mundo/mapaRiesgo.js`      | Mapas de 7 × 7 y ambientes (`TEMAS`)                                        |
-| `src/mundo/mapaTienda.js`      | La plaza de la tienda y su luz de noche                                     |
-| `src/actores/aliados.js`       | Los caídos que se levantan con la Máscara de Krampus. Números en `ALI`      |
-| `src/mundo/piezas-riesgo.js`   | Forma de cofres, altares, trineo y lo demás                                 |
-| `src/mundo/senales.js`         | Avisos del suelo, cúpulas y barras de vida                                  |
-| `src/ui/marcador.js`           | Marcador. Solo lee                                                          |
+| Archivo                        | Qué hay                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `src/juego/riesgo.js`          | Vida, daño, dificultad, director, cúpulas y paso de etapa. Números en `RIE`  |
+| `src/juego/cosas.js`           | Lo que hay por el mapa y se patea: una entrada de `COSAS` por tipo           |
+| `src/juego/botin.js`           | Los 40 objetos: nombre, icono y rareza                                       |
+| `src/juego/efectos.js`         | Lo que hacen los objetos al pegar y al caer alguien. Números en `EFE`        |
+| `src/juego/remates.js`         | Qué cuenta como remate, y su premio (`REMATE`)                               |
+| `src/juego/cuenta.js`          | Quién ha hecho cada golpe y las barras del final                             |
+| `src/actores/revoltosos.js`    | Petardero, tamborilero y muñeco falso. Números en `REV`                      |
+| `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                     |
+| `src/juego/marcas.js`          | Lo más lejos que se ha llegado, vueltas a casa y noches abiertas             |
+| `src/juego/travesuras.js`      | Travesuras y noches. Números en `REG`                                        |
+| `src/juego/pactos.js`          | Los ocho pactos y sus números (`PAC`)                                        |
+| `src/juego/cuaderno.js`        | Qué se ha visto ya                                                           |
+| `src/ui/fichas.js`             | Texto y dibujo de cada ficha del cuaderno                                    |
+| `src/actores/jefes.js`         | La lista de jefes (`JEFES`), la base y los ataques comunes (`ATA`)           |
+| `src/actores/jefazos.js`       | Los seis jefes con reglas propias. Números en `JZO`                          |
+| `src/actores/bultos.js`        | Los jefes que no son personas: sus mallas y cómo se mueven                   |
+| `src/actores/trajes-jefes.js`  | Forma y color del Gato, la Befana, el Rey Ratón y su corte                   |
+| `src/mundo/mapaRiesgo.js`      | El trazado de 7 × 7, los ambientes (`TEMAS`) y cuál toca (`temaDe`)          |
+| `src/mundo/mapas/`             | Los que no son de nieve, uno por archivo. `obra` y `flora`, lo que comparten |
+| `src/mundo/mapaTienda.js`      | La plaza de la tienda y su luz de noche                                      |
+| `src/actores/aliados.js`       | Los caídos que se levantan con la Máscara de Krampus. Números en `ALI`       |
+| `src/mundo/piezas-riesgo.js`   | Forma de cofres, altares, trineo y lo demás                                  |
+| `src/mundo/senales.js`         | Avisos del suelo, cúpulas y barras de vida                                   |
+| `src/ui/marcador.js`           | Marcador. Solo lee                                                           |
 
 El estado que pasa de etapa en etapa es el objeto `run` de `nuevaRiesgo()`.
 
 ### Pendiente de afinar jugando
 
 - La curva se ajustó con lo que contó quien la jugó y se comprobó con un bot, que esquiva mejor que una persona. Falta volver a jugarla. Empieza por `RIE` y `DIFICIL`.
-- Quedan sin hacer: desbloqueos, dos personajes más ([`PERSONAJES.md`](PERSONAJES.md)) y guardar a media partida.
+- Quedan sin hacer: desbloqueos y guardar a media partida.

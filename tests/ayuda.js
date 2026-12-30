@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Partida } from '../src/juego/partida.js';
 import { nivel } from '../src/juego/niveles.js';
 import { defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
+import { NEVADOS } from '../src/mundo/mapaRiesgo.js';
 import { E, olvida } from '../src/nucleo/entrada.js';
 import { rng, v3 } from '../src/nucleo/util.js';
 
@@ -19,9 +20,10 @@ export function alcanza(w, x, z) {
   return (a, b) => w.dist(a, b) < 65535;
 }
 
-/** Una etapa de Riesgo de Nieve, lista para jugar. */
+/** Una etapa de Riesgo de Nieve, lista para jugar. Si no se dice en qué mapa, uno de nieve: siempre el mismo para la misma semilla. */
 export function montaRiesgo(etapa, sem, dif = 'media', mas) {
-  const run = { ...nuevaRiesgo(dif, sem, null, mas), etapa },
+  const mapa = NEVADOS[(etapa - 1 + sem) % NEVADOS.length].n,
+    run = { ...nuevaRiesgo(dif, sem, null, { mapa, ...mas }), etapa },
     j = new Partida(defRiesgo(run), run);
   j.monta();
   olvida();

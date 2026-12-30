@@ -3,7 +3,7 @@
  * Es una misión más: `Partida` la llama por los ganchos de `RIESGO` y guarda el estado en `J.rie`. Lo que pasa de etapa en etapa es `run`.
  * Nada de aquí dibuja: las señales del suelo están en `mundo/senales.js` y el marcador, en `ui/marcador.js`.
  */
-import { BORDE, TEMAS } from '../mundo/mapaRiesgo.js';
+import { BORDE, TEMAS, temaDe } from '../mundo/mapaRiesgo.js';
 import { TAU, amor, baraja, clamp, hyp, pick2, rng, rnd, v3 } from '../nucleo/util.js';
 import { FX } from '../nucleo/render.js';
 import { JUG } from '../actores/jugador.js';
@@ -201,8 +201,10 @@ const DIFICIL = {
  * Partida nueva. `equipo`: habilidad con la que se sale en la X, si se elige alguna. `noche`: cuál de las ocho, 0 si ninguna; todas son
  * en Ventisca. `tra`: travesuras puestas.
  */
-const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = null, { noche = 0, tra = [], per } = {}) => ({
+const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = null, { noche = 0, tra = [], per, mapa } = {}) => ({
   modo: 'riesgo',
+  /* solo en pruebas: todas las etapas en este sitio */
+  mapa,
   /* con quién se juega */
   per: quienVale(per),
   /* objetos que se rompen solos ({ id, t }), bajas que faltan para otra Chapuza y en qué etapa se montó la última que no se rompe */
@@ -263,7 +265,7 @@ const numeros = (quien) => {
 /** Definición de la etapa a partir del estado de la partida. */
 const defRiesgo = (R) => {
   const e = R.etapa,
-    tema = TEMAS[(e - 1 + R.sem) % TEMAS.length],
+    tema = TEMAS.find((t) => t.n === R.mapa) || temaDe(R.sem, e),
     sem = (R.sem + e * 7919) | 0,
     r = rng(sem ^ 0x2545f491),
     quien = R.tra.includes('bando') ? [pick2(r, BANDOS)] : gente(r),

@@ -55,6 +55,8 @@ Medidos en una captura; cambian algo con la luz de cada zona.
 
 La nieve ocupa la mayor parte de la pantalla. Por eso es casi blanca y sin detalle: cualquier cosa encima destaca.
 
+En los mapas que no son de nieve, el suelo trae sus tres tonos (`amb.suelo`) y cumple lo mismo: claro, liso y con poco color.
+
 ### Un color por bando
 
 Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el código y la lámina no se parecen, manda la lámina.

@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { monta } from './ayuda.js';
+import { monta, montaRiesgo } from './ayuda.js';
+import { ponEstilo } from '../src/estilos/pon.js';
+import { NEVADOS, OTROS } from '../src/mundo/mapaRiesgo.js';
+import { G } from '../src/nucleo/util.js';
 import { LUCES, MAT, UM } from '../src/mundo/materiales.js';
-import { cam } from '../src/nucleo/render.js';
+import { FX, cam } from '../src/nucleo/render.js';
 import { Tanda } from '../src/actores/rig.js';
 
 /** Pone la cámara a mirar a un punto, a la distancia de juego. */
@@ -82,4 +85,24 @@ test('lo que se mueve nunca se escribe en la copia que la gráfica está leyendo
   for (let i = 2; i < 6; i++) assert.equal(new Set(ya.slice(i - 2, i + 1)).size, 3);
   assert.deepEqual(v.slice(3), v.slice(0, 3), 'un color que no cambia no se vuelve a mandar');
   assert.equal(cuadro('#0f0'), v[0] + 1);
+});
+
+test('lo que trae un mapa, suelo, luz y partículas, no pasa al siguiente', () => {
+  const foto = (w) => {
+      ponEstilo(w);
+      return JSON.stringify([
+        Object.entries(UM).map(([k, u]) => (/^(lz|jugP|camP|somb)/.test(k) ? 0 : u.value)),
+        FX.suelo,
+        FX.tono,
+        [G.polvo, G.humo, G.pisa],
+        [w.hemi, w.sol].map((l) => [l.color, l.intensity]),
+        w.esc.fog.color,
+        w.uN?.c.value,
+      ]);
+    },
+    casa = foto(montaRiesgo(1, 12, 'media', { mapa: NEVADOS[0].n }).w);
+  for (const { n } of OTROS) {
+    assert.notEqual(foto(montaRiesgo(1, 12, 'media', { mapa: n }).w), casa, n);
+    assert.equal(foto(montaRiesgo(1, 12, 'media', { mapa: NEVADOS[0].n }).w), casa, `después de ${n}`);
+  }
 });

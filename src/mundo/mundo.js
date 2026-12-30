@@ -39,6 +39,7 @@ class Mundo {
     this.claros = [];
     this.ver = 0;
     this.plats = [];
+    this.vivo = []; // adornos que se mueven solos: se llama a cada uno en cada fotograma, con la hora
     this.ras = new Rastro(o.tam);
     this.esc.fog = new T.FogExp2('#000', 0.01);
     this.esc.background = new T.Color('#000');
@@ -99,6 +100,7 @@ class Mundo {
       this.uN.c.value.set(l.copo ?? '#cfdcf5');
       this.uN.k.value = l.copos ?? 1;
       this.uN.g.value = l.copoG ?? 1;
+      this.copos.visible = this.uN.k.value > 0;
     }
   }
   cielo() {
@@ -174,12 +176,14 @@ class Mundo {
       ),
     );
   }
-  suelo(seg) {
+  /** `mancha(x, z)`: de 0 a 1, dónde hay segundo suelo. */
+  suelo(seg, mancha) {
     const t = this.tam * 1.3,
       g = new T.PlaneGeometry(t, t, seg, seg);
     g.rotateX(-Math.PI / 2);
     const P = g.attributes.position,
-      c = [];
+      c = [],
+      M = new Float32Array(P.count);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i),
         z = P.getZ(i),
@@ -189,7 +193,9 @@ class Mundo {
       const cu = this.h(x + e, z) + this.h(x - e, z) + this.h(x, z + e) + this.h(x, z - e) - 4 * y,
         k = clamp(1 - cu * 0.22, 0.74, 1.06);
       c.push(k, k, k);
+      if (mancha) M[i] = mancha(x, z);
     }
+    g.setAttribute('man', new T.BufferAttribute(M, 1));
     g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     g.computeVertexNormals();
     const m = new T.Mesh(g, matNieve(this.ras));
@@ -293,7 +299,7 @@ class Mundo {
   }
   roca(x, z, s) {
     const y = this.h(x, z);
-    this.lo.piedra.add(ROCA(s, (this.r() * 1e6) | 0), M4(x, y + s * 0.15, z, this.r() * TAU), '#5b6474');
+    this.lo.piedra.add(ROCA(s, (this.r() * 1e6) | 0), M4(x, y + s * 0.15, z, this.r() * TAU), this.tinRoca || '#5b6474');
     this.cil(x, z, s * 0.84, y - 1, y + s * 0.72);
   }
   bosque(n, f) {
@@ -430,7 +436,11 @@ class Mundo {
   }
   /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
   cierra() {
-    const g = [PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1), PINO(this.o.sem + 2, 10.4, 2.1, 13, 1.5), PINO(this.o.sem + 3, 7.2, 2.6, 10, 0.8)],
+    const g = this.flora?.(this.o.sem) || [
+        PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1),
+        PINO(this.o.sem + 2, 10.4, 2.1, 13, 1.5),
+        PINO(this.o.sem + 3, 7.2, 2.6, 10, 0.8),
+      ],
       k = new T.Color(),
       m = new T.Matrix4();
     this.arb.forEach((l, i) => {
@@ -460,6 +470,8 @@ class Mundo {
       this.lo[q] = null;
     }
     this.nieva(2200);
+    /* los adornos que se mueven: los tiene todos la escena antes de compilar */
+    for (const q of this.vivo) q(TI.value);
   }
   nieva(n) {
     const p = new Float32Array(n * 3),
@@ -489,6 +501,7 @@ class Mundo {
     });
     const P = new T.Points(g, m);
     P.frustumCulled = false;
+    this.copos = P;
     P.renderOrder = 5;
     this.esc.add(P);
   }
@@ -504,6 +517,7 @@ class Mundo {
     UM.somb.value = s.shadow.map?.depthTexture;
     this.alumbra(cam, foco);
     this.poda();
+    for (const q of this.vivo) q(TI.value);
     if (this.uN) {
       this.uN.o.value.copy(foco);
       this.uN.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));

@@ -1,5 +1,5 @@
 /** Sonido sintetizado: no hay archivos de audio. `A.fil` y `A.filM` son los filtros que ahogan los efectos y la música con el tiempo lento. */
-import { OP, hayDOM, lerp, mem, rnd } from './util.js';
+import { G, OP, hayDOM, lerp, mem, rnd } from './util.js';
 
 /** `on`: ya se ha tocado algo. Hasta entonces el navegador no deja sonar, y lo que se pidiera saldría todo junto después. */
 const A = {
@@ -167,6 +167,12 @@ const ahoga = (k, m = k) => {
 };
 const S = {
   paso(v = 1) {
+    /* la nieve cruje; lo duro suena seco y la hierba y la arena, sordo */
+    if (G.pisa === 'duro') {
+      rui(0.04, 0.1 * v, rnd(1500, 2100), 'bandpass', 700, 0, 0.05);
+      return ton(rnd(150, 180), 0.05, 0.07 * v, 'sine', 80);
+    }
+    if (G.pisa === 'blando') return rui(0.1, 0.13 * v, rnd(420, 620), 'lowpass', 180, 0, 0.05);
     rui(0.09, 0.13 * v, rnd(700, 1000), 'lowpass', 240, 0, 0.05);
     rui(0.05, 0.05 * v, rnd(2600, 3600), 'bandpass', 0, 0.012, 0);
   },
