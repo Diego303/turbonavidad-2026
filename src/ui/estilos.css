@@ -95,11 +95,19 @@ body.menu #menu {
 #menu h1 span {
   display: block;
 }
-#menu h1 small {
-  font-size: 0.34em;
-  margin-left: 0.25em;
-  vertical-align: 1.05em;
-  letter-spacing: 0;
+/* la edición de la época, como una pegatina bajo el nombre */
+#edi {
+  width: fit-content;
+  margin: 0.55em 0 0 0.3em;
+  padding: 0.12em 0.6em 0.16em;
+  font: var(--peso) clamp(22px, min(3.2vw, 5vh), 42px) / 1.1 var(--f);
+  color: #fffdf4;
+  background: #c4161f;
+  border: 3px solid #14101f;
+  transform: rotate(-4deg);
+}
+#edi[hidden] {
+  display: none;
 }
 .por {
   align-self: center;
@@ -206,6 +214,9 @@ dt {
 @media (max-height: 640px) {
   .por p {
     display: none;
+  }
+  #edi {
+    margin-bottom: 0.7em;
   }
 }
 /* contador para medir: solo con ?prueba */
@@ -1872,6 +1883,10 @@ input[type='checkbox'] {
 @media (max-height: 520px) {
   #menu h1 {
     font-size: clamp(40px, 15vh, 80px) !important;
+  }
+  /* al lado del nombre: debajo no hay sitio */
+  #edi {
+    margin: -2.5em 0 1.3em calc(clamp(40px, 15vh, 80px) * 2.6);
   }
   .por p {
     margin: 0.5em 0;

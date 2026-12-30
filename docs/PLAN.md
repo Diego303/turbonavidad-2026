@@ -125,6 +125,14 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] Repaso de textos de Riesgo
 - [ ] Volver a jugarla con personas
 
+### Un juego para todo el año
+
+- [x] Nombre nuevo, TurboLeche, sin perder lo guardado
+- [x] Ediciones por época: etiqueta con el año y plaza propia en el menú. De momento, Navidad y la normal
+- [ ] Más personajes además de Cardo, que se desbloquean en la historia
+- [ ] Más mapas
+- [ ] Más épocas, empezando por Halloween
+
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
 
 ## Fase 5. Lanzamiento

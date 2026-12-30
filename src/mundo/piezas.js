@@ -29,8 +29,10 @@ function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   pieza(w, 'metal', CAJA(0.38, 0.06, 0.38), x, y + alto + 0.36, z, 0.5, '#1b1c21');
   pieza(w, 'piedra', CAJA(0.4, 0.09, 0.4, 0.03), x, y + alto + 0.43, z, 0.5, NIEVE);
   pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, encendida(w, new T.Color(c).multiplyScalar(6)));
-  pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
-  pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+  if (!w.sobria) {
+    pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
+    pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+  }
   if (!w.apagado) {
     if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
     w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
@@ -74,8 +76,9 @@ function pisadas(w, r, a, b) {
       0.5 + r() * 0.3,
     );
 }
-/** Guirnalda de bombillas que cuelga entre dos puntos. */
+/** Guirnalda de bombillas que cuelga entre dos puntos. Con el pueblo sin adornos (`w.sobria`), nada. */
 function luces(w, a, b, cae = 1.2) {
+  if (w.sobria) return;
   const m = v3((a.x + b.x) / 2, (a.y + b.y) / 2 - cae * 2, (a.z + b.z) / 2),
     c = new T.QuadraticBezierCurve3(a, m, b),
     n = Math.max(8, Math.round(a.distanceTo(b) / 0.9));
@@ -303,16 +306,18 @@ function casa(w, x, z, yaw, r) {
   {
     const [p, q] = P(0, B + 0.05);
     pieza(w, 'madera', CAJA(1.2, 2.2, 0.12, 0.03), p, y + 1.4, q, yaw, '#7d1f22');
-    const [c, d] = P(0, B + 0.15);
-    w.lo.tela.add(new T.TorusGeometry(0.27, 0.085, 7, 16), M4(c, y + 1.85, d, yaw), '#23502f');
-    pieza(w, 'tela', CAJA(0.2, 0.14, 0.08, 0.02), c, y + 1.58, d, yaw, '#b3121f');
+    if (!w.sobria) {
+      const [c, d] = P(0, B + 0.15);
+      w.lo.tela.add(new T.TorusGeometry(0.27, 0.085, 7, 16), M4(c, y + 1.85, d, yaw), '#23502f');
+      pieza(w, 'tela', CAJA(0.2, 0.14, 0.08, 0.02), c, y + 1.58, d, yaw, '#b3121f');
+    }
     const [e, f] = P(0, B + 0.75);
     pieza(w, 'piedra', CAJA(1.9, 0.3, 1.2, 0.05), e, y + 0.12, f, yaw, '#6a7080');
     const [g, h] = P(1, B + 0.3);
     pieza(w, 'luz', CAJA(0.15, 0.22, 0.15), g, y + 2.2, h, yaw, new T.Color(7, 3.6, 1));
     w.halo(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
   }
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 17 && !w.sobria; i++) {
     const [a, b] = P(-A - 0.3 + (i / 16) * (A * 2 + 0.6), B + 0.86);
     pieza(
       w,
@@ -355,7 +360,7 @@ function puesto(w, x, z, t, r) {
       ['#b3121f', '#d8b25a', '#2e5c40', '#c8d3e8', '#8a3a1c'][i],
     );
   }
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7 && !w.sobria; i++) {
     const [e, f] = L2(x, z, t, -1.5 + i * 0.5, 1.02);
     pieza(w, 'luz', ESF(0.07, 6, 5), e, y + 2.24, f, 0, LUCES[(i + 1) % 4]);
   }

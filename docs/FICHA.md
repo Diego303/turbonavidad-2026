@@ -2,7 +2,7 @@
 
 Textos para itch.io o cualquier otra página. La imagen de portada es `public/compartir.jpg` (1200 × 630). A itch.io se sube la carpeta `dist` comprimida en zip, como juego HTML.
 
-**Título:** TurboNavidad 2026
+**Título:** TurboLeche
 
 **Frase corta:** Un duende mercenario, jubilado, vuelve al trabajo la noche equivocada.
 

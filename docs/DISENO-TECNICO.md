@@ -1,4 +1,4 @@
-# TurboNavidad 2026. Documento de diseño técnico
+# TurboLeche. Documento de diseño técnico
 
 Describe el juego entero: qué es, qué cuenta, cómo se juega, cómo se ve y cómo está hecho. Los números son los del código en esta versión. Lo que aún no existe lleva la marca **(plan)** y su sitio en [`PLAN.md`](PLAN.md).
 
@@ -375,6 +375,19 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
 - **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En los ajustes, que se abren desde el título y desde la pausa, se elige mano, se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
 
+### Épocas del año
+
+El juego se llama TurboLeche todo el año. En cada época, el menú de inicio cambia de plaza y lleva una etiqueta con la edición. Solo cambia el menú: todo se puede jugar siempre.
+
+| Época          | Fechas                           | Etiqueta             | Plaza del menú                                                         |
+| -------------- | -------------------------------- | -------------------- | ---------------------------------------------------------------------- |
+| Navidad        | Del 1 de diciembre al 6 de enero | Edición Navidad 2026 | El pueblo de siempre, con árbol y guirnaldas                           |
+| Fuera de época | El resto                         | Ninguna              | El mismo pueblo al atardecer, con la fuente en el centro y sin adornos |
+
+El año es el del día en que empezó la época: el 3 de enero de 2027 sigue siendo la Navidad de 2026. La fecha es la del dispositivo. Con `?epoca=navidad` o `?epoca=normal` en la dirección se ve cualquiera.
+
+Para añadir una: su entrada en `EPOCAS` (`src/juego/epocas.js`) y, si su plaza es nueva, otra en `PLAZAS` (`src/mundo/generador.js`).
+
 ## 12. Arquitectura
 
 ```
@@ -498,7 +511,7 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 ## 18. Datos guardados
 
-En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
+En `localStorage`, con el prefijo `turbonavidad26-`: es el nombre antiguo del juego y no se cambia, porque se perdería lo guardado. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
 | Clave      | Contenido                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |

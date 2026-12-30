@@ -6,6 +6,7 @@ import { MUS, S, volumen } from '../nucleo/audio.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
 import { RUTAS, listaMej, paga, retoDe } from '../juego/rutas.js';
+import { edicion, epocaHoy } from '../juego/epocas.js';
 import { NIVELES } from '../juego/niveles.js';
 import { LAB } from '../juego/laboratorio.js';
 import { DIFICIL } from '../juego/riesgo.js';
@@ -91,7 +92,10 @@ const llega = (m) => `etapa ${m.etapa} en ${mmss(m.t)}`;
 /** `cur`: partida guardada, si la hay. */
 function pintaMenu(cur) {
   const s = $('seguir'),
-    j = $('jugar');
+    j = $('jugar'),
+    e = edicion(epocaHoy());
+  $('edi').textContent = e;
+  $('edi').hidden = !e;
   s.hidden = $('nueva').hidden = !cur;
   j.hidden = !!cur;
   if (cur) s.lastElementChild.textContent = `Historia, nivel ${cur.run.niv}, ${NIVELES[cur.run.niv - 1].nom}`;

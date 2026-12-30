@@ -67,7 +67,7 @@ function lecciones(niv) {
 }
 /** Créditos, después del último nivel. */
 const CREDITOS = [
-  ['TurboNavidad 2026', 'Una noche de trabajo de un duende jubilado'],
+  ['TurboLeche', 'Una noche de trabajo de un duende jubilado'],
   ['Con', 'Cardo, Pipa, Lumbre y Papá Noel'],
   ['Y', 'Krampus, que venía a por el reloj'],
   ['Los carboneros', 'Ya están en casa. Con agujetas'],

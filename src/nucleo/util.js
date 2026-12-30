@@ -42,6 +42,7 @@ const baraja = (r, l) => {
 };
 const TI = { value: 0 };
 
+/* el nombre antiguo del juego, a propósito: cambiarlo borraría lo guardado por quien ya juega */
 const PRE = 'turbonavidad26-';
 const mem = {
   get(k, d) {

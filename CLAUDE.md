@@ -1,4 +1,4 @@
-# TurboNavidad 2026
+# TurboLeche
 
 Roguelite de acción y sigilo en 3D para navegador. Cardo, un duende mercenario jubilado, contra Krampus. Dos modos: la historia, 15 niveles en 4 actos, y Riesgo de Nieve, que sigue hasta que uno vuelve a casa. Aspecto de tebeo.
 
@@ -32,7 +32,7 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 | `src/musica/`  | `canciones` (las seis partituras y su mezcla), `sinte` (instrumentos), `estudio` (las graba en un hilo aparte), `cabina` (las mezcla en el hilo del sonido según la partida), `musica` (cuál suena en cada mapa)                                                                                                                                                                                                                                                                                                                     |
 | `src/mundo/`   | `mundo` (terreno, colisionadores, rutas), `fisica`, `piezas` (catálogo), `generador` (pueblo), `planos` (mapas a mano), `materiales`, `geo`, `celdas` (qué cabe en cada celda), `mapaRiesgo`, `mapaTienda`, `piezas-riesgo`, `senales` (avisos del suelo y cúpulas), `cromos` (iconos en 3D)                                                                                                                                                                                                                                         |
 | `src/actores/` | `jugador`, `enemigo`, `especiales` (enemigos con reglas propias), `krampus`, `cuerpo` (animación y muñeco de trapo), `rig` (dibujo), `turnos` (copias de lo que cambia en cada fotograma), `modelo` (cómo se modela un cuerpo), `miembros` (brazos, piernas, manos y botas), `trajes`, `trajes-especiales`, `trajes-riesgo` y `trajes-jefes` (forma y color de cada personaje), `particulas`; de Riesgo: `jefes` (la base y los comunes), `jefazos` (los de reglas propias), `bultos` (los que son mallas), `revoltosos` y `aliados` |
-| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso); `locuras`, `ruleta` y `laboratorio` (habilidades locas); `riesgo`, `cosas`, `botin`, `efectos`, `remates`, `cuenta`, `marcas`, `travesuras` (y noches), `pactos` y `cuaderno` (Riesgo de Nieve)                                                                                                          |
+| `src/juego/`   | `partida` (reglas y simulación), `misiones` (objetivo y ganchos de cada nivel), `gancho`, `objetos`, `niveles`, `mejoras`, `rutas` (caminos y reto), `epocas` (edición y plaza del menú según la fecha), `despensa` (galletas), `cine`, `guion`, `guardado` (partida en curso); `locuras`, `ruleta` y `laboratorio` (habilidades locas); `riesgo`, `cosas`, `botin`, `efectos`, `remates`, `cuenta`, `marcas`, `travesuras` (y noches), `pactos` y `cuaderno` (Riesgo de Nieve)                                                      |
 | `src/estilos/` | `comic` (luz, material y pase de tebeo) y `pon`, que lo aplica                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `src/ui/`      | HTML de menús y CSS, `marcador` (el de Riesgo), `fichas` (las del cuaderno)                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -57,6 +57,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 
 ## Trampas conocidas
 
+- **El prefijo de guardado sigue siendo `turbonavidad26-`** aunque el juego se llame TurboLeche. Cambiarlo borra las partidas de todo el mundo.
 - **Un material, un tipo de malla.** Compartir material entre `InstancedMesh` y `Mesh` normales las dejó en negro. Objetos sueltos con `MAT.objeto`.
 - **Geometría sin color de vértices sale negra.** Pásala por `pinta(geo, () => '#fff')` antes de meterla en una `Tanda`.
 - **Dos destinos de color.** La escena se dibuja en color + normales. Todo `ShaderMaterial` propio dentro de la escena debe declarar y escribir `gN`: si es transparente, empieza con `SIN_N` y acaba con `gN=vec4(0.);`. Si falta, WebGL falla o salen basuras.
@@ -101,6 +102,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - Ritmo de los diálogos: `LEE` en `cine.js`
 - Krampus: `JEFE` en `krampus.js`; lo que dice por los altavoces: `VOCES` en `guion.js`
 - Niveles, actos y diálogos: `NIVELES` en `niveles.js` (son 15: el final depende de `NIVELES.length`)
+- Épocas del año: `EPOCAS` en `epocas.js`; cómo se viste la plaza del menú, `PLAZAS` en `generador.js`. Solo cambian el menú
 - Dificultad por nivel: `nivel()` en `niveles.js`. En ningún otro sitio. La de Riesgo, `Riesgo.coef`
 
 ## Estilo de código y de texto
@@ -111,4 +113,4 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 
 ## Probar a mano
 
-`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`, `cancion(clave)`) y enseña el contador de fotogramas.
+`http://localhost:5173/?prueba` expone `window.__t` (partida, entrada, `cuadro(dt)`, `juega(nivel)`, `riesgo(dificultad, semilla)`, `cancion(clave)`) y enseña el contador de fotogramas. `?epoca=navidad` o `?epoca=normal` enseña el menú de esa época.

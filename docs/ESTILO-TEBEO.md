@@ -1,6 +1,6 @@
 # Diseño y estilo: Tebeo
 
-Guía del aspecto de TurboNavidad 2026. Sirve para decidir cómo se dibuja cualquier cosa nueva: un enemigo, un objeto, un menú o un golpe.
+Guía del aspecto de TurboLeche. Sirve para decidir cómo se dibuja cualquier cosa nueva: un enemigo, un objeto, un menú o un golpe.
 
 Las reglas del juego están en [`DISENO-TECNICO.md`](DISENO-TECNICO.md).
 

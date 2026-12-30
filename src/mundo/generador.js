@@ -61,6 +61,27 @@ function genera(J, d) {
   J.w.cierra();
   return o;
 }
+/**
+ * Cómo se viste el pueblo detrás del menú (`d.plaza`). Los niveles no lo dicen: van siempre de Navidad.
+ * `sobria`: sin árbol, guirnaldas ni coronas, y la fuente en el centro. `luz`: encima de la del estilo.
+ */
+const PLAZAS = {
+  navidad: {},
+  normal: {
+    sobria: true,
+    luz: {
+      alto: '#3b2f7d',
+      bajo: '#ff9a4d',
+      niebla: '#e79a7a',
+      hc: '#8f7fd0',
+      hs: '#5a3560',
+      sol: '#ffb070',
+      dir: [-0.8, 0.4, 0.3],
+      halos: 0.7,
+      puntos: 1.1,
+    },
+  },
+};
 /** El pueblo de siempre: cuadrícula de 5×5 alrededor de la plaza. */
 function pueblo(J, d, M) {
   const r = rng(d.sem),
@@ -77,17 +98,21 @@ function pueblo(J, d, M) {
   w.margen = 4;
   w.humos = [];
   w.apagado = !!M.apagado;
+  const { sobria, luz } = PLAZAS[d.plaza] || PLAZAS.navidad;
+  w.sobria = sobria;
+  w.noche = luz;
   J.r = r;
   w.suelo(170);
   const cel = [];
   for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) cel.push({ x: (i - 2) * CELDA, z: (k - 2) * CELDA, i, k });
   const en = (i, k) => cel[i * 5 + k];
   /* plaza en el centro: árbol, reloj y fuente en celdas fijas; el resto, al azar */
-  M.centro ? M.centro(J) : arbolon(w, 0, 0);
+  M.centro ? M.centro(J) : sobria ? fuente(w, 0, 0) : arbolon(w, 0, 0);
   J.ag = reloje(w, en(2, 1).x, en(2, 1).z - 2);
-  fuente(w, ...(r() < 0.5 ? [en(1, 2).x + 1, en(1, 2).z] : [en(3, 2).x - 1, en(3, 2).z]));
+  const izq = r() < 0.5;
+  if (!sobria) fuente(w, en(izq ? 1 : 3, 2).x + (izq ? 1 : -1), en(2, 2).z);
   en(2, 2).u = en(2, 1).u = 1;
-  (w.cols.find((c) => c.r === 2.45).x < 0 ? en(1, 2) : en(3, 2)).u = 1;
+  en(izq ? 1 : 3, 2).u = 1;
   en(2, 4).u = 1;
   const libres = cel.filter((c) => !c.u && c.k < 4).sort(() => r() - 0.5),
     obj = [],
@@ -127,7 +152,7 @@ function pueblo(J, d, M) {
     const c = cel[(i * 6 + ((r() * 4) | 0)) % 25];
     bidon(w, ...w.hueco(r, c.x - 6, c.z + 6, 1.5), i < 3);
   }
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !sobria; i++) {
     const a = (i / 6) * TAU + 0.3,
       x = Math.cos(a) * 9.5,
       z = Math.sin(a) * 9.5,
@@ -137,7 +162,7 @@ function pueblo(J, d, M) {
     w.cil(px, pz, 0.12, y - 1, y + 4.4);
     luces(w, v3(0, w.h(0, 0) + 7.4, 0), v3(px, y + 4.4, pz), 0.7);
   }
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 17 && !sobria; i++) {
     const v = r() < 0.5,
       k = ((r() * 4) | 0) - 1.5,
       m = (r() - 0.5) * 44,
@@ -218,4 +243,4 @@ function pueblo(J, d, M) {
   return obj;
 }
 
-export { ENTRADA, MURO, genera, puebla };
+export { ENTRADA, MURO, PLAZAS, genera, puebla };

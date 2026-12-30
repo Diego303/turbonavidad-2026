@@ -35,6 +35,7 @@ import { Cine } from './juego/cine.js';
 import { TONO, frase } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
 import { RUTAS, cruce, retoDe } from './juego/rutas.js';
+import { epocaHoy } from './juego/epocas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
@@ -237,18 +238,19 @@ function titulo() {
   quita();
   pintaMenu(recupera());
   /* al cerrar un menú abierto desde el título, la plaza sigue ahí */
-  if (G.J?.titulo && G.J.gorro === OP.gorro) return;
+  if (G.J?.titulo && G.J.gorro === OP.gorro && G.J.def.plaza === plazaHoy()) return;
   limpia();
   document.body.classList.remove('jug', 'lab', 'riesgo');
   document.body.classList.add('menu', 'prep');
   calla();
   trasPintar(plaza);
 }
+const plazaHoy = () => epocaHoy()?.plaza || 'normal';
 /** La plaza que se ve detrás del menú. El menú ya funciona: si entretanto se ha empezado a jugar, no hace falta. */
 function plaza() {
   if (cargando || G.J) return;
   enciende();
-  const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
+  const j = new Partida({ ...nivel(1, 41), plaza: plazaHoy() }, { niv: 1, mej: {}, sem: 41 });
   j.monta();
   j.titulo = 0.001;
   j.gorro = OP.gorro;
