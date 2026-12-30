@@ -89,7 +89,7 @@ Cada uno tiene su disparo (clic), su golpe de cerca (clic derecho), su movimient
 
 **El golpe de cerca es el mismo para todos por dentro:** abre, paga, enciende, tumba torres y devuelve brasas, lo dé quien lo dé.
 
-**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. El veneno, solo a menos de 8 m y una quinta parte.
+**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. Las agujas de Lord Chupón, un 35 %. El veneno y el sangrado, solo a menos de 8 m y una quinta parte.
 
 #### Cardo
 
@@ -113,6 +113,19 @@ Sapo mercenario. Pega poco de golpe y mucho con el tiempo: lo suyo son los grupo
 - **El salto de la pantalla.** Uno de cada cinco, con 30 s de descanso como mínimo, se acerca a la cámara a poner caras. El recorrido es el mismo y la sombra sigue en el suelo. Se quita en Ajustes.
 - **Croac contagioso (Q).** Mantener hincha hasta 1 s: el radio sube de 4 a 9 m y el aturdimiento, de 0,6 a 1,5 s. No empuja ni aturde a los jefes. Todos los envenenados tosen a la vez y contagian. Recarga: 10 s.
 - **A cuatro patas.** Corre un 10 % más si lleva 0,8 s sin atacar.
+
+#### Lord Chupón
+
+Aristócrata a vapor. Va de uno en uno: pinchar, arrastrar y morder. 130 de vida, más 32 por nivel, y **no se cura solo**.
+
+- **Sangre.** Beber cura un 0,6 % de la vida por punto; lo que sobra llena el depósito, de 0 a 100, que pasa de una etapa a otra. Los objetos curan, pero no lo llenan. Se ve en el pecho y en el marcador, con una marca en los 50.
+- **Marcapasos.** Si un golpe lo mata con 50 o más en el depósito, lo vacía entero y sigue con un 25 % de vida y 1,5 s sin que nada le dé. Una vez cada 45 s. Va antes que el roscón.
+- **Cortes.** De 1 a 5, durante 6 s; cada uno hace 0,15 × base por segundo. Son las gotas de encima de la cabeza: parpadean cuando un mordisco lo mataría.
+- **Agujas (clic).** 0,5 × base y 1 corte cada una, a 12 m como mucho, cada 0,25 s.
+- **Arpón (E).** Mismas reglas de peso que el gancho. Al tirar de alguien, desgarra: 0,35 × base por corte. Recarga: 4 s si agarra a un enemigo, 1 s si es otra cosa y 0,25 s si falla.
+- **Mordisco.** Solo al más cercano de los que tiene delante: 1,6 × base, más 0,7 por corte, y se los gasta. Da 6 de sangre, más 3 por corte; los jefes, la mitad. Si llega del arpón, cuenta como 2 cortes más. A los demás los empuja con 0,8 × base. Nada le da durante 0,25 s, y matar de un mordisco deja el arpón listo.
+- **Banquete (Q).** Con 50 de sangre abre el pecho y saca dos sierras: gasta 10 por segundo, 14 s como mucho. El clic corta a todos en 3,5 m, 0,9 × base y 1 corte cada 0,3 s. Corre un 20 % más y el arpón recarga en 1 s, pero no se cura: cada mordisco devuelve 10 al depósito. Otra Q lo corta y se queda lo que haya. El Reloj de arena hace que gaste menos.
+- Una esquiva en el último momento le adelanta el arpón 1 s: su Q no tiene recarga.
 
 ### Remates
 

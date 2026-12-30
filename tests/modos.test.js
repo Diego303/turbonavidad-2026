@@ -9,6 +9,7 @@ import { EFE } from '../src/juego/efectos.js';
 import { LOCURAS, TODAS } from '../src/juego/locuras.js';
 import { PERSONAJES } from '../src/juego/personajes.js';
 import { CHAPU } from '../src/juego/heroes/chapucero.js';
+import { CHUPON } from '../src/juego/heroes/chupon.js';
 import { SKUP } from '../src/juego/heroes/skup.js';
 import { VEN } from '../src/juego/heroes/veneno.js';
 import { DIFICIL, ELITE, FRIO, RIE } from '../src/juego/riesgo.js';
@@ -221,4 +222,28 @@ test('Skup: lo que dice MODOS.md es lo que hace', () => {
   dice(`Corre un ${por(SKUP.corre - 1)} más si lleva ${co(SKUP.tras)} s sin atacar`);
   assert.equal(PERSONAJES.skup.hab.gancho.cd, `${co(Z.cd)} s`);
   assert.equal(PERSONAJES.skup.hab.lento.cd, `${K.cd} s`);
+});
+
+test('Lord Chupón: lo que dice MODOS.md es lo que hace', () => {
+  const { aguja: A, corte: C, desgarro, arpon: R, mordisco: M, sangre: G, marca: K, banquete: B } = CHUPON,
+    N = PERSONAJES.chupon.num,
+    co = (n) => String(n).replace('.', ',');
+  dice(`${N.vida} de vida, más ${N.vidaNiv} por nivel, y **no se cura solo**`);
+  assert.equal(N.regen + N.regenNiv, 0);
+  dice(`Beber cura un ${co(+(G.cura * 100).toFixed(2))} % de la vida por punto; lo que sobra llena el depósito, de 0 a ${G.tope}`);
+  dice(`con ${K.pide} o más en el depósito, lo vacía entero y sigue con un ${K.vida * 100} % de vida y ${co(K.libre)} s`);
+  dice(`Una vez cada ${K.cada} s`);
+  dice(`De 1 a ${C.tope}, durante ${C.t} s; cada uno hace ${co(C.d)} × base por segundo`);
+  dice(`${co(A.d)} × base y 1 corte cada una, a ${A.lejos} m como mucho, cada ${co(A.cada)} s`);
+  dice(`desgarra: ${co(desgarro)} × base por corte`);
+  dice(`Recarga: ${R.malo} s si agarra a un enemigo, ${R.pared} s si es otra cosa y ${co(R.nada)} s si falla`);
+  dice(`${co(M.d)} × base, más ${co(M.mas)} por corte, y se los gasta. Da ${M.san} de sangre, más ${M.sanC} por corte`);
+  dice(`cuenta como ${M.vuelo} cortes más. A los demás los empuja con ${co(M.roza)} × base. Nada le da durante ${co(M.libre)} s`);
+  dice(`Con ${B.pide} de sangre abre el pecho y saca dos sierras: gasta ${B.gasta} por segundo, ${B.max} s como mucho`);
+  dice(`corta a todos en ${co(B.r)} m, ${co(B.d)} × base y 1 corte cada ${co(B.cada)} s`);
+  dice(`Corre un ${Math.round((B.corre - 1) * 100)} % más y el arpón recarga en ${R.banquete} s`);
+  dice(`cada mordisco devuelve ${B.da} al depósito`);
+  dice(`Las agujas de Lord Chupón, un ${RIE.activa.aguja * 100} %`);
+  assert.equal(PERSONAJES.chupon.hab.gancho.cd, `${R.malo} s`);
+  assert.equal(PERSONAJES.chupon.hab.lento.cd, `${B.pide} de sangre`);
 });

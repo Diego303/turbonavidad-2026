@@ -1041,8 +1041,10 @@ class Partida {
       reno: '¡PATAPUM!',
       trineo: '¡CRASH!',
       pala: '¡DONG!',
-      fuego: m.ult === 'veneno' ? '¡PUAJ!' : '¡FUUU!',
+      fuego: { veneno: '¡PUAJ!', sangre: '¡GLUPS!', desgarro: '¡CHAS!' }[m.ult] || '¡FUUU!',
       escupe: '¡CHOF!',
+      aguja: '¡CHAS!',
+      sierra: '¡BRRRAS!',
     }[como];
     if (on) this.ono(on, p);
     if (!suyo) this.impacto(p);

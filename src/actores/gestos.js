@@ -20,6 +20,18 @@ const GESTOS = {
     const z = (v - 5.6) / 0.34;
     c.golpeA = z > 0 && z < 1 ? 1 - z : 0;
   },
+  /** Se le llena el depósito, abre el pecho, prueba las sierras y acaba con un mordisco. */
+  chupon(c, t) {
+    const S = c.chu;
+    if (!S) return;
+    const v = t % 10;
+    S.dep = v < 6 ? clamp(0.3 + v * 0.35, 0, 1) : clamp(1 - (v - 6) * 0.25, 0.3, 1);
+    S.ban = v > 2.6 && v < 6 ? 1 : 0;
+    S.bar = v > 4 && v < 4.5 ? (v - 4) / 0.5 : -1;
+    S.apu = v > 0.3 && v < 1.6 ? 1 : 0;
+    S.ret = v > 0.6 && v < 1.4 ? 1 - ((v * 4) % 1) : 0;
+    S.muerde = v > 7.4 && v < 7.9 ? (v - 7.4) / 0.5 : -1;
+  },
 };
 
 export { GESTOS };

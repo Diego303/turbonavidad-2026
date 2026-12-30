@@ -68,6 +68,23 @@ class Heroe {
   repite() {}
   rebote() {}
   dibuja() {}
+  /** Segundos hasta el siguiente gancho. `q`: a qué se había enganchado; nada, si ha fallado. */
+  recarga(cd) {
+    return cd;
+  }
+  /** El gancho acaba de tirar de un enemigo. */
+  tensa() {}
+  /** Un golpe lo mataría: true si sigue en pie por su cuenta. */
+  aguanta() {
+    return false;
+  }
+  /** Lo que lleva el gancho en la punta y el color de la cuerda. */
+  get punta() {
+    return 'baston';
+  }
+  get soga() {
+    return '#fff';
+  }
   /** Nada le da mientras tanto. */
   get aSalvo() {
     return false;

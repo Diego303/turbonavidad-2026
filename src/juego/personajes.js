@@ -97,6 +97,51 @@ const PERSONAJES = {
       i: '<path d="M20 4q12 15 12 22a12 12 0 0 1-24 0q0-7 12-22z" fill="#b9e02e"/><circle cx="16" cy="25" r="2.6" fill="#14101f"/><circle cx="24" cy="25" r="2.6" fill="#14101f"/><path d="M17 31h6" fill="none"/>',
     },
   },
+  chupon: {
+    n: 'Lord Chupón',
+    de: 'Aristócrata a vapor',
+    f: 'Muy educado. Pide permiso y luego muerde.',
+    juego: '¿A quién me bebo ahora?',
+    dif: 3,
+    col: '#a3212c',
+    luz: '#ff4450',
+    pip: [4, 4, 3, 3],
+    num: { vida: 130, vidaNiv: 32, regen: 0, regenNiv: 0 },
+    golpe: { n: 'Mordisco', otro: 'Otro mordisco', de: 'muerde', on: '¡ÑAM!', t: 0.36, cd: 0.6 },
+    hab: {
+      b0: {
+        n: 'Agujas',
+        b: 'Agujas',
+        d: 'Rápidas y de corto alcance. Cada una hace un corte que sangra; hasta cinco por enemigo',
+        i: '<path d="M4 14h22M4 26h22" fill="none" stroke-width="3.4"/><path d="m25 9 11 5-11 5zM25 21l11 5-11 5z" fill="#e8e2d2"/><path d="M4 10v8M4 22v8" fill="none" stroke="#e0202c" stroke-width="5"/>',
+      },
+      pata: {
+        n: 'Mordisco',
+        b: 'Morder',
+        d: 'Se bebe a uno: cuantos más cortes tenga, más duele y más cura. Devuelve las brasas y abre cofres',
+        i: '<path d="M4 8q16-6 32 0v7q-16 5-32 0z" fill="#a3212c"/><path d="m8 14 4 13 4-12zM24 15l4 12 4-13z" fill="#fffaf0"/><path d="M8 35l3-7 4 6 5-7 5 7 4-6 3 7z" fill="#fffaf0"/>',
+      },
+      gancho: {
+        n: 'Arpón',
+        b: 'Arpón',
+        cd: '4 s',
+        d: 'Lo ligero viene y a lo pesado va él. Al tirar de alguien, los cortes se le abren de golpe',
+        i: '<path d="M4 34 24 14" fill="none" stroke="#e0202c" stroke-width="4"/><path d="m18 10 18-6-6 18-4-6-4-2z" fill="#e8e2d2"/><path d="M14 18v8h8" fill="none" stroke-width="3.4"/>',
+      },
+      lento: {
+        n: 'Banquete',
+        b: 'Banquete',
+        cd: '50 de sangre',
+        d: 'Abre el pecho y saca dos sierras: el clic corta a todos los de alrededor mientras quede sangre',
+        i: '<circle cx="20" cy="20" r="11" fill="#c7ccd4"/><path d="m20 3 4 7h-8zM20 37l-4-7h8zM3 20l7-4v8zM37 20l-7 4v-8zM8 8l8 3-5 5zM32 32l-8-3 5-5zM32 8l-3 8-5-5zM8 32l3-8 5 5z" fill="#c7ccd4"/><circle cx="20" cy="20" r="5" fill="#e0202c"/>',
+      },
+    },
+    pasiva: {
+      n: 'Motor de sangre',
+      d: 'No se cura solo: bebe. Lo que sobra llena el depósito y, con 50 dentro, un golpe mortal lo vacía en vez de matarlo',
+      i: '<path d="M8 13q0-8 12-8t12 8v14q0 9-12 9T8 27z" fill="#e8e2d2"/><path d="M12 19q8-4 16 0v8q0 5-8 5t-8-5z" fill="#e0202c"/><path d="M12 25h4l2-5 3 9 2-4h5" fill="none" stroke="#fffaf0" stroke-width="2.4"/>',
+    },
+  },
 };
 const quienVale = (k) => (Object.hasOwn(PERSONAJES, k ?? '') ? k : 'cardo');
 /** Icono de una habilidad. */

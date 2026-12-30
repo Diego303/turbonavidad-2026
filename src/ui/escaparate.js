@@ -143,9 +143,10 @@ class Escaparate {
   camara(dt) {
     const asp = innerWidth / innerHeight,
       alta = asp < 0.8, // el móvil de pie
-      fov = 30,
+      /* de pie hace falta ver más alto: se abre el plano en vez de alejarse, que detrás hay casas */
+      fov = alta ? 48 : 30,
       [fx, fy, alto] = alta
-        ? [0.5, 0.27, 5.2]
+        ? [0.5, 0.3, 5.4]
         : this.vista === 'riesgo'
           ? [asp > 1.5 ? 0.85 : 0.88, 0.5, 3.3]
           : [asp > 1.5 ? 0.3 : 0.26, 0.5, 3];

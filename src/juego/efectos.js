@@ -44,7 +44,7 @@ const EFE = {
   ayuda: { tope: 7, cada: 0.85, al: 15, vel: 34, r: 1.7 },
 };
 /** Los golpes que son el disparo de alguien. */
-const DISPARO = new Set(['baston', 'cabeza', 'escupe']);
+const DISPARO = new Set(['baston', 'cabeza', 'escupe', 'aguja']);
 class Efectos {
   constructor(rie) {
     this.rie = rie;

@@ -53,7 +53,8 @@ class Pinceles {
     const e = m.c.esc,
       p = m.ojo(_a),
       s = late ? 1.12 + 0.2 * Math.sin(TI.value * 16) : 1;
-    p.y += 0.62 * e + 0.12;
+    /* por encima de la barra de vida, si se ve */
+    p.y += 0.62 * e + (m.barra > 0 || m.el ? 0.42 : 0.12);
     _x.set(1, 0, 0).applyQuaternion(cam.quaternion);
     p.addScaledVector(_x, -0.125 * (n - 1));
     for (let i = 0; i < n; i++) {

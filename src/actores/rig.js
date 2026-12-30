@@ -266,7 +266,9 @@ class Tropa {
     const X = EXTRA[tipo];
     if (X) {
       PZ.extra[tipo] ??= X.piezas();
-      for (const k in PZ.extra[tipo]) pon(`${tipo}-${k}`, PZ.extra[tipo][k], this.nj * (X.n?.[k] || 1), MAT[X.mat?.[k] || 'jugL'], false);
+      const luz = X.luz && brilla('#fff', { vertexColors: true });
+      for (const k in PZ.extra[tipo])
+        pon(`${tipo}-${k}`, PZ.extra[tipo][k], this.nj * (X.n?.[k] || 1), X.luz?.includes(k) ? luz : MAT.jugL, false);
     }
   }
   z() {
@@ -352,6 +354,7 @@ class Tropa {
       [6, 7, 8],
     ]) {
       mi[0].put(entre(j[a], j[b], rx, gk * G2[0], gk * G2[0]), P[0]);
+      if (F.manco && a > 3) continue;
       mi[1].put(entre(j[b], j[d], rx, gk * G2[1], gk * G2[1]), P[1]);
       if (c.dm && !c.rag) _y.copy(c.dm[a > 3 ? 1 : 0]);
       else _y.subVectors(j[d], j[b]).normalize();
@@ -369,8 +372,9 @@ class Tropa {
       mi[3].put(entre(j[b], j[d], _h, gk * G2[3], gk * G2[3]), P[3]);
       /* en el suelo la suela va plana y la punta algo hacia fuera; en el aire, el pie sigue a la espinilla */
       const sb = s * G2[5],
-        pisa = c.rag ? 0 : 0.8 * (1 - clamp((j[d].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
-      _y.subVectors(j[b], j[d]).normalize().lerp(ARRIBA, pisa).normalize();
+        pisa = c.rag || c.dp ? 0 : 0.8 * (1 - clamp((j[d].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
+      if (c.dp && !c.rag) _y.copy(c.dp[k > 0 ? 1 : 0]);
+      else _y.subVectors(j[b], j[d]).normalize().lerp(ARRIBA, pisa).normalize();
       _a.set(-_h.z, 0, _h.x)
         .multiplyScalar(k * 0.24 * pisa)
         .add(_h)

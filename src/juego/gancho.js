@@ -36,7 +36,7 @@ class Soga {
     this.p = null;
   }
   /** a: mano, b: punta, h: cuerda que sobra (1 = tensa). */
-  pon(a, b, h) {
+  pon(a, b, h, col = '#fff') {
     const n = this.n,
       w = this.J.w,
       dt = clamp(TI.value - this.t0, 0, 1 / 30);
@@ -81,11 +81,11 @@ class Soga {
       _y.multiplyScalar(1 / d);
       this.J.ejeY(P[i]);
       _m.scale(_z.set(0.08, d * 1.04, 0.08));
-      this.tr.put(_m, '#fff');
+      this.tr.put(_m, col);
     }
     for (const q of [P[0], P[n]]) {
       _m.makeTranslation(q.x, q.y, q.z);
-      this.nu.put(_m, '#fff');
+      this.nu.put(_m, col);
     }
   }
   z() {
@@ -202,8 +202,12 @@ class Gancho {
   }
   suelta(cd = GANCHO.recarga) {
     if (this.est !== 'vuelve') this.rec = { p: this.tp.clone(), t: 0.16 };
+    this.cd =
+      this.J.per.recarga(cd, this.est === 'vuelve' ? null : this.q) *
+      this.J.kGan *
+      (this.J.m.resorte ? 0.6 : 1) *
+      (this.J.m.barco ? 1.6 : 1);
     this.est = 'libre';
-    this.cd = cd * this.J.kGan * (this.J.m.resorte ? 0.6 : 1) * (this.J.m.barco ? 1.6 : 1);
     this.q = null;
     this.J.jug.tir = null;
   }
@@ -336,7 +340,11 @@ class Gancho {
     const dir = v3(o.x - p.x, 0, o.z - p.z),
       l = dir.length() || 1;
     dir.multiplyScalar(1 / l);
-    if (q.t === 'malo') J.mis.engancha?.(J, q.o);
+    if (q.t === 'malo') {
+      J.mis.engancha?.(J, q.o);
+      J.per.tensa(q.o);
+      if (q.o.ko) return this.suelta();
+    }
     if (q.pesa) {
       this.est = 'lleva';
       J.jug.dash = 0;
@@ -392,10 +400,10 @@ class Gancho {
     so.z();
     this.fl.z();
     const punta = (b, h) => {
-      so.pon(a, b, h);
+      so.pon(a, b, h, J.per.soga);
       _y.subVectors(b, a).normalize();
       J.ejeY(b);
-      J.tropa.t.baston.put(_m, '#fff');
+      J.tropa.t[J.per.punta].put(_m, '#fff');
     };
     if (this.rec) {
       const d = clamp(TI.value - (this.rt || TI.value), 0, 0.05);

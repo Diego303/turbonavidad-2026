@@ -357,6 +357,44 @@ const S = {
     ton(180, 0.32, 0.12, 'sine', 640, 0.02);
     ton(1180, 0.12, 0.05, 'triangle', 1760, 0.24, 0.5);
   },
+  /* ── Lord Chupón ── */
+  aguja() {
+    rui(0.05, 0.16, 5200, 'bandpass', 2600, 0, 0.06, 4);
+    ton(1450, 0.06, 0.06, 'square', 520, 0, 0.05);
+  },
+  gruñe() {
+    ton(92, 0.16, 0.12, 'sawtooth', 150, 0, 0.1);
+  },
+  /** `k`, de 0 a 1: lo que sangraba. */
+  muerde(k = 0) {
+    aparta(0.25, 0.75);
+    rui(0.07, 0.34, 2600, 'bandpass', 700, 0, 0.1, 2);
+    ton(190, 0.12, 0.26, 'square', 60, 0, 0.1);
+    /* el trago */
+    for (let i = 0; i < 2 + Math.round(3 * k); i++) ton(150 + 30 * i, 0.09, 0.13, 'sine', 330 + 40 * i, 0.09 + i * 0.075, 0.1);
+  },
+  desgarra() {
+    for (let i = 0; i < 4; i++) rui(0.07, 0.16, 3400 - i * 600, 'bandpass', 900, i * 0.03, 0.12, 4);
+  },
+  /** Dos golpes. `k`: 1, cuando le salva la vida. */
+  latido(k = 0) {
+    aparta(0.5, 0.45);
+    for (const t of k ? [0, 0.17, 0.62, 0.79] : [0, 0.17]) ton(66, 0.2, 0.5, 'sine', 38, t, 0.3);
+  },
+  banquete() {
+    aparta(0.7, 0.35);
+    ton(70, 0.7, 0.24, 'sawtooth', 240, 0, 0.4);
+    rui(0.6, 0.22, 500, 'bandpass', 3600, 0.05, 0.4, 2);
+    for (let i = 0; i < 3; i++) ton(330 * 1.26 ** i, 0.3, 0.07, 'square', 0, 0.12 + i * 0.07, 0.4);
+  },
+  sierra() {
+    ton(230, 0.2, 0.12, 'sawtooth', 410, 0, 0.12);
+    rui(0.2, 0.16, 3000, 'bandpass', 5200, 0, 0.12, 5);
+  },
+  cierra() {
+    ton(260, 0.3, 0.12, 'sawtooth', 70, 0, 0.2);
+    rui(0.08, 0.2, 700, 'lowpass', 200, 0.24);
+  },
   hiela() {
     ton(1500, 0.12, 0.05, 'triangle', 700);
   },

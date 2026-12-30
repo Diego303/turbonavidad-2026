@@ -274,7 +274,7 @@ function eligePer(quien, on) {
     c = capa(
       hoja(
         P.n,
-        `<p class="de">${P.de}</p><p class="fr">${P.f}</p><dl class="pip">${P.pip.map((n, i) => `<dt>${PIPS[i]}</dt><dd aria-label="${n} de 5">${'<i></i>'.repeat(n)}${'<i class="no"></i>'.repeat(5 - n)}</dd>`).join('')}</dl><p class="ju"><span>Manejo: <b>${DIF[P.dif]}</b></span>${P.juego}</p><ul class="hab">${P.pasiva ? `<li class="pas"><i>${icoHab(P.pasiva)}</i><p><b>${P.pasiva.n}</b><small>Siempre</small>${junta(P.pasiva.d)}</p></li>` : ''}${hab.join('')}</ul>`,
+        `<p class="de">${P.de}</p><p class="fr">${P.f}</p><dl class="pip">${P.pip.map((n, i) => `<dt>${PIPS[i]}</dt><dd aria-label="${n} de 5">${'<i></i>'.repeat(n)}${'<i class="no"></i>'.repeat(5 - n)}</dd>`).join('')}</dl><p class="ju"><span>Dificultad: <b>${DIF[P.dif]}</b></span>${P.juego}</p><ul class="hab">${P.pasiva ? `<li class="pas"><i>${icoHab(P.pasiva)}</i><p><b>${P.pasiva.n}</b><small>Siempre</small>${junta(P.pasiva.d)}</p></li>` : ''}${hab.join('')}</ul>`,
         `<div class="eli" role="group" aria-label="Personajes">${l
           .map(
             (k) =>
