@@ -1,6 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
+import { base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
@@ -8,6 +9,13 @@ import { SIN_N, cam, render } from '../nucleo/render.js';
 const _fr = new T.Frustum(),
   _pv = new T.Matrix4(),
   _es = new T.Sphere();
+/** Altura del suelo de la plataforma o rampa `c` en (x, z), o `null` si ese punto le queda fuera. */
+const sobre = (c, x, z) => {
+  const a = x - c.x,
+    b = z - c.z,
+    lz = a * c.s + b * c.c;
+  return Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(lz) < c.hz ? tapa(c, 0, lz) : null;
+};
 
 class Mundo {
   constructor(o) {
@@ -254,16 +262,17 @@ class Mundo {
   }
   /** ¿Hay una plataforma entre los puntos `a` y `b`? Los golpes y las explosiones no atraviesan su suelo. */
   separa(a, b) {
-    const en = (c, p) => Math.abs(p.x - c.x) < c.hx && Math.abs(p.z - c.z) < c.hz;
-    return this.plats.some((c) => a.y > c.y1 !== b.y > c.y1 && (en(c, a) || en(c, b)));
+    return this.plats.some((c) => {
+      const f = sobre(c, a.x, a.z) ?? sobre(c, b.x, b.z);
+      return f !== null && a.y > f !== b.y > f;
+    });
   }
   /** Altura a la que se pisa en (x, z): el suelo o la plataforma (`plats`) más alta que quede por debajo de `y`. */
   piso(x, z, y = 1e9) {
     let f = this.h(x, z);
     for (const c of this.plats) {
-      const a = x - c.x,
-        b = z - c.z;
-      if (!c.no && c.y1 > f && c.y1 < y + 0.7 && Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(a * c.s + b * c.c) < c.hz) f = c.y1;
+      const t = c.no ? null : sobre(c, x, z);
+      if (t !== null && t > f && t < y + 0.7) f = t;
     }
     return f;
   }
@@ -531,9 +540,10 @@ class Mundo {
         /* el terreno no cambia: la altura de cada celda se mira una sola vez */
         let y = this.alt[k];
         if (y !== y) y = this.alt[k] = this.h(X, Z);
-        if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
         const a = X - c.x,
-          b = Z - c.z;
+          b = Z - c.z,
+          lz = c.inc ? a * c.s + b * c.c : 0;
+        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + 0.7 || base(c, lz) > y + 1.5) continue;
         if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
           g[k] = 1;
       }

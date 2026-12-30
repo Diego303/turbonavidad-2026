@@ -175,20 +175,6 @@ class Gancho {
     /* a lo que está muy arriba o muy abajo no se llega volando en llano */
     for (const v of J.vivos)
       if (v.viva && Math.abs(v.p.y - o.y) < 2.5) mira(v.p, v.r * 0.8, { t: 'vivo', o: v, col: v.col, pesa: true, p: () => v.p });
-    /* argollas para subir: se ven desde abajo y no hay nada que las tape */
-    for (const q of J.anclas) {
-      const a = q.p.x - o.x,
-        b = q.p.z - o.z,
-        l = hyp(a, b),
-        c = Math.acos(clamp((a * f.x + b * f.z) / (l || 1), -1, 1)),
-        lim = GANCHO.cono * 1.6 * (OP.ayuda ?? 1) + Math.atan2(0.6, l);
-      if (l < 1.3 || l > this.al || c > lim || Math.abs(q.p.y - o.y) > 6.5 || !q.mira()) continue;
-      const n = c / lim + l * 0.03 + 0.1;
-      if (n < mm) {
-        mm = n;
-        me = { t: 'ancla', o: q, pesa: true, p: () => q.p, l };
-      }
-    }
     if (!J.lanza) for (const s of J.sueltas) if (!s.vac && !s.f) mira(s.p, 0.4, { t: 'arma', o: s, peor: 0.1, p: () => s.p });
     if (J.bast < J.bastM) for (const c of J.clav) mira(c.p, 0.3, { t: 'baston', o: c, peor: 0.35, p: () => c.p });
     if (J.carta) mira(J.carta.p, 0.5, { t: 'carta', o: J.carta, p: () => J.carta.p });
@@ -350,14 +336,6 @@ class Gancho {
     const dir = v3(o.x - p.x, 0, o.z - p.z),
       l = dir.length() || 1;
     dir.multiplyScalar(1 / l);
-    if (q.t === 'ancla') {
-      const b = J.jug.b,
-        a = b.p.clone(),
-        d = q.o.sube.clone();
-      J.jug.dash = 0;
-      J.jug.arco = { a, b: d, t: 0, T: Math.max(0.22, a.distanceTo(d) / GANCHO.lleva) };
-      return this.suelta(0.45);
-    }
     if (q.t === 'malo') J.mis.engancha?.(J, q.o);
     if (q.pesa) {
       this.est = 'lleva';

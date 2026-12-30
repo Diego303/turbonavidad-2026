@@ -228,27 +228,28 @@ Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega
 
 Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
 
-| Misión       | Cómo se gana                                                                                                            | Cómo se pierde, además de caer |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Corral**   | Abrir tres jaulas y salir                                                                                               |                                |
-| **Antenas**  | Tumbar tres antenas y salir                                                                                             |                                |
-| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                                | La casa recibe 12 golpes       |
-| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                      | Se acaba el tiempo             |
-| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                           |                                |
-| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                        |                                |
-| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                     |                                |
-| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                             |                                |
-| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                          |                                |
-| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                                 |                                |
-| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Cada altura se abre al vaciarla. Caer no hace daño  |                                |
-| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                          |                                |
-| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. Cada remolque se abre al vaciarlo. El suelo arrastra a 11 m/s | Quedarse atrás                 |
-| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                              |                                |
-| **Jefe**     | Acabar con Krampus                                                                                                      |                                |
+| Misión       | Cómo se gana                                                                                                          | Cómo se pierde, además de caer |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                                                             |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                                                           |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                              | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                    | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                         |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                      |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                   |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                           |                                |
+| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                        |                                |
+| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                               |                                |
+| **Torre**    | Subir andando por la rampa que rodea la torre y romper los tres repetidores y la voz. Cada altura se abre al vaciarla |                                |
+| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                        |                                |
+| **Convoy**   | Pasar andando cinco remolques y soltar el enganche. Cada pasarela cae al vaciar el suyo. El suelo arrastra a 11 m/s   | Quedarse atrás                 |
+| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                            |                                |
+| **Jefe**     | Acabar con Krampus                                                                                                    |                                |
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
-- **Alturas** (torre y convoy): la argolla siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
+- **Se sube andando.** Lo que está en alto tiene rampa: nada obliga a usar el gancho para subir. En la torre, una de 3,2 m de ancho da dos vueltas y para en descansillos, con barandillas que frenan a quien anda pero no a los disparos. En el convoy se pasa por pasarelas, y quien cae a la carretera vuelve por la rampa del último remolque. La flecha sigue el camino, no la línea recta.
+- **Tramos** (torre y convoy, `J.tramos`): la barrera o la pasarela siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
 - **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
 | Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
@@ -433,6 +434,7 @@ entrada ─► nº de pasos fijos según el tiempo del mundo
 | Dos relojes    | El mundo usa tiempo escalado; el medidor del tiempo lento, tiempo real. Lo que hace Cardo se multiplica por 2,9 mientras dura |
 | Colisionadores | Cilindros y cajas giradas, en una rejilla de 4 m                                                                              |
 | Movimiento     | El desplazamiento se trocea para no atravesar paredes ni con la finta                                                         |
+| Rampas         | Un colisionador con `inc` tiene la tapa y la base inclinadas: se anda por encima, de lado es pared y por debajo se pasa       |
 | Rayos          | Contra colisionadores y terreno. Sirven para vista, balas, gancho y puntería                                                  |
 | Caídas         | 15 articulaciones con integración de Verlet y 24 uniones. Chocan con suelo y paredes, y las explosiones los vuelven a mover   |
 | Animación      | Sin clips: piernas y brazos se calculan con cinemática inversa a partir de la velocidad                                       |

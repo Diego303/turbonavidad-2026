@@ -315,7 +315,7 @@ test('en la torre no afectan a los de otra plataforma', () => {
 
 test('en la torre y en el convoy, sin gravedad solo flotan los de la misma altura', () => {
   const j = con('gravedad', 8),
-    c = j.w.plats[0];
+    c = j.tramos[0];
   j.jug.b.p.set(c.x, c.y1 + 0.1, c.z);
   anda(j, 0.2);
   usaLoc(j, frente(j));
@@ -328,7 +328,7 @@ test('en la torre y en el convoy, sin gravedad solo flotan los de la misma altur
   assert.ok(otros.length > 4 && otros.every((m) => !m.ko));
   /* de remolque a remolque sí: están a la misma altura */
   const k = con('gravedad', 13),
-    r = k.w.plats[0];
+    r = k.tramos[0];
   k.jug.b.p.set(r.x, r.y1 + 0.1, r.z);
   anda(k, 0.2);
   usaLoc(k, frente(k));

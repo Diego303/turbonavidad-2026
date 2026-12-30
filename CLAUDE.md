@@ -50,8 +50,9 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 6. **Nunca se queda uno sin forma de ganar.** Los bastones vuelven solos a los 9 s y los vigías caen de una patada a la torre. Mantén esa garantía con enemigos nuevos.
 7. **Leer antes que lucir.** Siempre tienen que distinguirse jugador, enemigos, conos y proyectiles. Si no, se baja el efecto.
 8. **El gancho tiene una sola regla:** lo ligero viene, a lo pesado va Cardo. Todo enemigo u objeto nuevo declara de qué lado está (`pesa` en `Gancho.busca`) y las flechas lo avisan antes de lanzar. La cuerda (`Soga`) es solo dibujo.
-9. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga. En Riesgo la R solo vale después de caer.
-10. **Los modos no se mezclan.** `J.rul` solo existe en historia y `J.rie`, solo en Riesgo. Lo de un modo va detrás de esa comprobación o en los ganchos de su misión.
+9. **A todo lo que está en alto se sube andando,** con `rampa`, `tarima` y `baranda` (`piezas.js`). El gancho puede acortar, nunca ser el único camino. Hay una prueba que sube la torre y cruza el convoy solo con la palanca, siguiendo la flecha.
+10. **Repetir es inmediato.** Morir → R → jugando, sin pantallas de carga. En Riesgo la R solo vale después de caer.
+11. **Los modos no se mezclan.** `J.rul` solo existe en historia y `J.rie`, solo en Riesgo. Lo de un modo va detrás de esa comprobación o en los ganchos de su misión.
 
 ## Aspecto
 
@@ -69,6 +70,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.
 - **Compilar es lo que más tarda al abrir el juego.** Todos los materiales del escenario comparten programa: lo propio de cada uno va en uniforms (`pa`, `pc` en `matG`), nunca en `defines` ni en `customProgramCacheKey`. Hay una prueba.
 - **Nada se compila a media partida.** `render.calienta(escena, mas, listo)` prepara en segundo plano todo lo que hay en la escena, aunque esté oculto, y llama a `listo` al acabar. Hasta entonces no se dibuja. También pide ya los datos de cada programa (`getUniforms`): si no, el primer dibujo de cada uno para el juego unos 40 ms. Lo que se crea después con un material nuevo va también en `muestras()` (`materiales.js`), y los materiales se sueltan con `render.suelta`, no con `dispose`: así repetir no recompila.
+- **Un colisionador con `inc` está inclinado:** su altura no es `y1` a secas, sino `tapa(c, lx, lz)` y `base(c, lz)` (`fisica.js`). `w.plats` son los suelos en alto y las rampas; `J.tramos`, solo los que hay que vaciar.
 - **Muros altos cerca de cámara** se recortan alrededor de Cardo (`GLSL_CORTA`). Un material nuevo del escenario tiene que incluirlo (`matG` ya lo hace).
 - **Los avisos rojos del suelo van opacos y marcados como luz** (`gN=vec4(.5,.5,1.,1.)`). Transparentes, el pase de tebeo los vuelve rosas o azules sobre la nieve.
 - **Una habilidad loca se puede cortar a la mitad.** `quitaLoc` tiene que dejar a Cardo y a los guardias como estaban: hay una prueba para las ocho.

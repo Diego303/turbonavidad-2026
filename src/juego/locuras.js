@@ -16,7 +16,7 @@
 import * as T from 'three';
 import { MAT, matDibujo } from '../mundo/materiales.js';
 import { TAU, TI, amor, ang, clamp, hayDOM, hyp, pick, rnd, v3 } from '../nucleo/util.js';
-import { mueve, rayo, tapa } from '../mundo/fisica.js';
+import { base, mueve, rayo, tapa } from '../mundo/fisica.js';
 import { CAJA, CIL, ESF, Lote, M4 } from '../mundo/geo.js';
 import { S, rui, ton } from '../nucleo/audio.js';
 import { E, toma } from '../nucleo/entrada.js';
@@ -115,16 +115,18 @@ const cima = (w, x, z, y) => {
   w.cerca(x, z, 0.3, (c) => {
     const a = x - c.x,
       b = z - c.z;
-    let lx = 0;
+    let lx = 0,
+      lz = 0;
     if (c.t === 'c') {
       /* troncos y postes se esquivan */
       if (c.r < 0.9 || hyp(a, b) > c.r) return;
     } else {
       lx = a * c.c - b * c.s;
-      if (Math.abs(lx) > c.hx || Math.abs(a * c.s + b * c.c) > c.hz) return;
+      lz = a * c.s + b * c.c;
+      if (Math.abs(lx) > c.hx || Math.abs(lz) > c.hz) return;
     }
-    const t = tapa(c, lx);
-    if (c.y0 < y + 2.2 && t < h + 9 && t > f) f = t;
+    const t = tapa(c, lx, lz);
+    if (base(c, lz) < y + 2.2 && t < h + 9 && t > f) f = t;
   });
   return f;
 };

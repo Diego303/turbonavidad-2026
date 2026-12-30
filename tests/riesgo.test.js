@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
+import { conSemilla, acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
 import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { JEFES, TURNO } from '../src/actores/jefes.js';
@@ -233,12 +233,15 @@ test('cada jefe usa sus ataques, avisa antes y se mueve hacia Cardo; ninguno se 
     j.pupa = () => golpes++;
     /* el Muñeco solo come si está herido */
     if (k === 'muneco') r.jefes[0].vida *= 0.9;
-    anda(j, 40, () => {
-      for (const m of r.jefes) {
-        if (m.hace) ata.add(m.hace.k);
-        assert.ok((m.pesa || m.vuela) && Number.isFinite(m.b.p.x));
-      }
-    });
+    /* eligen ataque a suertes, y el pisotón solo de cerca: sin semilla, una de cada veinte veces a alguno no le tocaba */
+    conSemilla(5, () =>
+      anda(j, 40, () => {
+        for (const m of r.jefes) {
+          if (m.hace) ata.add(m.hace.k);
+          assert.ok((m.pesa || m.vuela) && Number.isFinite(m.b.p.x));
+        }
+      }),
+    );
     assert.deepEqual([...ata].sort(), [...JEFES[k].ata].sort(), k);
     assert.ok(golpes > 0, `${k} no acierta ni a uno quieto`);
     if (k !== 'tren') assert.ok(Math.hypot(r.jefes[0].b.p.x - j.jug.b.p.x, r.jefes[0].b.p.z - j.jug.b.p.z) < 26, `${k} se ha perdido`);

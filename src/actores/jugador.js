@@ -80,7 +80,6 @@ class Jugador {
     this.esperas(dt);
     this.agachado = !!E.k.agacha && this.dash <= 0;
     b.h = this.agachado ? 1 : 1.5;
-    if (this.arco) return this.sube(dt);
     if (this.tir) {
       b.v.x = this.tir.x * GANCHO.lleva;
       b.v.z = this.tir.z * GANCHO.lleva;
@@ -112,7 +111,7 @@ class Jugador {
       b.v.z *= k;
     }
     b.v.y -= JUG.g * dt;
-    mueve(w, b, dt);
+    mueve(w, b, dt, { vuela: !!this.tir });
     const sp = hyp(b.v.x, b.v.z);
     if (b.suelo && this.dash <= 0) {
       this.pasoN += sp * dt;
@@ -144,31 +143,12 @@ class Jugador {
     this.atT = Math.max(0, this.atT - dt);
     this.patT = Math.max(0, this.patT - dt);
   }
-  /** Subida con el gancho a una argolla: parábola de un punto a otro, sin choques por el camino. */
-  sube(dt) {
-    const A = this.arco,
-      b = this.b,
-      k = (A.t = Math.min(1, A.t + dt / A.T));
-    b.p.lerpVectors(A.a, A.b, k);
-    b.p.y += Math.sin(k * Math.PI) * 1.1;
-    b.v.subVectors(A.b, A.a).multiplyScalar(1 / A.T);
-    b.suelo = false;
-    if ((this.sm = (this.sm || 0) - dt) < 0) {
-      this.sm = 0.03;
-      this.sombra();
-    }
-    if (k >= 1) {
-      this.arco = null;
-      b.v.multiplyScalar(0.2).setY(0);
-      this.vuelo = GANCHO.impulso;
-    }
-  }
   /** ¿Puede hacer una finta ya? Las de más solo se gastan si a la normal le falta un rato. */
   get puede() {
     return this.fd <= 0 || (this.fx > 0 && this.dash <= 0 && this.fd > 0.12);
   }
   finta(wx, wz, f) {
-    if (!this.puede || this.arco) return false;
+    if (!this.puede) return false;
     if (this.fd > 0) {
       this.fx--;
       this.fxT = JUG.fintaX;

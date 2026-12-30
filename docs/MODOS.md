@@ -13,7 +13,7 @@ La campaña de 15 niveles de siempre, con las habilidades locas dando vueltas en
 - El contador usa el tiempo del mundo, así que el tiempo lento también alarga la habilidad.
 - El último segundo de la pausa ya enseña cuál toca.
 - El orden cambia en cada intento. En el reto de hoy es el mismo para todos.
-- Respetan la altura: en la torre no alcanzan a los de otra plataforma. Excepciones: la marioneta, que se elige apuntando, y los renos, que corren por el suelo.
+- Respetan la altura: en la torre no alcanzan a los de otra altura. Excepciones: la marioneta, que se elige apuntando, y los renos, que corren por el suelo.
 - Los enemigos con regla propia la conservan. A Krampus y a los jefes no se les coge: ni bailan, ni hacen de marioneta, ni flotan.
 - El tiempo lento robado sigue robado: el libro no lo devuelve.
 

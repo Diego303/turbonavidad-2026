@@ -1,9 +1,12 @@
 /** Colisiones: cuerpos que caminan, rayos y línea de visión. No dibuja nada: se puede probar en Node. */
 import { clamp, hyp, v3 } from '../nucleo/util.js';
 
-/* altura de la tapa de un colisionador en un punto (tejados a dos aguas incluidos) */
-const tapa = (c, lx) => (c.dos ? c.y1 - Math.abs(lx) * c.dos : c.y1);
-/* cuerpo que camina: empuja contra paredes, sube escalones, se pega a cuestas */
+/* lo que sube una rampa en un punto: `inc` metros por cada metro a lo largo de su eje z. `y0` y `y1` son las alturas en el centro */
+const cuesta = (c, lz) => (c.inc ? clamp(lz, -c.hz, c.hz) * c.inc : 0);
+/* altura de la tapa de un colisionador en un punto (tejados a dos aguas y rampas incluidos), y la de su parte de abajo */
+const tapa = (c, lx, lz = 0) => (c.dos ? c.y1 - Math.abs(lx) * c.dos : c.y1 + cuesta(c, lz));
+const base = (c, lz) => c.y0 + cuesta(c, lz);
+/* cuerpo que camina: empuja contra paredes, sube escalones, se pega a cuestas. `o.vuela`: pasa por encima de las barandillas */
 function mueve(w, b, dt, o = {}) {
   const n = Math.max(1, Math.ceil((hyp(b.v.x, b.v.z) * dt) / (b.r * 0.6))),
     q = dt / n,
@@ -13,11 +16,13 @@ function mueve(w, b, dt, o = {}) {
     b.p.x += b.v.x * q;
     b.p.z += b.v.z * q;
     w.cerca(b.p.x, b.p.z, b.r + 0.6, (c) => {
-      if (b.p.y + b.h < c.y0) return;
+      if (o.vuela && c.baranda) return;
+      if (!c.inc && b.p.y + b.h < c.y0) return;
       let nx,
         nz,
         d,
-        lx = 0;
+        lx = 0,
+        lz = 0;
       if (c.t === 'c') {
         const a = b.p.x - c.x,
           e = b.p.z - c.z;
@@ -30,8 +35,9 @@ function mueve(w, b, dt, o = {}) {
         const a = b.p.x - c.x,
           e = b.p.z - c.z;
         lx = a * c.c - e * c.s;
-        const lz = a * c.s + e * c.c,
-          cx = clamp(lx, -c.hx, c.hx),
+        lz = a * c.s + e * c.c;
+        if (c.inc && b.p.y + b.h < base(c, lz)) return;
+        const cx = clamp(lx, -c.hx, c.hx),
           cz = clamp(lz, -c.hz, c.hz);
         let px = lx - cx,
           pz = lz - cz;
@@ -57,7 +63,7 @@ function mueve(w, b, dt, o = {}) {
         nz = -px * c.s + pz * c.c;
         d = b.r - d;
       }
-      const top = tapa(c, lx);
+      const top = tapa(c, lx, lz);
       if (b.p.y >= top - paso || (b.suelo && top - b.p.y < paso)) return;
       b.p.x += nx * d;
       b.p.z += nz * d;
@@ -90,22 +96,24 @@ function mueve(w, b, dt, o = {}) {
     en = null,
     te = 1e9;
   w.cerca(b.p.x, b.p.z, b.r, (c) => {
-    let lx = 0;
+    let lx = 0,
+      lz = 0;
     if (c.t === 'c') {
       if (hyp(b.p.x - c.x, b.p.z - c.z) > c.r + b.r * 0.45) return;
     } else {
       const a = b.p.x - c.x,
         e = b.p.z - c.z;
       lx = a * c.c - e * c.s;
-      const lz = a * c.s + e * c.c;
+      lz = a * c.s + e * c.c;
       if (Math.abs(lx) > c.hx + b.r * 0.45 || Math.abs(lz) > c.hz + b.r * 0.45) return;
     }
-    const top = tapa(c, lx);
+    const top = tapa(c, lx, lz),
+      bajo = base(c, lz);
     if (top <= y0 + paso + 0.02 && top > f) {
       f = top;
       en = c;
     }
-    if (!c.dos && c.y0 > y0 + b.h * 0.7 && c.y0 < te) te = c.y0;
+    if (!c.dos && bajo > y0 + b.h * 0.7 && bajo < te) te = bajo;
   });
   if (b.v.y > 0 && b.p.y + b.h > te) {
     b.p.y = te - b.h;
@@ -146,7 +154,10 @@ function rayo(w, o, d, max, ig) {
       if (hyp(ex - d.x * cl, ez - d.z * cl) > R0) continue;
       let a = 0,
         b = t,
-        nn = null;
+        nn = null,
+        /* una rampa se mira tumbada: se le quita la cuesta al rayo en vez de dársela a la caja */
+        oy = o.y,
+        dy = d.y;
       if (c.t === 'c') {
         const A = d.x * d.x + d.z * d.z,
           B = -(ex * d.x + ez * d.z),
@@ -171,6 +182,10 @@ function rayo(w, o, d, max, ig) {
           oz = -ex * c.s - ez * c.c,
           dx = d.x * c.c - d.z * c.s,
           dz = d.x * c.s + d.z * c.c;
+        if (c.inc) {
+          oy -= oz * c.inc;
+          dy -= dz * c.inc;
+        }
         let ok = 1;
         for (const [O, D, H, k] of [
           [ox, dx, c.hx, 0],
@@ -203,11 +218,11 @@ function rayo(w, o, d, max, ig) {
         if (!ok) continue;
       }
       const y1 = c.y1;
-      if (Math.abs(d.y) < 1e-7) {
-        if (o.y < c.y0 || o.y > y1) continue;
+      if (Math.abs(dy) < 1e-7) {
+        if (oy < c.y0 || oy > y1) continue;
       } else {
-        let t0 = (c.y0 - o.y) / d.y,
-          t1 = (y1 - o.y) / d.y,
+        let t0 = (c.y0 - oy) / dy,
+          t1 = (y1 - oy) / dy,
           s = -1;
         if (t0 > t1) {
           [t0, t1] = [t1, t0];
@@ -265,4 +280,4 @@ const _d = v3(),
     return !r;
   };
 
-export { mueve, rayo, seVen, tapa };
+export { base, mueve, rayo, seVen, tapa };

@@ -316,19 +316,18 @@ const MISION = {
     guia: (J) => (J.obj[0].h ? null : [J.afin.b.p]),
   },
 
-  /* 8. Arriba con el gancho, de argolla en argolla. */
+  /* 8. Arriba andando, por la rampa que da la vuelta a la torre. */
   torre: {
     t: 'Sube a la torre y calla la voz',
     n: 4,
     plano: 'torre',
     /* primero lo que esté más abajo: es el camino */
-    guia: (J) =>
-      tramo(J) ||
-      J.vivos
-        .filter((v) => v.viva)
-        .slice(0, 1)
-        .map((v) => v.p),
+    guia(J) {
+      const v = J.vivos.find((q) => q.viva);
+      return tramo(J) || (v ? [porSenda(J, v)] : []);
+    },
     paso: abreTramos,
+    frame: mueveTramos,
   },
 
   /* 10. Sin tiempo lento hasta recuperar el reloj; después, todos lo saben. */
@@ -358,7 +357,7 @@ const MISION = {
     plano: 'convoy',
     paso(J, dt) {
       const b = J.jug.b;
-      if (b.suelo && b.p.y < J.w.h(b.p.x, b.p.z) + 0.4) {
+      if (b.suelo && !b.sobre && b.p.y < J.w.h(b.p.x, b.p.z) + 0.4) {
         b.p.z += 11 * dt;
         if (Math.random() < 0.3) J.polvo(b.p, 2);
         if (b.p.z > 40) J.pierde('El convoy se ha ido sin ti');
@@ -380,9 +379,21 @@ const MISION = {
       for (const q of J.sueltas) if (q.q && suelo(q.p)) q.p.z += z;
       abreTramos(J);
     },
-    guia: (J) => tramo(J) || J.vivos.filter((v) => v.viva).map((v) => v.p),
-    frame(J) {
+    guia(J) {
+      const b = J.jug.b,
+        q = J.vuelta;
+      /* desde la carretera, a la rampa de atrás, que es por donde se vuelve a subir: primero a un lado de los remolques */
+      if (b.p.y < 1 && !b.sobre) return [b.p.z > q.z - 5 ? q : v3(b.p.x < 0 ? -5 : 5, 0, b.p.z + 1)];
+      const l = tramo(J);
+      if (l) return l;
+      /* los remolques no van en fila: primero a la boca de la pasarela y, ya de frente, al otro lado */
+      const s = J.puentes.find((s) => b.p.z > s.z1);
+      if (s) return [v3(s.x, b.p.y, b.p.z > s.z0 && Math.abs(b.p.x - s.x) > 0.7 ? s.z0 + 0.8 : s.z1 - 0.8)];
+      return J.vivos.filter((v) => v.viva).map((v) => v.p);
+    },
+    frame(J, dt) {
       J.paisaje.position.z = (TI.value * 17) % J.tramo;
+      mueveTramos(J, dt);
     },
   },
 
@@ -472,16 +483,41 @@ const MISION = {
     },
   },
 };
-/** Las argollas se miran a menudo: así se abren en cuanto cae el último, no al apuntarles. */
+/** Las barreras y pasarelas se abren en cuanto cae el último de su tramo. */
 function abreTramos(J) {
   const c = tabla(J);
   if (c?.rel && vacia(J, c)) releva(J, c);
-  for (const q of J.anclas) q.mira();
+  for (const q of J.pasos) q.mira();
+}
+function mueveTramos(J, dt) {
+  for (const q of J.pasos) q.pon(dt);
+}
+/**
+ * Hacia dónde seguir por un camino que da vueltas (`J.senda`: puntos en orden, y en `v.nodo`, junto a cuál está cada
+ * objetivo). La flecha recta llevaría contra la pared: se señala el punto siguiente.
+ */
+function porSenda(J, v) {
+  const p = J.jug.b.p,
+    l = J.senda;
+  let i = 0,
+    me = 1e9;
+  /* la altura pesa: dos vueltas de la rampa pasan casi por el mismo sitio */
+  l.forEach((q, k) => {
+    const d = hyp(q.x - p.x, q.z - p.z) + Math.abs(q.y - p.y) * 5;
+    if (d < me) [me, i] = [d, k];
+  });
+  if (i === v.nodo) return v.p;
+  const s = Math.sign(v.nodo - i),
+    a = l[i],
+    b = l[i + s];
+  /* el más cercano puede haber quedado atrás: se mira cuánto se ha andado ya hacia el siguiente */
+  const u = ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
+  return u > 0.06 || me < 2.2 ? b : a;
 }
 /** La plataforma en la que está subido Cardo. */
 function tabla(J) {
   const p = J.jug.b.p;
-  return J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx + 0.3 && Math.abs(p.z - q.z) < q.hz + 0.3 && Math.abs(p.y - q.y1) < 1.2);
+  return J.tramos.find((q) => Math.abs(p.x - q.x) < q.hx + 0.3 && Math.abs(p.z - q.z) < q.hz + 0.3 && Math.abs(p.y - q.y1) < 1.2);
 }
 /** Segunda tanda: al vaciar una plataforma saltan a ella los de `rel`, con aviso, por las esquinas más lejanas. */
 function releva(J, c) {

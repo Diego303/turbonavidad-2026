@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { monta } from './ayuda.js';
+import { olvida } from '../src/nucleo/entrada.js';
+import { conSemilla, monta, palanca } from './ayuda.js';
 
 const DT = 1 / 120;
 const F = new Vector3(0, 0, -1);
@@ -85,56 +86,85 @@ test('a oscuras y con ventisca los guardias ven menos', () => {
 });
 
 /* ── niveles a mano ── */
-const ancla = (j, i) => {
-  const q = j.anclas[i],
-    p = j.jug.b.p,
-    f = new Vector3(q.p.x - p.x, 0, q.p.z - p.z).normalize();
-  j.gancho.cd = 0;
-  assert.ok(j.gancho.lanza(new Vector3(p.x, p.y + 1, p.z), f));
-  assert.equal(j.gancho.q?.o, q, `el gancho no elige la argolla ${i}`);
-  anda(j, 1.1);
-  assert.ok(p.distanceTo(q.sube) < 1.6, `argolla ${i}: acaba a ${p.distanceTo(q.sube)}`);
-  assert.ok(p.y > q.sube.y - 0.3, `argolla ${i}: se cae`);
+/**
+ * Juega siguiendo la flecha y solo andando: ni gancho, ni finta, ni tiempo lento. A quien sale en el camino lo tumba al
+ * llegar a su altura, y golpea lo que toque romper. Devuelve por dónde ha pasado y cuánto ha tardado.
+ */
+const sigue = (j, tope, f, sem = 5) => {
+  const p = j.jug.b.p,
+    r = { t: 0, abre: [], caida: 0 };
+  let y = p.y,
+    choca = 0,
+    rodea = 0;
+  olvida();
+  const cada = () => {
+    r.t += DT;
+    let g = j.mis.guia(j)?.[0];
+    /* con un cajón delante, medio segundo hacia el centro del tramo y otra vez: es lo que hace cualquiera */
+    choca = j.jug.b.pared ? choca + DT : 0;
+    const c = j.tramos.find((q) => Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.5);
+    if (choca > 0.5) [rodea, choca] = [0.5, 0];
+    if ((rodea -= DT) > 0 && c) g = c;
+    g ? palanca(j, g.x, g.z) : palanca(j);
+    for (const m of j.malos) if (!m.ko && Math.abs(m.b.p.y - p.y) < 1 && m.b.p.distanceTo(p) < 3) tumba(m);
+    for (const v of j.vivos) if (v.viva && v.p.distanceTo(p) < v.r + 1.6) v.golpe(F);
+    j.pasos.forEach((q, i) => q.on && !r.abre.includes(i) && r.abre.push(i));
+    r.caida = Math.max(r.caida, y - p.y);
+    y = Math.max(y, p.y);
+    f?.();
+  };
+  conSemilla(sem, () => anda(j, tope, cada));
+  palanca(j);
+  return r;
 };
 
-/** Deja saltar a la segunda tanda de la plataforma `i` y la tumba. La argolla siguiente no se abre hasta entonces. */
-const relevo = (j, i) => {
-  const c = j.w.plats[i],
-    q = j.anclas[i + 1],
-    n = j.malos.length,
-    p = j.jug.b.p.clone();
-  assert.ok(!q.on, `la argolla ${i + 1} ya estaba abierta`);
-  anda(j, 1.8);
-  const l = j.malos.slice(n);
-  assert.equal(l.length, 2, `plataforma ${i}: no salta la segunda tanda`);
-  for (const m of l) {
-    assert.ok(Math.abs(m.b.p.y - c.y1) < 0.4, `cae a ${m.b.p.y}, no a ${c.y1}`);
-    assert.ok(m.b.p.x > c.x - c.hx && m.b.p.x < c.x + c.hx && m.b.p.z > c.z - c.hz && m.b.p.z < c.z + c.hz);
+test('torre: se sube andando, siguiendo la flecha, y cada altura se abre al vaciarla', () => {
+  for (const sem of [41, 7, 1234, 99]) {
+    const j = monta(8, sem),
+      n = j.malos.length;
+    assert.ok(!j.anclas, 'no queda nada a lo que subir con la cuerda');
+    const r = sigue(j, 90);
+    assert.equal(j.fin, 'bien', `semilla ${sem}: a los 90 s sigue en ${j.jug.b.p.toArray().map((v) => v.toFixed(1))}`);
+    assert.ok(j.jug.b.p.y > 11, `acaba a ${j.jug.b.p.y}`);
+    assert.deepEqual(r.abre, [0, 1, 2]);
+    assert.ok(r.caida < 0.7, `se ha caído ${r.caida} m`);
+    assert.equal(j.malos.length, n + 6, 'han saltado las tres segundas tandas');
+    assert.ok(
+      j.malos.slice(n).every((m) => m.b.p.y > 2),
+      'la segunda tanda cae en su sitio',
+    );
   }
-  assert.ok(!q.on);
-  l.forEach(tumba);
-  anda(j, 0.1);
-  assert.ok(q.on, `la argolla ${i + 1} no se abre`);
-  j.jug.b.p.copy(p);
-};
+});
 
-test('torre: de argolla en argolla se llega arriba y se calla la voz', () => {
-  const j = monta(8, 41);
-  j.malos.forEach(tumba);
-  j.jug.b.p.set(0, 0, 14);
-  for (let i = 0; i < 4; i++) {
-    ancla(j, i);
-    j.vivos[i].golpe(F);
-    if (i < 3) relevo(j, i);
-  }
-  assert.ok(j.jug.b.p.y > 12);
-  assert.equal(j.fin, 'bien');
+test('torre: con gente en pie, la barrera no deja pasar; las barandillas paran al que anda', () => {
+  const j = monta(8, 41),
+    p = j.jug.b.p;
+  j.malos.forEach((m) => (m.piensa = () => {}));
+  j.tramos.forEach((c, i) => {
+    p.set(c.x, c.y1, c.z);
+    j.jug.b.v.set(0, 0, 0);
+    for (const m of j.malos) if (m.plat === c.lim) m.b.p.set(c.x, c.y1, c.z);
+    /* en las ocho direcciones y sin soltar la palanca, nadie sale por donde no debe */
+    for (let k = 0; k < 8; k++) {
+      p.set(c.x, c.y1, c.z);
+      anda(j, 1.4, () => palanca(j, c.x + Math.sin(k * 0.785) * 40, c.z + Math.cos(k * 0.785) * 40));
+      assert.ok(p.y > c.y1 - 2.2, `altura ${i}, rumbo ${k}: cae a ${p.y}`);
+    }
+    if (j.pasos[i]) {
+      const q = j.pasos[i].p,
+        s = Math.sign(q.x);
+      p.set(q.x + s * 2, c.y1, q.z);
+      anda(j, 1.5, () => palanca(j, q.x - s * 9, q.z));
+      assert.ok((p.x - q.x) * s > 0, `altura ${i}: se cruza la barrera cerrada`);
+    }
+  });
+  palanca(j);
 });
 
 test('torre: ni las patadas ni las explosiones pasan de una altura a otra', () => {
   const j = monta(8, 41),
     p = j.jug.b.p,
-    [a, , c] = j.w.plats,
+    [a, , c] = j.tramos,
     en = (q) => j.malos.filter((m) => !m.ko && Math.abs(m.b.p.y - q.y1) < 0.5).length,
     n = en(c);
   assert.ok(n > 0);
@@ -158,13 +188,13 @@ test('torre: ni las patadas ni las explosiones pasan de una altura a otra', () =
 
 test('convoy: al guardia que cae a la carretera se lo lleva; el que cambia de remolque se queda en él', () => {
   const j = monta(13, 41),
-    [m, k] = j.malos.filter((q) => q.plat === j.w.plats[1].lim);
+    [m, k] = j.malos.filter((q) => q.plat === j.tramos[1].lim);
   m.b.p.set(5, 0, 5);
-  k.b.p.set(j.w.plats[2].x, 1.72, j.w.plats[2].z);
-  j.jug.b.p.set(j.w.plats[0].x, 1.7, j.w.plats[0].z);
+  k.b.p.set(j.tramos[2].x, 1.72, j.tramos[2].z);
+  j.jug.b.p.set(j.tramos[0].x, 1.7, j.tramos[0].z);
   anda(j, 0.3);
   assert.ok(m.b.p.z > 7, `sigue en ${m.b.p.z}`);
-  assert.ok(Math.abs(k.b.p.z - j.w.plats[2].z) < 5.4, 'vuelve de un salto a su remolque');
+  assert.ok(Math.abs(k.b.p.z - j.tramos[2].z) < 5.4, 'vuelve de un salto a su remolque');
   anda(j, 14);
   assert.ok(m.ko, `sigue de pie en ${m.b.p.z}`);
 });
@@ -173,28 +203,34 @@ test('afinador: no vigila, así que no se le dibuja cono', () => {
   assert.equal(monta(7, 41).afin.est, 'caza');
 });
 
-test('convoy: se avanza con el gancho; al que se cae se lo lleva la carretera, pero puede volver a subir', () => {
-  const j = monta(13, 41);
-  assert.ok(j.malos.length >= 10 && j.malos.every((m) => m.b.p.y > 1.5));
-  j.malos.forEach(tumba);
-  const p = j.jug.b.p;
-  for (let i = 1; i < 5; i++) {
-    p.set(j.w.plats[i - 1].x, 1.7, j.w.plats[i - 1].z - 4.6);
-    if (i > 1) relevo(j, i - 1);
-    ancla(j, i);
+test('convoy: se cruza andando de remolque en remolque; al que se cae se lo lleva la carretera, pero puede volver a subir', () => {
+  for (const sem of [41, 7, 1234, 99]) {
+    const j = monta(13, sem);
+    assert.ok(j.malos.length >= 10 && j.malos.every((m) => m.b.p.y > 1.5));
+    const r = sigue(j, 60);
+    assert.equal(j.fin, 'bien', `semilla ${sem}: a los 60 s sigue en ${j.jug.b.p.toArray().map((v) => v.toFixed(1))}`);
+    assert.deepEqual(r.abre, [0, 1, 2]);
+    assert.ok(r.caida < 0.7, `se ha caído ${r.caida} m`);
   }
-  j.vivos[0].golpe(F);
-  assert.equal(j.fin, 'bien');
-  const k = monta(13, 41);
-  k.malos.forEach(tumba);
-  k.jug.b.p.set(4.5, 0, 24);
-  anda(k, 0.5);
-  assert.ok(k.jug.b.p.z > 28);
-  k.jug.b.p.set(3, 0, 36);
-  ancla(k, 0);
-  k.jug.b.p.set(5, 0, 36);
-  anda(k, 1);
-  assert.equal(k.fin, 'mal');
+  /* desde la carretera, a un lado o a otro: con seguir la flecha basta */
+  for (const [x, z] of [
+    [-4.5, 20],
+    [4.5, 20],
+    [0.5, 4],
+  ]) {
+    const k = monta(13, 41);
+    k.malos.forEach(tumba);
+    k.jug.b.p.set(x, 0, z);
+    anda(k, 0.4);
+    assert.ok(k.jug.b.p.z > z + 1.5, 'la carretera se lo lleva');
+    let arriba = false;
+    sigue(k, 8, () => (arriba ||= k.jug.b.suelo && k.jug.b.p.y > 1.6));
+    assert.ok(arriba, `desde (${x}, ${z}) no vuelve a subir`);
+    k.fin = undefined;
+    k.jug.b.p.set(5, 0, 36);
+    anda(k, 1);
+    assert.equal(k.fin, 'mal');
+  }
 });
 
 test('aduana: sin que te vean se sale; si te ven, hay que acabar con todos', () => {

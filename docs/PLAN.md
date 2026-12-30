@@ -70,7 +70,7 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 | C     | 6 Pan de jengibre, 12 Ventisca                 | Visión reducida: luz solo alrededor de Cardo y ruidos dibujados en pantalla | Una sola técnica para los dos |
 | D     | 5 La aduana, 7 El afinador                     | Dos formas de ganar; enemigo que hay que traer vivo con el gancho           | Estados nuevos de `Malo`      |
 | E     | 8 Quién habla, 10 Lo que se llevó, 14 La jaula | Escenarios a mano: torre, cámara del reloj y montaña                        | Nueva cuadrícula fija         |
-| F     | 13 El convoy                                   | Escenario que se mueve; saltar entre camiones con el gancho                 | Lo más caro: al final         |
+| F     | 13 El convoy                                   | Escenario que se mueve; pasar de camión en camión                           | Lo más caro: al final         |
 
 **Hecho cuando** ningún nivel se confunde con otro si te quitan el título.
 
@@ -130,6 +130,7 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] Nombre nuevo, TurboLeche, sin perder lo guardado
 - [x] Ediciones por época: etiqueta con el año y plaza propia en el menú. De momento, Navidad y la normal
 - [x] Menú con cinco botones y un baúl para lo demás; ventanas que nunca se cortan
+- [x] A la torre y al convoy se sube andando, con rampas y pasarelas en vez de argollas
 - [ ] Más personajes además de Cardo, que se desbloquean en la historia
 - [ ] Más mapas
 - [ ] Más épocas, empezando por Halloween

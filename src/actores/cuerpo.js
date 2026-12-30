@@ -4,6 +4,7 @@ import { FORMAS } from './trajes.js';
 import './trajes-especiales.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+import { base, tapa } from '../mundo/fisica.js';
 /** Altura del suelo bajo cada punto de un cuerpo caído, en el paso en curso. */
 const SUELO = new Float64Array(15);
 
@@ -343,8 +344,11 @@ class Cuerpo {
         for (const i of [0, 1, 2, 11, 14]) {
           const p = j[i];
           w.cerca(p.x, p.z, 0.2, (c) => {
-            if (p.y < c.y0 || c.dos) return;
-            let nx, nz, d;
+            if (c.dos || c.baranda || (!c.inc && p.y < c.y0)) return;
+            let nx,
+              nz,
+              d,
+              y1 = c.y1;
             if (c.t === 'c') {
               const a = p.x - c.x,
                 e = p.z - c.z;
@@ -361,8 +365,12 @@ class Cuerpo {
                 ix = c.hx + 0.12 - Math.abs(lx),
                 iz = c.hz + 0.12 - Math.abs(lz);
               if (ix < 0 || iz < 0) return;
-              if (p.y > c.y1 - 0.3) {
-                if (p.y < c.y1 + 0.1) p.y = c.y1 + 0.1;
+              if (c.inc) {
+                y1 = tapa(c, lx, lz);
+                if (p.y < base(c, lz)) return;
+              }
+              if (p.y > y1 - 0.3) {
+                if (p.y < y1 + 0.1) p.y = y1 + 0.1;
                 return;
               }
               if (ix < iz) {
@@ -375,7 +383,7 @@ class Cuerpo {
                 d = iz;
               }
             }
-            if (p.y > c.y1) return;
+            if (p.y > y1) return;
             p.x += nx * d;
             p.z += nz * d;
           });

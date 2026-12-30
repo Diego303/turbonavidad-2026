@@ -91,7 +91,7 @@ class Malo {
   /** Límites de la plataforma que tiene debajo, o null si está en el suelo. */
   donde() {
     const p = this.b.p,
-      c = this.J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
+      c = this.J.w.plats.find((q) => q.lim && Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
     return c ? [c.x - c.hx + 0.4, c.x + c.hx - 0.4, c.z - c.hz + 0.4, c.z + c.hz - 0.4] : null;
   }
   /** Los que van subidos a algo no se bajan solos. */
@@ -184,7 +184,7 @@ class Malo {
     if (this.tirado > 0) {
       this.tirado -= dt;
       b.v.y -= 24 * dt;
-      mueve(w, b, dt);
+      mueve(w, b, dt, { vuela: 1 });
       this.c.p.copy(b.p);
       this.c.vel.copy(b.v);
       this.c.aire = 1;

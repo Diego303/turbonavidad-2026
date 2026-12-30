@@ -45,7 +45,8 @@ class Partida {
     this.flo = [];
     this.cola = [];
     /* lo que ponen las misiones: avisos en el suelo, cuenta atrás, barra de aguante y velo de oscuridad o ventisca */
-    this.anclas = [];
+    this.tramos = []; // plataformas con gente que hay que vaciar para seguir, y lo que corta el paso entre ellas
+    this.pasos = [];
     this.rastro = [];
     this.sinReloj = false;
     this.robado = false;
@@ -1160,7 +1161,7 @@ class Partida {
     j.py = j.yaw;
     if (!this.fin && this.vivo) {
       if (toma('lento', 160)) j.alterna();
-      if (!j.arco && toma('loco', 170)) usaLoc(this, f);
+      if (toma('loco', 170)) usaLoc(this, f);
       const a = this.loc?.gira?.() || 0;
       if (a) {
         const c = Math.cos(a),

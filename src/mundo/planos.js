@@ -5,7 +5,8 @@ import { CAJA, CIL, ESF, Lote, M4, PINO, ROCA } from './geo.js';
 import { MAT } from './materiales.js';
 import { crea } from '../actores/especiales.js';
 import {
-  argolla,
+  baranda,
+  barrera,
   bidon,
   cajones,
   carta,
@@ -14,12 +15,16 @@ import {
   despejada,
   farola,
   hoguera,
+  pasarela,
   petardos,
   pieza,
   pisadas,
+  poste,
   puesto,
+  rampa,
   rodadas,
   salida,
+  tarima,
   tienda,
   torre,
   trasto,
@@ -282,77 +287,130 @@ const PLANOS = {
     remata(J, d, cel);
     return [{ x: 0, z: 10 }];
   },
-  /** La torre de la voz: cuatro alturas. Se sube con el gancho, de argolla en argolla. */
+  /**
+   * La torre de la voz. Una rampa ancha le da dos vueltas y para en cuatro alturas. Los descansillos con gente están en
+   * las esquinas noreste y suroeste y en la azotea: la cámara mira desde el sureste y ahí nada los tapa. Por detrás solo se anda.
+   */
   torre(J, d) {
-    const pl = [
-        [0, 5.3, 3, 2.7],
-        [5.3, 0, 6.2, 2.7],
-        [0, 5.3, 9.4, 2.7],
-        [0, 0, 12.6, 3],
-      ],
+    const M = 3.2, // medio lado del tronco
+      i = M + 0.1, // por dentro y por fuera de la rampa, y su centro
+      o = i + 3.2,
+      m = (i + o) / 2,
+      e = o + 3.2, // borde de fuera de los descansillos
+      Y = [2.8, 5.6, 8.4, 11.2],
+      guarda = [],
       { w, r } = solar(J, d, {
         antes(w) {
-          pieza(w, 'piedra', CAJA(5.2, 12.5, 5.2, 0.14), 0, 6.2, 0, 0, '#4b5262');
-          for (let i = 0; i < 11; i++)
+          pieza(w, 'piedra', CAJA(M * 2, Y[3], M * 2, 0.14), 0, Y[3] / 2 - 0.2, 0, 0, '#4b5262');
+          for (let k = 0; k < 10; k++)
             for (const [x, z] of [
               [-1, -1],
               [1, -1],
               [-1, 1],
               [1, 1],
             ])
-              pieza(w, 'piedra', CAJA(i % 2 ? 0.9 : 0.55, 1, i % 2 ? 0.55 : 0.9, 0.05), x * 2.5, 0.5 + i * 1.12, z * 2.5, 0, '#5f6879');
-          w.caja(0, 0, 2.6, 2.6, 0, -1, 12.4);
-          for (const [x, z, y, a] of pl) {
-            pieza(w, 'madera', CAJA(a * 2, 0.24, a * 2, 0.03), x, y - 0.12, z, 0, '#5d4029');
-            for (let i = 0; i < 6; i++)
-              pieza(w, 'madera', CAJA(a * 2, 0.02, 0.05, 0.005), x, y + 0.005, z - a + 0.5 + i * 0.9, 0, '#2c1d14');
-            for (const s of [-1, 1])
-              if (y < 12) {
-                const h = hyp(a * 1.6, 2.4);
-                w.lo.madera.add(
-                  CIL(0.1, 0.1, h, 6),
-                  M4(x + (x ? 0.2 : s * a * 0.9), y - 1.3, z + (z ? 0.2 : s * a * 0.9), 0, z ? 0.98 : 0, x ? -0.98 : 0),
-                  '#4a3222',
-                );
-              }
-            const c = w.caja(x, z, a, a, 0, y - 0.26, y);
-            /* por dónde se mueve quien esté encima, sin meterse en el tronco de la torre */
-            c.lim = [x ? 3 : x - a + 0.4, x + a - 0.4, z ? 3 : z - a + 0.4, z + a - 0.4];
-            w.plats.push(c);
+              pieza(
+                w,
+                'piedra',
+                CAJA(k % 2 ? 0.9 : 0.55, 1, k % 2 ? 0.55 : 0.9, 0.05),
+                x * (M - 0.1),
+                0.5 + k * 1.1,
+                z * (M - 0.1),
+                0,
+                '#5f6879',
+              );
+          w.caja(0, 0, M, M, 0, -1, Y[3] - 0.3);
+          const R = (p, q) => rampa(w, p, q, o - i),
+            B = (...l) => l.slice(1).forEach((q, k) => baranda(w, l[k], q));
+          /* de frente a quien llega, hasta la esquina sureste */
+          R([m, 0, o + 8.4], [m, 1.4, o]);
+          for (const x of [i, o]) B([x, 0.2, o + 7.2], [x, 1.4, o]);
+          tarima(w, i, i, o, o, 1.4);
+          B([i, 1.4, o], [i, 1.4, i]);
+          B([o, 1.4, o], [o, 1.4, i], [o, Y[0], -i]);
+          /* dos vueltas iguales: cara este, descansillo noreste, caras norte y oeste, y descansillo suroeste o azotea */
+          for (const v of [0, 1]) {
+            const y = Y[v * 2],
+              fin = v ? 1.2 : i, // la segunda acaba antes: hay que girar a la azotea
+              y2 = Y[v * 2 + 1],
+              yn = v ? 9.9 : 4.2;
+            R([m, y - 1.4, i], [m, y, -i]);
+            guarda.push(tarima(w, i, -e, e, -i, y, true));
+            B([o, y, -i], [e, y, -i], [e, y, -e], [i, y, -e], [i, y, -o]);
+            R([i, y, -m], [-i, yn, -m]);
+            tarima(w, -o, -o, -i, -i, yn);
+            R([-m, yn, -i], [-m, y2, fin]);
+            B([i, y, -o], [-i, yn, -o], [-o, yn, -o], [-o, yn, -i], [-o, y2, fin]);
           }
+          guarda.splice(1, 0, tarima(w, -e, i, -i, e, Y[1], true));
+          B([-o, Y[1], i], [-e, Y[1], i], [-e, Y[1], e], [-i, Y[1], e], [-i, Y[1], o]);
+          R([-i, Y[1], m], [i, 7, m]);
+          tarima(w, i, i, o, o, 7);
+          B([-i, Y[1], o], [i, 7, o], [o, 7, o], [o, 7, i], [o, Y[2], -i]);
+          /* la azotea */
+          tarima(w, -o, 1.2, -i, i, Y[3]);
+          guarda.push(tarima(w, -i, -i, i, i, Y[3], true));
+          B([-o, Y[3], 1.2], [-o, Y[3], i], [i, Y[3], i], [i, Y[3], -i], [-i, Y[3], -i], [-i, Y[3], 1.2]);
+          /* postes y tornapuntas */
+          const f = e - 0.2;
+          for (const [x, z, y] of [
+            [f, -f, Y[2]],
+            [f, -i - 0.2, Y[2]],
+            [i + 0.2, -f, Y[2]],
+            [-f, f, Y[1]],
+            [-f, i + 0.2, Y[1]],
+            [-i - 0.2, f, Y[1]],
+            [o - 0.2, o - 0.2, 7],
+            [0.2 - o, 0.2 - o, 9.9],
+          ])
+            poste(w, x, z, y);
+          for (const [s, y] of [
+            [1, Y[0]],
+            [-1, Y[1]],
+            [1, Y[2]],
+          ])
+            for (const [x, z, yaw] of [
+              [m + 1.4, -M - 0.6, Math.PI],
+              [M + 0.6, -m - 1.4, Math.PI / 2],
+            ])
+              w.lo.madera.add(CIL(0.1, 0.1, 3.4, 6), M4(s * x, y - 1.4, s * z, yaw + (s < 0 ? Math.PI : 0), 0.75), '#4a3222');
         },
       });
-    /* de cada altura a la siguiente; la argolla cuelga del canto que se ve desde abajo */
+    J.tramos = guarda;
     /* segunda tanda de cada altura: salta al caer la primera */
     [
       ['pala', 'tira'],
       ['tira', 'escudo'],
       ['bruto', 'pala'],
-    ].forEach((q, i) => (w.plats[i].rel = q));
-    const sigue = (i) => () => despejada(J, w.plats[i]) && !J.vivos[i].viva;
-    argolla(J, 0, 3.5, 8.4, v3(0, 3.05, 6.4));
-    argolla(J, 8.4, 6.7, 2, v3(6.4, 6.25, 0), sigue(0));
-    argolla(J, 2, 9.9, 8.4, v3(0, 9.45, 6.4), sigue(1));
-    argolla(J, 3.3, 13, 3.3, v3(1.4, 12.65, 1.4), sigue(2));
-    for (const [x, y, z] of [
-      [0, 3.5, 8.4],
-      [8.4, 6.7, 2],
-      [2, 9.9, 8.4],
-      [3.3, 13, 3.3],
+    ].forEach((q, k) => (guarda[k].rel = q));
+    /* la salida de cada altura se abre al vaciarla */
+    for (const [k, x, z] of [
+      [0, i, -m],
+      [1, -i, m],
+      [2, i, -m],
     ])
-      pieza(
-        w,
-        'metal',
-        CAJA(0.16, 0.16, 1.6, 0.02),
-        x - (x > 8 ? 0.6 : 0),
-        y + 0.5,
-        z - (z > 8 ? 0.6 : 0),
-        x > 8 ? Math.PI / 2 : 0,
-        '#3f4148',
-      );
-    pl.forEach(([x, z, y], i) => {
+      barrera(J, x, Y[k], z, 0, o - i, () => despejada(J, guarda[k]));
+    J.senda = [
+      [m, 0, o + 9.5],
+      [m, 1.4, m],
+      [m, Y[0], -m],
+      [-m, 4.2, -m],
+      [-m, Y[1], m],
+      [m, 7, m],
+      [m, Y[2], -m],
+      [-m, 9.9, -m],
+      [-m, Y[3], 2.3],
+      [0, Y[3], 2.2],
+    ].map((q) => v3(...q));
+    /* repetidores y, arriba del todo, los altavoces */
+    [
+      [e - 1.4, 1.4 - e, 2],
+      [1.4 - e, e - 1.4, 4],
+      [e - 1.4, 1.4 - e, 6],
+      [0.7, -0.7, 9],
+    ].forEach(([x, z, nodo], k) => {
       const L = new Lote(),
-        u = i === 3;
+        u = k === 3;
       if (u) {
         L.add(CAJA(1.5, 1, 1.2, 0.05), M4(0, 0.5, 0), '#4a4f45');
         for (const g of [0.4, 2, 3.6, 5.2])
@@ -363,11 +421,7 @@ const PLANOS = {
         L.add(CAJA(0.5, 0.35, 0.06, 0.01), M4(0, 0.95, 0.31), '#16181a');
         for (const s of [-1, 1]) L.add(CIL(0.02, 0.03, 1.5, 5), M4(s * 0.25, 1.9, 0, 0, 0, -s * 0.2), '#8b909a');
       }
-      trasto(J, x - (x ? 0.4 : u ? 0.6 : 1.4), z - (z ? 0.4 : u ? 0.6 : 1.4), L, {
-        y,
-        r: u ? 1.4 : 1,
-        luz: [0, u ? 3.8 : 1.5, 0, '#ff3a26'],
-      });
+      trasto(J, x, z, L, { y: Y[k], r: u ? 1.4 : 1, luz: [0, u ? 3.8 : 1.5, 0, '#ff3a26'] }).nodo = nodo;
     });
     J.torres = [
       [-20, 6, torre(w, -20, 6, 4.4)],
@@ -381,35 +435,34 @@ const PLANOS = {
       [27, 8],
     ])
       cajones(J, x, z, r);
-    conte(w, -11, -16, 0.2, '#26402f');
+    conte(w, -14, -18, 0.2, '#26402f');
     conte(w, 24, 22, 1.4, '#5a1a1c');
     conte(w, -26, 24, 0.9, '#33394a', 2);
     casa(w, -28, -28, 0, r);
     casa(w, 28, -28, Math.PI / 2, r);
-    for (const [x, z] of [
-      [-9, 12],
-      [10, 11],
-      [12, -6],
-      [-9, -8],
+    /* dos a los lados de la rampa: es la puerta */
+    for (const [x, z, l] of [
+      [i - 0.8, o + 9, 22],
+      [o + 0.8, o + 9, 0],
+      [-11, 13, 0],
+      [13, -4, 22],
+      [-10, -9, 0],
     ])
-      farola(w, x, z, '#ffa552', x > 0 ? 22 : 0);
+      farola(w, x, z, '#ffa552', l);
     rodadas(w, [
       [0, 48],
-      [0, 12],
-      [-14, 0],
-      [0, -14],
-      [14, 0],
-      [0, 12],
+      [0, 26],
+      [m, o + 9],
     ]);
     const cel = [
-      [0, 17],
+      [-2, 20],
       [16, 4],
-      [-14, 2],
-      [2, -13],
+      [-15, 2],
+      [2, -15],
       [-22, 14],
       [20, 14],
       [16, -22],
-      [-16, -22],
+      [-16, -24],
     ].map(([x, z]) => ({ x, z }));
     /* la mitad larga espera arriba; abajo, los justos para que llegar al pie no sea gratis */
     const arriba = [
@@ -419,15 +472,26 @@ const PLANOS = {
       ['bruto', 'tira'],
     ];
     puebla(J, d, d.enemigos - 11, cel.slice(0, 3), cel, 4.5);
-    pl.forEach(([x, z, y, a], i) =>
-      arriba[i].forEach((t, k) => {
-        /* lejos del canto por el que sube Cardo */
-        const lado = [-1.5, 1.6, 0.1][k],
-          m = crea(J, x ? 3.6 + k * 0.5 : lado, z ? 3.6 + k * 0.5 : x ? lado : -1 - k * 0.8, t);
-        m.b.p.y = y;
-        m.c.p.copy(m.b.p);
-        m.c.posa(0.016, w);
-        m.plat = w.plats[i].lim;
+    arriba.forEach((l, k) =>
+      l.forEach((t, n) => {
+        /* lejos de por donde entra Cardo */
+        const s = k === 1 ? -1 : 1,
+          [x, z] =
+            k === 3
+              ? [
+                  [2.4, 1.6],
+                  [-1.6, -2.4],
+                ][n]
+              : [
+                  [e - 1, -m - 0.4],
+                  [m + 1.6, 1 - e],
+                  [i + 1, 1 - e],
+                ][n],
+          q = crea(J, x * s, z * s, t);
+        q.b.p.y = Y[k];
+        q.c.p.copy(q.b.p);
+        q.c.posa(0.016, w);
+        q.plat = guarda[k].lim;
       }),
     );
     remata(J, d, cel);
@@ -636,24 +700,27 @@ const PLANOS = {
           w.caja(0, z, 2.2, 2.3, 0, -1, 4.4);
         },
       });
-    for (let i = 0; i < N; i++)
-      argolla(
-        J,
-        cx(i),
-        H + 0.75,
-        cz(i) + LZ + 0.25,
-        v3(cx(i), H + 0.05, cz(i) + LZ - 1.4),
-        i > 1 ? () => despejada(J, w.plats[i - 1]) : null,
-      );
-    for (let i = 0; i < N; i++) pieza(w, 'metal', CIL(0.05, 0.07, 1.4, 6), cx(i) + 0.42, H + 0.6, cz(i) + LZ, 0, '#3f4148');
-    /* carga: algo que patear en cada remolque */
+    /* de un remolque a otro se pasa andando: la primera pasarela está echada y las demás caen al vaciar el suyo */
+    const rem = (J.tramos = w.plats.slice());
+    J.puentes = [];
+    for (let i = 0; i < N - 1; i++) {
+      const x = (cx(i) + cx(i + 1)) / 2,
+        z0 = cz(i) - LZ,
+        z1 = cz(i + 1) + LZ;
+      pasarela(J, x, H, z0, z0 - z1, 2.2, i ? () => despejada(J, rem[i]) : null);
+      J.puentes.push({ x, z0, z1 });
+    }
+    /* y al último se vuelve por la rampa de carga: quien cae a la carretera pasa por delante */
+    rampa(w, [cx(0), 0, cz(0) + LZ + 7.5], [cx(0), H, cz(0) + LZ], A * 2);
+    J.vuelta = v3(cx(0), 0, cz(0) + LZ + 6);
+    /* carga: algo que patear en cada remolque, siempre al lado contrario de las pasarelas */
     for (let i = 1; i < N; i++) {
       const s = i % 2 ? 1 : -1;
-      if (i !== 3) cajones(J, cx(i) + s * 1.3, cz(i) - 1.5, r);
-      petardos(J, cx(i) - s * 1.6, cz(i) - 3.2 + r());
+      if (i !== 3) cajones(J, cx(i) + s * 1.4, cz(i) + 0.6, r);
+      petardos(J, cx(i) + s * 1.9, cz(i) - 3.8 + r());
     }
-    pieza(w, 'metal', CAJA(1.6, 1.5, 2.2, 0.05), cx(3) - 1.6, H + 0.75, cz(3) + 1, 0, '#26402f');
-    w.caja(cx(3) - 1.6, cz(3) + 1, 0.8, 1.1, 0, H - 0.2, H + 1.5);
+    pieza(w, 'metal', CAJA(1.6, 1.5, 2.2, 0.05), cx(3) + 1.7, H + 0.75, cz(3) + 1, 0, '#26402f');
+    w.caja(cx(3) + 1.7, cz(3) + 1, 0.8, 1.1, 0, H - 0.2, H + 1.5);
     /* el enganche, delante del todo */
     const L = new Lote();
     L.add(CIL(0.34, 0.42, 0.7, 10), M4(0, 0.35, 0), '#3f4148');
@@ -701,10 +768,10 @@ const PLANOS = {
     ar.frustumCulled = false;
     g.add(po, ar);
     w.esc.add(g);
-    carta(J, cx(2) - 1.8, cz(2) + 2);
+    carta(J, cx(2) - 2, cz(2) - 1.4);
     ['turron', 'bola', 'cascabel', 'sorpresa']
       .sort(() => r() - 0.5)
-      .forEach((k, i) => regalo(J, cx(i) + (i % 2 ? -1.7 : 1.7), cz(i) + (i ? 3 : -2), k));
+      .forEach((k, i) => regalo(J, cx(i) + (i % 2 ? 1.8 : -1.8), cz(i) + (i ? 3.6 : -2), k));
     return [{ x: 0, z: cz(N - 1) }];
   },
   /** El laboratorio: una plaza cerrada, pequeña y clara, con sitio para correr. */

@@ -1195,7 +1195,7 @@ class Riesgo {
       R.esp = 0;
       this.refleja();
     }
-    if (!this.pacto('vela') || !J.loc || J.locCd > 0 || J.jug.arco || !J.vivo || J.fin || (this.tP -= dt) > 0) return;
+    if (!this.pacto('vela') || !J.loc || J.locCd > 0 || !J.vivo || J.fin || (this.tP -= dt) > 0) return;
     /* la que no puede en ese momento, lo vuelve a intentar enseguida */
     this.tP = PAC.vela.cada;
     if (J.loc.puede?.() === false) return;
