@@ -111,7 +111,7 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] **2.** 40 objetos, caldero, tienda fuera del tiempo y pantalla despejada
 - [x] **3.** Seis jefes más, Krampus que roba objetos y cuatro élites más
 - [x] **4.** Cuaderno, travesuras, ocho noches y un final
-- [ ] **5.** Pactos con Krampus en la tienda
+- [x] **5.** Pactos con Krampus en la tienda
 
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
 

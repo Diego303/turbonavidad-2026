@@ -42,6 +42,8 @@ const VOCES = {
   12: [[22, 'No te veo. Pero te oigo las rodillas.']],
   13: [[14, 'Se te escapa el autobús, Cardo.']],
   14: [[20, 'Llevo semanas guardándolo. No me lo despiertes.']],
+  hola: ['Acércate. Hoy regalo.', 'Nada de galletas. Solo una firma.', 'Dos cosas buenas, con su letra pequeña.', 'Tú otra vez. Elige.'],
+  trato: ['Trato hecho.', 'No admito devoluciones.', 'Que lo disfrutes. Casi todo.', 'Firmado. Ya no hay vuelta.'],
   jefe: ['Ven. Tengo carbón para ti.', 'Basta de juegos.', 'Dame eso. Es mío.'],
 };
 /** Lo que enseñan los carteles de los primeros niveles: [tecla, qué hace]. Uno o dos verbos por nivel; el 1, los de moverse. */

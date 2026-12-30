@@ -11,6 +11,7 @@ import { LAB } from '../juego/laboratorio.js';
 import { DIFICIL } from '../juego/riesgo.js';
 import { NOCHES, TRAVESURAS } from '../juego/travesuras.js';
 import { SECCION, fichas } from './fichas.js';
+import { PACTOS } from '../juego/pactos.js';
 import { sabe } from '../juego/cuaderno.js';
 import { mejorMarca } from '../juego/marcas.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
@@ -249,6 +250,7 @@ function cuaderno(sale, sec = 'objetos') {
 function llevas(R) {
   const it = (k, n, d) => `<li><i style="--c:${colBotin(k)}">${icoBotin(k)}</i><p><b>${n}</b>${d}</p></li>`,
     l = R.orden.filter((k) => R.inv[k]).map((k) => it(k, BOTIN[k].n + (R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''), BOTIN[k].d));
+  for (const k of R.pac) l.unshift(it(k, PACTOS[k].n, `${PACTOS[k].b}. ${PACTOS[k].m}`));
   if (R.equipo) l.unshift(it(R.equipo, LOCURAS[R.equipo].n, `Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}`));
   return l.length ? `<ul class="inv">${l.join('')}</ul>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
@@ -274,8 +276,11 @@ function mochila(R) {
     x = R.equipo
       ? `<ul class="inv"><li>${ico(R.equipo)}<p><b>${LOCURAS[R.equipo].n}</b>Con la ${tecla('loco')}. ${LOCURAS[R.equipo].co}</p></li></ul>`
       : '';
-  return tot || x
-    ? `<div class="moc" tabindex="0" role="region" aria-label="Lo que llevas">${x}${q}</div>`
+  const pac = R.pac.length
+    ? `<h3>Pactos</h3><ul class="inv">${R.pac.map((k) => `<li>${ico(k)}<p><b>${PACTOS[k].n}</b>${junta(PACTOS[k].b)}<em>${junta(PACTOS[k].m)}</em></p></li>`).join('')}</ul>`
+    : '';
+  return tot || x || pac
+    ? `<div class="moc" tabindex="0" role="region" aria-label="Lo que llevas">${x}${pac}${q}</div>`
     : '<p class="sub">Aún no llevas ningún objeto.</p>';
 }
 /** Quién ha hecho el daño, en barras. */

@@ -26,6 +26,7 @@ const PLANTA = [
   ['ollas', -3.2, -3.4],
   ['surtido', -6.4, 4.2],
   ['cara', 5.4, -5.4],
+  ['pacto', -9, -2.6],
   ['trineo', 8.2, 5.2],
 ];
 function mapaTienda(J, d) {

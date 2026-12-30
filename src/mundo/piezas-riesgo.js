@@ -57,6 +57,46 @@ const FORMA = {
   cara: () => mostrador('#3b2350', '#ffcf3a', '#7a3cb0', '#ffcf3a').add(ESF(0.22, 10, 8), M4(0, 3.05, -0.95), '#ffcf3a'),
   caldero: () => olla(new Lote(), 0, 1, '#2f3542', '#5fd07f'),
   ollas: () => olla(olla(new Lote(), -1.2, 0.95, '#2f3542', '#5fd07f'), 1.2, 1.1, '#c8862a', '#ff5a4a'),
+  /** El puesto de Krampus: mesa baja con tapete, dos cuernos por postes y el contrato encima. Sin toldo, que detrás está él. */
+  pacto() {
+    const L = new Lote()
+      .add(CAJA(3.8, 0.72, 1, 0.05), M4(0, 0.36, 0), '#2f2238')
+      .add(CAJA(4, 0.1, 1.16, 0.03), M4(0, 0.76, 0), '#6a3fa8')
+      .add(CAJA(1.1, 0.03, 0.62, 0.01), M4(0, 0.83, 0.1, 0.12), '#fff6e0')
+      .add(CIL(0.09, 0.09, 0.04, 8), M4(0.32, 0.86, 0.26), '#d0293a');
+    /* el tapete cuelga en picos */
+    for (let i = 0; i < 7; i++)
+      L.add(CONO(0.29, 0.42, 4), M4(-1.68 + i * 0.56, 0.54, 0.53, Math.PI / 4, 0, Math.PI, 1, 1, 0.3), i % 2 ? '#8a5fd0' : '#6a3fa8');
+    for (let i = 0; i < 3; i++) L.add(CAJA(0.5, 0.05, 0.03, 0.01), M4(-0.1, 0.85, 0.28 - i * 0.14, 0.12), '#5a4a5e');
+    /* cuernos: cada tramo, más fino y más vencido hacia dentro */
+    for (const s of [-1, 1])
+      for (let i = 0, x = s * 1.95, y = 0.1, a = 0.35; i < 7; i++, a -= 0.24) {
+        const R = 0.25 - i * 0.032,
+          dx = s * Math.sin(a) * 0.42,
+          dy = Math.cos(a) * 0.42;
+        L.add(CIL(Math.max(0.02, R - 0.032), R, 0.48, 8), M4(x + dx / 2, y + dy / 2, -0.55, 0, 0, -s * a), i % 2 ? '#d8c698' : '#b89e6a');
+        x += dx;
+        y += dy;
+      }
+    for (const [x, h] of [
+      [-1.62, 0.34],
+      [-1.4, 0.2],
+      [1.55, 0.28],
+    ])
+      L.add(CIL(0.08, 0.09, h, 7), M4(x, 0.8 + h / 2, 0.2), '#3a3148');
+    return L;
+  },
+  /** Las llamas de sus velas, con el material que brilla. */
+  velas() {
+    const L = new Lote();
+    for (const [x, h] of [
+      [-1.62, 0.34],
+      [-1.4, 0.2],
+      [1.55, 0.28],
+    ])
+      L.add(CONO(0.075, 0.26, 6), M4(x, 0.95 + h, 0.2), new T.Color(3.4, 1.6, 7));
+    return L;
+  },
   /** Chimenea de ladrillo con calcetines y nieve encima. */
   casa() {
     const L = new Lote().add(CAJA(2.2, 0.24, 1.7, 0.06), M4(0, 0.1, 0), '#6a7488');

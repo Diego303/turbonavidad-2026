@@ -3,6 +3,7 @@ import { BOTIN, LOCAS, colBotin, icoBotin } from '../juego/botin.js';
 import { ELITE, RIE } from '../juego/riesgo.js';
 import { JEFES } from '../actores/jefes.js';
 import { LOCURAS } from '../juego/locuras.js';
+import { PACTOS, PACTO_COL } from '../juego/pactos.js';
 
 const svg = (i) =>
   `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${i}</svg>`;
@@ -167,6 +168,11 @@ const SECCION = {
     n: 'Jefes',
     l: () =>
       Object.keys(JEFES).map((k) => ({ k: 'j.' + k, n: JEFES[k].n, i: svg(JEFAZO[k][0]), c: '#ffb9a8', d: JEFAZO[k][1], g: JEFAZO[k][2] })),
+  },
+  pactos: {
+    n: 'Pactos',
+    l: () =>
+      Object.keys(PACTOS).map((k) => ({ k: 'p.' + k, n: PACTOS[k].n, i: icoBotin(k), c: PACTO_COL, d: PACTOS[k].b, g: PACTOS[k].m })),
   },
 };
 const fichas = () => Object.values(SECCION).flatMap((s) => s.l());

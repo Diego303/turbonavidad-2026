@@ -3,6 +3,7 @@
  * Aquí solo están el nombre, el dibujo y el reparto. Lo que cambia un número fijo está en `Riesgo.stats`; lo que salta al pegar, en `efectos.js`.
  */
 import { LOCAS, icoLoca } from './ruleta.js';
+import { PACTOS, PACTO_COL } from './pactos.js';
 
 const RAREZA = [
   { n: 'Normal', c: '#fffdf4' },
@@ -292,13 +293,13 @@ const BOTIN = {
     '<path d="M10 14Q2 11 4 2q3 6 10 7M30 14q8-3 6-12-3 6-10 7" fill="#f4e6c8"/><path d="M9 11q11-6 22 0 1 12-4 19l-7 7-7-7Q8 23 9 11z" fill="#a8322a"/><path d="m13 18 5 2M27 18l-5 2M15 27q5 4 10 0" fill="none"/>',
   ),
 };
-/** Icono de un objeto o de una habilidad. */
+/** Icono de un objeto, de un pacto o de una habilidad. */
 const icoBotin = (k) =>
-  BOTIN[k]
-    ? `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${BOTIN[k].i}</svg>`
+  BOTIN[k] || PACTOS[k]
+    ? `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${(BOTIN[k] || PACTOS[k]).i}</svg>`
     : icoLoca(k);
 /** Color del círculo que lleva detrás. */
-const colBotin = (k) => (BOTIN[k] ? RAREZA[BOTIN[k].r].c : '#ffb52e');
+const colBotin = (k) => (BOTIN[k] ? RAREZA[BOTIN[k].r].c : PACTOS[k] ? PACTO_COL : '#ffb52e');
 const POR_RAREZA = RAREZA.map((_, r) => Object.keys(BOTIN).filter((k) => BOTIN[k].r === r));
 /** Saca un objeto con el azar `r`. `p`: probabilidad de raro y de legendario; el resto, normal. */
 const sacaBotin = (r, [raro, leg]) => {

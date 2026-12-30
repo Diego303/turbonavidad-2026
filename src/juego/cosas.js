@@ -7,12 +7,16 @@
  *   ve(r, c)              si toca enseñar el letrero
  *   dice(r, c)            segunda línea del letrero, cuando no hay precio
  *   alPatear(r, c, d)     qué pasa; false si no ha servido de nada
+ *   dibuja(r, c, dt)      en cada fotograma, solo aspecto
  *   abre                  cuenta como abrir algo: las bengalas saltan
  *   gratis(c), va(r, c)   ya está pagado; nombre que manda sobre `n`, si da alguno
  */
 import { BOTIN, LOCAS, sacaBotin } from './botin.js';
 import { FORMA } from '../mundo/piezas-riesgo.js';
 import { LOCURAS, suelto } from './locuras.js';
+import { Cuerpo } from '../actores/cuerpo.js';
+import { PACTOS, ofrece } from './pactos.js';
+import { VOCES } from './guion.js';
 import { MAT, lucM } from '../mundo/materiales.js';
 import { S } from '../nucleo/audio.js';
 import { TAU, TI, hyp, lerp, rng, v3 } from '../nucleo/util.js';
@@ -308,6 +312,52 @@ const COSAS = {
       r.sale('tienda');
     },
   },
+  /** El puesto de Krampus: dos pactos a la vista, y se firma uno. Pide dos patadas, que no se puede deshacer. */
+  pacto: {
+    n: (r, c) => PACTOS[r.cosas.elige(c).id].n,
+    r: 1.9,
+    alto: 4.7,
+    halo: true,
+    crea(r, c) {
+      const J = r.J,
+        l = ofrece(r.R, c.az),
+        k = (c.kr = new Cuerpo({ tipo: 'krampus', esc: 1.42, arma: 'baculo' }));
+      c.g = l.map((id, i) => muestra(r, c, id, (i - (l.length - 1) / 2) * 1.9, 1.45, 0.35));
+      c.m.add(suelto(J, FORMA.velas, lucM, 'r-velas'));
+      k.p.set(c.p.x, c.p.y, c.p.z - 1.35);
+      k.posa(0.016, J.w);
+      J.w.cil(c.p.x, c.p.z - 1.35, 0.6, c.p.y - 1, c.p.y + 2.4);
+      (J.extras ??= []).push(k);
+      J.luego(1.6, () => c.viva && J.dice('Krampus', VOCES.hola[r.R.sem % VOCES.hola.length]));
+    },
+    dibuja(r, c, dt) {
+      const p = r.J.jug.b.p;
+      c.kr.yaw = Math.atan2(p.x - c.kr.p.x, p.z - c.kr.p.z);
+      c.kr.posa(dt, r.J.w);
+    },
+    dice(r, c) {
+      const { id } = r.cosas.elige(c),
+        q = PACTOS[id];
+      return c.va === id && r.J.t < c.seg
+        ? 'Otra patada y firmas. No se puede deshacer'
+        : `${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}`;
+    },
+    alPatear(r, c) {
+      const { id } = r.cosas.elige(c),
+        t = r.J.t;
+      if (c.va !== id || !(t < c.seg)) {
+        c.va = id;
+        c.seg = t + 6;
+        c.ya = t + 0.4;
+        S.duda();
+        return false;
+      }
+      if (t < c.ya) return false;
+      for (const q of c.g) quitaCromo(r.J, q.m);
+      r.cosas.gasta(c);
+      r.firma(id);
+    },
+  },
   /** Solo cuando cae Krampus. Pide dos patadas: se acaba la partida. */
   casa: {
     n: 'La chimenea de casa',
@@ -354,7 +404,12 @@ class Cosas {
     this.rie = rie;
     this.l = [];
     this.orbes = []; // objetos y habilidades por el suelo
-    for (const [k, x, z] of rie.J.plan) if (!(rie.hay('aguinaldo') && k.startsWith('cofre'))) this.pon(k, x, z);
+    for (const [k, x, z] of rie.J.plan) {
+      if (rie.hay('aguinaldo') && k.startsWith('cofre')) continue;
+      /* firmados los ocho, Krampus no tiene nada que ofrecer */
+      if (k === 'pacto' && rie.R.pac.length >= Object.keys(PACTOS).length) continue;
+      this.pon(k, x, z);
+    }
     /* en la tienda el trineo ya espera */
     const t = rie.J.def.tienda && this.de('trineo')[0];
     if (t) {
@@ -541,11 +596,13 @@ class Cosas {
       o.m.position.lerpVectors(o.a, o.p, al);
       if (o.q) o.m.position.y += Math.sin(TI.value * 3 + o.t) * 0.08;
     }
-    for (const c of this.l)
+    for (const c of this.l) {
+      c.D.dibuja?.(this.rie, c, dt);
       if (c.ab && c.ab < 1) {
         c.ab = Math.min(1, c.ab + dt * 4);
         c.tapa.rotation.x = -1.9 * (1 - (1 - c.ab) ** 3);
       }
+    }
     const T = this.tri;
     if (!T || T.ya) return;
     const k = Math.pow(1 - lerp(T.a, T.t, al), 3);

@@ -1,3 +1,4 @@
+import { PAC, PACTOS } from '../src/juego/pactos.js';
 import { NOCHES, REG, TRAVESURAS } from '../src/juego/travesuras.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -130,6 +131,17 @@ test('precios, suertes, cúpulas, dificultad y jefes de MODOS.md son los del jue
     [N.vida, N.cupula - 1, N.caro - 1, N.corre - 1, N.cura - 1, N.oro - 1, N.cad - 1, N.mella].map((v) => Math.round(v * 100)),
   );
   dice(`Nunca baja del ${por(N.minimo)} del total`);
+  const P = tabla('Pacto');
+  assert.deepEqual(
+    P,
+    Object.values(PACTOS).map((p) => [p.n, p.b, p.m]),
+  );
+  assert.deepEqual(
+    [PAC.cuernos, PAC.plomo, PAC.corona.quita, PAC.vela.recarga, PAC.impaciente, PAC.espejo.cada, PAC.corazon.cura, PAC.robado.cad],
+    [{ dano: 2, vida: 0.5 }, { vida: 2, vel: 0.65 }, 0.12, 0.5, { carga: 2, radio: 0.5 }, 60, 0.05, 1.5],
+    'los textos de los pactos llevan estos números a mano',
+  );
+  dice(`Da ${PAC.corona.da} galleta`);
   const T = tabla('Travesura');
   assert.deepEqual(
     T.map(([n, d]) => [n, d]),

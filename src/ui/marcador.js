@@ -5,6 +5,7 @@ import { S } from '../nucleo/audio.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { JEFES } from '../actores/jefes.js';
 import { LOCURAS } from '../juego/locuras.js';
+import { PACTOS } from '../juego/pactos.js';
 import { tecla } from '../nucleo/entrada.js';
 import { cam } from '../nucleo/render.js';
 
@@ -113,9 +114,11 @@ class Marcador {
     this.texto('rPs', l.s);
     if (this.cambia('caro', l.no)) $('rPs').classList.toggle('no', l.no);
     _p.set(c.p.x, c.p.y + c.D.alto, c.p.z).project(cam);
-    /* que no se salga por los lados */
-    const x = clamp(((_p.x + 1) / 2) * innerWidth, 150, innerWidth - 150);
-    e.style.transform = `translate(${x.toFixed(1)}px,${(((1 - _p.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+    /* que no se salga por los lados ni por arriba. El alto se mide solo cuando cambia lo escrito */
+    if (this.cambia('altoP', l.n + l.s)) this.alP = e.offsetHeight + 8;
+    const x = clamp(((_p.x + 1) / 2) * innerWidth, 150, innerWidth - 150),
+      y = Math.max(((1 - _p.y) / 2) * innerHeight, this.alP);
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
   }
   /** La habilidad de la X y cuánto le falta. */
   loca() {
@@ -137,10 +140,10 @@ class Marcador {
       $('bts').classList.toggle('loca', !!id && k >= 1);
     }
   }
-  /** Lo que lleva encima, en el orden en que salió. */
+  /** Lo que lleva encima: los pactos y los objetos, en el orden en que salieron. */
   objetos() {
     const r = this.rie,
-      l = r.R.orden.filter((k) => r.n(k));
+      l = [...r.R.pac, ...r.R.orden.filter((k) => r.n(k))];
     if (this.cambia('inv', l.map((k) => k + r.n(k)).join())) {
       /* cuantos más lleva, más pequeños: nunca pasan de tres filas */
       const e = $('rI'),
@@ -151,7 +154,7 @@ class Marcador {
       e.innerHTML = l
         .map(
           (k) =>
-            `<div style="--c:${colBotin(k)}" title="${BOTIN[k].n}: ${BOTIN[k].d}">${icoBotin(k)}${r.n(k) > 1 ? `<b>${r.n(k)}</b>` : ''}</div>`,
+            `<div style="--c:${colBotin(k)}" title="${PACTOS[k] ? `${PACTOS[k].n}: ${PACTOS[k].b}. ${PACTOS[k].m}` : `${BOTIN[k].n}: ${BOTIN[k].d}`}">${icoBotin(k)}${r.n(k) > 1 ? `<b>${r.n(k)}</b>` : ''}</div>`,
         )
         .join('');
     }
@@ -162,12 +165,15 @@ class Marcador {
       e = $('rF');
     if (this.cambia('visto', v) && v) {
       const b = BOTIN[v.id],
-        d = LOCURAS[v.id];
+        d = LOCURAS[v.id],
+        q = PACTOS[v.id];
       e.innerHTML =
         `<div class="ico" style="--c:${colBotin(v.id)}">${icoBotin(v.id)}</div><div>` +
-        (b
-          ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${b.d}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}</span>`
-          : `<b>${d.n}</b><span>${tecla('loco')}: ${d.co}. Recarga: ${d.cdR} s</span>`) +
+        (q
+          ? `<b>${q.n}</b><span>${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}</span>`
+          : b
+            ? `<b>${b.n}${v.n > 1 ? ` ×${v.n}` : ''}</b><span>${b.d}${v.n > 1 ? `. Cada copia: ${b.s}` : ''}</span>`
+            : `<b>${d.n}</b><span>${tecla('loco')}: ${d.co}. Recarga: ${d.cdR} s</span>`) +
         '</div>';
       this.tF = FICHA;
       e.classList.add('v');

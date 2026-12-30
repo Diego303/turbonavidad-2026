@@ -30,7 +30,7 @@ test('la tienda: sin enemigos, con todo a mano, el reloj parado y el trineo espe
   assert.equal(j.malos.length, 0);
   assert.equal(r.oro, 500);
   assert.equal(r.R.oro, 0, 'las galletas no se cuentan dos veces');
-  for (const k of ['ollas', 'surtido', 'cara', 'trineo']) assert.equal(r.cosas.de(k).length, 1, k);
+  for (const k of ['ollas', 'surtido', 'cara', 'pacto', 'trineo']) assert.equal(r.cosas.de(k).length, 1, k);
   for (const c of r.cosas.l) {
     assert.ok(
       [0, 1, 2, 3, 4, 5, 6, 7].some((a) => ok(c.p.x + Math.cos(a) * (c.r + 0.9), c.p.z + Math.sin(a) * (c.r + 0.9))),

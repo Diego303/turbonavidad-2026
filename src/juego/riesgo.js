@@ -16,9 +16,10 @@ import { REV } from '../actores/revoltosos.js';
 import { BOTIN, sacaBotin } from './botin.js';
 import { Cosas, SUERTE, galletas } from './cosas.js';
 import { EFE, Efectos } from './efectos.js';
-import { LOCURAS, ponLoc } from './locuras.js';
-import { CASA } from './guion.js';
+import { LOCURAS, ponLoc, usaLoc } from './locuras.js';
+import { CASA, VOCES } from './guion.js';
 import { REG, limpia } from './travesuras.js';
+import { PAC, PACTOS } from './pactos.js';
 import { deGolpe } from './cuenta.js';
 import { ve } from './cuaderno.js';
 import { Senales } from '../mundo/senales.js';
@@ -177,6 +178,9 @@ const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = nu
   tra: limpia(tra),
   /* ha vuelto a casa: partida ganada */
   casa: false,
+  /* pactos con Krampus, y segundos que lleva el espejo */
+  pac: [],
+  esp: 0,
   sem,
   etapa: 1,
   t: 0,
@@ -285,6 +289,7 @@ class Riesgo {
     this.fri = 0;
     this.tur = 0; // segundos sin poder curarse
     this.mella = 0; // vida máxima perdida hasta la etapa siguiente
+    this.tP = 0; // hasta que la vela negra lo vuelva a intentar
     this.tV = 0;
     /* las galletas solo pasan de la etapa a la tienda */
     this.oro = J.def.tienda ? this.R.oro : 0;
@@ -324,6 +329,9 @@ class Riesgo {
   hay(k) {
     return this.R.tra.includes(k);
   }
+  pacto(k) {
+    return this.R.pac.includes(k);
+  }
   /** Si ya cuenta lo de la noche `n`: cada una lleva lo de las anteriores. */
   noche(n) {
     return this.R.noche >= n;
@@ -337,19 +345,28 @@ class Riesgo {
     const J = this.J,
       l = this.R.nivel - 1,
       a = this.vidaM;
-    this.vidaT = (RIE.vida + RIE.vidaNiv * l + 25 * this.n('jengibre')) * (this.hay('cristal') ? REG.cristal.vida : 1);
+    this.vidaT =
+      (RIE.vida + RIE.vidaNiv * l + 25 * this.n('jengibre')) *
+      (this.hay('cristal') ? REG.cristal.vida : 1) *
+      (this.pacto('cuernos') ? PAC.cuernos.vida : 1) *
+      (this.pacto('plomo') ? PAC.plomo.vida : 1);
     this.vidaM = this.vidaT - this.mella;
     if (a) this.vida = Math.max(1, this.vida + this.vidaM - a);
     this.dano =
       (RIE.dano + RIE.danoNiv * l) *
       (1 + 0.1 * this.n('polvoron')) *
       (1 + 0.2 * this.n('cuco')) *
-      (this.hay('cristal') ? REG.cristal.dano : 1);
+      (this.hay('cristal') ? REG.cristal.dano : 1) *
+      (this.pacto('cuernos') ? PAC.cuernos.dano : 1);
     this.crit = 0.03 + 0.1 * this.n('boton');
     const b = RIE.bastones + this.n('baston');
     J.bast = Math.max(0, J.bast + b - J.bastM);
     J.bastM = b;
     J.jug.ltM = JUG.lentoT + this.n('arena');
+    if ((J.sinReloj = this.pacto('robado'))) {
+      J.jug.lento = false;
+      J.jug.lt = 0;
+    }
     J.jug.fxM = this.n('pluma');
     J.jug.fx = Math.min(J.jug.fx, J.jug.fxM);
     J.kLejos = 1 + 0.2 * Math.min(6, this.n('clavos'));
@@ -373,7 +390,7 @@ class Riesgo {
   }
   /** Segundos que tarda en recargar la habilidad de la X. */
   get recarga() {
-    return LOCURAS[this.R.equipo].cdR * Math.pow(0.5, this.n('saco'));
+    return LOCURAS[this.R.equipo].cdR * Math.pow(0.5, this.n('saco')) * (this.pacto('vela') ? PAC.vela.recarga : 1);
   }
   mete(id) {
     if (!this.R.inv[id]) this.R.orden.push(id);
@@ -400,6 +417,33 @@ class Riesgo {
     S.lleno();
     S.coge();
   }
+  /** Firma un pacto. No se puede deshacer. */
+  firma(id) {
+    const J = this.J;
+    if (this.pacto(id)) return;
+    this.R.pac.push(id);
+    this.stats();
+    this.visto = { id, n: 1 };
+    ve('p.' + id);
+    J.ono('¡TRATO!', J.jug.b.p, 'g');
+    S.lentoSi();
+    S.lleno();
+    J.dice('Krampus', VOCES.trato[(this.R.sem + this.R.pac.length) % VOCES.trato.length]);
+  }
+  /** El espejo: una copia más del que más se lleva, a cambio de otro cualquiera. */
+  refleja() {
+    const R = this.R,
+      l = R.orden.filter((k) => this.n(k));
+    if (l.length < 2) return;
+    const a = l.reduce((m, k) => (this.n(k) > this.n(m) ? k : m)),
+      o = l.filter((k) => k !== a),
+      b = o[Math.floor(Math.random() * o.length)];
+    this.mete(a);
+    this.quita(b);
+    this.visto = { id: a, n: this.n(a) };
+    this.J.texto(`Espejo: adiós, ${BOTIN[b].n}`, this.J.jug.b.p);
+    S.cristal();
+  }
   /** Deja de llevar `n` copias de un objeto. */
   quita(id, n = 1) {
     const R = this.R;
@@ -422,8 +466,9 @@ class Riesgo {
       S.meta();
     }
   }
-  cura(n) {
-    if (this.tur > 0) return;
+  /** `de`: quién cura. Con el Corazón de carbón, solo él. */
+  cura(n, de) {
+    if (this.tur > 0 || (this.pacto('corazon') && de !== 'corazon')) return;
     this.vida = Math.min(this.vidaM, this.vida + n * (this.noche(5) ? REG.noche.cura : 1));
   }
   /* ── enemigos ── */
@@ -670,6 +715,7 @@ class Riesgo {
       m.duele?.(d);
       if (m.saco?.length && m.vida > 0) for (m.saldo += d; m.saco.length && m.saldo > m.cada; m.saldo -= m.cada) this.devuelve(m);
     }
+    if (cad && !cad.n && this.pacto('corona')) this.gana(PAC.corona.da, 0);
     this.num(m, d, espera ? 'gu' : c || cab ? 'cr' : '');
     if (cad && cad.n < EFE.cadena.saltos) this.ef.directo(m, c, como, cad);
   }
@@ -702,6 +748,7 @@ class Riesgo {
     if (!m.sinPaga) {
       this.gana((gordo ? RIE.oro.bruto : RIE.oro[m.tipo]) * k, (gordo ? 14 : 5) * k);
       this.migas(m.ojo(v3()), 5 * k);
+      if (this.pacto('corazon')) this.cura(this.vidaM * PAC.corazon.cura, 'corazon');
     }
     if (m.robo) this.oro += m.robo; // lo que se había llevado un dorado
     m.alCaer?.();
@@ -776,6 +823,10 @@ class Riesgo {
     /* de casi lleno no se cae de un solo golpe */
     if (this.vida > this.vidaM * 0.9) d = Math.min(d, this.vidaM * 0.88);
     this.vida -= d;
+    if (this.pacto('corona') && this.oro) {
+      this.oro -= Math.ceil(this.oro * PAC.corona.quita);
+      this.migas(J.jug.b.p.clone().setY(J.jug.b.p.y + 1), 6);
+    }
     if (this.noche(8)) {
       this.mella = Math.min(this.vidaT * (1 - REG.noche.minimo), this.mella + d * REG.noche.mella);
       this.vidaM = this.vidaT - this.mella;
@@ -857,7 +908,11 @@ class Riesgo {
   }
   /** Radio de la cúpula. */
   abarca(c) {
-    return (c.k === 'baliza' ? RIE.cupulaR : RIE.totemR) * (this.noche(2) ? REG.noche.cupula : 1);
+    return (
+      (c.k === 'baliza' ? RIE.cupulaR : RIE.totemR) *
+      (this.noche(2) ? REG.noche.cupula : 1) *
+      (this.pacto('impaciente') ? PAC.impaciente.radio : 1)
+    );
   }
   /** Solo carga con Cardo dentro. */
   pasoCupula(dt) {
@@ -869,7 +924,7 @@ class Riesgo {
     this.den = hyp(p.x - c.p.x, p.z - c.p.z) < this.abarca(c);
     if (!this.den) return;
     const a = Math.floor(c.car * T);
-    c.car = Math.min(1, c.car + dt / T);
+    c.car = Math.min(1, c.car + (dt * (this.pacto('impaciente') ? PAC.impaciente.carga : 1)) / T);
     if (Math.floor(c.car * T) !== a) ton(520 + 500 * c.car, 0.08, 0.05, 'triangle');
     if (c.car < 1) return;
     this.cen = null;
@@ -964,15 +1019,18 @@ class Riesgo {
     this.tD += dt;
     this.cura(dt * (RIE.regen + 0.25 * (this.R.nivel - 1) + (this.tD > 5 ? 4 * this.n('caldo') : 0)));
     const az = this.ef.az > 0 ? 1.15 + 0.15 * this.n('azucar') : 1;
-    J.kCad = (1 + 0.15 * this.n('cafe')) * az;
+    J.kCad = (1 + 0.15 * this.n('cafe')) * az * (this.pacto('robado') ? PAC.robado.cad : 1);
     J.vuelve = RIE.vuelve / J.kCad;
     J.dif.cad = Math.max(0.55, 1.15 - 0.05 * this.coef) * (this.noche(7) ? REG.noche.cad : 1);
     J.def.turnos = Math.min(8, 3 + Math.floor(this.coef * 0.7));
     this.fri -= dt;
     this.tur -= dt;
-    J.kVel = (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1);
+    J.kVel = (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1) * (this.pacto('plomo') ? PAC.plomo.vel : 1);
     this.pasoLoca(dt);
-    if (!fuera) this.director(dt);
+    if (!fuera) {
+      this.pasoPactos(dt);
+      this.director(dt);
+    }
     this.pasoCupula(dt);
     this.cosas.paso(dt);
     this.ef.paso(dt);
@@ -1036,6 +1094,23 @@ class Riesgo {
       },
       H.r,
     );
+  }
+  /** Los que hacen algo por su cuenta. En la tienda, quietos. */
+  pasoPactos(dt) {
+    const J = this.J,
+      R = this.R;
+    if (this.pacto('espejo') && (R.esp += dt) >= PAC.espejo.cada) {
+      R.esp = 0;
+      this.refleja();
+    }
+    if (!this.pacto('vela') || !J.loc || J.locCd > 0 || J.jug.arco || !J.vivo || J.fin || (this.tP -= dt) > 0) return;
+    /* la que no puede en ese momento, lo vuelve a intentar enseguida */
+    this.tP = PAC.vela.cada;
+    if (J.loc.puede?.() === false) return;
+    const p = J.jug.b.p,
+      f = v3(J.mir.x - p.x, 0, J.mir.z - p.z);
+    if (f.lengthSq() < 0.01) f.set(Math.sin(J.jug.yaw), 0, Math.cos(J.jug.yaw));
+    usaLoc(J, f.normalize());
   }
   /** La habilidad de la X: ninguna dura más de lo suyo, y la recarga no empieza hasta que acaba. */
   pasoLoca(dt) {

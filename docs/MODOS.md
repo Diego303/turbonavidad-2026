@@ -102,7 +102,7 @@ Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alg
 
 ### El cuaderno
 
-Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites y los jefes: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar.
+Desde el título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un pacto, al firmarlo.
 
 ### Cosas del mapa
 
@@ -129,7 +129,26 @@ Al acabar una etapa, a veces aparece una puerta cerca del trineo: es la tienda. 
 
 - **El reloj se para.** Dentro no hay enemigos ni sube la dificultad.
 - **Las galletas entran contigo.** Lo que no gastes se pierde al salir.
-- Hay un mostrador normal, otro caro, las dos ollas y el trineo que lleva a la etapa siguiente.
+- Hay un mostrador normal, otro caro, las dos ollas, el puesto de Krampus y el trineo que lleva a la etapa siguiente.
+
+### Pactos con Krampus
+
+En su puesto de la tienda enseña dos y **te llevas uno por visita, gratis**: el precio es lo malo que trae. Se firma con dos patadas, la segunda con calma, porque no se puede deshacer. Van aparte de los objetos, con su color: ni el caldero los gasta ni Krampus los roba. No se repite ninguno, y firmados los ocho el puesto no sale.
+
+| Pacto              | Lo bueno                                          | Lo malo                                                   |
+| ------------------ | ------------------------------------------------- | --------------------------------------------------------- |
+| Cuernos de cristal | El doble de daño                                  | La mitad de vida                                          |
+| Botas de plomo     | El doble de vida                                  | Un 35 % más lento                                         |
+| Corona astillada   | Cada golpe tuyo da galletas                       | Cada golpe que recibes te quita un 12 % de las que llevas |
+| Vela negra         | La habilidad de la X recarga en la mitad          | Se usa sola en cuanto está lista                          |
+| Baliza impaciente  | Las cúpulas cargan el doble de rápido             | Miden la mitad                                            |
+| Espejo egoísta     | Cada minuto, otra copia del objeto que más llevas | A cambio de otro cualquiera                               |
+| Corazón de carbón  | Cada enemigo que cae te cura un 5 %               | Nada más te cura                                          |
+| Reloj robado       | Atacas un 50 % más rápido                         | Te quedas sin tiempo lento                                |
+
+- La Corona paga por golpe directo, no por los rebotes de los objetos. Da 1 galleta, que sube con el frío como las demás.
+- La Vela solo se ofrece si llevas algo en la X, y en la tienda no salta.
+- El Espejo cuenta el tiempo de partida, así que en la tienda se para. Con un solo tipo de objeto no hace nada.
 
 ### Enemigos
 
@@ -283,6 +302,7 @@ Riesgo es una misión más: `MISION.riesgo`, con los mismos ganchos que las dem�
 | `src/actores/trajes-riesgo.js` | Forma y color de los que solo salen aquí                                    |
 | `src/juego/marcas.js`          | Lo más lejos que se ha llegado, vueltas a casa y noches abiertas            |
 | `src/juego/travesuras.js`      | Travesuras y noches. Números en `REG`                                       |
+| `src/juego/pactos.js`          | Los ocho pactos y sus números (`PAC`)                                       |
 | `src/juego/cuaderno.js`        | Qué se ha visto ya                                                          |
 | `src/ui/fichas.js`             | Texto y dibujo de cada ficha del cuaderno                                   |
 | `src/actores/jefes.js`         | La lista de jefes (`JEFES`), la base y los ataques comunes (`ATA`)          |
