@@ -7,8 +7,10 @@ import { genera } from '../mundo/generador.js';
 import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
 import { TURNOS, Turnos, sube } from '../actores/turnos.js';
 import { Golpes, Motas, Trozos } from '../actores/particulas.js';
-import { GANCHO, Gancho } from './gancho.js';
+import { Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
+import { creaHeroe } from './heroes/indice.js';
+import { quienVale } from './personajes.js';
 import { pasoRestos, quitaLoc, usaLoc } from './locuras.js';
 import { Ruleta } from './ruleta.js';
 import { tecla, E, olvidaAcc, rumbo, toma } from '../nucleo/entrada.js';
@@ -35,6 +37,7 @@ class Partida {
     this.run = run;
     this.niv = def.niv;
     this.m = run.mej;
+    this.quien = quienVale(run.per); // con quién se juega; en la historia, siempre Cardo
     this.dif = { cad: def.cad };
     this.malos = [];
     this.vivos = [];
@@ -61,7 +64,7 @@ class Partida {
     this.locCd = 0;
     this.restos = [];
     this.utiles = new Set();
-    this.oculto = false;
+    this.oculto = this.guiado = false;
     this.kPata = this.kAlc = this.borr = FX.borr = FX.fuera = 0;
     this.kVel = this.kZoom = 1;
     /* Riesgo de Nieve, si es lo que se juega, y lo que cambia de tacto: cada cuánto se pega, cuándo vuelven los bastones, qué reloj da una baja, plano y rótulos a la vez */
@@ -119,17 +122,20 @@ class Partida {
     const o = genera(this, this.def),
       w = this.w;
     if (this.mis.limpia) this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0), [
-      'tira',
-      ...this.malos.map((m) => m.tipo),
-      ...(this.def.vienen || []),
-    ]);
+    this.tropa = new Tropa(
+      w,
+      Math.max(this.malos.length, this.def.enemigos) + 14,
+      8 + (this.def.ayudas || 0),
+      ['tira', ...this.malos.map((m) => m.tipo), ...(this.def.vienen || [])],
+      this.quien,
+    );
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
     this.go = new Golpes(w);
     this.gancho = new Gancho(this);
     this.objs = new Objetos(this);
+    this.per = creaHeroe(this);
     this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, cae: 1.6, fija: true };
     w.luces.push(this.fl);
     this.flT = 0;
@@ -506,12 +512,11 @@ class Partida {
   }
   hud() {
     if (!hayDOM) return;
-    let s = '';
-    for (let i = 0; i < this.bastM; i++) s += `<i class="${i < this.bast ? '' : 'no'}"></i>`;
+    let s = this.per.verB();
     if (this.lanza) s += `<b>${this.lanza}</b>`;
     $('hAm').innerHTML = s;
-    $('hAm').className = this.lanza ? 'fuego' : this.cad && !this.bast ? 'seco' : '';
-    if ($('hG').lastElementChild?.textContent !== tecla('gancho')) $('hG').innerHTML = icono('gancho') + `<kbd>${tecla('gancho')}</kbd>`;
+    $('hAm').className = this.lanza ? 'fuego' : this.cad && this.bastM && !this.bast ? 'seco' : '';
+    this.per.rotula();
     const O = this.objs;
     $('hO').innerHTML =
       Array.from(
@@ -658,14 +663,17 @@ class Partida {
     return true;
   }
   patea(f) {
-    const j = this.jug;
-    if (j.patT > 0.04) return;
-    j.patT = 0.34;
+    const j = this.jug,
+      P = this.per;
+    if (P.cdP > 0) return;
+    P.cdP = P.d.golpe.cd;
+    j.patT = j.patD = P.d.golpe.t;
     this.loc?.accion?.('pata', f);
     if (f && !j.tir && j.dash <= 0) this.embiste(f);
     this.pata = COMBATE.ventanaPata;
     this.pataH = new Set();
     rui(0.13, 0.12, 600, 'bandpass', 1500);
+    P.golpea(f);
   }
   /** Pasito hacia el enemigo que queda justo fuera de alcance: la patada no se queda corta por un palmo. */
   embiste(f) {
@@ -691,7 +699,7 @@ class Partida {
     const j = this.jug,
       o = j.b.p,
       ya = this.pataH,
-      al = COMBATE.alcancePata + this.kAlc + 0.45 * (this.m.pata || 0) + (j.dash > 0 ? 0.5 : 0),
+      al = COMBATE.alcancePata + this.per.alcance + this.kAlc + 0.45 * (this.m.pata || 0) + (j.dash > 0 ? 0.5 : 0),
       sp = hyp(j.b.v.x, j.b.v.z),
       en = (p, r) => {
         const a = p.x - o.x,
@@ -942,7 +950,7 @@ class Partida {
   pupa(n, de, quien) {
     if (!this.vivo || this.fin) return;
     if (this.jug.dash > 0) return this.esquiva();
-    if (this.inv > 0 || this.jug.tir) return;
+    if (this.inv > 0 || this.jug.tir || this.per.aSalvo) return;
     if (this.mis.pupa?.(this, n, de, quien)) return;
     if (this.objs.para(this.jug.b.p)) {
       this.inv = 0.9;
@@ -1018,7 +1026,7 @@ class Partida {
     j.suma(j.lento ? (this.m.segundo ? (junto(this.m, 'horas') ? 0.9 : 0.5) : 0) : this.porBaja);
     m.como = como;
     const on = {
-      patada: '¡PATAPLAF!',
+      patada: this.per.d.golpe.on,
       baston: '¡ZAS!',
       bola: '¡FUSS!',
       cabeza: '¡CLONC!',
@@ -1038,6 +1046,7 @@ class Partida {
     if (!(sigilo && como !== 'boom')) this.oyen(m.b.p, 6);
     if (this.mis.limpia) this.cumple(0);
     this.mis.baja?.(this, m, como);
+    this.per.baja(m, como);
     const q = this.malos.some((e) => !e.ko);
     if (!q && !this.mis.seguida) this.frena(0.45, 0.12);
     else this.frena(this.mis.seguida ? 0.025 : 0.05, 0.07);
@@ -1089,6 +1098,7 @@ class Partida {
         m.g1 = m.c.golpeA;
       }
     }
+    this.per.paso(dt, dj);
     this.gancho.paso(dt, dj);
     this.objs.paso(dt);
     this.locCd -= dj;
@@ -1160,7 +1170,7 @@ class Partida {
     f.normalize();
     j.py = j.yaw;
     if (!this.fin && this.vivo) {
-      if (toma('lento', 160)) j.alterna();
+      if (toma('lento', 160)) this.per.especial(f);
       if (toma('loco', 170)) usaLoc(this, f);
       const a = this.loc?.gira?.() || 0;
       if (a) {
@@ -1169,13 +1179,15 @@ class Partida {
         [x, z] = [x * c + z * s, z * c - x * s];
         f.applyAxisAngle(ARRIBA, a * 0.5);
       }
-      if (this.loc?.mando?.(x, z, f, dt, dj)) return olvidaAcc();
+      /* `guiado`: la habilidad de la X lleva el cuerpo, y las demás esperan */
+      if ((this.guiado = !!this.loc?.mando?.(x, z, f, dt, dj))) return olvidaAcc();
+      if (this.per.mando(x, z, f, dt, dj)) return;
       if (E.b.finta && j.puede && toma('finta', 170)) j.finta(x, z, f);
       const o = v3(j.b.p.x + f.x * 0.3, j.b.p.y + (j.agachado ? 0.8 : 1.05), j.b.p.z + f.z * 0.3);
       if (toma('pata', 160) || toma('b2', 160)) this.patea(f);
-      else if (toma('gancho', 170)) this.gancho.lanza(o, f);
+      else if (toma('gancho', 170)) this.per.movil(o, f, x, z);
       else if (toma('objeto', 170)) this.objs.usa(f);
-      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && (this.lanza || this.mis.seguida)))) this.ataca(o, f);
+      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && (this.lanza || this.mis.seguida)))) this.per.dispara(o, f);
       /* mientras vaya a salir otro, el brazo vuelve atrás a por él */
       j.tira = !!this.cad && !!E.bot[0] && this.bast > 0 && !this.lanza;
       if (this.pata > 0) {
@@ -1292,7 +1304,7 @@ class Partida {
           pz = b.p.z + D.z * l * 0.5,
           d = hyp(px - c.p.x, py - clamp(py, c.p.y + 0.2, c.p.y + c.h), pz - c.p.z);
         if (b.carbon ? d < 1.5 && j.casi > 0 : d < 0.62 && j.dash > 0) b.carbon ? b.d.casi() : this.esquiva();
-        else if (d < 0.34 && !j.tir) {
+        else if (d < 0.34 && !j.tir && !this.per.aSalvo) {
           q = j;
           this.choque(b, D.clone().negate(), 'cuerpo');
           this.pupa(1, b.p, b.d);
@@ -1347,12 +1359,15 @@ class Partida {
           }
         }
       }
-      if (q || b.t > 4) b.f = 1;
-      else {
+      if (q || b.t > (b.dura ?? 4)) {
+        b.f = 1;
+        b.alFin?.(q);
+      } else {
         b.p.addScaledVector(D, l);
         if ((b.n += dt) > (b.k === 'baston' || b.k === 'bola' ? 0.007 : 0.012)) {
           b.n = 0;
-          if (b.k === 'baston') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.07, [0.9, 0.9, 1.2], 0.5);
+          if (b.estela) b.estela();
+          else if (b.k === 'baston') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.07, [0.9, 0.9, 1.2], 0.5);
           else if (b.k === 'bola') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.12, [5, 2, 0.6], 0.7);
           else
             this.lz.pon(
@@ -1602,23 +1617,12 @@ class Partida {
     this.flo = this.flo.filter((f) => !f.x);
     this.consejo();
     this.rul?.pinta();
-    {
-      const g = this.gancho,
-        e = $('hG'),
-        k = g.est !== 'libre' ? 0 : clamp(1 - g.cd / GANCHO.recarga, 0, 1);
-      pon(e, '--k', k.toFixed(2));
-      e.classList.toggle('si', k >= 1);
-    }
+    this.per.marca();
     /* doce veces por segundo parece igual de vivo y ahorra repintar unas letras enormes en cada fotograma */
     if ((this.tR -= dt) <= 0 || this.fin) {
       this.tR = 0.08;
       pon($('hT'), '', reloj(this.t));
     }
-    const k = j.lt / j.ltM,
-      rj = $('hR');
-    pon(rj, '--k', k.toFixed(3));
-    pon(rj, 'class', j.lento ? 'on' : k >= 1 ? 'si' : '');
-    pon($('hRs'), '', j.lt.toFixed(1).replace('.', ','));
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
   }
   /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase. */
@@ -1654,9 +1658,9 @@ class Partida {
     t.corta();
     for (const m of this.malos) if (m.ko) t.dibuja(m.c);
     if (this.extras) for (const c of this.extras) t.dibuja(c);
-    /* recién lanzado no lleva otro en la mano: aparece cuando el brazo vuelve atrás */
-    j.c.arma = this.lanza ? 'lanza' : this.bast > 0 && !(j.c.at > 0.55) ? 'baston' : null;
+    j.c.arma = this.per.arma();
     t.dibuja(j.c);
+    this.per.dibuja(dt * this.ts);
     this.loc?.dibuja?.(dt * this.ts);
     for (const l of this.restos) l.dibuja?.(dt * this.ts);
     for (const s of j.som) {
@@ -1664,16 +1668,17 @@ class Partida {
           this.somb ||
           (this.somb = new Cuerpo({
             jug: 1,
-            esc: 0.94,
+            tipo: this.quien,
+            esc: j.c.esc,
           })),
         k = (1 - s.t) * 0.9;
       s.j.forEach((p, i) => c.j[i].lerpVectors(p, _b.copy(s.j[0]), k));
       c.rag = {};
-      c.esc = 0.94 * (1 - k * 0.9);
+      c.esc = j.c.esc * (1 - k * 0.9);
       this.tropa.estela(c);
     }
     for (const b of this.balas) {
-      if (b.m) continue;
+      if (b.m || b.propia) continue;
       if (b.k === 'baston') {
         _y.copy(b.v).normalize().negate();
         this.ejeY(this.entrePasos(b.p, b.v, _a));

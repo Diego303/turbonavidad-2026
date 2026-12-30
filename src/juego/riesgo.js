@@ -21,6 +21,7 @@ import { CASA, VOCES } from './guion.js';
 import { REG, limpia } from './travesuras.js';
 import { PAC, PACTOS } from './pactos.js';
 import { deGolpe } from './cuenta.js';
+import { PERSONAJES, quienVale } from './personajes.js';
 import { REMATE, REMATES, remate } from './remates.js';
 import { ve } from './cuaderno.js';
 import { Senales } from '../mundo/senales.js';
@@ -114,6 +115,11 @@ const RIE = {
     rebote: 0.7,
     nevada: 1,
   },
+  /**
+   * Cuánta suerte dan a los objetos los golpes que no son limpios. Los que pillan a varios, la mitad: si no, cuantos más enemigos, más
+   * objetos saltarían por cada uno.
+   */
+  activa: { boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
   /** Los que repiten contacto: como mucho un golpe cada tantos segundos. */
   roce: { domino: 0.5, objeto: 0.5, reno: 0.45, trineo: 0.4, grito: 0.5, nevada: 0.5 },
   dMalo: {
@@ -195,8 +201,10 @@ const DIFICIL = {
  * Partida nueva. `equipo`: habilidad con la que se sale en la X, si se elige alguna. `noche`: cuál de las ocho, 0 si ninguna; todas son
  * en Ventisca. `tra`: travesuras puestas.
  */
-const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = null, { noche = 0, tra = [] } = {}) => ({
+const nuevaRiesgo = (dif = 'media', sem = (Math.random() * 1e6) | 0, equipo = null, { noche = 0, tra = [], per } = {}) => ({
   modo: 'riesgo',
+  /* con quién se juega */
+  per: quienVale(per),
   dif: noche ? 'dura' : dif,
   noche,
   tra: limpia(tra),
@@ -244,6 +252,11 @@ const gente = (r) => {
 };
 /** Con «Un solo bando», de cuáles puede ser la etapa: los que apoyan no valen solos. */
 const BANDOS = Object.keys(RIE.coste).filter((k) => !RIE.apoyo[k]);
+/** Los números de un personaje: los de Cardo y, encima, los suyos. */
+const numeros = (quien) => {
+  const { vida, vidaNiv, dano, danoNiv, regen, regenNiv } = RIE;
+  return { vida, vidaNiv, dano, danoNiv, regen, regenNiv, ...PERSONAJES[quien].num };
+};
 /** Definición de la etapa a partir del estado de la partida. */
 const defRiesgo = (R) => {
   const e = R.etapa,
@@ -303,6 +316,7 @@ class Riesgo {
   constructor(J) {
     this.J = J;
     this.R = J.run;
+    this.pj = numeros(J.quien);
     /* azar del director, aparte del mapa: misma semilla, misma partida mientras se juegue igual */
     this.r = rng(J.def.sem ^ 0x5bd1e995);
     this.rem = { k: null, n: 0, t: -99 }; // último remate, racha y cuándo fue
@@ -375,20 +389,20 @@ class Riesgo {
       l = this.R.nivel - 1,
       a = this.vidaM;
     this.vidaT =
-      (RIE.vida + RIE.vidaNiv * l + 25 * this.n('jengibre')) *
+      (this.pj.vida + this.pj.vidaNiv * l + 25 * this.n('jengibre')) *
       (this.hay('cristal') ? REG.cristal.vida : 1) *
       (this.pacto('cuernos') ? PAC.cuernos.vida : 1) *
       (this.pacto('plomo') ? PAC.plomo.vida : 1);
     this.vidaM = this.vidaT - this.mella;
     if (a && !sube) this.vida = Math.max(1, this.vida + this.vidaM - a);
     this.dano =
-      (RIE.dano + RIE.danoNiv * l) *
+      (this.pj.dano + this.pj.danoNiv * l) *
       (1 + 0.1 * this.n('polvoron')) *
       (1 + 0.2 * this.n('cuco')) *
       (this.hay('cristal') ? REG.cristal.dano : 1) *
       (this.pacto('cuernos') ? PAC.cuernos.dano : 1);
     this.crit = 0.03 + 0.1 * this.n('boton');
-    J.bastM = RIE.bastones;
+    J.bastM = J.per.bast;
     J.jug.ltM = JUG.lentoT + this.n('arena');
     if ((J.sinReloj = this.pacto('robado'))) {
       J.jug.lento = false;
@@ -418,7 +432,9 @@ class Riesgo {
   /** Vida que vuelve sola cada segundo. En Ventisca, menos. */
   get regen() {
     const C = RIE.caldo;
-    return (RIE.regen + RIE.regenNiv * (this.R.nivel - 1) + (this.tD > C.tras ? C.da * this.n('caldo') : 0)) * DIFICIL[this.R.dif].cura;
+    return (
+      (this.pj.regen + this.pj.regenNiv * (this.R.nivel - 1) + (this.tD > C.tras ? C.da * this.n('caldo') : 0)) * DIFICIL[this.R.dif].cura
+    );
   }
   /** Segundos que tarda en recargar la habilidad de la X. */
   get recarga() {
@@ -746,8 +762,13 @@ class Riesgo {
     if (como === 'torre') m.vida = 0;
     else {
       const k = como === 'patada' ? (1 + J.kPata / 8) * (1 + 0.3 * this.n('clavos')) : como === 'nevada' ? 1 + this.n('nevada') : 1,
-        d = this.dano * (RIE.golpe[como] ?? 2) * k;
-      this.hiere(m, d, deGolpe(J, m, como), { cad: DE_OBJETO[como] || DIRECTO, cab: como === 'cabeza', como });
+        d = this.dano * (J.per.fuerza(m, como) ?? RIE.golpe[como] ?? 2) * k;
+      this.hiere(m, d, deGolpe(J, m, como), {
+        cad: DE_OBJETO[como] || (como in RIE.activa ? PARTE[como] : DIRECTO),
+        cab: como === 'cabeza',
+        como,
+      });
+      J.per.acierta(m, como, d);
     }
     if (m.vida <= 0) return false;
     const pesa = m.jefe ? 0.06 : m.tipo === 'bruto' ? 0.55 : 1,
@@ -790,7 +811,7 @@ class Riesgo {
       m.duele?.(d);
       if (m.saco?.length && m.vida > 0) for (m.saldo += d; m.saco.length && m.saldo > m.cada; m.saldo -= m.cada) this.devuelve(m);
     }
-    if (cad && !cad.n && this.pacto('corona') && this.ef.suerte(PAC.corona.sale)) this.gana(PAC.corona.da, 0);
+    if (cad && !cad.n && this.pacto('corona') && this.ef.suerte(PAC.corona.sale, cad)) this.gana(PAC.corona.da, 0);
     this.num(m, d, espera ? 'gu' : c || cab ? 'cr' : '');
     /* venga de donde venga el daño, él y los de al lado dejan de estar tranquilos en el acto */
     if (m.est !== 'caza' && !m.jefe) m.alerta();
@@ -1114,7 +1135,7 @@ class Riesgo {
     J.def.turnos = Math.min(8, 3 + Math.floor(this.coef * 0.7));
     this.fri -= dt;
     this.tur -= dt;
-    J.kVel = (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1) * (this.pacto('plomo') ? PAC.plomo.vel : 1);
+    J.kVel = J.per.vel * (1 + 0.12 * this.n('zapas')) * az * (this.fri > 0 ? 0.6 : 1) * (this.pacto('plomo') ? PAC.plomo.vel : 1);
     this.pasoLoca(dt);
     if (!fuera) {
       this.pasoPactos(dt);
@@ -1231,6 +1252,8 @@ const LEVE = new Set(['baston', 'bola', 'duende', 'rebote']);
 const CERO = v3();
 /** El golpe de Cardo: de aquí salen todas las cadenas. */
 const DIRECTO = Object.freeze({ n: 0, ya: [] });
+/** Los que solo activan en parte. */
+const PARTE = Object.fromEntries(Object.entries(RIE.activa).map(([k, a]) => [k, Object.freeze({ n: 0, ya: [], a })]));
 /** Golpes que dan los propios objetos: ya van un salto adelante. */
 const DE_OBJETO = { rebote: Object.freeze({ n: 1, ya: ['caramelo'] }), nevada: Object.freeze({ n: 1, ya: ['nevada'] }) };
 const BRASA = [8, 3, 0.6],
@@ -1269,9 +1292,9 @@ const RIESGO = {
   },
   baja: (J, m, como) => J.rie.baja(m, como),
   remate: (J, m, como) => J.rie.remata(m, como),
-  lanza: (J, d) => J.rie.ef.repuesto(d),
   guia: (J) => J.rie.guia(),
   refuerzo: (J) => J.rie.refuerzo(),
+  lanza: (J, d) => J.rie.ef.repuesto(d),
   patea(J, d, ya) {
     J.rie.ef.patea(d, ya);
     return J.rie.cosas.patea(d, ya);
@@ -1292,4 +1315,4 @@ const RIESGO = {
 /** La tienda es la misma misión en otro sitio. */
 const TIENDA = { ...RIESGO, t: 'La tienda', plano: 'tienda' };
 
-export { DIFICIL, ELITE, FRIO, RIE, RIESGO, Riesgo, TIENDA, defDe, defRiesgo, defTienda, elites, nuevaRiesgo, pideXp };
+export { DIFICIL, ELITE, FRIO, RIE, RIESGO, Riesgo, TIENDA, defDe, defRiesgo, defTienda, elites, nuevaRiesgo, numeros, pideXp };

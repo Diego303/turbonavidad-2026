@@ -260,7 +260,7 @@ test('cuerda elástica: enganchar hace daño, también a quien no se puede traer
   da(j, 'elastico');
   j.gancho.q = { t: 'malo', o: m, pesa: true, p: () => m.ojo(v3()) };
   j.gancho.tp.copy(m.b.p);
-  j.gancho.agarra(o);
+  conAzar(0.5, () => j.gancho.agarra(o)); // sin críticos
   cerca(v - m.vida, r.dano * 2);
 });
 

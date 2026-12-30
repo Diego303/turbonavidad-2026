@@ -6,7 +6,7 @@
  *   engancha(m)                  al agarrar a alguien con el gancho
  *   paso(dt)                     lo que sigue en marcha: fuego, sangre, hielo, cohetes, estrellas, migas, ayudantes y aliados
  * Cadenas: lo que pega un objeto (`Riesgo.sec`) puede activar otro. `cad` dice por dónde va: `n`, saltos que lleva, y `ya`, qué objetos
- * han salido. Acaban siempre: cada salto tiene menos suerte, son tres como mucho y ninguno se repite. El fuego no lleva `cad`: no encadena.
+ * han salido. `a`, si está, dice qué parte de la suerte da ese golpe. Acaban siempre: cada salto tiene menos suerte, son tres como mucho y ninguno se repite. El fuego no lleva `cad`: no encadena.
  */
 import { Aliados } from '../actores/aliados.js';
 import { Cuerpo } from '../actores/cuerpo.js';
@@ -61,9 +61,9 @@ class Efectos {
     this.gua = new Set(); // enemigos con golpes guardados
     this.ali = new Aliados(this);
   }
-  /** Toda la suerte de los objetos pasa por aquí. */
+  /** Toda la suerte de los objetos pasa por aquí. `cad.a`: parte que activa ese golpe, si no es limpio. */
   suerte(p, cad) {
-    const k = p * EFE.cadena.k ** (cad?.n || 0);
+    const k = p * EFE.cadena.k ** (cad?.n || 0) * (cad?.a ?? 1);
     for (let i = this.rie.n('decimo'); i >= 0; i--) if (Math.random() < k) return true;
     return false;
   }
@@ -88,7 +88,7 @@ class Efectos {
       r = this.rie,
       n = (k) => (cad.ya.includes(k) ? 0 : r.n(k)),
       va = (k, p) => n(k) && this.suerte(p, cad);
-    r.cura(EFE.ponche * n('ponche') * EFE.cadena.k ** cad.n);
+    r.cura(EFE.ponche * n('ponche') * EFE.cadena.k ** cad.n * (cad.a ?? 1));
     if (va('cerilla', 0.15 * n('cerilla'))) this.prende(m, Math.max(1, 0.15 * n('cerilla')), 'cerilla');
     if (va('acebo', EFE.sangra.p * n('acebo'))) {
       m.san ??= { n: 0, t: 0, s: EFE.sangra.cada };
@@ -197,19 +197,13 @@ class Efectos {
         .sub(o)
         .normalize();
     S.rebota();
-    J.luego(0.02, () => J.bala('baston', o, d.multiplyScalar(EFE.rebote.vel), J, { eco: 1, como: 'rebote', sal: n - 1, ya: [m] }));
+    J.luego(0.02, () => J.per.rebote(o, d, { eco: 1, como: 'rebote', sal: n - 1, ya: [m] }));
   }
   /** Bastón de repuesto: a veces sale otro detrás. Con cinco copias, siempre; a partir de ahí, a veces salen tres. */
   repuesto(d) {
     const J = this.J,
       p = EFE.repuesto * this.rie.n('baston');
-    for (let i = Math.floor(p) + (p % 1 && this.suerte(p % 1) ? 1 : 0); i > 0; i--)
-      J.luego(0.08 * i, () => {
-        const b = J.jug.b.p,
-          o = v3(b.x + d.x * 0.3, b.y + 1.05, b.z + d.z * 0.3);
-        J.bala('baston', o, J.apuntaA(o, d, 34, 0.13, 46).multiplyScalar(46), J, { eco: 1, como: 'baston' });
-        S.lanza();
-      });
+    for (let i = Math.floor(p) + (p % 1 && this.suerte(p % 1) ? 1 : 0); i > 0; i--) J.luego(0.08 * i, () => J.vivo && J.per.repite(d));
   }
   /** Una patada más, acierte o no. `h`: la lista de pateados, que es otra en cada patada. */
   patea(d, h) {

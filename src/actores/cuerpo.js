@@ -41,7 +41,7 @@ class Cuerpo {
     this.esc = o.esc || 1;
     this.jug = !!o.jug;
     /* traje y proporciones: solo dibujo */
-    this.tipo = o.jug ? 'cardo' : o.tipo || 'tira';
+    this.tipo = o.tipo || (o.jug ? 'cardo' : 'tira');
     this.f = FORMAS[this.tipo] || FORMAS.tira;
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;

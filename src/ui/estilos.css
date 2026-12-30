@@ -714,13 +714,38 @@ kbd {
   border-radius: min(var(--radio), 12px);
   background: linear-gradient(0deg, var(--ac) calc(var(--k, 1) * 100%), var(--fondo) 0);
 }
+/* en Riesgo la Q es una casilla como las demás, con su dibujo */
+.riesgo #hR {
+  width: 54px;
+  height: 54px;
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  background: linear-gradient(0deg, var(--ac) calc(var(--k, 1) * 100%), var(--fondo) 0);
+}
+.riesgo #hR::before {
+  display: none;
+}
+.riesgo #hR.on {
+  transform: scale(1.12);
+  margin-right: 6px;
+}
+/* cargas de la E y lo que queda de la Q */
+#hG b,
+.riesgo #hR b {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  font: var(--peso) 17px/1 var(--f);
+}
+.riesgo #hR svg,
 #hG svg,
 #hO svg {
   width: 100%;
   height: 100%;
   padding: 4px;
 }
-#hG:not(.si) svg {
+#hG:not(.si) svg,
+.riesgo #hR:not(.si, .on) svg {
   opacity: 0.55;
 }
 #hO div {
@@ -1829,7 +1854,11 @@ input[type='checkbox'] {
 [data-estilo='comic'] #tip b {
   color: #c4161f;
 }
-[data-estilo='comic'] #hG:not(.si) {
+[data-estilo='comic'] .riesgo #hR {
+  box-shadow: none;
+}
+[data-estilo='comic'] #hG:not(.si),
+[data-estilo='comic'] .riesgo #hR:not(.si, .on) {
   background: linear-gradient(0deg, #c9c2b0 calc(var(--k, 1) * 100%), #fffdf4 0);
 }
 [data-estilo='comic'] .car {

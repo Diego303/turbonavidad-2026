@@ -137,6 +137,18 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
 
+### Personajes y mapas
+
+Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
+
+- [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
+- [ ] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
+- [ ] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
+- [ ] Skup, el sapo de los venenos
+- [ ] Lord Chupón, el que vive de la sangre
+- [ ] Tragaperras, el de las monedas
+- [ ] Seis mapas para las etapas de Riesgo
+
 ## Fase 5. Lanzamiento
 
 - [x] Aprendizaje con carteles en la nieve: cuatro en el nivel 1, dos en el 2 y uno en el 3

@@ -48,9 +48,15 @@ const GOLPE = {
   rebote: 'caramelo',
   nevada: 'nevada',
 };
-/** De quién es un golpe a `m`. Un cuerpo que arrastra el gancho también cuenta como dominó, y en la cabeza dan el bastón y las brasas. */
+/** De quién es un golpe a `m`. El de cerca, y lo que venga de él, lleva el nombre que le da cada personaje. Un cuerpo que arrastra el gancho también cuenta como dominó, y en la cabeza dan el bastón y las brasas. */
 const deGolpe = (J, m, como) =>
-  como === 'domino' && J.gancho.est === 'trae' ? 'gancho' : como === 'cabeza' ? GOLPE[m.por?.k] || 'palo' : GOLPE[como] || 'loca';
+  como === 'domino' && J.gancho.est === 'trae'
+    ? 'gancho'
+    : como === 'cabeza'
+      ? GOLPE[m.por?.k] || 'palo'
+      : GOLPE[como] === 'pata'
+        ? J.per.d.golpe.de
+        : GOLPE[como] || 'loca';
 /** Los `n` que más han pegado, de más a menos, y el resto junto: [{ k, n, i, c, d, p }]. `p` es sobre el primero. */
 function reparto(por, n = 7) {
   const l = Object.entries(por)

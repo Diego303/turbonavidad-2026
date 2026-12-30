@@ -366,7 +366,7 @@ function finRie(j) {
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
 function otraVez() {
-  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false, { noche: RUN.noche, tra: RUN.tra });
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false, { noche: RUN.noche, tra: RUN.tra, per: RUN.per });
   arranca(false);
 }
 function resultado(j) {

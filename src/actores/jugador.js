@@ -28,7 +28,7 @@ class Jugador {
     this.b = { p: v3(x, J.w.piso(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
     this.pp = this.b.p.clone();
     this.yaw = this.py = yaw;
-    this.c = new Cuerpo({ jug: 1, esc: 0.94, arma: 'baston' });
+    this.c = new Cuerpo({ jug: 1, tipo: J.quien, esc: 0.94 });
     this.c.p.copy(this.b.p);
     this.agachado = false;
     this.dash = 0;
@@ -36,7 +36,8 @@ class Jugador {
     /* fintas de más: cuántas quedan, cuántas caben y lo que falta para la siguiente */
     this.fx = this.fxM = this.fxT = 0;
     this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
-    this.patT = 0;
+    this.patT = 0; // lo que queda del golpe de cerca, y cuánto dura entero
+    this.patD = 0.34;
     this.atT = 0; // lo que queda del gesto de lanzar, y cuánto dura entero
     this.atD = 0.3;
     this.tira = false; // detrás de este va otro
@@ -222,7 +223,7 @@ class Jugador {
     c.agacha = amor(c.agacha, ag ?? (this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0), 16, dt);
     c.sigue = this.tira;
     c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / this.atD) : this.tira && c.at > 0 ? 1e-3 : 0;
-    c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / 0.34) : 0;
+    c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / this.patD) : 0;
     c.apunta = amor(c.apunta, this.J.lanza > 0 ? 1 : 0, 12, dt);
     c.posa(dt, this.J.w);
   }
