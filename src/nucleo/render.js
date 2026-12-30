@@ -291,7 +291,16 @@ const render = (() => {
         q.material = m;
         R.compile(sc, oc);
       }
-      const mira = () => (R.info.programs.every((p) => p.isReady()) ? listo() : setTimeout(mira, 12));
+      const mira = () => {
+        if (!R.info.programs.every((p) => p.isReady())) return setTimeout(mira, 12);
+        /* Three pregunta por las variables de cada programa la primera vez que lo dibuja, y espera a la gráfica unos 40 ms:
+           sin esto, el primer derribo o la primera explosión daban un tirón */
+        for (const p of R.info.programs) {
+          p.getUniforms();
+          p.getAttributes();
+        }
+        listo();
+      };
       mira();
     },
     /** Suelta un material, menos el último que use cada programa: sin ninguno, WebGL lo borra y al repetir hay que compilarlo otra vez. */

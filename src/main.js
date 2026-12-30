@@ -76,15 +76,21 @@ function escala() {
 }
 /** Hace `f` cuando sobre tiempo entre fotogramas. */
 const ocio = (f) => (window.requestIdleCallback ? requestIdleCallback(f) : setTimeout(f, 80));
+/** Los personajes que falten se modelan en ratos libres, pero nunca jugando: solo Krampus son 40 ms. Los del nivel ya están. */
+let modela = false;
+function resto() {
+  modela = true;
+  if (ENT.jugando()) setTimeout(resto, 500);
+  else if (adelanta()) ocio(resto);
+  else modela = false;
+}
 /** Lo recién montado ya se puede dibujar. */
 function lista() {
   document.body.classList.remove('prep');
   cargando = false;
   ritmo.limpia();
   ta = performance.now();
-  ocio(function mas() {
-    if (adelanta()) ocio(mas);
-  });
+  if (!modela) ocio(resto);
 }
 
 function limpia() {
