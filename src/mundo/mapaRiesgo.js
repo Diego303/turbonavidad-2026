@@ -8,6 +8,7 @@ import { CELDA, celda, patrulla, vigias } from './celdas.js';
 import { arbolon, bidon, farola, fuente, luces, muneco, petardos, pieza, pisadas, reloje, valla } from './piezas.js';
 import { CIL } from './geo.js';
 import { CASTILLO } from './mapas/castillo.js';
+import { CIUDAD } from './mapas/ciudad.js';
 import { LUNA } from './mapas/luna.js';
 import { TANQUES } from './mapas/tanques.js';
 import { crateres } from './mapas/obra.js';
@@ -19,7 +20,7 @@ const BORDE = 53;
 /**
  * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página.
  * Un mapa de otro sitio puede traer, además: `celdas` (cómo se levanta cada una), `hito(w, r)`, `amb` (luz, suelo y partículas, `ponEstilo`),
- * `mancha(n, x, z)` (dónde hay segundo suelo), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
+ * `alto(n, x, z, k, b)` (el relieve: `k` sube del centro hacia fuera y `b`, pasado el borde), `mancha(n, x, z)` (dónde hay segundo suelo), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
  * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca` y `nevado` (si hay muñecos).
  */
 const NEVADOS = [
@@ -34,7 +35,7 @@ const NEVADOS = [
   { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
   { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
 ];
-const OTROS = [TANQUES, CASTILLO, LUNA];
+const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD];
 const TEMAS = [...NEVADOS, ...OTROS];
 /**
  * Dónde se juega cada etapa: se turnan los de nieve y los demás, cada grupo barajado con la semilla. No se repite ninguno hasta verlos todos.
@@ -69,6 +70,7 @@ function mapaRiesgo(J, d) {
     h = (x, z) => {
       const k = suave(8, 22, hyp(x, z)),
         b = suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z)));
+      if (tema.alto) return tema.alto(n, x, z, k, b) + (hoyo ? hoyo(x, z) : 0);
       let y = k && (n.fbm(x * 0.028, z * 0.028, 3) * 2 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 2.2) * k;
       if (b) y += b * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 9);
       if (hoyo) y += hoyo(x, z);

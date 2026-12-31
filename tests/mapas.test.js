@@ -1,0 +1,111 @@
+/** Los mapas de Riesgo que no son de nieve (`mundo/mapas/`): que se pueda jugar en todos y lo propio de cada uno. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { conSemilla, alcanza, anda, junto, montaRiesgo, palanca } from './ayuda.js';
+import { v3 } from '../src/nucleo/util.js';
+import { crea } from '../src/actores/especiales.js';
+import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
+import { BORDE, OTROS } from '../src/mundo/mapaRiesgo.js';
+import { COCHE } from '../src/mundo/mapas/ciudad.js';
+
+const DE = v3(1, 0, 0);
+
+for (const { n: mapa } of OTROS)
+  test(`${mapa}: se llega a todo y no falta nada`, () => {
+    for (const [e, sem] of [
+      [1, 4],
+      [2, 19],
+      [3, 733],
+      [4, 90210],
+    ]) {
+      const j = montaRiesgo(e, sem, 'media', { mapa }),
+        p = j.jug.b.p,
+        ve = alcanza(j.w, p.x, p.z),
+        id = `etapa ${e}, semilla ${sem}`,
+        hay = (k) => j.plan.filter((q) => q[0] === k).length;
+      assert.equal(j.def.nom, mapa);
+      assert.ok(j.w.libre(p.x, p.z, 0.4), `${id}: se nace dentro de algo`);
+      for (const [k, x, z] of j.plan) {
+        let ok = false;
+        for (let a = 0; a < 16 && !ok; a++) ok = ve(x + Math.cos(a / 2.55) * 3, z + Math.sin(a / 2.55) * 3);
+        assert.ok(ok, `${id}: ${k} encerrado`);
+      }
+      for (const m of j.malos) if (m.tipo !== 'vigia') assert.ok(ve(m.b.p.x, m.b.p.z), `${id}: ${m.tipo} encerrado`);
+      assert.equal(hay('totem'), e % 2 ? 0 : 3, id);
+      assert.ok(hay('cofre') >= 4 && hay('equipo') >= 1 && hay('puesto') === 1 && hay('tarro') >= 5, `${id}: faltan cosas`);
+      /* con lo que se lanza y se rompe, que es media pelea */
+      assert.ok(j.sueltos.filter((s) => s.tipo === 'cajon').length >= 12, `${id}: sin cajones`);
+      assert.ok(j.sueltos.filter((s) => s.tipo === 'petardo').length >= 3, `${id}: sin petardos`);
+    }
+  });
+
+for (const { n: mapa } of OTROS)
+  test(`${mapa}: con enemigos y jefe, nadie se sale ni se atasca nada`, () =>
+    conSemilla(7, () => {
+      const j = montaRiesgo(1, 21, 'media', { mapa }),
+        r = j.rie,
+        [b] = r.cosas.de('baliza'),
+        p = j.jug.b.p;
+      j.pupa = () => {};
+      junto(j, b.p, 5);
+      r.enciende(b);
+      for (const m of j.malos) m.alerta();
+      const a = p.clone();
+      anda(j, 12, (i) => {
+        /* da vueltas al hito del jefe y va pegando */
+        palanca(j, b.p.x + Math.cos(i / 160) * 9, b.p.z + Math.sin(i / 160) * 9);
+        if (i % 60 === 0) j.patea(DE.clone());
+        for (const m of j.malos) if (!m.ko) assert.ok(Math.max(Math.abs(m.b.p.x), Math.abs(m.b.p.z)) < BORDE + 1, `${m.tipo} fuera`);
+      });
+      palanca(j);
+      assert.ok(r.jefes.length && p.distanceTo(a) > 1);
+      assert.ok(
+        j.malos.some((m) => !m.ko && m.b.p.distanceTo(p) < 22),
+        'llegan hasta él',
+      );
+    }));
+
+test('en la Luna, a quien sale volando le cuesta más caer, y la gravedad vuelve a ser la de allí', () => {
+  const vuela = (mapa) =>
+    conSemilla(5, () => {
+      const j = montaRiesgo(1, 12, 'media', { mapa }),
+        m = crea(j, j.jug.b.p.x + 1, j.jug.b.p.z, 'tira');
+      m.c.suelta(DE, 7, 6);
+      let t = 0;
+      const h = () => m.c.j[0].y - j.w.h(m.c.j[0].x, m.c.j[0].z);
+      for (let i = 0; i < 260; i++) {
+        m.c.verlet(j.w, 1 / 60);
+        if (h() > 0.6) t = i / 60;
+      }
+      assert.ok(h() < 0.6, `${mapa}: se queda en el aire`);
+      return t;
+    });
+  assert.ok(vuela('La Luna') > vuela('El pueblo') * 1.4);
+
+  const j = montaRiesgo(1, 12, 'media', { mapa: 'La Luna' });
+  assert.equal(j.w.g, j.w.peso);
+  j.rie.R.equipo = 'gravedad';
+  ponLoc(j, 'gravedad');
+  usaLoc(j);
+  assert.ok(j.w.g < 0.1);
+  quitaLoc(j);
+  assert.equal(j.w.g, j.w.peso);
+});
+
+test('en la ciudad, un golpe hace saltar la alarma de un coche y acuden los que lo oyen', () =>
+  conSemilla(9, () => {
+    const j = montaRiesgo(1, 12, 'media', { mapa: 'La ciudad' }),
+      c = j.vivos[0],
+      m = crea(j, c.p.x + 9, c.p.z, 'tira'),
+      l = crea(j, c.p.x + (c.p.x > 0 ? -1 : 1) * (COCHE.oye + 9), c.p.z, 'tira');
+    assert.ok(j.vivos.length >= 4, 'hay coches');
+    j.jug.b.p.set(-400, 0, -400);
+    assert.notEqual(m.est, 'caza');
+    assert.notEqual(c.golpe(DE), false);
+    assert.equal(c.golpe(DE), false, 'mientras suena, pegarle no cuenta');
+    c.act(1 / 120);
+    assert.equal(m.est, 'caza');
+    assert.notEqual(l.est, 'caza');
+    for (let i = 0; i < COCHE.dura * 120 + 2; i++) c.act(1 / 120);
+    assert.notEqual(c.golpe(DE), false, 'al callarse, vuelve a valer');
+  }));

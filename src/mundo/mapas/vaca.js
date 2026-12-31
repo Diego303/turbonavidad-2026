@@ -15,12 +15,13 @@ const PI = Math.PI,
   /** Dónde va el cuello respecto a los pies. */
   CUELLO = [0, 1.22, 0.72];
 
-/** `v`: cuál de los tres pelos. `casco`: de paseo espacial. Devuelve [cuerpo, cabeza]. */
-function vaca(sem = 1, { v = 0, casco = false } = {}) {
+/** `v`: cuál de los tres pelos. `casco`: de paseo espacial. `todo`: de un solo color, como una estatua. Devuelve [cuerpo, cabeza]. */
+function vaca(sem = 1, { v = 0, casco = false, todo } = {}) {
   const r = rng(sem),
     [a, b] = PELO[v % 3],
     L = new Lote(),
     C = new Lote();
+  if (todo) for (const q of [L, C]) q.add = (g, m) => Lote.prototype.add.call(q, g, m, todo);
   L.add(CAJA(0.86, 0.82, 1.62, 0.3), M4(0, 1, 0), a).add(CAJA(0.7, 0.4, 0.6, 0.18), M4(0, 1.26, 0.5), a);
   /* manchas: discos hundidos en el lomo y los costados */
   for (const [x, y, z, sx, sy, sz] of [

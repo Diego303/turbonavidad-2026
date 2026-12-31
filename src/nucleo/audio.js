@@ -406,6 +406,15 @@ const S = {
     ton(2100, 0.05, 0.05, 'triangle', 1500, 0, 0.05);
     rui(0.05, 0.08, 2600, 'bandpass', 4200, 0, 0.03, 2);
   },
+  /** Golpe en una chapa hueca. */
+  chapa() {
+    rui(0.16, 0.3, 900, 'bandpass', 300, 0, 0.1, 2);
+    ton(150, 0.22, 0.2, 'triangle', 90, 0, 0.1);
+  },
+  /** Alarma de coche: dos notas que se turnan. */
+  claxon(n) {
+    for (const f of [n ? 466 : 392, n ? 587 : 494]) ton(f, 0.3, 0.05, 'square', 0, 0, 0.12);
+  },
   tintin() {
     ton(2637, 0.09, 0.03, 'sine', 0, 0, 0.12);
     ton(3520, 0.07, 0.02, 'sine', 0, 0.05, 0.12);

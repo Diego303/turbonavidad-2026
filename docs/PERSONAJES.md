@@ -88,7 +88,7 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 - [x] El campo de tanques
 - [x] El castillo embrujado
 - [x] La Luna
-- [ ] La ciudad
+- [x] La ciudad
 - [ ] La vaquería
 - [ ] La playa del naufragio
 
@@ -100,7 +100,7 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 4. **Construcciones:** con `Obra`, que coloca por su centro y su giro, y los lotes de siempre. Dentro de ±5 m, para que los pasillos queden libres. Nada de más de unos 6 m: la cámara tiene que ver detrás.
 5. **Árboles:** tres formas en `flora.js`. **Borde:** `cerca`, con `alLargo`, que ya cierra el paso.
 6. Al menos 12 cajones y algo que tape a media altura. `cajones` en casi todas las celdas: es lo que se lanza.
-7. `tests/riesgo.test.js` recorre todos los de `OTROS`: que se llegue a todo y no falte nada. Unos 350 000 triángulos fijos, como el pueblo.
+7. `tests/mapas.test.js` recorre todos los de `OTROS`: que se llegue a todo y no falte nada. Unos 350 000 triángulos fijos, como el pueblo.
 8. Para verlo: `__t.riesgo('media', 12, false, { mapa: 'El campo de tanques' })`.
 
 ## Flecos de Skup
