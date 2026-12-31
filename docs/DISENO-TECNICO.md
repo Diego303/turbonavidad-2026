@@ -513,14 +513,15 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 
 Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, pantalla de 1920×1080 al 125 %:
 
-| Qué                                         | Valor                                                                               |
-| ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Menú en pantalla, primera vez               | 0,6 s                                                                               |
-| Plaza en 3D detrás del menú, primera vez    | 2 a 3 s                                                                             |
-| Niveles 1, 3 y 8                            | 63 a 81 fotogramas por segundo, resolución al 75-87 %                               |
-| Riesgo de Nieve, con 11 a 27 enemigos vivos | 58 a 74, al 87-100 %                                                                |
-| Plaza del título                            | 55, al 75 %                                                                         |
-| Al entrar en un nivel                       | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
+| Qué                                                      | Valor                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Menú en pantalla, primera vez                            | 0,6 s                                                                               |
+| Plaza en 3D detrás del menú, primera vez                 | 2 a 3 s                                                                             |
+| Niveles 1, 3 y 8                                         | 63 a 81 fotogramas por segundo, resolución al 75-87 %                               |
+| Riesgo de Nieve, con 11 a 27 enemigos vivos              | 58 a 74, al 87-100 %                                                                |
+| Pueblo y los seis mapas nuevos, 26 enemigos y 20 objetos | 48 a 57, al 100 %. El que más pesa, la ciudad                                       |
+| Plaza del título                                         | 55, al 75 %                                                                         |
+| Al entrar en un nivel                                    | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
 
 Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
