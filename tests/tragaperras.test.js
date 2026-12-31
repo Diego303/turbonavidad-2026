@@ -68,7 +68,7 @@ const X = v3(1, 0, 0),
     return m;
   };
 
-test('calderilla: 0,6 de golpe, cae al lado y se recoge al pasar', () => {
+test('calderilla: 0,75 de golpe, bota hacia él y se recoge al pasar', () => {
   const { j, h, m, p } = mesa([[7, 0]]);
   conAzar(0.99, () => {
     cerca(
@@ -83,7 +83,8 @@ test('calderilla: 0,6 de golpe, cae al lado y se recoge al pasar', () => {
   assert.equal(h.bol, TRAGA.bolsa - 1);
   assert.equal(h.mon.length, 1);
   assert.equal(h.mon[0].est, 'suelo');
-  assert.ok(h.mon[0].b.distanceTo(m[0].b.p) < 3);
+  assert.ok(h.mon[0].b.distanceTo(m[0].b.p) < TRAGA.moneda.bota + 0.8);
+  assert.ok(h.mon[0].b.distanceTo(p) < m[0].b.p.distanceTo(p) - 1.5, 'se queda a sus pies');
   p.x = h.mon[0].b.x - 0.6;
   p.z = h.mon[0].b.z;
   anda(j, 0.05);

@@ -11,7 +11,7 @@ import { Veneno } from './veneno.js';
 
 const SKUP = {
   /** Escupitajo: segundos en el aire, radio, daño, ritmo y alcance. */
-  baba: { vuela: 0.45, r: 1.6, d: 0.7, cada: 0.5, lejos: 17 },
+  baba: { vuela: 0.45, r: 1.6, d: 1, cada: 0.5, lejos: 17 },
   salto: { lejos: 15, t: 0.75, cd: 3.5, alto: 5.4, r: 2.4, min: 3 },
   /** Lo que se le escapa al saltar. */
   nube: { r: 2.2, t: 3 },

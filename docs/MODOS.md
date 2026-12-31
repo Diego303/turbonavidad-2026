@@ -123,8 +123,8 @@ Lo de siempre: bastones, patada y gancho. En Riesgo cambia la Q.
 
 Sapo mercenario. Pega poco de golpe y mucho con el tiempo: lo suyo son los grupos. 120 de vida, más 35 por nivel.
 
-- **Veneno.** De 1 a 5 dosis; cada una hace 0,2 × base por segundo durante 5 s, y una nueva renueva el tiempo de todas. Quien cae pasa la mitad de las suyas, redondeando hacia abajo, a los 3 más cercanos en 5 m. Con 3 dosis o más, tose cada 2 s y contagia una a un sano. Sin nadie que lo alimente, se apaga solo.
-- **Escupitajo (clic).** Vuela 0,45 s y cae en 1,6 m a la redonda: 0,7 × base y 1 dosis, cada 0,5 s. Un aro marca dónde. Contra una casa, cae al pie.
+- **Veneno.** De 1 a 5 dosis; cada una hace 0,28 × base por segundo durante 5 s, y una nueva renueva el tiempo de todas. Quien cae pasa la mitad de las suyas, redondeando hacia abajo, a los 3 más cercanos en 5 m. Con 3 dosis o más, tose cada 2 s y contagia una a un sano. Sin nadie que lo alimente, se apaga solo.
+- **Escupitajo (clic).** Vuela 0,45 s y cae en 1,6 m a la redonda: 1 × base y 1 dosis, cada 0,5 s. Un aro marca dónde. Contra una casa, cae al pie.
 - **Charco.** Tres escupitajos cerca en 4 s, den o no a alguien. Dura 10 s y pone 1 dosis cada 1,5 s, hasta 3. Tres charcos como mucho.
 - **Garra.** 1,8 × base, más un 25 % por dosis. Empuja poco. Las brasas que devuelve envenenan.
 - **Salto (E).** Hasta 15 m en 0,75 s, por encima de todo y sin que nada le dé. Recarga: 3,5 s. Sin teclas, va hacia el ratón. Deja una nube que dura 3 s y pone 1 dosis; al caer, otra. Si donde cae no se puede estar, se queda más corto.
@@ -149,9 +149,9 @@ Aristócrata a vapor. Va de uno en uno: pinchar, arrastrar y morder. 130 de vida
 
 Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 100 de vida, más 29 por nivel: el más frágil. Corre un 10 % más que Cardo.
 
-- **Las monedas.** Son 12 y nunca se pierden: lo que tira se queda en el suelo, junto a lo que golpea, y se recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
+- **Las monedas.** Son 12 y nunca se pierden: la que da en alguien bota 3 m hacia él y se queda en el suelo hasta que la recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
 - **Carrerilla.** Cada empujón y cada rebote suman 1, hasta 5, durante 2,5 s. Cada una da un 4 % de velocidad y un 8 % de daño. Un golpe le quita 2.
-- **Calderilla (clic).** 0,6 × base, a 14 m como mucho, cada 0,15 s.
+- **Calderilla (clic).** 0,75 × base, a 14 m como mucho, cada 0,15 s.
 - **Empujón (E).** La regla de peso de Cardo, al revés: él empuja. Suelta una moneda y sale 9 m hacia donde se mueve; 14 m si tiene detrás una pared o a alguien que pese. A los ligeros de detrás los lanza al otro lado, y contra una pared se hacen daño. En vuelo nada le da. 2 cargas, 3 s cada una.
 - **Rebote.** Si acaba el Empujón sobre una moneda suya, la recoge y recupera la carga. El rumbo se corrige hacia la que esté a mano, que lleva un aro blanco.
 - **Riñonazo.** 1,2 × base, más 0,12 por moneda en la riñonera. Llena manda lejos; vacía, apenas empuja.

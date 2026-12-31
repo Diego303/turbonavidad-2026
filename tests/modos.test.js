@@ -282,6 +282,7 @@ test('Tragaperras: lo que dice MODOS.md es lo que hace', () => {
     co = (n) => String(n).replace('.', ',');
   dice(`${N.vida} de vida, más ${N.vidaNiv} por nivel: el más frágil. Corre un ${Math.round((TRAGA.corre - 1) * 100)} % más que Cardo`);
   dice(`Son ${TRAGA.bolsa} y nunca se pierden`);
+  dice(`la que da en alguien bota ${M.bota} m hacia él`);
   dice(`vuelve sola a los ${TRAGA.vuelve} s`);
   dice(
     `suman 1, hasta ${C.tope}, durante ${co(C.t)} s. Cada una da un ${C.vel * 100} % de velocidad y un ${C.d * 100} % de daño. Un golpe le quita ${C.quita}`,

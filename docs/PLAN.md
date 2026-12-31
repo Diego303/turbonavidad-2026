@@ -143,7 +143,7 @@ Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco hab
 
 Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
 
-**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje o un mapa nuevos y los flecos de Skup. Está todo menos probarlo con mando y en un móvil de verdad.
+**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje o un mapa nuevos y los flecos de Skup. Está todo hecho menos los tres puntos sin marcar de esta lista.
 
 - [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
 - [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
@@ -154,7 +154,11 @@ Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su
 - [x] Tragaperras, el de las monedas
 - [x] El cabr*n de las ocas, el que no pega: manda
 - [x] Seis mapas para las etapas de Riesgo: tanques, castillo, Luna, ciudad, vaquería y playa
-- [x] Balance de los cuatro con un jugador automático, fichas en el cuaderno y repaso de documentos
+- [x] Balance de los cinco con un jugador automático, fichas en el cuaderno y repaso de documentos
+- [x] Tragaperras y Skup, reajustados: las monedas botan hacia él y el veneno pega más
+- [x] Los enemigos rodean los muretes en vez de quedarse empujándolos
+- [ ] Volver a medir los fps en ventana real: lo último medido es de antes de que los enemigos rodeen los muretes
+- [ ] Mirar un rincón de La ciudad: semilla 35007, etapa 5, en (44.4, 43.7) camino de la cúpula de (29, 43.5). El jugador automático se quedó ahí una vez y falta saber si a una persona le pasaría
 - [ ] Probar los personajes nuevos con mando y en un móvil de verdad
 
 ## Fase 5. Lanzamiento

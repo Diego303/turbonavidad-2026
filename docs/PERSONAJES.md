@@ -66,43 +66,46 @@ Aros, discos, hilos y gotas sobre la cabeza están en `heroes/pinceles.js` y los
 
 Previsto en el diseño, sin fallos ni esquivas:
 
-| Enemigo      | Cardo          | Chupón | Tragaperras |
-| ------------ | -------------- | ------ | ----------- |
-| Guardia (42) | 0,2 s          | 0,5 s  | 0,5 s       |
-| Bruto (170)  | 0,6 s          | 1,2 s  | 1,3 s       |
-| Jefe (760)   | De 5,2 a 7,7 s | 6,7 s  | 6,6 s       |
+| Enemigo      | Cardo          | Chupón | Tragaperras | Ocas  |
+| ------------ | -------------- | ------ | ----------- | ----- |
+| Guardia (42) | 0,2 s          | 0,5 s  | 0,5 s       | 0,8 s |
+| Bruto (170)  | 0,6 s          | 1,2 s  | 1,3 s       | 1,8 s |
+| Jefe (760)   | De 5,2 a 7,7 s | 6,7 s  | 6,6 s       | 5,9 s |
 
 Medido con las reglas del juego: enemigos quietos, sin objetos, nivel 1. «Lejos» es a 8 m y solo con el clic; «cerca», pegado y con el clic y el golpe:
 
-| Enemigo            | Cardo           | Skup         | Chupón          | Tragaperras     |
-| ------------------ | --------------- | ------------ | --------------- | --------------- |
-| Uno de 42 de vida  | 0,9 s / al acto | 1,5 / 0,3 s  | 0,9 s / al acto | 0,6 s / al acto |
-| Uno de 170         | 3,5 / 0,6 s     | 4,4 / 1,0 s  | 3,5 / 1,4 s     | 2,4 / 0,8 s     |
-| Uno de 760         | 16,3 / 3,3 s    | 16,5 / 3,3 s | 14,2 / 5,7 s    | 20,6 / 4,1 s    |
-| Ocho juntos de 120 | 17,1 / 1,8 s    | 9,9 / 3,0 s  | 17,5 / 5,7 s    | 25,0 / 3,8 s    |
+| Enemigo            | Cardo           | Skup         | Chupón          | Tragaperras     | Ocas            |
+| ------------------ | --------------- | ------------ | --------------- | --------------- | --------------- |
+| Uno de 42 de vida  | 0,9 s / al acto | 1,0 / 0,3 s  | 0,9 s / al acto | 0,5 s / al acto | 0,7 s / al acto |
+| Uno de 170         | 3,5 / 0,6 s     | 3,4 / 1,0 s  | 3,5 / 1,4 s     | 1,8 / 0,7 s     | 2,1 / 1,2 s     |
+| Uno de 760         | 16,3 / 3,3 s    | 12,0 / 3,3 s | 14,2 / 5,7 s    | 15,9 / 3,7 s    | 7,8 / 4,9 s     |
+| Ocho juntos de 120 | 17,1 / 1,8 s    | 7,4 / 3,0 s  | 17,5 / 5,7 s    | 17,3 / 3,2 s    | 7,5 / 4,3 s     |
 
-Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 cortes o para rematar. Tragaperras, quieto, sin Carrerilla ni recoger monedas a pie, y con la Q al quedarse sin ninguna: es su peor caso, y moviéndose sube hasta un 40 %.
+Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 cortes o para rematar. Tragaperras, quieto, sin Carrerilla ni recoger monedas a pie, y con la Q al quedarse sin ninguna: es su peor caso, y moviéndose sube hasta un 40 %. Las ocas, silbando en cuanto una lleva dos enfados.
 
 **Si Tragaperras falla en algo:** si resulta caótico, bolsa de 8 y más daño por moneda; si nadie rebota, más ancho en `blanco` y `detras.cae`; si mata jefes demasiado rápido, Carrerilla del 8 al 5 %.
 
+**Si las ocas fallan en algo:** si parece que juegan ellas, picotazo a 0,25 y más Silbido; si cuesta seguirlas, empezar con 3 más fuertes; si nadie silba, que se enfaden cada 1,5 s.
+
 ### Con partidas enteras
 
-`tests/jugador.js` juega solo, con las mismas reglas y las mismas semillas para los cuatro. En Ventisca, partidas de hasta seis etapas: qué parte de las etapas acaba en caída, y cuántas si los enemigos pegan un 60 % más.
+`tests/jugador.js` juega solo, con las mismas reglas y las mismas semillas para los cinco. En Ventisca, partidas de hasta seis etapas: qué parte de las etapas acaba en caída, cuántas de las que traen a Krampus y cuánto dura el jefe.
 
-| Personaje   | Ventisca | Pegando un 60 % más | Segundos con el jefe |
-| ----------- | -------- | ------------------- | -------------------- |
-| Cardo       | 3 %      | 16 %                | 10                   |
-| Lord Chupón | 4 %      | 9 %                 | 8                    |
-| Skup        | 8 %      | 20 %                | 19                   |
-| Tragaperras | 15 %     | 23 %                | 13                   |
+| Personaje   | Ventisca | Con Krampus | Segundos con el jefe |
+| ----------- | -------- | ----------- | -------------------- |
+| Lord Chupón | 3 %      | 3 %         | 8                    |
+| Skup        | 4 %      | 13 %        | 14                   |
+| Cardo       | 4 %      | 6 %         | 9                    |
+| Ocas        | 7 %      | 18 %        | 13                   |
+| Tragaperras | 10 %     | 20 %        | 13                   |
 
-Unas 90 etapas por casilla: el margen es de 2 a 4 puntos, así que Cardo y Lord Chupón están empatados. Lo que se saca:
+De 370 a 430 etapas por personaje: el margen es de 1 a 1,5 puntos, así que Lord Chupón, Skup y Cardo están empatados. Con Krampus son unas 60 por personaje y el margen sube a unos 5. Lo que se saca:
 
-- **Tragaperras es el que más cae.** Tiene que ir a por sus monedas, y la vida lo cambia poco: 18 % con 90, 15 % con 100 y 13 % con 110. Se queda en 100, más 29 por nivel. Si jugando se ve injusto, lo que hay que tocar es la recogida, no la vida.
-- **Skup tarda el doble con los jefes,** porque el veneno va despacio. Subirle la baba a 0,85 acorta la pelea unos 5 s, pero no hace que caiga menos: se queda como está.
-- **Lord Chupón aguanta bien cuando aprietan,** gracias a lo que se cura. Con 120 de vida y curándose menos sale lo mismo: se queda como está.
-- **Cada jefe en cada mapa nuevo,** con Skup, Lord Chupón y Tragaperras: 180 peleas y ninguna se queda atascada. El que más dura es el tren, de 10 a 70 s.
-- **Sin atascos:** unas 320 etapas seguidas con los cuatro, sin que los golpes tumben, y todas se acaban.
+- **Tragaperras es el que más cae,** y su ficha avisa: dificultad alta. Caía un 13 %. Lo que ha funcionado es la recogida: la moneda que da en alguien bota 3 m hacia él y pega 0,75 en vez de 0,6. Subirle la vida no lo cambia.
+- **Skup caía un 9 % y tardaba 18 s con los jefes.** Con la baba a 1 y el veneno a 0,28 se pone a la altura de los demás.
+- **A las ocas las frena Krampus:** sus pisotones las asustan, y es su punto débil a propósito. Con el resto caen un 5 %.
+- **Lord Chupón aguanta** gracias a lo que se cura.
+- **Etapas sin acabar:** 3 de unas 4.000, con el jugador automático dando vueltas en un rincón. En el campo de tanques, una persona sale con la palanca; en la feria no se repite en 52 intentos; la de la ciudad está por mirar (`PLAN.md`).
 
 El jugador automático no juega como alguien que sabe. Sirve para comparar, no para decir si el juego es fácil.
 

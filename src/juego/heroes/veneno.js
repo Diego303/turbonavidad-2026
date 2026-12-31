@@ -11,7 +11,7 @@ import { TAU, TI, hyp, lerp, rnd, v3 } from '../../nucleo/util.js';
 const VEN = {
   tope: 5,
   /** Daño por segundo de cada dosis, en múltiplos del base, y cada cuánto se nota. */
-  d: 0.2,
+  d: 0.28,
   t: 5,
   cada: 0.5,
   /** Al caer: a cuántos pasa la mitad y hasta dónde. */

@@ -16,8 +16,8 @@ import { Pinceles } from './pinceles.js';
 const TRAGA = {
   bolsa: 12,
   corre: 1.1,
-  /** `bota`: lo que vuelve hacia él la que da en alguien. */
-  moneda: { d: 0.6, vel: 44, cada: 0.15, lejos: 14, cono: 0.13, bota: 0.9 },
+  /** `bota`: metros que vuelve hacia él la que da en alguien. Con menos se quedan a los pies del jefe y no hay quien las recoja. */
+  moneda: { d: 0.75, vel: 44, cada: 0.15, lejos: 14, cono: 0.13, bota: 3 },
   /** Desde dónde se recogen, lo que tarda una en posarse y, si cae donde no se llega, lo que tarda en volver sola. */
   coge: 1.15,
   posa: 0.3,
