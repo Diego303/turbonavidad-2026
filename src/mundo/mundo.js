@@ -1,7 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
-import { base, tapa } from './fisica.js';
+import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
@@ -569,7 +569,8 @@ class Mundo {
         const a = X - c.x,
           b = Z - c.z,
           lz = c.inc ? a * c.s + b * c.c : 0;
-        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + 0.7 || base(c, lz) > y + 1.5) continue;
+        /* cinco centímetros de margen: en cuesta, el suelo de la casilla no es el del pie del obstáculo */
+        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + PASO - 0.05 || base(c, lz) > y + 1.5) continue;
         if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
           g[k] = 1;
       }

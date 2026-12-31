@@ -659,9 +659,9 @@ class Muneco extends Jefe {
     let x = 0,
       z = 0;
     if (l > 3) {
-      const o = l > 7 && this.J.w.baja(this.b.p.x, this.b.p.z, _c);
-      x = (o ? o.x : dx / l) * v;
-      z = (o ? o.z : dz / l) * v;
+      const o = this.hacia(dx, dz, l, l <= 7);
+      x = o.x * v;
+      z = o.z * v;
     }
     this.anda(dt, x, z, aj);
   }

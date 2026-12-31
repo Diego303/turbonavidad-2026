@@ -145,6 +145,32 @@ test('la vida vuelve despacio, y en Ventisca más', () => {
   }
 });
 
+test('quien va a por ti rodea un murete aunque te vea por encima, sea guardia, bruto o jefe', () => {
+  for (const tipo of ['pala', 'bruto', 'jefe']) {
+    const { j, r, m: jefe } = conJefe('capataz'),
+      { w } = j,
+      X = -14,
+      Z = -6,
+      p = j.jug.b.p,
+      m = tipo === 'jefe' ? jefe : r.nace(tipo, X + 3, Z);
+    for (const q of j.malos) if (q !== m) q.piensa = () => {};
+    for (const c of w.cols) c.no = true;
+    /* solo se mira cómo anda: sin embestidas ni pisotones */
+    m.espera = 99;
+    w.caja(X, Z, 0.3, 4, 0, w.h(X, Z) - 2, w.h(X, Z) + 1);
+    w.cg = null;
+    p.set(X - 3, w.h(X - 3, Z), Z);
+    m.b.p.set(X + 3, w.h(X + 3, Z), Z);
+    m.est = 'caza';
+    let d = 99;
+    anda(j, 8, () => {
+      j.inv = 1;
+      d = Math.min(d, hyp(m.b.p.x - p.x, m.b.p.z - p.z));
+    });
+    assert.ok(d < 3, `${tipo}: se queda a ${d.toFixed(1)} m, al otro lado`);
+  }
+});
+
 test('la flecha señala bien también cuando el objetivo queda detrás de la cámara', () => {
   const c = new PerspectiveCamera(34, 16 / 9, 0.1, 400),
     o = v3(0, 1, 0);

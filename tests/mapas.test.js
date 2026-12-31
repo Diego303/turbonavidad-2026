@@ -52,15 +52,19 @@ for (const { n: mapa } of OTROS)
       junto(j, b.p, 5);
       r.enciende(b);
       for (const m of j.malos) m.alerta();
-      const a = p.clone();
+      const a = p.clone(),
+        [jefe] = r.jefes;
+      let d = 99;
       anda(j, 12, (i) => {
+        d = Math.min(d, jefe.b.p.distanceTo(p));
         /* da vueltas al hito del jefe y va pegando */
         palanca(j, b.p.x + Math.cos(i / 160) * 9, b.p.z + Math.sin(i / 160) * 9);
         if (i % 60 === 0) j.patea(DE.clone());
         for (const m of j.malos) if (!m.ko) assert.ok(Math.max(Math.abs(m.b.p.x), Math.abs(m.b.p.z)) < BORDE + 1, `${m.tipo} fuera`);
       });
       palanca(j);
-      assert.ok(r.jefes.length && p.distanceTo(a) > 1);
+      assert.ok(p.distanceTo(a) > 1);
+      assert.ok(d < 9, `el jefe no pasa de ${d.toFixed(1)} m`);
       assert.ok(
         j.malos.some((m) => !m.ko && m.b.p.distanceTo(p) < 22),
         'llegan hasta él',

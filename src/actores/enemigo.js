@@ -319,13 +319,9 @@ class Malo {
             this.gA = this.gT = this.T.golpe || 0.58;
             this.gd = 0;
           } else if (d > 1.35) {
-            if ((this.los && d < 8) || !w.baja(b.p.x, b.p.z, _c)) {
-              wx = dx / d;
-              wz = dz / d;
-            } else {
-              wx = _c.x;
-              wz = _c.z;
-            }
+            const o = this.hacia(dx, dz, d, this.los && d < 8);
+            wx = o.x;
+            wz = o.z;
             vel = this.T.vel || 6.9;
           }
         }
@@ -381,6 +377,13 @@ class Malo {
       if (J.ruidos) J.ruido(this);
       w.ras.pon(b.p.x + rnd(-0.12, 0.12), b.p.z, 0.32, 0.44, this.yaw, 0.85);
     }
+  }
+  /** Por dónde se va a por Cardo: derecho si está a la vista y, si algo bajo corta el paso, un rato por el mapa de rutas. */
+  hacia(dx, dz, d, derecho) {
+    const { J, b } = this;
+    if (b.pared) this.rodea = J.t + 1.2;
+    if ((derecho && !(this.rodea > J.t)) || !J.w.baja(b.p.x, b.p.z, _c)) _c.set(dx / d, 0, dz / d);
+    return _c;
   }
   /** Va a por un sitio en vez de a por Cardo (la casa, por ejemplo) hasta que lo ve. Devuelve hacia dónde, a qué ritmo y qué mira. */
   asedia(dt) {

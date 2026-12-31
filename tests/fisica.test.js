@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { monta, montaRiesgo } from './ayuda.js';
-import { mueve, rayo, tapa } from '../src/mundo/fisica.js';
+import { PASO, mueve, rayo, tapa } from '../src/mundo/fisica.js';
 import { rng, v3 } from '../src/nucleo/util.js';
 
 test('el rayo por la rejilla da lo mismo que mirando todos los obstáculos', () => {
@@ -71,6 +71,32 @@ const conRampa = (yaw) => {
   return { w, c, en };
 };
 const cuerpo = (p) => ({ p, v: v3(), r: 0.34, h: 1.5, suelo: true });
+
+test('un murete que no se sube andando se rodea: quien persigue no se queda empujándolo', () => {
+  for (const alto of [0.3, PASO + 0.03, PASO + 0.1, 1.2]) {
+    const { w } = monta(8, 41),
+      X = -14,
+      Z = -6;
+    for (const c of w.cols) c.no = true;
+    const y = Math.max(...[-4, -2, 0, 2, 4].map((l) => w.h(X, Z + l)));
+    w.caja(X, Z, 0.3, 4, 0, y - 2, y + alto);
+    w.cg = null;
+    w.rejilla();
+    const m = w.mapa([[X - 4, Z]]),
+      b = cuerpo(v3(X + 4, w.h(X + 4, Z), Z)),
+      o = v3();
+    let d = 99,
+      lado = 0;
+    for (let i = 0; i < 120 * 6 && d > 1; i++) {
+      if (w.baja(b.p.x, b.p.z, o, m)) b.v.set(o.x * 4, b.v.y, o.z * 4);
+      mueve(w, b, 1 / 120);
+      d = Math.hypot(b.p.x - (X - 4), b.p.z - Z);
+      lado = Math.max(lado, Math.abs(b.p.z - Z));
+    }
+    assert.ok(d <= 1, `con ${alto.toFixed(2)} m de alto se queda a ${d.toFixed(1)} m`);
+    assert.equal(lado > 3, alto > PASO, `con ${alto.toFixed(2)} m: ${alto > PASO ? 'se rodea' : 'se pasa por encima'}`);
+  }
+});
 
 test('rampa: se sube y se baja andando sin saltos; de lado es una pared y por debajo se pasa', () => {
   for (const yaw of [0, Math.PI / 2, Math.PI, 0.6]) {
