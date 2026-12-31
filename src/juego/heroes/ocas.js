@@ -170,7 +170,8 @@ class Ocas extends Heroe {
     o.p.y = amor(o.p.y, alto, 11, dj);
     return l - s;
   }
-  lejos_(o) {
+  /** Se ha quedado demasiado atrás. */
+  perdida(o) {
     const p = this.j.b.p;
     return hyp(o.p.x - p.x, o.p.z - p.z) > OCAS.correa;
   }
@@ -312,7 +313,7 @@ class Ocas extends Heroe {
   busca(o, dj) {
     const m = o.o;
     if (!m || m.ko) return this.salta(o);
-    if (this.lejos_(o)) return void (o.est = 'vuelve');
+    if (this.perdida(o)) return void (o.est = 'vuelve');
     if (this.vuelaA(o, m.b.p.x, m.b.p.y + 0.3, m.b.p.z, OCAS.vel.va, dj) < 0.5 + 0.35 * m.c.esc) this.posa(o, m, true);
   }
 
@@ -323,7 +324,7 @@ class Ocas extends Heroe {
       F = OCAS.enfado,
       m = o.o;
     if (m.ko) return this.salta(o);
-    if (this.lejos_(o)) return void (o.est = 'vuelve');
+    if (this.perdida(o)) return void (o.est = 'vuelve');
     /* alrededor, cada una por su lado */
     let n = 0,
       k = 0;

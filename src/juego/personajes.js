@@ -240,7 +240,7 @@ const PERSONAJES = {
 const OCA =
   '<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path class="pl" d="M8 39V20Q6 5 19 5q11 0 11 11 0 8-7 10v13z" fill="#fff"/><path d="M27 12l11 4-10 6q-3-5-1-10z" fill="#ef8420"/><circle cx="20" cy="14" r="2.4" fill="#14101f" stroke="none"/></svg>';
 /** Su nombre, como se pinta: el asterisco es una oca. */
-const nombre = (k) => PERSONAJES[k].n.replace('*', `<i class="oca" role="img" aria-label="cuac">${OCA}</i>`);
+const nombre = (k) => PERSONAJES[k].n.replace('*', `<span class="oca" role="img" aria-label="cuac">${OCA}</span>`);
 const quienVale = (k) => (Object.hasOwn(PERSONAJES, k ?? '') ? k : 'cardo');
 /** Icono de una habilidad. */
 const icoHab = (h) =>
