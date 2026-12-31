@@ -1,6 +1,7 @@
 /** Tragaperras: las monedas que no se pierden, el Empujón, el rebote, la riñonera que pesa y la vuelta de todas. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Pinceles } from '../src/juego/heroes/pinceles.js';
 import { TRAGA } from '../src/juego/heroes/tragaperras.js';
 import { v3 } from '../src/nucleo/util.js';
 import { alcanza, anda, calma, cerca, conAzar, da, montaRiesgo, saco } from './ayuda.js';
@@ -262,4 +263,29 @@ test('las de los objetos no salen de la bolsa ni se quedan en el suelo', () => {
   anda(j, 0.6);
   assert.equal(h.mon.length, 0);
   assert.equal(h.bol, TRAGA.bolsa);
+});
+
+test('el camino hasta cada moneda va por el suelo, a trozos y apagado en las puntas', () => {
+  const { j, p } = aClaro([]),
+    P = new Pinceles(j, { guiones: true }),
+    lee = (l) => {
+      P.z();
+      P.camino(v3(p.x + l, j.w.h(p.x + l, p.z), p.z), p, '#ff9416');
+      const q = P.t.guion;
+      return Array.from({ length: q.n }, (_, i) => Array.from(q.tu.t.m.array.slice(i * 16, i * 16 + 16)));
+    },
+    g = lee(12);
+  assert.ok(g.length > 8 && g.length < 15, `${g.length} guiones en 12 m`);
+  const x = g.map((e) => e[12] - p.x);
+  for (const [i, e] of g.entries()) {
+    const alto = e[13] - j.w.h(e[12], e[14]);
+    assert.ok(alto > 0.04 && alto < 0.6, `a ${alto.toFixed(2)} m del suelo`);
+    /* cuánto se ve va en el alto del guion */
+    assert.ok(e[5] > 0 && e[5] < 1, 'nunca opaco');
+    if (i) assert.ok(x[i - 1] - x[i] > 2 * Math.hypot(e[8], e[10]) * 0.5 + 0.2, 'entre uno y otro queda hueco');
+  }
+  const ve = g.map((e) => e[5]);
+  assert.ok(ve[0] < Math.max(...ve) && ve.at(-1) < Math.max(...ve));
+  assert.equal(lee(1.2).length, 0, 'pegada a él no hace falta camino');
+  assert.equal(new Pinceles(j).t.guion, undefined, 'el material, solo para quien lo pide');
 });

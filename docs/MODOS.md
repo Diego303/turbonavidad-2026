@@ -155,7 +155,7 @@ Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rod
 - **Empujón (E).** La regla de peso de Cardo, al revés: él empuja. Suelta una moneda y sale 9 m hacia donde se mueve; 14 m si tiene detrás una pared o a alguien que pese. A los ligeros de detrás los lanza al otro lado, y contra una pared se hacen daño. En vuelo nada le da. 2 cargas, 3 s cada una.
 - **Rebote.** Si acaba el Empujón sobre una moneda suya, la recoge y recupera la carga. El rumbo se corrige hacia la que esté a mano, que lleva un aro blanco.
 - **Riñonazo.** 1,2 × base, más 0,12 por moneda en la riñonera. Llena manda lejos; vacía, apenas empuja.
-- **¡Lo mío es mío! (Q).** Vuelven todas a la vez, a través de paredes y enemigos: 0,8 × base cada una a cada uno que pillen. Recarga: 4,5 s. Sin monedas fuera, no se gasta. Con la Q lista, un hilo une cada moneda con él.
+- **¡Lo mío es mío! (Q).** Vuelven todas a la vez, a través de paredes y enemigos: 0,8 × base cada una a cada uno que pillen. Recarga: 4,5 s. Sin monedas fuera, no se gasta. Con la Q lista, un camino de guiones translúcidos por el suelo lleva de cada moneda a él.
 
 ### Remates
 

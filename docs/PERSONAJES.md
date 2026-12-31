@@ -46,7 +46,7 @@ Los cuatro personajes están hechos. **Siguiente paso: los seis mapas.** Un comm
 
 Para que los objetos sirvan a todos: `J.mis.lanza?.(J, f)` al disparar, `J.mis.engancha?.(J, m)` al llegar a alguien con la E, `J.kGan` multiplica la recarga de la E, `J.rie.kQ` la de la Q y `J.rie.ef.q()` avisa de que se ha usado. Con `J.lanza > 0`, el disparo lo hace la clase base.
 
-Aros, discos, hilos y gotas sobre la cabeza están en `heroes/pinceles.js` y los comparten todos.
+Aros, discos, hilos y gotas sobre la cabeza están en `heroes/pinceles.js` y los comparten todos. Los caminos de guiones (`camino`) llevan un material aparte: se piden con `new Pinceles(J, { guiones: true })`.
 
 ### Cuánto activan los objetos
 
