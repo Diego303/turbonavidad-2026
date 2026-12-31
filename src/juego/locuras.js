@@ -680,7 +680,7 @@ const LOCURAS = {
         c = []; // cajones, petardos y regalos
       const cae = () => {
         t = 0;
-        w.g = 1;
+        w.g = w.peso ?? 1;
         S.boom(0.6);
         J.sacude(0.6);
         J.ono('¡CATAPLOF!', j.b.p, 'g');

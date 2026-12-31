@@ -69,6 +69,23 @@ function cable(w, a, b, cae, col = '#1b1a20', r = 0.022, f) {
     p = q;
   }
 }
+/** Una lámina que se ve por los dos lados: platos, lonas, hojas. */
+function doble(g) {
+  const a = g.index ? g.toNonIndexed() : g,
+    P = a.attributes.position.array,
+    n = P.length,
+    Q = new Float32Array(n * 2);
+  Q.set(P);
+  for (let i = 0; i < n; i += 9) for (let k = 0; k < 9; k++) Q[n + i + k] = P[i + ((2 - ((k / 3) | 0)) * 3 + (k % 3))];
+  const q = new T.BufferGeometry();
+  q.setAttribute('position', new T.BufferAttribute(Q, 3));
+  const N = a.attributes.normal.array,
+    M = new Float32Array(n * 2);
+  M.set(N);
+  for (let i = 0; i < n; i += 9) for (let k = 0; k < 9; k++) M[n + i + k] = -N[i + ((2 - ((k / 3) | 0)) * 3 + (k % 3))];
+  q.setAttribute('normal', new T.BufferAttribute(M, 3));
+  return q;
+}
 /** Lo que no deja pasar en el borde, sea cual sea la cerca que se vea. */
 const cierra = (w, x0, z0, x1, z1) =>
   w.caja((x0 + x1) / 2, (z0 + z1) / 2, hyp(x1 - x0, z1 - z0) / 2, 0.14, Math.atan2(-(z1 - z0), x1 - x0), -4, 5);
@@ -100,4 +117,4 @@ function crateres(r, cruces, { n = 9, r: [r0, r1] = [2.6, 4.2], hondo = 0.24, bo
   return f;
 }
 
-export { Obra, alLargo, cable, cierra, crateres, entre };
+export { Obra, alLargo, cable, cierra, crateres, doble, entre };

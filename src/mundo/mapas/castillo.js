@@ -328,6 +328,7 @@ const CASTILLO = {
     suelo: ['#5a5698', '#9db3a6', '#cfe0bd', '#5f5796', '#bfb4cf', '#e6def0'],
     polvo: [0.5, 0.48, 0.66],
     humo: [0.4, 0.36, 0.6],
+    cajon: ['#6b4a3c', '#4a3230', '#9dbb7e', '#573c34'],
   },
   /* las calles, empedradas */
   mancha(n, x, z) {

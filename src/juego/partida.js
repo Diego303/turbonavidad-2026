@@ -826,7 +826,7 @@ class Partida {
         v3(p.x + rnd(-0.4, 0.4), p.y + rnd(0.1, 1) * k, p.z + rnd(-0.4, 0.4)),
         v3(rnd(-3, 3) + (d ? d.x * rnd(2, 8) : 0), rnd(1.5, 6), rnd(-3, 3) + (d ? d.z * rnd(2, 8) : 0)),
         i % 3 ? [rnd(0.4, 0.9), 0.05, 0.13] : [0.12, 0.05, rnd(0.25, 0.5)],
-        pick(['#6b4a2c', '#4a321e', '#7a5533']),
+        pick(s.tinta),
       );
     this.polvo(p, 10);
     this.oyen(p, 8);

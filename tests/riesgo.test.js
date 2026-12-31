@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { conSemilla, acaba, alcanza, anda, cerca, junto, montaRiesgo, palanca, patea } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
 import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
+import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
+import { crea } from '../src/actores/especiales.js';
 import { JEFES, TURNO } from '../src/actores/jefes.js';
 import { BORDE, NEVADOS, OTROS, TEMAS, temaDe } from '../src/mundo/mapaRiesgo.js';
 
@@ -84,6 +86,33 @@ for (const { n: mapa } of OTROS)
         'llegan hasta él',
       );
     }));
+
+test('en la Luna, a quien sale volando le cuesta más caer, y la gravedad vuelve a ser la de allí', () => {
+  const vuela = (mapa) =>
+    conSemilla(5, () => {
+      const j = montaRiesgo(1, 12, 'media', { mapa }),
+        m = crea(j, j.jug.b.p.x + 1, j.jug.b.p.z, 'tira');
+      m.c.suelta(DE, 7, 6);
+      let t = 0;
+      const h = () => m.c.j[0].y - j.w.h(m.c.j[0].x, m.c.j[0].z);
+      for (let i = 0; i < 260; i++) {
+        m.c.verlet(j.w, 1 / 60);
+        if (h() > 0.6) t = i / 60;
+      }
+      assert.ok(h() < 0.6, `${mapa}: se queda en el aire`);
+      return t;
+    });
+  assert.ok(vuela('La Luna') > vuela('El pueblo') * 1.4);
+
+  const j = montaRiesgo(1, 12, 'media', { mapa: 'La Luna' });
+  assert.equal(j.w.g, j.w.peso);
+  j.rie.R.equipo = 'gravedad';
+  ponLoc(j, 'gravedad');
+  usaLoc(j);
+  assert.ok(j.w.g < 0.1);
+  quitaLoc(j);
+  assert.equal(j.w.g, j.w.peso);
+});
 
 test('misma semilla, misma etapa; no se repite un sitio hasta verlos todos', () => {
   const pinta = (j) => JSON.stringify([j.plan, j.malos.map((m) => [m.tipo, m.b.p.x, m.b.p.z])]);

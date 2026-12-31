@@ -747,7 +747,10 @@ function antena(J, x, z, i) {
   return d;
 }
 /** Caja de petardos: explota si la disparas y resbala si la pateas. */
-let _gp, _gc;
+let _gp;
+const _gc = new Map();
+/** Tabla, marco, lo que lleva encima y aspa de un cajón. Cada mapa puede traer los suyos (`amb.cajon`): la silueta es siempre la misma. */
+const CAJON = ['#6b4a2c', '#4a321e', NIEVE, '#553a22'];
 function petardos(J, x, z) {
   const w = J.w,
     y = w.piso(x, z);
@@ -787,22 +790,23 @@ function petardos(J, x, z) {
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
-    y = w.piso(x, z) + y0;
-  if (!_gc) {
+    y = w.piso(x, z) + y0,
+    t = w.amb?.cajon || CAJON;
+  if (!_gc.has(t)) {
     const L = new Lote();
-    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), '#6b4a2c');
+    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), t[0]);
     for (const k of [-1, 1]) {
-      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), '#4a321e');
+      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), t[1]);
       for (const q of [-1, 1]) {
-        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), '#4a321e');
+        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), t[1]);
       }
-      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), '#553a22');
-      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), '#553a22');
+      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), t[3]);
+      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), t[3]);
     }
-    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), NIEVE);
-    _gc = L.geo();
+    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), t[2]);
+    _gc.set(t, L.geo());
   }
-  const m = new T.Mesh(_gc, MAT.madera);
+  const m = new T.Mesh(_gc.get(t), MAT.madera);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;
   m.scale.setScalar(s);
@@ -817,6 +821,7 @@ function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
     r: s * 0.6,
     h: s,
     s,
+    tinta: [t[0], t[1], t[3]],
     col: w.caja(x, z, s / 2, s / 2, yaw, y - 0.1, y + s),
     sobre: null,
   };

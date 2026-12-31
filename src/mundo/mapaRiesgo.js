@@ -8,6 +8,7 @@ import { CELDA, celda, patrulla, vigias } from './celdas.js';
 import { arbolon, bidon, farola, fuente, luces, muneco, petardos, pieza, pisadas, reloje, valla } from './piezas.js';
 import { CIL } from './geo.js';
 import { CASTILLO } from './mapas/castillo.js';
+import { LUNA } from './mapas/luna.js';
 import { TANQUES } from './mapas/tanques.js';
 import { crateres } from './mapas/obra.js';
 import { Jugador } from '../actores/jugador.js';
@@ -18,8 +19,8 @@ const BORDE = 53;
 /**
  * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página.
  * Un mapa de otro sitio puede traer, además: `celdas` (cómo se levanta cada una), `hito(w, r)`, `amb` (luz, suelo y partículas, `ponEstilo`),
- * `mancha(n, x, z)` (dónde hay segundo suelo), `crater`, `flora(sem)` (sus tres árboles), `farola`, `cerca`, `cuerda` (lo que cuelga entre
- * postes; `null`, nada), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca` y `nevado` (si hay muñecos).
+ * `mancha(n, x, z)` (dónde hay segundo suelo), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
+ * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca` y `nevado` (si hay muñecos).
  */
 const NEVADOS = [
   { n: 'El pueblo', mez: ['casa', 'casa', 'casa', 'puestos', 'cajas', 'tiendas', 'bosque'], hito: 'arbol', tono: [1, 1, 1] },
@@ -33,7 +34,7 @@ const NEVADOS = [
   { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
   { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
 ];
-const OTROS = [TANQUES, CASTILLO];
+const OTROS = [TANQUES, CASTILLO, LUNA];
 const TEMAS = [...NEVADOS, ...OTROS];
 /**
  * Dónde se juega cada etapa: se turnan los de nieve y los demás, cada grupo barajado con la semilla. No se repite ninguno hasta verlos todos.
@@ -82,6 +83,7 @@ function mapaRiesgo(J, d) {
   w.sobria = !!tema.sobria;
   w.tinRoca = tema.tinRoca;
   w.flora = tema.flora;
+  w.g = w.peso = tema.peso ?? 1;
   J.r = r;
   J.ag = [];
   J.torres = [];
@@ -129,7 +131,7 @@ function mapaRiesgo(J, d) {
   }
   for (let i = 0; i < 4; i++) {
     const c = pick2(r, cel);
-    bidon(w, ...w.hueco(r, c.x - 6, c.z + 6, 1.5), i < 2);
+    (tema.lumbre || bidon)(w, ...w.hueco(r, c.x - 6, c.z + 6, 1.5), i < 2);
   }
   const cu = tema.cuerda === undefined ? { alto: 4.2, col: '#4a3222', f: (w, a, b) => luces(w, a, b, 0.45) } : tema.cuerda;
   for (let i = 0; i < 16 && cu; i++) {
