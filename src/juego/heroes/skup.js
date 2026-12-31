@@ -1,6 +1,7 @@
 /** Skup, el sapo: escupe en arco, salta por encima de todo, croa y araña. Lo que mata de verdad es el veneno (`veneno.js`). */
 import { S } from '../../nucleo/audio.js';
 import { E } from '../../nucleo/entrada.js';
+import { cam } from '../../nucleo/render.js';
 import { OP, TAU, ang, clamp, hayDOM, hyp, lerp, rnd, suave, v3 } from '../../nucleo/util.js';
 import { _m } from '../../actores/rig.js';
 import { CARAS } from '../../actores/skup.js';
@@ -18,12 +19,15 @@ const SKUP = {
   gracia: { de: 5, cada: 30 },
   croac: { t: 1, r: [4, 9], at: [0.6, 1.5], cd: 10 },
   /** `mas`: lo que sube el zarpazo por cada dosis. */
-  garra: { d: 1.8, mas: 0.25, lejos: 0.45 },
+  garra: { d: 1.8, mas: 0.25, lejos: 0.45, rastro: 0.24 },
   /** A cuatro patas corre más, si lleva un rato sin atacar. Hinchado, menos. */
   corre: 1.1,
   tras: 0.8,
   hinchado: 0.55,
 };
+const _a = v3(),
+  _b = v3(),
+  _c = v3();
 const FRENTE = Math.PI / 4; // hacia dónde queda la cámara
 class Skup extends Heroe {
   constructor(J) {
@@ -39,6 +43,7 @@ class Skup extends Heroe {
     this.hin = -1; // hinchándose, de 0 a 1; -1, no
     this.gri = 0;
     this.zar = 1;
+    this.zas = null; // el rastro del último zarpazo
     this.tA = -9; // último ataque
     this.nS = 0;
     this.cual = 0;
@@ -283,7 +288,8 @@ class Skup extends Heroe {
     this.ataca();
     J.rie.ef.q();
     this.ond.push({ p: p.clone(), r, t: 0 });
-    J.ono(k > 0.6 ? '¡CROOAC!' : '¡CROAC!', v3(p.x, p.y + 0.9, p.z), 'g');
+    /* a su derecha en pantalla: encima, tapa la cara que pone */
+    J.ono(k > 0.6 ? '¡CROOAC!' : '¡CROAC!', v3(p.x + Math.cos(FRENTE) * 3.7, p.y + 0.3, p.z - Math.sin(FRENTE) * 3.7), 'g');
     S.croac(k);
     J.sacude(0.3 + 0.35 * k);
     J.oyen(p, 22);
@@ -307,6 +313,7 @@ class Skup extends Heroe {
     S.garra();
     const p = j.b.p,
       y = Math.atan2(f.x, f.z);
+    this.zas = { t: 0, y, s: this.zar };
     for (let i = 0; i < 24; i++) {
       const u = (i % 8) / 7,
         h = Math.floor(i / 8),
@@ -368,6 +375,7 @@ class Skup extends Heroe {
     this.cdE -= dj;
     this.cdQ -= dj;
     this.gri -= dj;
+    if (this.zas && (this.zas.t += dj) > SKUP.garra.rastro) this.zas = null;
     if (this.hin >= 0) {
       this.cdP = Math.max(this.cdP, 0.05);
       this.hin = Math.min(1, this.hin + dj / SKUP.croac.t);
@@ -469,11 +477,36 @@ class Skup extends Heroe {
     }
     for (const q of this.ond)
       for (const d of [0, 0.09, 0.18])
-        if (q.t > d) P.suelo('aro', q.p.x, q.p.y, q.p.z, q.r * suave(0, 0.22, q.t - d), d ? '#a8e022' : '#fff8c8');
-    if (this.hin >= 0) P.suelo('aro', j.c.p.x, j.c.p.y, j.c.p.z, lerp(...SKUP.croac.r, this.hin), this.hin < 1 ? '#a8e022' : '#fff8c8');
+        if (q.t > d) P.aro(q.p.x, q.p.z, q.r * suave(0, 0.22, q.t - d), d ? '#a8e022' : '#fff8c8', 2.3, d ? 0.3 : 0.5);
+    if (this.hin >= 0) P.aro(j.c.p.x, j.c.p.z, lerp(...SKUP.croac.r, this.hin), this.hin < 1 ? '#a8e022' : '#fff8c8', 2.3, 0.28);
+    if (this.zas) this.araza();
     for (const m of J.malos) if (m.ven && !m.ko && !m.c.oculto) P.gotas(m, m.ven.n, m.ven.n >= 3 ? '#9be018' : '#c6ea5e');
     P.f();
     this.ven.dibuja();
+  }
+  /** Tres uñas que barren el aire: la punta va delante y la cola la sigue. */
+  araza() {
+    const { t, y, s } = this.zas,
+      R = SKUP.garra.rastro,
+      p = this.j.c.p,
+      N = 9,
+      k0 = suave(0.3, 1, t / R),
+      k1 = suave(0, 0.42, t / R),
+      en = (u, i, o) => {
+        const a = y + s * lerp(1.25, -1.15, u),
+          r = 1.25 + 0.65 * Math.sin(u * Math.PI) + i * 0.5;
+        return o.set(p.x + Math.sin(a) * r, p.y + 1.25 - 0.55 * u - i * 0.12, p.z + Math.cos(a) * r);
+      };
+    _c.setFromMatrixColumn(cam.matrixWorld, 2);
+    for (let i = 0; i < 3; i++) {
+      en(k0, i, _a);
+      for (let q = 1; q <= N; q++) {
+        const v = q / N;
+        en(lerp(k0, k1, v), i, _b);
+        this.pin.tira(_a, _b, 0.03 + 0.19 * Math.sin(v * 2.5) * (i === 1 ? 1.25 : 1), i === 1 ? '#ffffff' : '#d6ff5a', 2.3, _c);
+        _a.copy(_b);
+      }
+    }
   }
   verE() {
     return { k: this.sal ? 0 : 1 - this.cdE / (this.maxE || 1), on: !!this.sal };

@@ -439,9 +439,8 @@ class Chupon extends Heroe {
     }
     if (this.ban) {
       const p = j.c.p,
-        k = suave(0, 0.25, this.tB),
-        y = J.w.piso(p.x, p.z, p.y + 0.5);
-      P.suelo('aro', p.x, y, p.z, B.r * k, TINTO, 2);
+        k = suave(0, 0.25, this.tB);
+      P.aro(p.x, p.z, B.r * k, TINTO, 2, 0.3);
       /* humo por la espalda */
       if (Math.random() < dt * 30)
         J.hu.pon(

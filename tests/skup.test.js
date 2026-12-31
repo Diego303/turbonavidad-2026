@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VEN } from '../src/juego/heroes/veneno.js';
+import { Pinceles } from '../src/juego/heroes/pinceles.js';
 import { SKUP } from '../src/juego/heroes/skup.js';
 import { E } from '../src/nucleo/entrada.js';
 import { OP, v3 } from '../src/nucleo/util.js';
@@ -274,4 +275,42 @@ test('el caramelo hace rebotar el escupitajo hacia otro', () => {
     anda(j, 0.6);
   });
   assert.ok(h.ven.de(m[1]) > 0);
+});
+
+test('los aros del suelo siguen el relieve en vez de hundirse', () => {
+  const j = calma(1, 5, 'media', { per: 'skup' }),
+    P = new Pinceles(j),
+    alturas = (t) => Array.from({ length: t.n }, (_, i) => Array.from(t.tu.t.m.array.slice(i * 16, i * 16 + 16)));
+  let cuesta = 0;
+  for (const [x, z] of [
+    [0, 0],
+    [20, -14],
+    [-30, 25],
+  ]) {
+    P.z();
+    P.aro(x, z, 9, '#a8e022');
+    const l = alturas(P.t.tira);
+    assert.ok(l.length >= 40, 'un aro grande va en muchos tramos');
+    for (const e of l) {
+      const d = e[13] - j.w.h(e[12], e[14]);
+      assert.ok(d > 0.05 && d < 0.5, `a ${d.toFixed(2)} m del suelo`);
+      assert.ok(e[5] > 0.5, 'boca arriba');
+    }
+    const ys = l.map((e) => e[13]);
+    cuesta = Math.max(cuesta, Math.max(...ys) - Math.min(...ys));
+    P.suelo('disco', x, j.w.h(x, z), z, 1.5, '#fff');
+    const [e] = alturas(P.t.disco);
+    for (const [u, v] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const X = e[12] + u * e[0] + v * e[8],
+        Y = e[13] + u * e[1] + v * e[9],
+        Z = e[14] + u * e[2] + v * e[10];
+      assert.ok(Math.abs(Y - j.w.h(X, Z) - 0.16) < 0.14, 'el disco se inclina con la cuesta');
+    }
+  }
+  assert.ok(cuesta > 0.3, 'había cuesta que seguir');
 });

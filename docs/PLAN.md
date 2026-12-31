@@ -147,7 +147,7 @@ Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su
 - [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
 - [x] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
 - [x] Skup, el sapo de los venenos
-- [ ] Flecos de Skup: aros grandes pegados al suelo, rótulo del croac a un lado, zarpazo más visible y una partida entera con él
+- [x] Flecos de Skup: aros grandes pegados al suelo, rótulo del croac a un lado y zarpazo más visible
 - [x] Lord Chupón, el que vive de la sangre
 - [x] Tragaperras, el de las monedas
 - [x] Seis mapas para las etapas de Riesgo: tanques, castillo, Luna, ciudad, vaquería y playa

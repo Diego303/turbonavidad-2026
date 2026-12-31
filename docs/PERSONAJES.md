@@ -105,11 +105,11 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 
 ## Flecos de Skup
 
-- **Los aros grandes se cortan con el relieve de la nieve.** El del croac (hasta 9 m) es plano y desaparece donde el suelo sube. Se arregla pegándolo al terreno, como los charcos (`calco`, en `mundo/senales.js`).
-- El rótulo del croac tapa a Skup mientras croa. Mejor a un lado.
-- El rastro del zarpazo apenas se ve desde la cámara de juego.
-- No se ha jugado una partida entera con él, ni con jefes ni con la cúpula llena. Lo primero que hay que vigilar ahí son los charcos.
-- El cuaderno no tiene fichas de personajes ni explica el veneno.
+- [x] Los aros grandes siguen el terreno: `Pinceles.aro`, a tramos. Los pequeños y los discos se inclinan con la cuesta (`Pinceles.suelo`)
+- [x] El rótulo del croac sale a su derecha, no encima
+- [x] El zarpazo deja tres uñas que barren el aire
+- [ ] Una partida entera con jefes y con la cúpula llena, vigilando los charcos
+- [ ] Fichas de personajes en el cuaderno, y qué es el veneno
 
 ## Al acabar los cuatro
 
