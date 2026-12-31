@@ -93,19 +93,19 @@ Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 
 
 | Personaje   | Ventisca | Con Krampus | Segundos con el jefe |
 | ----------- | -------- | ----------- | -------------------- |
-| Lord Chupón | 3 %      | 3 %         | 8                    |
-| Skup        | 4 %      | 13 %        | 14                   |
+| Lord Chupón | 3 %      | 8 %         | 8                    |
 | Cardo       | 4 %      | 6 %         | 9                    |
-| Ocas        | 7 %      | 18 %        | 13                   |
-| Tragaperras | 10 %     | 20 %        | 13                   |
+| Skup        | 5 %      | 17 %        | 14                   |
+| Ocas        | 7 %      | 19 %        | 13                   |
+| Tragaperras | 9 %      | 16 %        | 13                   |
 
-De 370 a 430 etapas por personaje: el margen es de 1 a 1,5 puntos, así que Lord Chupón, Skup y Cardo están empatados. Con Krampus son unas 60 por personaje y el margen sube a unos 5. Lo que se saca:
+Unas 600 etapas por personaje: el margen es de 1 punto. Con Krampus son unas 95 por personaje y el margen sube a 3 o 4. Lo que se saca:
 
 - **Tragaperras es el que más cae,** y su ficha avisa: dificultad alta. Caía un 13 %. Lo que ha funcionado es la recogida: la moneda que da en alguien bota 3 m hacia él y pega 0,75 en vez de 0,6. Subirle la vida no lo cambia.
-- **Skup caía un 9 % y tardaba 18 s con los jefes.** Con la baba a 1 y el veneno a 0,28 se pone a la altura de los demás.
+- **Skup caía un 9 % y tardaba 18 s con los jefes.** Con la baba a 1 y el veneno a 0,28 se acerca a los demás; lo que le queda es sobre todo Krampus.
 - **A las ocas las frena Krampus:** sus pisotones las asustan, y es su punto débil a propósito. Con el resto caen un 5 %.
 - **Lord Chupón aguanta** gracias a lo que se cura.
-- **Etapas sin acabar:** 3 de unas 4.000. Dos eran un murete y un contenedor de los que el jugador automático no sabía salir, y destaparon dos fallos de verdad en cómo persiguen los enemigos, ya arreglados. La otra no se repite en 52 intentos.
+- **Etapas sin acabar:** 3 de unas 5.200, y ninguna en las últimas 1.100. Dos eran un murete y un contenedor de los que el jugador automático no sabía salir, y destaparon dos fallos de verdad en cómo persiguen los enemigos, ya arreglados. La otra no se repite en 52 intentos.
 
 El jugador automático no juega como alguien que sabe. Sirve para comparar, no para decir si el juego es fácil.
 
