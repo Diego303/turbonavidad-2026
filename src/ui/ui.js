@@ -11,9 +11,8 @@ import { NIVELES } from '../juego/niveles.js';
 import { LAB } from '../juego/laboratorio.js';
 import { DIFICIL } from '../juego/riesgo.js';
 import { NOCHES, TRAVESURAS } from '../juego/travesuras.js';
-import { SECCION, fichas } from './fichas.js';
+import { SECCION, fichas, vista } from './fichas.js';
 import { PACTOS } from '../juego/pactos.js';
-import { sabe } from '../juego/cuaderno.js';
 import { mejorMarca } from '../juego/marcas.js';
 import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
 import { reparto } from '../juego/cuenta.js';
@@ -169,7 +168,7 @@ function pintaBaul(on) {
     c = capa(
       hoja(
         'Baúl',
-        `<div class="ops">${opcion('despensa', 'Despensa', 'Gorros y algo para empezar la historia', g === 1 ? '1 galleta' : `${g} galletas`)}${opcion('cuaderno', 'Cuaderno', 'Lo que has visto en Riesgo de Nieve', `${f.filter((x) => sabe(x.k)).length} de ${f.length}`)}${opcion('lab', 'Laboratorio', 'Las habilidades sueltas, para probarlas sin prisa')}</div>`,
+        `<div class="ops">${opcion('despensa', 'Despensa', 'Gorros y algo para empezar la historia', g === 1 ? '1 galleta' : `${g} galletas`)}${opcion('cuaderno', 'Cuaderno', 'Lo que has visto en Riesgo de Nieve', `${f.filter(vista).length} de ${f.length}`)}${opcion('lab', 'Laboratorio', 'Las habilidades sueltas, para probarlas sin prisa')}</div>`,
         '<button class="bo s" data-esc data-a="sale">Volver</button>',
       ),
     );
@@ -362,7 +361,7 @@ function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
   });
 }
 /** Lo que se ha visto en Riesgo de Nieve. Lo demás, en silueta. */
-function cuaderno(sale, sec = 'objetos') {
+function cuaderno(sale, sec = 'personajes') {
   const l = SECCION[sec].l(),
     c = capa(
       hoja(
@@ -370,11 +369,11 @@ function cuaderno(sale, sec = 'objetos') {
         `<div class="pes" role="group" aria-label="Secciones">${Object.entries(SECCION)
           .map(([k, s]) => {
             const t = s.l();
-            return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter((f) => sabe(f.k)).length} de ${t.length}</small></button>`;
+            return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter(vista).length} de ${t.length}</small></button>`;
           })
           .join('')}</div><ul class="inv cua" aria-label="${SECCION[sec].n}">${l
           .map((f) =>
-            sabe(f.k)
+            vista(f)
               ? `<li><i style="--c:${f.c}">${f.i}</i><p><b>${f.n}</b>${junta(f.d)}<em>${junta(f.g)}</em></p></li>`
               : `<li class="no"><i>${f.i}</i><p><b>Sin ver</b></p></li>`,
           )

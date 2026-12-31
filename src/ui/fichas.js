@@ -1,10 +1,17 @@
-/** Fichas del cuaderno: nombre, dibujo, qué hace y cómo se le gana. Los objetos ya traen lo suyo en `botin.js` y `locuras.js`. */
+/** Fichas del cuaderno: nombre, dibujo, qué hace y cómo se le gana, o cómo se le saca partido. Los objetos ya traen lo suyo en `botin.js` y `locuras.js`. */
 import { BOTIN, LOCAS_RIE, colBotin, icoBotin } from '../juego/botin.js';
-import { ELITE, RIE } from '../juego/riesgo.js';
+import { ELITE, RIE, numeros } from '../juego/riesgo.js';
 import { JEFES } from '../actores/jefes.js';
 import { TODAS } from '../juego/locuras.js';
+import { sabe } from '../juego/cuaderno.js';
 import { PACTOS, PACTO_COL } from '../juego/pactos.js';
 import { REMATE, REMATES } from '../juego/remates.js';
+import { PERSONAJES, icoHab } from '../juego/personajes.js';
+import { CHAPU } from '../juego/heroes/chapucero.js';
+import { CHUPON } from '../juego/heroes/chupon.js';
+import { TRAGA } from '../juego/heroes/tragaperras.js';
+import { VEN } from '../juego/heroes/veneno.js';
+import { RETRATOS } from './retratos.js';
 
 const svg = (i) =>
   `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${i}</svg>`;
@@ -161,8 +168,89 @@ const LANCE = {
   hielo: '<path d="m20 3 11 9-2 14-9 11-9-11-2-14z" fill="#a9dcff"/><path d="m20 3-3 13 6 6-5 15M17 16 9 12M23 22l6 4" fill="none"/>',
   torre: '<path d="m9 37 9-21 11 5-6 16M15 27l11 4" fill="none"/><path d="m16 5 20 9-3 7-20-9z" fill="#a8763e"/>' + PUM(8, 30),
 };
-/** Las secciones del cuaderno, en orden: `l` da las fichas, `{ k, n, i, c, d, g }`. `c`: fondo del dibujo. */
+/** Lo que solo tiene cada personaje y no cabe en sus habilidades: [clave, nombre, dibujo, qué hace, cómo aprovecharlo]. */
+const SUYO = {
+  cardo: [
+    [
+      'chapuza',
+      'Chapuza',
+      PERSONAJES.cardo.hab.lento,
+      `Un objeto al azar que dura ${CHAPU.dura} s. Se recarga con ${CHAPU.bajas} bajas`,
+      'El primero de cada etapa se queda para siempre: móntalo pronto',
+    ],
+  ],
+  skup: [
+    [
+      'veneno',
+      'Veneno',
+      PERSONAJES.skup.pasiva,
+      `Hasta ${VEN.tope} dosis, que duran ${VEN.t} s. Quien cae pasa la mitad a los de al lado`,
+      `Con ${VEN.tose.con} o más, tose y contagia: envenena a uno y júntalo con los suyos`,
+    ],
+    [
+      'charco',
+      'Charco',
+      PERSONAJES.skup.hab.b0,
+      `Tres escupitajos juntos lo dejan ${VEN.charco.t} s. Envenena a quien lo pisa`,
+      'Ponlo donde vayan a pasar, no donde están',
+    ],
+  ],
+  chupon: [
+    [
+      'cortes',
+      'Cortes',
+      PERSONAJES.chupon.hab.b0,
+      `Hasta ${CHUPON.corte.tope} por enemigo, que sangran ${CHUPON.corte.t} s. Son las gotas de encima de la cabeza`,
+      'Si parpadean, un mordisco acaba con él',
+    ],
+    [
+      'sangre',
+      'Sangre',
+      PERSONAJES.chupon.pasiva,
+      `Morder cura, y lo que sobra llena el depósito. Con ${CHUPON.marca.pide}, un golpe mortal lo vacía y no lo mata`,
+      'No se cura solo: pincha a uno, arrástralo y bebe',
+    ],
+  ],
+  tragaperras: [
+    [
+      'monedas',
+      'Monedas',
+      PERSONAJES.tragaperras.hab.b0,
+      `Son ${TRAGA.bolsa} y se quedan donde caen. Se recogen al pasar`,
+      'Acaba el Empujón sobre una y recuperas la carga',
+    ],
+    [
+      'carrerilla',
+      'Carrerilla',
+      PERSONAJES.tragaperras.pasiva,
+      `Cada empujón y cada rebote dan velocidad y daño, hasta ${TRAGA.carrerilla.tope} veces`,
+      `Un golpe le quita dos. Sin empujones se pierde en ${String(TRAGA.carrerilla.t).replace('.', ',')} s`,
+    ],
+  ],
+};
+/**
+ * Las secciones del cuaderno, en orden: `l` da las fichas, `{ k, n, i, c, d, g }`. `c`: fondo del dibujo. `v`: con qué se ve, si no es con su
+ * clave: jugar con alguien enseña todo lo suyo.
+ */
 const SECCION = {
+  personajes: {
+    n: 'Personajes',
+    l: () =>
+      Object.entries(PERSONAJES).flatMap(([k, q]) => {
+        const v = numeros(k);
+        return [
+          {
+            k: 'h.' + k,
+            n: q.n,
+            i: `<img src="${RETRATOS[q.n]}" alt="" />`,
+            c: q.col,
+            d: `${q.de}. ${q.f}`,
+            g: `${v.vida} de vida, más ${v.vidaNiv} por nivel`,
+          },
+          ...SUYO[k].map(([s, n, i, d, g]) => ({ k: 'h.' + s, v: 'h.' + k, n, i: icoHab(i), c: q.luz, d, g })),
+        ];
+      }),
+  },
   objetos: {
     n: 'Objetos',
     l: () => [
@@ -210,5 +298,7 @@ const SECCION = {
   },
 };
 const fichas = () => Object.values(SECCION).flatMap((s) => s.l());
+/** ¿Se ha visto ya? */
+const vista = (f) => sabe(f.v ?? f.k);
 
-export { GENTE, SECCION, fichas };
+export { GENTE, SECCION, fichas, vista };

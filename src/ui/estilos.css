@@ -407,6 +407,16 @@ body:has(.car) #hud {
 .cua .no i {
   background: #c9c4b8;
 }
+.inv img {
+  display: block;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  margin: -4px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.cua .no img,
 .cua .no svg {
   filter: brightness(0);
   opacity: 0.5;

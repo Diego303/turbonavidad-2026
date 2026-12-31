@@ -322,6 +322,7 @@ class Riesgo {
     this.J = J;
     this.R = J.run;
     this.pj = numeros(J.quien);
+    ve('h.' + J.quien);
     /* azar del director, aparte del mapa: misma semilla, misma partida mientras se juegue igual */
     this.r = rng(J.def.sem ^ 0x5bd1e995);
     this.rem = { k: null, n: 0, t: -99 }; // último remate, racha y cuándo fue

@@ -8,7 +8,8 @@ import { CASA } from '../src/juego/guion.js';
 import { ELITE, FRIO, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { JEFES } from '../src/actores/jefes.js';
 import { NOCHES, REG, TRAVESURAS, limpia } from '../src/juego/travesuras.js';
-import { fichas } from '../src/ui/fichas.js';
+import { PERSONAJES } from '../src/juego/personajes.js';
+import { SECCION, fichas, vista } from '../src/ui/fichas.js';
 import { olvidaV, sabe, ve } from '../src/juego/cuaderno.js';
 import { v3 } from '../src/nucleo/util.js';
 
@@ -339,6 +340,17 @@ test('cuaderno: se apunta lo que se coge, lo que se acerca y el jefe que viene',
   assert.ok(sabe('j.tren') && !sabe('j.tio'));
 });
 
+test('cuaderno: jugar con alguien enseña todo lo suyo, y nada de los demás', () => {
+  olvidaV();
+  const l = SECCION.personajes.l();
+  assert.equal(l.filter(vista).length, 0);
+  calma(1, 5, 'media', { per: 'skup' });
+  assert.deepEqual(
+    l.filter(vista).map((f) => f.n),
+    ['Skup', 'Veneno', 'Charco'],
+  );
+});
+
 test('el cuaderno tiene ficha de todo, con dibujo y texto', () => {
   const l = fichas(),
     k = new Set(l.map((f) => f.k));
@@ -351,8 +363,9 @@ test('el cuaderno tiene ficha de todo, con dibujo y texto', () => {
     'e.vigia',
     ...Object.keys(ELITE).map((x) => 'l.' + x),
     ...Object.keys(JEFES).map((x) => 'j.' + x),
+    ...Object.keys(PERSONAJES).map((x) => 'h.' + x),
   ])
     assert.ok(k.has(q), q);
-  for (const f of l) assert.ok(f.n && f.d && f.g && f.i.startsWith('<svg') && !/undefined/.test(f.i + f.d + f.g + f.c), f.k);
+  for (const f of l) assert.ok(f.n && f.d && f.g && /^<(svg|img)/.test(f.i) && !/undefined/.test(f.i + f.d + f.g + f.c), f.k);
   assert.ok(COSAS.casa);
 });

@@ -109,7 +109,7 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 - [x] El rótulo del croac sale a su derecha, no encima
 - [x] El zarpazo deja tres uñas que barren el aire
 - [ ] Una partida entera con jefes y con la cúpula llena, vigilando los charcos
-- [ ] Fichas de personajes en el cuaderno, y qué es el veneno
+- [x] Fichas de personajes en el cuaderno, y qué es el veneno
 
 ## Al acabar los cuatro
 

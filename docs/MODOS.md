@@ -209,7 +209,7 @@ Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alg
 
 ### El cuaderno
 
-En el baúl del título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
+En el baúl del título. Fichas de los cuatro personajes y de lo que solo tiene cada uno (veneno, cortes, monedas…), los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un personaje se apunta al jugar con él, con todo lo suyo; un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
 
 ### Cosas del mapa
 
