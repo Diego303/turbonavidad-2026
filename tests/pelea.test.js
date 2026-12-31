@@ -171,6 +171,26 @@ test('quien va a por ti rodea un murete aunque te vea por encima, sea guardia, b
   }
 });
 
+test('subirse a algo no es un refugio: siguen llegando y siguen pegando', () => {
+  const j = montaRiesgo(5, 21, 'dura'),
+    { w } = j,
+    p = j.jug.b.p,
+    X = -14,
+    Z = -6;
+  for (const m of j.malos) m.piensa = () => {};
+  j.malos.length = 0;
+  for (const c of w.cols) if (hyp(c.x - X, c.z - Z) < 9) c.no = true;
+  w.caja(X, Z, 1.9, 1.1, 0, w.h(X, Z) - 1, w.h(X, Z) + 0.9);
+  w.cg = null;
+  p.set(X, w.h(X, Z) + 0.95, Z);
+  let golpes = 0;
+  j.pupa = () => golpes++;
+  anda(j, 30);
+  assert.ok(p.y > w.h(X, Z) + 0.8, 'sigue encima');
+  assert.ok(j.malos.length > 0, 'no viene nadie');
+  assert.ok(golpes > 3, `solo ${golpes} golpes`);
+});
+
 test('la flecha señala bien también cuando el objetivo queda detrás de la cámara', () => {
   const c = new PerspectiveCamera(34, 16 / 9, 0.1, 400),
     o = v3(0, 1, 0);

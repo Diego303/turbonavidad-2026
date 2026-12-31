@@ -68,7 +68,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
 - **Una tira fina en el lote `luz` sale negra:** el contorno de tinta se la come. Lo blanco y plano pegado al suelo (la espuma de la playa) va con `MAT.nieve`, que no lleva contorno contra él.
 - **El pase satura lo que da al sol:** paja, arena y madera clara salen amarillas. Se eligen más grises de lo que se quieren ver.
-- **La rejilla de rutas va a metros** y da por cerrados huecos donde cabe Cardo. Sin ruta hasta él no llegan refuerzos: por eso `campo` sale de `Mundo.salida`. Lo que busque camino desde Cardo usa `campo`, no `mapa` a pelo. Lo que no se sube andando (`PASO`, en `fisica.js`) cuenta como pared: con otra medida, los enemigos se quedaban empujando un murete.
+- **La rejilla de rutas va a metros** y da por cerrados huecos donde cabe Cardo. Sin ruta hasta él no llegan refuerzos: por eso `campo` sale de `Mundo.salida`, que también vale subido a un coche o a un tejado. Lo que busque camino desde Cardo usa `campo`, no `mapa` a pelo. Lo que no se sube andando (`PASO`, en `fisica.js`) cuenta como pared: con otra medida, los enemigos se quedaban empujando un murete.
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
 - **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
 - **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.

@@ -71,6 +71,22 @@ for (const { n: mapa } of OTROS)
       );
     }));
 
+for (const { n: mapa } of TEMAS)
+  test(`${mapa}: subido a lo que sea, hay camino hasta él`, () => {
+    const { w, jug } = montaRiesgo(1, 21, 'media', { mapa }),
+      { x, z } = jug.b.p,
+      L = w.limite - 0.1,
+      hasta = (v) => Math.max(-L, Math.min(L, v));
+    let n = 0;
+    for (const c of w.cols) {
+      if (c.no || (c.t === 'c' ? c.r : Math.min(c.hx, c.hz)) < 0.4) continue;
+      w.campo(hasta(c.x), hasta(c.z));
+      assert.ok(w.dist(x, z) < 65535, `sobre lo que hay en ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
+      n++;
+    }
+    assert.ok(n > 40, `${n}`);
+  });
+
 test('en la Luna, a quien sale volando le cuesta más caer, y la gravedad vuelve a ser la de allí', () => {
   const vuela = (mapa) =>
     conSemilla(5, () => {

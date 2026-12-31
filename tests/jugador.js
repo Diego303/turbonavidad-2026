@@ -274,9 +274,9 @@ export function juegaEtapa(run, { tope = 420, jefe, firme } = {}) {
     res.donde = `${p.x.toFixed(1)}, ${p.z.toFixed(1)}, camino de ${G.k} en ${G.p.x.toFixed(1)}, ${G.p.z.toFixed(1)}`;
   return res;
 
-  /** Por donde diga el mapa de distancias, y si no dice nada, a probar. */
+  /** Por donde diga el mapa de distancias, y si no dice nada, a probar. Subido a algo, se baja sin mirar. */
   function sigue() {
-    if (w.baja(p.x, p.z, o, campo) && w.libre(p.x + o.x * 0.5, p.z + o.z * 0.5, 0.36)) return [o.x, o.z];
+    if (w.baja(p.x, p.z, o, campo) && (!w.libre(p.x, p.z, 0.36) || w.libre(p.x + o.x * 0.5, p.z + o.z * 0.5, 0.36))) return [o.x, o.z];
     const a = Math.random() * TAU;
     return [Math.sin(a), Math.cos(a)];
   }

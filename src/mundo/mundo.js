@@ -593,9 +593,14 @@ class Mundo {
     const s = this.salida(x, z);
     this.mapa(s ? [[x, z], s] : [[x, z]], this.cd);
   }
+  /** Hasta dónde se puede andar desde el centro, a lo ancho y a lo largo. */
+  get limite() {
+    return this.tam / 2 - (this.margen ?? 5);
+  }
   /**
    * Hay huecos donde cabe un cuerpo y la rejilla, que va a metros, da por cerrados: una marquesina, entre dos coches. Desde ahí no saldría
-   * ninguna ruta y dejarían de llegar refuerzos. Devuelve la primera casilla a campo abierto a la que se llega andando; nada, si no hace falta.
+   * ninguna ruta y dejarían de llegar refuerzos. Devuelve la primera casilla a campo abierto a la que se llega andando; subido a algo (un
+   * coche, un tejado), la que quede más cerca. Nada, si no hace falta.
    */
   salida(x, z) {
     const N = this.tam | 0,
@@ -630,6 +635,17 @@ class Mundo {
         if (abierta(en(X, Z))) return [X, Z];
         q.push(k);
       }
+    /* subido a algo: al suelo abierto que quede más cerca. Un `Set` se recorre en el orden en que crece */
+    const v = new Set([s]);
+    for (const c of v) {
+      if (abierta(c)) return [((c / N) | 0) - h + 0.5, (c % N) - h + 0.5];
+      if (v.size < 900)
+        for (const o of [1, -1, N, -N]) {
+          const i = ((c + o) / N) | 0,
+            j = (c + o) % N;
+          if (Math.max(Math.abs(i - h + 0.5), Math.abs(j - h + 0.5)) < this.limite + 0.5) v.add(c + o);
+        }
+    }
     return null;
   }
   /** Distancia desde uno o varios puntos a todo el mapa. Sin `d`, en una tabla nueva. */

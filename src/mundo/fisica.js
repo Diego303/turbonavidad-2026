@@ -83,7 +83,7 @@ function mueve(w, b, dt, o = {}) {
       }
     });
   }
-  const L = w.tam / 2 - (w.margen ?? 5);
+  const L = w.limite;
   if (Math.abs(b.p.x) > L) {
     b.p.x = clamp(b.p.x, -L, L);
     b.v.x *= -0.2;

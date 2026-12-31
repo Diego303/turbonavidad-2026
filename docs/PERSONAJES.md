@@ -105,7 +105,7 @@ De 370 a 430 etapas por personaje: el margen es de 1 a 1,5 puntos, así que Lord
 - **Skup caía un 9 % y tardaba 18 s con los jefes.** Con la baba a 1 y el veneno a 0,28 se pone a la altura de los demás.
 - **A las ocas las frena Krampus:** sus pisotones las asustan, y es su punto débil a propósito. Con el resto caen un 5 %.
 - **Lord Chupón aguanta** gracias a lo que se cura.
-- **Etapas sin acabar:** 3 de unas 4.000, con el jugador automático dando vueltas en un rincón. En el campo de tanques, una persona sale con la palanca; en la feria no se repite en 52 intentos; la de la ciudad está por mirar (`PLAN.md`).
+- **Etapas sin acabar:** 3 de unas 4.000. Dos eran un murete y un contenedor de los que el jugador automático no sabía salir, y destaparon dos fallos de verdad en cómo persiguen los enemigos, ya arreglados. La otra no se repite en 52 intentos.
 
 El jugador automático no juega como alguien que sabe. Sirve para comparar, no para decir si el juego es fácil.
 
