@@ -81,6 +81,27 @@ Cada casilla, de lejos y de cerca. Chupón, sin Banquete y mordiendo solo con 4 
 
 **Si Tragaperras falla en algo:** si resulta caótico, bolsa de 8 y más daño por moneda; si nadie rebota, más ancho en `blanco` y `detras.cae`; si mata jefes demasiado rápido, Carrerilla del 8 al 5 %.
 
+### Con partidas enteras
+
+`tests/jugador.js` juega solo, con las mismas reglas y las mismas semillas para los cuatro. En Ventisca, partidas de hasta seis etapas: qué parte de las etapas acaba en caída, y cuántas si los enemigos pegan un 60 % más.
+
+| Personaje   | Ventisca | Pegando un 60 % más | Segundos con el jefe |
+| ----------- | -------- | ------------------- | -------------------- |
+| Cardo       | 3 %      | 16 %                | 10                   |
+| Lord Chupón | 4 %      | 9 %                 | 8                    |
+| Skup        | 8 %      | 20 %                | 19                   |
+| Tragaperras | 15 %     | 23 %                | 13                   |
+
+Unas 90 etapas por casilla: el margen es de 2 a 4 puntos, así que Cardo y Lord Chupón están empatados. Lo que se saca:
+
+- **Tragaperras es el que más cae.** Tiene que ir a por sus monedas, y la vida lo cambia poco: 18 % con 90, 15 % con 100 y 13 % con 110. Se queda en 100, más 29 por nivel. Si jugando se ve injusto, lo que hay que tocar es la recogida, no la vida.
+- **Skup tarda el doble con los jefes,** porque el veneno va despacio. Subirle la baba a 0,85 acorta la pelea unos 5 s, pero no hace que caiga menos: se queda como está.
+- **Lord Chupón aguanta bien cuando aprietan,** gracias a lo que se cura. Con 120 de vida y curándose menos sale lo mismo: se queda como está.
+- **Cada jefe en cada mapa nuevo,** con Skup, Lord Chupón y Tragaperras: 180 peleas y ninguna se queda atascada. El que más dura es el tren, de 10 a 70 s.
+- **Sin atascos:** unas 320 etapas seguidas con los cuatro, sin que los golpes tumben, y todas se acaban.
+
+El jugador automático no juega como alguien que sabe. Sirve para comparar, no para decir si el juego es fácil.
+
 ## Seis mapas para Riesgo de Nieve
 
 Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embrujado, la Luna o un planeta alienígena y una ciudad normal. Los otros dos, a elegir: la vaquería, por el nombre del juego, y la playa del naufragio, para que haya un sitio con calor. Primero en Riesgo; en la historia, ya se verá.
@@ -94,13 +115,13 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 
 ### Receta para un mapa nuevo
 
-1. Un archivo en `mundo/mapas/`, dado de alta en `OTROS` (`mapaRiesgo.js`). `tanques.js` sirve de modelo. Lo que puede traer está escrito encima de `NEVADOS`.
+1. Un archivo en `mundo/mapas/`, dado de alta en `OTROS` (`mapaRiesgo.js`). `tanques.js` sirve de modelo. Lo que puede traer está escrito encima de `NEVADOS`: además de lo de abajo, `alto` (relieve propio, como la isla), `peso` (la gravedad de los caídos), `lumbre` (en vez de bidones) y `fuera` (cuántos árboles pasado el borde).
 2. **Suelo:** `amb.suelo` son los colores que se ven en sombra, media luz y luz; con seis, hay un segundo suelo donde diga `mancha`. No lo pinta el material, sino el pase de tebeo, y por eso no se compila nada. Claro y con poco color: encima se tiene que distinguir todo.
 3. **Luz, partículas y sonido de los pasos:** el resto de `amb`. `ponEstilo` lo pone entero en cada nivel, así que no mancha al siguiente.
 4. **Construcciones:** con `Obra`, que coloca por su centro y su giro, y los lotes de siempre. Dentro de ±5 m, para que los pasillos queden libres. Nada de más de unos 6 m: la cámara tiene que ver detrás.
-5. **Árboles:** tres formas en `flora.js`. **Borde:** `cerca`, con `alLargo`, que ya cierra el paso.
-6. Al menos 12 cajones y algo que tape a media altura. `cajones` en casi todas las celdas: es lo que se lanza.
-7. `tests/mapas.test.js` recorre todos los de `OTROS`: que se llegue a todo y no falte nada. Unos 350 000 triángulos fijos, como el pueblo.
+5. **Árboles:** tres formas en `flora.js`; `COPA` sirve para casi cualquier árbol de hoja. **Borde:** `cerca`, con `alLargo`, que ya cierra el paso.
+6. Al menos 12 cajones y algo que tape a media altura. `cajones` en casi todas las celdas: es lo que se lanza. Sus colores, en `amb.cajon`.
+7. `tests/mapas.test.js` recorre todos los de `OTROS`: que se llegue a todo, no falte nada y no haya huecos sin refuerzos. Unos 350 000 triángulos fijos, como el pueblo.
 8. Para verlo: `__t.riesgo('media', 12, false, { mapa: 'El campo de tanques' })`.
 
 ## Flecos de Skup
@@ -108,11 +129,12 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 - [x] Los aros grandes siguen el terreno: `Pinceles.aro`, a tramos. Los pequeños y los discos se inclinan con la cuesta (`Pinceles.suelo`)
 - [x] El rótulo del croac sale a su derecha, no encima
 - [x] El zarpazo deja tres uñas que barren el aire
-- [ ] Una partida entera con jefes y con la cúpula llena, vigilando los charcos
+- [x] Partidas enteras con jefes y con la cúpula llena, con el jugador automático
 - [x] Fichas de personajes en el cuaderno, y qué es el veneno
 
 ## Al acabar los cuatro
 
-- Repaso de balance de todos con el mismo simulador y con jefes de verdad.
-- Poner al día `DISENO-TECNICO.md`, `FICHA.md` y `README.md`.
-- Probarlo en móvil y con mando: no se ha hecho con ninguno.
+- [x] Repaso de balance de todos con el mismo simulador y con jefes de verdad
+- [x] Poner al día `DISENO-TECNICO.md`, `FICHA.md` y `README.md`
+- [ ] Probarlo en móvil y con mando: no se ha hecho con ninguno
+- [ ] Jugarlo gente de verdad: el balance de arriba es de un jugador automático

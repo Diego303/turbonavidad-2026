@@ -151,7 +151,7 @@ const PERSONAJES = {
     col: '#7a4f9c',
     luz: '#ffc83a',
     pip: [2, 4, 3, 4],
-    num: { vida: 90, vidaNiv: 26 },
+    num: { vida: 100, vidaNiv: 29 },
     golpe: { n: 'Riñonazo', otro: 'Otro riñonazo', de: 'bolsa', on: '¡CHINPUM!', t: 0.36, cd: 0.5 },
     hab: {
       b0: {

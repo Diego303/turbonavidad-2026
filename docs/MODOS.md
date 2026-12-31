@@ -147,7 +147,7 @@ Aristócrata a vapor. Va de uno en uno: pinchar, arrastrar y morder. 130 de vida
 
 #### Tragaperras
 
-Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 90 de vida, más 26 por nivel: el más frágil. Corre un 10 % más que Cardo.
+Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 100 de vida, más 29 por nivel: el más frágil. Corre un 10 % más que Cardo.
 
 - **Las monedas.** Son 12 y nunca se pierden: lo que tira se queda en el suelo, junto a lo que golpea, y se recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
 - **Carrerilla.** Cada empujón y cada rebote suman 1, hasta 5, durante 2,5 s. Cada una da un 4 % de velocidad y un 8 % de daño. Un golpe le quita 2.

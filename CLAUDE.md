@@ -12,6 +12,7 @@ Three.js + JavaScript (módulos ES) + Vite. Sin framework, sin backend, sin arch
 
 - `pnpm dev`: desarrollo en http://localhost:5173
 - `pnpm test`: pruebas de generador, física y combate en Node, sin navegador
+- `node tests/jugador.js <personaje> [semillas] [etapas] [dificultad] [mapa] [jefe]`: partidas enteras de Riesgo con un jugador automático, para comparar personajes o buscar atascos
 - `pnpm verifica`: formato + pruebas + compilación. **Tiene que pasar antes de cada commit.** Es lo mismo que ejecuta CI
 - `pnpm formato`: aplica Prettier
 
@@ -67,6 +68,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
 - **Una tira fina en el lote `luz` sale negra:** el contorno de tinta se la come. Lo blanco y plano pegado al suelo (la espuma de la playa) va con `MAT.nieve`, que no lleva contorno contra él.
 - **El pase satura lo que da al sol:** paja, arena y madera clara salen amarillas. Se eligen más grises de lo que se quieren ver.
+- **La rejilla de rutas va a metros** y da por cerrados huecos donde cabe Cardo. Sin ruta hasta él no llegan refuerzos: por eso `campo` sale de `Mundo.salida`. Lo que busque camino desde Cardo usa `campo`, no `mapa` a pelo.
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
 - **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
 - **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.
