@@ -192,6 +192,32 @@ const S = {
     rui(0.12, 0.3, 800, 'lowpass', 160);
     ton(110, 0.2, 0.36, 'sine', 38);
   },
+  /** Una oca. `e`: lo enfadada que está, de 0 a 4: cuanto más, más agudo. */
+  grazna(e = 0) {
+    const f = 270 * (1 + 0.14 * e) * rnd(0.94, 1.07);
+    ton(f, 0.07, 0.07, 'sawtooth', f * 1.5, 0, 0.1);
+    ton(f * 1.55, 0.17, 0.09, 'sawtooth', f * 1.12, 0.055, 0.15);
+    rui(0.16, 0.1, 1250 + 160 * e, 'bandpass', 850, 0.05, 0.15, 5);
+  },
+  pica(e = 0) {
+    ton((620 + 130 * e) * rnd(0.92, 1.08), 0.035, 0.045, 'square', 300, 0, 0);
+    rui(0.03, 0.08 + 0.015 * e, 2300, 'bandpass', 1100, 0, 0);
+  },
+  aletea() {
+    for (let i = 0; i < 5; i++) rui(0.07, 0.2 - 0.025 * i, 620, 'lowpass', 180, i * 0.085, 0.1);
+  },
+  garrota() {
+    rui(0.2, 0.22, 500, 'bandpass', 1500, 0, 0.1, 1.4);
+    ton(150, 0.14, 0.12, 'triangle', 70, 0.08);
+  },
+  /** Con dos dedos no: con el silbato. */
+  silbido() {
+    aparta(0.6, 0.35);
+    ton(2050, 0.1, 0.1, 'sine', 2750);
+    ton(2750, 0.36, 0.12, 'sine', 2350, 0.12, 0.5);
+    ton(2790, 0.34, 0.05, 'square', 2390, 0.12, 0.3);
+    rui(0.4, 0.06, 2900, 'bandpass', 2500, 0.05, 0.3, 6);
+  },
   clava() {
     rui(0.05, 0.22, 2400, 'bandpass');
     ton(330, 0.09, 0.12, 'triangle', 180);
@@ -461,7 +487,18 @@ const S = {
  * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
  * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
  */
-const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, plof: 0.06, tos: 0.12, tintin: 0.05, otro: 0.03 };
+const JUNTOS = {
+  grazna: 0.14,
+  pica: 0.07,
+  petardo: 0.12,
+  notas: 0.12,
+  boom: 0.06,
+  hiela: 0.06,
+  plof: 0.06,
+  tos: 0.12,
+  tintin: 0.05,
+  otro: 0.03,
+};
 for (const k in S) {
   const f = S[k],
     d = JUNTOS[k] ?? JUNTOS.otro;

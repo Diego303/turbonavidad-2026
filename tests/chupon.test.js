@@ -317,3 +317,35 @@ test('el caramelo hace rebotar la aguja y el repuesto saca otra', () => {
   h.repite(X);
   assert.equal(j.balas.length, 1);
 });
+
+test('la tercera pata: detrás, en el suelo y sin estirarse, ande, vuele o se caiga', () => {
+  const { j } = mesa(),
+    c = j.jug.c,
+    q = () => c.chu.tri,
+    largo = () => [q().h.distanceTo(q().r), q().r.distanceTo(q().t), q().t.distanceTo(q().pie)].map((l) => l / c.esc),
+    entera = (cuando) => {
+      const [a, b, d] = largo();
+      assert.ok(a > 0.4 && a < 0.46 && b > 0.24 && b < 0.29 && d > 0.32 && d < 0.36, `${cuando}: ${[a, b, d].map((l) => l.toFixed(2))}`);
+    },
+    /* lo atrasado que va el pie respecto a él, en metros */
+    atras = () => -((q().pie.x - c.p.x) * Math.sin(c.yaw) + (q().pie.z - c.p.z) * Math.cos(c.yaw)) / c.esc;
+  c.p.set(0, 0, 0);
+  c.vel.set(0, 0, 0);
+  c.aire = 0;
+  for (let i = 0; i < 40; i++) c.posa(1 / 60, null);
+  entera('parado');
+  assert.ok(atras() > 0.4, 'se planta detrás');
+  cerca(q().pie.y / c.esc, 0.09, 0.03);
+  /* andando, los tres pies se turnan: el de atrás no va a la vez que ninguno */
+  c.vel.set(Math.sin(c.yaw) * 5, 0, Math.cos(c.yaw) * 5);
+  let sube = 0;
+  for (let i = 0; i < 120; i++) {
+    c.posa(1 / 60, null);
+    entera('andando');
+    sube = Math.max(sube, q().pie.y / c.esc);
+  }
+  assert.ok(sube > 0.2 && sube < 0.7, `levanta el pie: ${sube.toFixed(2)}`);
+  c.aire = 1;
+  c.posa(1 / 60, null);
+  entera('en el aire');
+});

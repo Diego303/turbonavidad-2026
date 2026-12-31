@@ -16,7 +16,8 @@ import { Pinceles } from './pinceles.js';
 const TRAGA = {
   bolsa: 12,
   corre: 1.1,
-  moneda: { d: 0.6, vel: 44, cada: 0.15, lejos: 14, cono: 0.13 },
+  /** `bota`: metros que vuelve hacia él la que da en alguien. Con menos se quedan a los pies del jefe y no hay quien las recoja. */
+  moneda: { d: 0.75, vel: 44, cada: 0.15, lejos: 14, cono: 0.13, bota: 3 },
   /** Desde dónde se recogen, lo que tarda una en posarse y, si cae donde no se llega, lo que tarda en volver sola. */
   coge: 1.15,
   posa: 0.3,
@@ -32,11 +33,12 @@ const _G = new Matrix4(),
   _E = new Euler(),
   PI2 = Math.PI / 2;
 const ORO = [4.4, 2.7, 0.5],
-  DORADO = '#ffc83a';
+  DORADO = '#ffc83a',
+  TOSTADO = '#ff9416';
 class Tragaperras extends Heroe {
   constructor(J) {
     super(J);
-    this.pin = new Pinceles(J);
+    this.pin = new Pinceles(J, { guiones: true });
     this.bol = TRAGA.bolsa;
     this.mon = [];
     this.vue = null; // el empujón en curso
@@ -128,11 +130,11 @@ class Tragaperras extends Heroe {
   }
   /** La moneda ha dado en algo o se le ha acabado el vuelo: cae al lado. */
   suelta(b, q) {
-    const l = b.v.length() || 1;
-    this.deja(
-      b.p,
-      v3(b.p.x - (b.v.x / l) * (q ? 0.9 : 0.2) + rnd(-0.5, 0.5), b.p.y, b.p.z - (b.v.z / l) * (q ? 0.9 : 0.2) + rnd(-0.5, 0.5)),
-    );
+    const l = b.v.length() || 1,
+      p = this.j.b.p,
+      /* nunca más allá de sus pies */
+      k = Math.min(q?.b ? TRAGA.moneda.bota : q ? 0.9 : 0.2, Math.max(0.2, hyp(b.p.x - p.x, b.p.z - p.z) - 1));
+    this.deja(b.p, v3(b.p.x - (b.v.x / l) * k + rnd(-0.5, 0.5), b.p.y, b.p.z - (b.v.z / l) * k + rnd(-0.5, 0.5)));
   }
   /** Moneda al suelo desde `a`, en el sitio libre y al que se llegue más cercano a `b`. */
   deja(a, b, quieta = 0) {
@@ -478,8 +480,8 @@ class Tragaperras extends Heroe {
       const d = hyp(m.b.x - p.x, m.b.z - p.z);
       if (m === q) P.suelo('aro', m.b.x, m.b.y, m.b.z, 0.95 + 0.12 * Math.sin(TI.value * 12), '#ffffff', 2.4);
       else if (this.cg > 0 && d < E.lejos + 1.5) P.suelo('aro', m.b.x, m.b.y, m.b.z, 0.55, DORADO, 2.6);
-      /* con la Q lista, un hilo de cada una hasta él */
-      if (this.cdQ <= 0) P.hilo(m.p.x, m.p.y, m.p.z, p.x, p.y + 0.95, p.z, DORADO, 2.8, 0.032);
+      /* con la Q lista, por dónde volvería cada una */
+      if (this.cdQ <= 0) P.camino(m.b, p, TOSTADO);
     }
     P.f();
   }

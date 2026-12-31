@@ -1,6 +1,9 @@
 /** Colisiones: cuerpos que caminan, rayos y línea de visión. No dibuja nada: se puede probar en Node. */
 import { clamp, hyp, v3 } from '../nucleo/util.js';
 
+/** Lo más alto que se sube andando, en metros. La rejilla de rutas usa el mismo número: lo que no se sube, se rodea. */
+const PASO = 0.55;
+
 /* lo que sube una rampa en un punto: `inc` metros por cada metro a lo largo de su eje z. `y0` y `y1` son las alturas en el centro */
 const cuesta = (c, lz) => (c.inc ? clamp(lz, -c.hz, c.hz) * c.inc : 0);
 /* altura de la tapa de un colisionador en un punto (tejados a dos aguas y rampas incluidos), y la de su parte de abajo */
@@ -10,7 +13,7 @@ const base = (c, lz) => c.y0 + cuesta(c, lz);
 function mueve(w, b, dt, o = {}) {
   const n = Math.max(1, Math.ceil((hyp(b.v.x, b.v.z) * dt) / (b.r * 0.6))),
     q = dt / n,
-    paso = o.paso ?? 0.55;
+    paso = o.paso ?? PASO;
   b.pared = null;
   for (let i = 0; i < n; i++) {
     b.p.x += b.v.x * q;
@@ -80,7 +83,7 @@ function mueve(w, b, dt, o = {}) {
       }
     });
   }
-  const L = w.tam / 2 - (w.margen ?? 5);
+  const L = w.limite;
   if (Math.abs(b.p.x) > L) {
     b.p.x = clamp(b.p.x, -L, L);
     b.v.x *= -0.2;
@@ -280,4 +283,4 @@ const _d = v3(),
     return !r;
   };
 
-export { base, mueve, rayo, seVen, tapa };
+export { PASO, base, mueve, rayo, seVen, tapa };

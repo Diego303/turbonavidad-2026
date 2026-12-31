@@ -12,6 +12,7 @@ const HISTORIAS = {
   skup: { per: 'skup', n: 'La historia de Skup' },
   chupon: { per: 'chupon', n: 'La historia de Lord Chupón' },
   tragaperras: { per: 'tragaperras', n: 'La historia de Tragaperras' },
+  ocas: { per: 'ocas', n: 'La historia de las ocas' },
 };
 
 export { HISTORIAS };

@@ -1,5 +1,6 @@
 /**
- * Lord Chupón: robot de placas blancas con patas de ave, un cañón por brazo derecho y sangre a la vista en el pecho, los hombros y la espalda.
+ * Lord Chupón: robot de placas blancas con tres patas de ave, un cañón por brazo derecho y sangre a la vista en el pecho, los hombros y la
+ * espalda. La tercera pata va detrás, en el centro: no está entre las 15 articulaciones, la calcula `trasera` y usa las piezas de las otras.
  * El pecho son dos puertas: al abrirse salen los brazos de las sierras. Lo que le pasa por dentro llega en `c.chu`, que rellena quien lo maneja:
  *   dep        de 0 a 1: lo lleno que va el depósito
  *   apu / ret  apuntando con el cañón y lo que recula al disparar, de 0 a 1
@@ -9,7 +10,7 @@
  */
 import * as T from 'three';
 import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
-import { TAU, TI, amor, clamp, lerp, suave, v3 } from '../nucleo/util.js';
+import { G, TAU, TI, amor, clamp, lerp, suave, v3 } from '../nucleo/util.js';
 import { cinta, junta, masa, par, sobre, tubo } from './modelo.js';
 
 const PI = Math.PI,
@@ -663,12 +664,78 @@ const nuevo = () => ({
   pd: [0, 0],
   codo: [v3(), v3()],
   mano: [v3(), v3()],
+  /* pata de atrás: cadera, rodilla, corva, pie, hacia dónde va la caña y cuánto cuelga la garra */
+  tri: { h: v3(), r: v3(), t: v3(), pie: v3(), d: v3(), pd: 0 },
 });
 const _p = v3(),
   _q = v3(),
   _d = v3(),
   _e = v3(),
   _f = v3();
+/** De la corva al pie: endereza la caña y deja el pie en su sitio. `z`: lo adelantado que va el pie; `up`, lo levantado que está. */
+function caña(z, up, sy, cy, o) {
+  const a = clamp(0.15 + 0.22 * z + 0.12 * up, -0.05, 0.3);
+  return o.set(-sy * a, Math.sqrt(CAÑA * CAÑA - a * a), -cy * a);
+}
+/** La pata de atrás. Da el paso entre los de las otras dos, y parada se planta como un trípode. */
+function trasera(c, S, w, ik) {
+  const q = S.tri,
+    s = c.esc,
+    sy = Math.sin(c.yaw),
+    cy = Math.cos(c.yaw),
+    sp = Math.hypot(c.vel.x, c.vel.z),
+    mv = clamp(sp / 2.5, 0, 1) * (1 - c.aire),
+    zan = clamp(sp * 0.105, 0, 0.62) * 0.82,
+    f = c.fase + PI / 2,
+    /* hacia dónde anda, visto desde él */
+    dx = sp > 0.3 ? (c.vel.x * cy - c.vel.z * sy) / sp : 0,
+    dz = sp > 0.3 ? (c.vel.x * sy + c.vel.z * cy) / sp : 1,
+    av = Math.sin(f) * zan * mv,
+    x = lerp(dx * av, 0.02, c.aire),
+    y = lerp(0.09 + Math.max(0, Math.cos(f)) * (0.1 + zan * 0.42) * mv, 0.3, c.aire),
+    z = c.desl ? -0.62 : lerp(lerp(-0.5, -0.3, mv) + dz * av, -0.52, c.aire);
+  q.h.copy(c.j[0]).addScaledVector(_d.set(sy, 0, cy), -0.1 * s);
+  q.h.y -= 0.05 * s;
+  q.pie.set(c.p.x + (x * cy + z * sy) * s, c.p.y + y * s, c.p.z + (-x * sy + z * cy) * s);
+  if (w && !c.aire && mv < 0.5) {
+    const g = w.h(q.pie.x, q.pie.z) + 0.09 * s;
+    if (Math.abs(g - c.p.y) < 0.35) q.pie.y = Math.max(q.pie.y, g);
+  }
+  const up = clamp((q.pie.y - c.p.y - 0.09 * s) / (0.3 * s), 0, 1);
+  caña(clamp(z + 0.3, -0.6, 0.6), up, sy, cy, _e);
+  q.t.copy(q.pie).addScaledVector(_e, s);
+  ik(q.h, q.t, L.mus * s, L.esp * s, _q.set(sy, 0.12, cy), q.r);
+  q.pie.copy(q.t).addScaledVector(_e, -s);
+  q.d.copy(_e).normalize();
+  q.pd = up * 0.95;
+}
+/** Caído, la de atrás cuelga de la cadera entre las otras dos, sin hundirse más que ellas. */
+function arrastra(c, S, j) {
+  const q = S.tri,
+    s = c.esc,
+    /* hacia atrás: perpendicular al tronco y a los hombros */
+    a = _d.subVectors(j[1], j[0]).normalize(),
+    b = _p.crossVectors(_q.subVectors(j[6], j[3]), a).normalize(),
+    en = (o, i, k, t) => {
+      o.addVectors(j[i], j[k])
+        .multiplyScalar(0.5)
+        .addScaledVector(b, -t * s);
+      o.y = Math.max(o.y, Math.min(j[i].y, j[k].y));
+    };
+  q.h.copy(j[0]).addScaledVector(b, -0.1 * s);
+  en(q.r, 10, 13, 0.06);
+  en(q.t, 11, 14, 0.26);
+  /* cada hueso, con su largo */
+  for (const [m, n, l] of [
+    [q.h, q.r, L.mus],
+    [q.r, q.t, L.esp],
+  ]) {
+    _q.subVectors(n, m);
+    n.copy(m).addScaledVector(_q, (l * s) / Math.max(0.01, _q.length()));
+  }
+  q.d.subVectors(q.r, q.t).normalize();
+  q.pie.copy(q.t).addScaledVector(q.d, -CAÑA * s);
+}
 function posa(c, dt, w, ik) {
   const s = c.esc,
     j = c.j,
@@ -713,17 +780,16 @@ function posa(c, dt, w, ik) {
     const i = k > 0 ? 1 : 0,
       F = S.pie[i].copy(j[t]),
       z = clamp(((F.x - c.p.x) * sy + (F.z - c.p.z) * cy) / s, -0.6, 0.6),
-      up = clamp((F.y - c.p.y - 0.09 * s) / (0.3 * s), 0, 1),
-      at2 = clamp(0.15 + 0.22 * z + 0.12 * up, -0.05, 0.3),
-      al = Math.sqrt(CAÑA * CAÑA - at2 * at2);
+      up = clamp((F.y - c.p.y - 0.09 * s) / (0.3 * s), 0, 1);
     if (mu > 0) j[h].addScaledVector(_d.set(sy, 0, cy), 0.12 * mu * s);
-    _e.set(-sy * at2, al, -cy * at2);
+    caña(z, up, sy, cy, _e);
     j[t].copy(F).addScaledVector(_e, s);
     ik(j[h], j[t], L.mus * s, L.esp * s, _q.set(sy + cy * k * 0.22, 0.12, cy - sy * k * 0.22), j[r]);
     F.copy(j[t]).addScaledVector(_e, -s);
     c.dp[i].copy(_e).normalize();
     S.pd[i] = up * 0.95;
   }
+  trasera(c, S, w, ik);
   /* cañón: colgando, en diagonal; al apuntar, recto y pegado al costado */
   const hd = j[6],
     a = S.a;
@@ -837,6 +903,22 @@ function pon(t, c, tor, cab, rx, entre) {
   _n.copy(entre(c.j[7], c.j[8], rx, s, s));
   P('canon', _n);
   if (!c.tinte) P('piloto', _n, _k.copy(VIVO).multiplyScalar(1.6 + 3 * S.ret));
+  /* pata de atrás, con las piezas de las otras dos */
+  const q3 = S.tri,
+    co = c.f.col,
+    gk = s * (G.estilo?.gordo || 1);
+  if (c.rag) arrastra(c, S, c.jv || c.j);
+  t['muslo-chupon'].put(entre(q3.h, q3.r, rx, gk, gk), co[2]);
+  t['espi-chupon'].put(entre(q3.r, q3.t, rx, gk, gk), co[3]);
+  _q.copy(q3.t).addScaledVector(q3.d, s);
+  t['bota-chupon'].put(entre(q3.t, _q, rx, s, s), co[5]);
+  if (c.rag) P('garra', entre(q3.pie, _q.copy(q3.pie).addScaledVector(q3.d, s), rx, s, s));
+  else {
+    _m.makeRotationFromEuler(_E.set(q3.pd, c.yaw, 0, 'YXZ'))
+      .scale(_s.setScalar(s))
+      .setPosition(q3.pie);
+    P('garra', _m);
+  }
   /* pies: planos en el suelo, colgando en el aire */
   for (const i of [0, 1]) {
     const k = i ? 1 : -1;
@@ -902,7 +984,7 @@ const CHUPON = {
   posa,
   extra: {
     piezas,
-    n: { sangre: 2, hombro: 2, aro: 2, garra: 2, tramo: 4, sierra: 2, aguja: 12, colmillo: 2 },
+    n: { sangre: 2, hombro: 2, aro: 2, garra: 3, tramo: 4, sierra: 2, aguja: 12, colmillo: 2 },
     luz: ['sangre', 'raya', 'piloto', 'aguja'],
     pon,
   },

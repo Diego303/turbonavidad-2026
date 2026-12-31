@@ -11,14 +11,13 @@ import { NIVELES } from '../juego/niveles.js';
 import { LAB } from '../juego/laboratorio.js';
 import { DIFICIL } from '../juego/riesgo.js';
 import { NOCHES, TRAVESURAS } from '../juego/travesuras.js';
-import { SECCION, fichas } from './fichas.js';
+import { SECCION, fichas, vista } from './fichas.js';
 import { PACTOS } from '../juego/pactos.js';
-import { sabe } from '../juego/cuaderno.js';
 import { mejorMarca } from '../juego/marcas.js';
-import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
+import { BOTIN, colBotin, delBotin, icoBotin } from '../juego/botin.js';
 import { reparto } from '../juego/cuenta.js';
 import { TODAS } from '../juego/locuras.js';
-import { PERSONAJES, icoHab } from '../juego/personajes.js';
+import { PERSONAJES, icoHab, nombre } from '../juego/personajes.js';
 import { HISTORIAS } from '../juego/historias.js';
 import { RETRATOS } from './retratos.js';
 import { mmss } from './marcador.js';
@@ -169,7 +168,7 @@ function pintaBaul(on) {
     c = capa(
       hoja(
         'Baúl',
-        `<div class="ops">${opcion('despensa', 'Despensa', 'Gorros y algo para empezar la historia', g === 1 ? '1 galleta' : `${g} galletas`)}${opcion('cuaderno', 'Cuaderno', 'Lo que has visto en Riesgo de Nieve', `${f.filter((x) => sabe(x.k)).length} de ${f.length}`)}${opcion('lab', 'Laboratorio', 'Las habilidades sueltas, para probarlas sin prisa')}</div>`,
+        `<div class="ops">${opcion('despensa', 'Despensa', 'Gorros y algo para empezar la historia', g === 1 ? '1 galleta' : `${g} galletas`)}${opcion('cuaderno', 'Cuaderno', 'Lo que has visto en Riesgo de Nieve', `${f.filter(vista).length} de ${f.length}`)}${opcion('lab', 'Laboratorio', 'Las habilidades sueltas, para probarlas sin prisa')}</div>`,
         '<button class="bo s" data-esc data-a="sale">Volver</button>',
       ),
     );
@@ -273,7 +272,7 @@ function eligePer(quien, on) {
     ),
     c = capa(
       hoja(
-        P.n,
+        nombre(quien),
         `<p class="de">${P.de}</p><p class="fr">${P.f}</p><dl class="pip">${P.pip.map((n, i) => `<dt>${PIPS[i]}</dt><dd aria-label="${n} de 5">${'<i></i>'.repeat(n)}${'<i class="no"></i>'.repeat(5 - n)}</dd>`).join('')}</dl><p class="ju"><span>Dificultad: <b>${DIF[P.dif]}</b></span>${P.juego}</p><ul class="hab">${P.pasiva ? `<li class="pas"><i>${icoHab(P.pasiva)}</i><p><b>${P.pasiva.n}</b><small>Siempre</small>${junta(P.pasiva.d)}</p></li>` : ''}${hab.join('')}</ul>`,
         `<div class="eli" role="group" aria-label="Personajes">${l
           .map(
@@ -292,6 +291,9 @@ function eligePer(quien, on) {
       setTimeout(() => $('capa').querySelector(`[data-a=mira][data-k=${k}]`)?.focus({ preventScroll: true }), 70);
     };
   c.style.setProperty('--c', P.luz);
+  c.style.setProperty('--n', P.n.length);
+  /* hay uno al que nadie llega a nombrar del todo */
+  if (P.n.includes('*')) setTimeout(() => c.querySelector('h2 .oca') && S.grazna(1), 240);
   acciones(c, { sale: on.sale, va: () => on.va(quien), mira: (b) => (b.dataset.k === quien ? on.va(quien) : mira(b.dataset.k)) });
   c.onkeydown = (e) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
@@ -362,7 +364,7 @@ function eligeRiesgo(q, on, e = { noche: 0, tra: [] }) {
   });
 }
 /** Lo que se ha visto en Riesgo de Nieve. Lo demás, en silueta. */
-function cuaderno(sale, sec = 'objetos') {
+function cuaderno(sale, sec = 'personajes') {
   const l = SECCION[sec].l(),
     c = capa(
       hoja(
@@ -370,11 +372,11 @@ function cuaderno(sale, sec = 'objetos') {
         `<div class="pes" role="group" aria-label="Secciones">${Object.entries(SECCION)
           .map(([k, s]) => {
             const t = s.l();
-            return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter((f) => sabe(f.k)).length} de ${t.length}</small></button>`;
+            return `<button data-a="ir" data-k="${k}" aria-pressed="${k === sec}">${s.n}<small>${t.filter(vista).length} de ${t.length}</small></button>`;
           })
           .join('')}</div><ul class="inv cua" aria-label="${SECCION[sec].n}">${l
           .map((f) =>
-            sabe(f.k)
+            vista(f)
               ? `<li><i style="--c:${f.c}">${f.i}</i><p><b>${f.n}</b>${junta(f.d)}<em>${junta(f.g)}</em></p></li>`
               : `<li class="no"><i>${f.i}</i><p><b>Sin ver</b></p></li>`,
           )
@@ -389,7 +391,7 @@ function cuaderno(sale, sec = 'objetos') {
 /** La habilidad de la X y los objetos, en el orden en que salieron, con lo que hace cada uno. */
 function llevas(R) {
   const it = (k, n, d) => `<li><i style="--c:${colBotin(k)}">${icoBotin(k)}</i><p><b>${n}</b>${conTeclas(d)}</p></li>`,
-    l = R.orden.filter((k) => R.inv[k]).map((k) => it(k, BOTIN[k].n + (R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''), BOTIN[k].d));
+    l = R.orden.filter((k) => R.inv[k]).map((k) => it(k, BOTIN[k].n + (R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''), delBotin(k, R.per).d));
   for (const k of R.pac) l.unshift(it(k, PACTOS[k].n, `${PACTOS[k].b}. ${PACTOS[k].m}`));
   if (R.equipo) l.unshift(it(R.equipo, TODAS[R.equipo].n, `Con la ${tecla('loco')}. ${TODAS[R.equipo].co}`));
   return l.length ? `<ul class="inv">${l.join('')}</ul>` : '<p class="sub">Aún no llevas ningún objeto.</p>';
@@ -408,7 +410,7 @@ function mochila(R) {
           : `<h3>${['Normales', 'Raros', 'Legendarios'][r]}</h3><ul class="inv">${l
               .map(
                 (k) =>
-                  `<li>${ico(k)}<p><b>${BOTIN[k].n}${R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''}</b>${junta(BOTIN[k].d)}${R.inv[k] > 1 ? `<em>Cada copia: ${junta(BOTIN[k].s)}</em>` : ''}</p></li>`,
+                  `<li>${ico(k)}<p><b>${BOTIN[k].n}${R.inv[k] > 1 ? ` ×${R.inv[k]}` : ''}</b>${junta(delBotin(k, R.per).d)}${R.inv[k] > 1 ? `<em>Cada copia: ${junta(delBotin(k, R.per).s)}</em>` : ''}</p></li>`,
               )
               .join('')}</ul>`;
       })
@@ -441,7 +443,7 @@ function finRiesgo(r, m, on) {
     capa(
       hoja(
         R.casa ? 'En casa para cenar' : r.vida > 0 ? 'Hasta aquí' : 'Te ha podido el frío',
-        `${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Con</dt><dd>${PERSONAJES[R.per].n}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}`,
+        `${m.abre ? `<p class="fr"><b>Se abre la noche ${m.abre}.</b> ${NOCHES[m.abre - 1]}.</p>` : R.casa ? '<p class="fr">Has ganado. La nieve sigue ahí por si vuelves.</p>' : ''}<div class="cue"><dl><dt>Etapa</dt><dd>${R.etapa}, ${r.J.def.nom}${m.nueva ? '. Tu mejor marca' : ''}</dd><dt>Con</dt><dd>${nombre(R.per)}</dd><dt>Tiempo</dt><dd>${mmss(R.t)}</dd>${m.nueva || !m.marca ? '' : `<dt>Tu marca</dt><dd>${llega(m.marca)}</dd>`}<dt>Dificultad</dt><dd>${DIFICIL[R.dif].n}${R.noche ? `, noche ${R.noche}` : ''}</dd>${R.tra.length ? `<dt>Travesuras</dt><dd>${R.tra.map((k) => TRAVESURAS[k].n).join(', ')}</dd>` : ''}<dt>Nivel</dt><dd>${R.nivel}</dd><dt>Bajas</dt><dd>${R.bajas}</dd>${R.remates ? `<dt>Remates</dt><dd>${R.remates}</dd>` : ''}<dt>Daño</dt><dd>${Math.round(R.dano).toLocaleString('es-ES')}</dd></dl>${pegan(R)}</div>${llevas(R)}`,
         `${m.abre ? `<button class="bo" data-a="noche">Empezar la noche ${m.abre}</button>` : ''}<button class="bo${m.abre ? ' s' : ''}" data-a="repite">Otra partida</button><button class="bo s" data-a="otro">Cambiar de personaje</button><button class="bo s" data-a="sale">Salir al título</button>`,
         'an',
       ),

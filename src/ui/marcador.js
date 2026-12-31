@@ -2,7 +2,7 @@
 import { FRIO, pideXp } from '../juego/riesgo.js';
 import { $, clamp, v3 } from '../nucleo/util.js';
 import { S } from '../nucleo/audio.js';
-import { BOTIN, colBotin, icoBotin } from '../juego/botin.js';
+import { colBotin, delBotin, icoBotin } from '../juego/botin.js';
 import { JEFES } from '../actores/jefes.js';
 import { TODAS } from '../juego/locuras.js';
 import { PACTOS } from '../juego/pactos.js';
@@ -166,9 +166,10 @@ class Marcador {
       let q = this.ico.get(k);
       if (!q) {
         const d = document.createElement('div'),
-          p = PACTOS[k];
+          p = PACTOS[k],
+          b = delBotin(k, r.J.quien);
         d.style.setProperty('--c', colBotin(k));
-        d.title = p ? `${p.n}: ${p.b}. ${conTeclas(p.m)}` : `${BOTIN[k].n}: ${conTeclas(BOTIN[k].d)}`;
+        d.title = p ? `${p.n}: ${p.b}. ${conTeclas(p.m)}` : `${b.n}: ${conTeclas(b.d)}`;
         d.innerHTML = icoBotin(k);
         this.ico.set(k, (q = { e: d, n: 1 }));
       }
@@ -198,7 +199,7 @@ class Marcador {
     const v = this.rie.visto,
       e = $('rF');
     if (this.cambia('visto', v) && v) {
-      const b = BOTIN[v.id],
+      const b = delBotin(v.id, this.rie.J.quien),
         d = TODAS[v.id],
         q = PACTOS[v.id];
       e.innerHTML =

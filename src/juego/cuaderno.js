@@ -1,6 +1,6 @@
 /**
  * El cuaderno de Cardo: qué se ha visto ya en Riesgo de Nieve. Solo guarda las claves; los textos y dibujos, en `ui/fichas.js`.
- * Claves: `o.` objeto o habilidad de la X, `e.` enemigo, `l.` élite, `j.` jefe, `p.` pacto y `r.` remate.
+ * Claves: `o.` objeto o habilidad de la X, `e.` enemigo, `l.` élite, `j.` jefe, `p.` pacto, `r.` remate y `h.` personaje.
  */
 import { mem } from '../nucleo/util.js';
 
@@ -9,7 +9,7 @@ let V = null;
 const lee = () => {
   if (V) return V;
   const q = mem.get(CLAVE, null);
-  return (V = new Set(Array.isArray(q) ? q.filter((k) => /^[oeljpr]\.[a-zA-Z]+$/.test(k)) : []));
+  return (V = new Set(Array.isArray(q) ? q.filter((k) => /^[oeljprh]\.[a-zA-Z]+$/.test(k)) : []));
 };
 /** Apunta algo la primera vez que se ve. true si es nuevo. */
 function ve(k) {

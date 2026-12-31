@@ -1,7 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
-import { base, tapa } from './fisica.js';
+import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
@@ -282,6 +282,18 @@ class Mundo {
     }
     return f;
   }
+  /** Lo más alto que haya en (x, z), tejados incluidos: para pasar por encima. */
+  techo(x, z) {
+    let y = this.h(x, z);
+    this.cerca(x, z, 0.4, (c) => {
+      const a = x - c.x,
+        b = z - c.z,
+        lx = c.t === 'c' ? 0 : a * c.c - b * c.s,
+        lz = c.t === 'c' ? 0 : a * c.s + b * c.c;
+      if (c.t === 'c' ? hyp(a, b) < c.r + 0.4 : Math.abs(lx) < c.hx + 0.4 && Math.abs(lz) < c.hz + 0.4) y = Math.max(y, tapa(c, lx, lz));
+    });
+    return y;
+  }
   hueco(r, x, z, a, rad = 0.8) {
     for (let i = 0; i < 40; i++) {
       const X = x + (r() * 2 - 1) * a,
@@ -557,7 +569,8 @@ class Mundo {
         const a = X - c.x,
           b = Z - c.z,
           lz = c.inc ? a * c.s + b * c.c : 0;
-        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + 0.7 || base(c, lz) > y + 1.5) continue;
+        /* cinco centímetros de margen: en cuesta, el suelo de la casilla no es el del pie del obstáculo */
+        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + PASO - 0.05 || base(c, lz) > y + 1.5) continue;
         if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
           g[k] = 1;
       }
@@ -577,7 +590,63 @@ class Mundo {
   }
   campo(x, z) {
     if (!this.cg) this.rejilla();
-    this.mapa([[x, z]], this.cd);
+    const s = this.salida(x, z);
+    this.mapa(s ? [[x, z], s] : [[x, z]], this.cd);
+  }
+  /** Hasta dónde se puede andar desde el centro, a lo ancho y a lo largo. */
+  get limite() {
+    return this.tam / 2 - (this.margen ?? 5);
+  }
+  /**
+   * Hay huecos donde cabe un cuerpo y la rejilla, que va a metros, da por cerrados: una marquesina, entre dos coches. Desde ahí no saldría
+   * ninguna ruta y dejarían de llegar refuerzos. Devuelve la primera casilla a campo abierto a la que se llega andando; subido a algo (un
+   * coche, un tejado), la que quede más cerca. Nada, si no hace falta.
+   */
+  salida(x, z) {
+    const N = this.tam | 0,
+      h = N >> 1,
+      g = this.cg,
+      en = (a, b) => clamp(Math.floor(a + h), 1, N - 2) * N + clamp(Math.floor(b + h), 1, N - 2),
+      /* desde ahí se va lejos: si son cuatro casillas sueltas, no vale */
+      abierta = (c) => {
+        const l = g[c] ? [] : [c];
+        for (let i = 0; i < l.length && l.length < 90; i++)
+          for (const o of [1, -1, N, -N]) if (!g[l[i] + o] && !l.includes(l[i] + o)) l.push(l[i] + o);
+        return l.length >= 90;
+      },
+      s = en(x, z);
+    if ([0, 1, -1, N, -N].some((o) => abierta(s + o))) return null;
+    const P = 0.4,
+      L = 20,
+      M = 2 * L + 1,
+      ya = new Uint8Array(M * M),
+      q = [L * M + L];
+    ya[q[0]] = 1;
+    for (const c of q)
+      for (const o of [1, -1, M, -M]) {
+        const k = c + o,
+          a = (k / M) | 0,
+          b = k % M;
+        if (a < 1 || b < 1 || a > M - 2 || b > M - 2 || ya[k]) continue;
+        ya[k] = 1;
+        const X = x + (a - L) * P,
+          Z = z + (b - L) * P;
+        if (!this.libre(X, Z, 0.34)) continue;
+        if (abierta(en(X, Z))) return [X, Z];
+        q.push(k);
+      }
+    /* subido a algo: al suelo abierto que quede más cerca. Un `Set` se recorre en el orden en que crece */
+    const v = new Set([s]);
+    for (const c of v) {
+      if (abierta(c)) return [((c / N) | 0) - h + 0.5, (c % N) - h + 0.5];
+      if (v.size < 900)
+        for (const o of [1, -1, N, -N]) {
+          const i = ((c + o) / N) | 0,
+            j = (c + o) % N;
+          if (Math.max(Math.abs(i - h + 0.5), Math.abs(j - h + 0.5)) < this.limite + 0.5) v.add(c + o);
+        }
+    }
+    return null;
   }
   /** Distancia desde uno o varios puntos a todo el mapa. Sin `d`, en una tabla nueva. */
   mapa(ps, d) {

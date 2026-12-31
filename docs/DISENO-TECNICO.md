@@ -405,14 +405,16 @@ src/
 ├─ nucleo/        util · entrada · audio · render
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
-│                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos
+│                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos · mapas/ (los que no son de nieve)
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
+│                 personajes: trajes-heroes · skup · chupon · tragaperras · ocas · gestos
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
-│                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas
+│                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas · travesuras · pactos · cuaderno
+│                 personajes: personajes (datos) · heroes/ (reglas de cada uno)
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
-└─ ui/            menús, marcador de Riesgo y CSS
+└─ ui/            menús, escaparate, cuaderno, marcador de Riesgo y CSS
 ```
 
 **Quién depende de quién.** `Partida` crea el `Mundo` con el generador y contiene a `Jugador`, `Malo`, `Gancho` y `Objetos`. Cada uno recibe la partida (`J`) y habla con el resto a través de ella. El único estado global es `G`: la partida en curso y el estilo activo.
@@ -420,6 +422,7 @@ src/
 **Reglas de separación**
 
 - La mecánica no sabe cómo se dibuja.
+- `Partida` no pregunta quién se juega: todo lo propio de un personaje está en `J.per`.
 - Las reglas van en `Partida.paso`; el dibujo, en `Partida.frame`.
 - Todo lo que forma parte del nivel usa azar con semilla. El azar libre es solo para efectos.
 
@@ -462,7 +465,7 @@ ronda ──ve u oye──► sospecha ──te ve──► caza
 
 - **Detección gradual:** más rápida cuanto más cerca; en torno a un segundo a 9 m.
 - **Vista:** cada 0,11 s se lanza un rayo a Cardo, desfasado entre enemigos para repartir el trabajo.
-- **Rutas:** cada medio segundo se calcula la distancia desde Cardo a todas las casillas de 1 m del mapa. Quien le persigue solo baja por ese mapa: rodea paredes sin buscar caminos uno a uno.
+- **Rutas:** cada medio segundo se calcula la distancia desde Cardo a todas las casillas de 1 m del mapa. Quien le persigue solo baja por ese mapa: rodea paredes sin buscar caminos uno a uno. Si Cardo se mete en un hueco que la rejilla da por cerrado, se cuenta desde la salida del hueco.
 - **Disparo:** adelanta el tiro según tu velocidad, con un pequeño error que crece con la distancia.
 - **Separación:** se empujan suavemente para no amontonarse.
 
@@ -478,6 +481,8 @@ ronda ──ve u oye──► sospecha ──te ve──► caza
 8. Petardos, regalos y la carta.
 
 Misma semilla, mismo pueblo. Una prueba recorre los 15 niveles con 4 semillas y comprueba que se llega a cada objetivo, enemigo, carta y a la salida.
+
+Riesgo de Nieve tiene su propio generador (`mapaRiesgo.js`): el mismo reparto por celdas para los once mapas, y cada uno trae sus construcciones, su suelo, su luz y su relieve. Cómo se hace uno nuevo, en [`PERSONAJES.md`](PERSONAJES.md).
 
 ## 16. Render
 
@@ -508,14 +513,15 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 
 Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, pantalla de 1920×1080 al 125 %:
 
-| Qué                                         | Valor                                                                               |
-| ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Menú en pantalla, primera vez               | 0,6 s                                                                               |
-| Plaza en 3D detrás del menú, primera vez    | 2 a 3 s                                                                             |
-| Niveles 1, 3 y 8                            | 63 a 81 fotogramas por segundo, resolución al 75-87 %                               |
-| Riesgo de Nieve, con 11 a 27 enemigos vivos | 58 a 74, al 87-100 %                                                                |
-| Plaza del título                            | 55, al 75 %                                                                         |
-| Al entrar en un nivel                       | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
+| Qué                                                      | Valor                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Menú en pantalla, primera vez                            | 0,6 s                                                                               |
+| Plaza en 3D detrás del menú, primera vez                 | 2 a 3 s                                                                             |
+| Niveles 1, 3 y 8                                         | 63 a 81 fotogramas por segundo, resolución al 75-87 %                               |
+| Riesgo de Nieve, con 11 a 27 enemigos vivos              | 58 a 74, al 87-100 %                                                                |
+| Pueblo y los seis mapas nuevos, 26 enemigos y 20 objetos | 48 a 57, al 100 %. El que más pesa, la ciudad                                       |
+| Plaza del título                                         | 55, al 75 %                                                                         |
+| Al entrar en un nivel                                    | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
 
 Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
@@ -539,6 +545,7 @@ En `localStorage`, con el prefijo `turbonavidad26-`: es el nombre antiguo del ju
 ## 19. Pruebas y despliegue
 
 - **`pnpm test`** monta partidas reales en Node, sin navegador: generador, física, combate, gancho, objetos, tiempo lento, habilidades locas y etapas enteras de Riesgo.
+- **`tests/jugador.js`** es un jugador automático. La prueba `partidas` acaba con él dos etapas seguidas con cada personaje; suelto, sirve para comparar el balance.
 - **`pnpm verifica`** añade formato y compilación. Es lo que ejecuta GitHub en cada push.
 - **`develop`** comprueba. **`main`** comprueba y publica en GitHub Pages.
 

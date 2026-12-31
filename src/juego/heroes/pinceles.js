@@ -2,8 +2,8 @@
 import * as T from 'three';
 import { Tanda, _a, _k, _m, _q, _x, _y, pinta } from '../../actores/rig.js';
 import { brilla } from '../../mundo/materiales.js';
-import { cam } from '../../nucleo/render.js';
-import { TI, clamp } from '../../nucleo/util.js';
+import { SIN_N, cam } from '../../nucleo/render.js';
+import { TI, clamp, hyp, lerp } from '../../nucleo/util.js';
 
 const ARRIBA = new T.Vector3(0, 1, 0),
   _p = new T.Vector3(),
@@ -22,13 +22,27 @@ const formas = () => {
   const b = (q) => pinta(q, () => '#fff');
   F.aro = b(new T.RingGeometry(0.93, 1, 44).rotateX(-Math.PI / 2));
   F.tira = b(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+  F.guion = b(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   F.disco = b(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2));
   F.hilo = b(new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
   F.gota = b(new T.ShapeGeometry(g, 5));
   return F;
 };
+/** Guion translúcido de puntas redondas. Cuánto se ve va en el alto de cada uno, que al ser planos no se usa para nada más. */
+const matGuion = () =>
+  new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    vertexShader:
+      'varying vec3 c;varying vec2 u;varying float a;void main(){u=uv*2.-1.;c=instanceColor;a=length(instanceMatrix[1].xyz);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader:
+      SIN_N +
+      'varying vec3 c;varying vec2 u;varying float a;void main(){if(u.x*u.x+pow(u.y,6.)>1.)discard;gl_FragColor=vec4(c,a);gN=vec4(0.);}',
+  });
 class Pinceles {
-  constructor(J) {
+  /** `guiones`: si va a pintar caminos discontinuos. Llevan su propio material, y solo se compila para quien los usa. */
+  constructor(J, { guiones } = {}) {
     const g = formas(),
       t = (k, n, orden, e) => {
         const q = new Tanda(J.w, g[k], brilla('#fff', { vertexColors: true, ...e }), n, false);
@@ -43,6 +57,9 @@ class Pinceles {
       hilo: t('hilo', 14, 2),
       gota: t('gota', 260, 12, { depthTest: false }),
     };
+    if (!guiones) return;
+    this.t.guion = new Tanda(J.w, g.guion, matGuion(), 240, false);
+    this.t.guion.m.renderOrder = 3;
   }
   z() {
     for (const k in this.t) this.t[k].z();
@@ -84,6 +101,33 @@ class Pinceles {
     _y.crossVectors(_z, _x).normalize();
     _m.makeBasis(_x.multiplyScalar(gr), _y, _z).setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
     this.t.tira.put(_m, _k.set(c).multiplyScalar(k));
+  }
+  /**
+   * Camino discontinuo por el suelo, de `a` a `b`: los guiones andan hacia `b` y se apagan en las dos puntas.
+   * `ve`: cuánto se ve, de 0 a 1. El pase repinta el suelo y de un color claro solo queda el tono: mejor uno tostado.
+   */
+  camino(a, b, c, { ve = 0.7, cada = 0.85, largo = 0.42, gr = 0.16, corre = 1.7, libre = 1 } = {}) {
+    const w = this.J.w,
+      x = b.x - a.x,
+      z = b.z - a.z,
+      l = hyp(x, z);
+    if (l < libre + 0.6) return;
+    const ux = x / l,
+      uz = z / l,
+      ha = a.y - w.h(a.x, a.z),
+      hb = b.y - w.h(b.x, b.z);
+    _k.set(c).multiplyScalar(2.3);
+    for (let d = (TI.value * corre) % cada; d < l - libre; d += cada) {
+      const k = ve * clamp((d - 0.35) / 0.8, 0, 1) * clamp((l - libre - d) / 1.2, 0, 1);
+      if (k < 0.03) continue;
+      const X = a.x + ux * d,
+        Z = a.z + uz * d,
+        y = w.h(X, Z),
+        /* cuesta: lo que sube de una punta a otra del guion */
+        s = w.h(X + ux * 0.2, Z + uz * 0.2) - w.h(X - ux * 0.2, Z - uz * 0.2);
+      _m.set(uz * gr, 0, ux * largo, X, 0, k, (s / 0.4) * largo, y + lerp(ha, hb, d / l) + 0.13, -ux * gr, 0, uz * largo, Z, 0, 0, 0, 1);
+      this.t.guion.put(_m, _k);
+    }
   }
   /** Hilo recto entre dos puntos. */
   hilo(x, y, z, x1, y1, z1, c, k = 1.9, gr = 0.045) {

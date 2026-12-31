@@ -407,6 +407,16 @@ body:has(.car) #hud {
 .cua .no i {
   background: #c9c4b8;
 }
+.inv img {
+  display: block;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  margin: -4px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.cua .no img,
 .cua .no svg {
   filter: brightness(0);
   opacity: 0.5;
@@ -687,6 +697,73 @@ body:has(.car) #hud {
 }
 #hAm .racha s.si {
   background: #ffc83a;
+}
+/* las ocas: blanca, a su lado; amarilla, picando; roja, muy enfadada; gris, asustada. La Jefa, con su pañuelo */
+#hAm .ocs {
+  display: flex;
+  align-items: flex-end;
+  text-decoration: none;
+}
+#hAm .ocs s {
+  width: 34px;
+  height: 36px;
+  margin-right: -3px;
+  text-decoration: none;
+}
+#hAm .ocs svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#hAm .ocs .pl {
+  stroke-width: 3.4;
+}
+#hAm .ocs .j {
+  width: 44px;
+  height: 47px;
+  border-bottom: 8px solid #d3202f;
+}
+#hAm .ocs .no {
+  display: none;
+}
+/* en el móvil de pie, entre los iconos y el frío, caben tres por fila */
+@media (max-width: 700px) {
+  #hAm .ocs {
+    flex-wrap: wrap;
+    width: 69px;
+  }
+  #hAm .ocs s {
+    width: 22px;
+    height: 22px;
+    margin-right: 0;
+  }
+  #hAm .ocs .j {
+    width: 24px;
+    height: 26px;
+    border-bottom-width: 4px;
+  }
+}
+#hAm .ocs .am .pl {
+  fill: #ffc83a;
+}
+#hAm .ocs .ro .pl {
+  fill: #ff4a3a;
+}
+#hAm .ocs .ro {
+  animation: late 0.6s infinite;
+}
+#hAm .ocs .ay {
+  opacity: 0.55;
+  animation: tiembla 0.12s infinite alternate;
+}
+#hAm .ocs .ay .pl {
+  fill: #8f8a9c;
+}
+@keyframes tiembla {
+  to {
+    transform: translate(2px, -2px) rotate(5deg);
+  }
 }
 @keyframes late {
   0%,
@@ -1821,12 +1898,40 @@ input[type='checkbox'] {
 #capa.lad {
   padding-left: clamp(16px, 3vw, 48px);
 }
+/* el asterisco de un nombre: una oca grazna encima */
+.oca {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+}
+.oca svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+h2 .oca {
+  width: 0.72em;
+  height: 0.8em;
+  vertical-align: -0.06em;
+  animation: cuac 0.5s 0.2s cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
+}
+@keyframes cuac {
+  from {
+    transform: translateY(0.5em) scale(0.1) rotate(-30deg);
+  }
+  45% {
+    transform: translateY(-0.18em) scale(1.55) rotate(10deg);
+  }
+}
 .per h2 {
   grid-area: 1 / 1;
   justify-self: start;
   align-self: start;
   padding: 4px 26px 10px 20px;
-  font-size: clamp(46px, min(8vw, 15vh), 128px);
+  /* un nombre largo, más pequeño: en dos líneas le tapa la cabeza */
+  font-size: clamp(30px, min(8vw, 15vh, var(--ancho, 100vw) / var(--n, 5)), 128px);
   line-height: 0.86;
   color: #fffdf4;
   background: var(--c);
@@ -2006,6 +2111,7 @@ input[type='checkbox'] {
 /* de pie, él arriba y la ficha debajo */
 @media (max-aspect-ratio: 8/10) {
   #capa.esc {
+    --ancho: 205vw;
     background: linear-gradient(0deg, rgba(20, 16, 31, 0.75), transparent 55%);
   }
   .pa.per {

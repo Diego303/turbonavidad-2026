@@ -6,13 +6,14 @@
  */
 import { JUEGO, JUEGOS } from './miembros.js';
 import { CHUPON } from './chupon.js';
+import { OCAS } from './ocas.js';
 import { SKUP } from './skup.js';
 import { TRAGAPERRAS } from './tragaperras.js';
 import { CABEZAS, FORMAS, TORSOS, TRAJE, forma } from './trajes.js';
 
 const HEROES = new Set(['cardo']);
 const EXTRA = {};
-for (const [k, H] of Object.entries({ skup: SKUP, chupon: CHUPON, tragaperras: TRAGAPERRAS })) {
+for (const [k, H] of Object.entries({ skup: SKUP, chupon: CHUPON, tragaperras: TRAGAPERRAS, ocas: OCAS })) {
   HEROES.add(k);
   TRAJE[k] = JUEGO[k] = k;
   JUEGOS[k] = H.juego;

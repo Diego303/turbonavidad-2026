@@ -10,7 +10,6 @@ import { S } from '../nucleo/audio.js';
 import { TAU, amor, ang, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { mueve } from '../mundo/fisica.js';
 import { Bulto } from './bultos.js';
-import { _c } from './rig.js';
 
 /**
  * `tipo`: con qué cuerpo va; sin él, son mallas (`bultos.js`) con el centro a `alto`. `esc`: tamaño para pintarlo y para acertarle.
@@ -168,9 +167,9 @@ class Jefe extends Malo {
     let vx = 0,
       vz = 0;
     if (l > (tira ? 9 : 2.6)) {
-      const o = (tira || l > 7) && J.w.baja(b.p.x, b.p.z, _c);
-      vx = (o ? o.x : dx / l) * v;
-      vz = (o ? o.z : dz / l) * v;
+      const o = this.hacia(dx, dz, l, !tira && l <= 7);
+      vx = o.x * v;
+      vz = o.z * v;
     } else if (tira && l < 6) {
       vx = (-dx / l) * v;
       vz = (-dz / l) * v;

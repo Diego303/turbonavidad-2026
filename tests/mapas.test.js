@@ -5,7 +5,7 @@ import { conSemilla, alcanza, anda, junto, montaRiesgo, palanca } from './ayuda.
 import { v3 } from '../src/nucleo/util.js';
 import { crea } from '../src/actores/especiales.js';
 import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
-import { BORDE, OTROS } from '../src/mundo/mapaRiesgo.js';
+import { BORDE, OTROS, TEMAS } from '../src/mundo/mapaRiesgo.js';
 import { COCHE } from '../src/mundo/mapas/ciudad.js';
 import { AGUA } from '../src/mundo/mapas/playa.js';
 import { VACA } from '../src/mundo/mapas/vaqueria.js';
@@ -52,20 +52,40 @@ for (const { n: mapa } of OTROS)
       junto(j, b.p, 5);
       r.enciende(b);
       for (const m of j.malos) m.alerta();
-      const a = p.clone();
+      const a = p.clone(),
+        [jefe] = r.jefes;
+      let d = 99;
       anda(j, 12, (i) => {
+        d = Math.min(d, jefe.b.p.distanceTo(p));
         /* da vueltas al hito del jefe y va pegando */
         palanca(j, b.p.x + Math.cos(i / 160) * 9, b.p.z + Math.sin(i / 160) * 9);
         if (i % 60 === 0) j.patea(DE.clone());
         for (const m of j.malos) if (!m.ko) assert.ok(Math.max(Math.abs(m.b.p.x), Math.abs(m.b.p.z)) < BORDE + 1, `${m.tipo} fuera`);
       });
       palanca(j);
-      assert.ok(r.jefes.length && p.distanceTo(a) > 1);
+      assert.ok(p.distanceTo(a) > 1);
+      assert.ok(d < 9, `el jefe no pasa de ${d.toFixed(1)} m`);
       assert.ok(
         j.malos.some((m) => !m.ko && m.b.p.distanceTo(p) < 22),
         'llegan hasta él',
       );
     }));
+
+for (const { n: mapa } of TEMAS)
+  test(`${mapa}: subido a lo que sea, hay camino hasta él`, () => {
+    const { w, jug } = montaRiesgo(1, 21, 'media', { mapa }),
+      { x, z } = jug.b.p,
+      L = w.limite - 0.1,
+      hasta = (v) => Math.max(-L, Math.min(L, v));
+    let n = 0;
+    for (const c of w.cols) {
+      if (c.no || (c.t === 'c' ? c.r : Math.min(c.hx, c.hz)) < 0.4) continue;
+      w.campo(hasta(c.x), hasta(c.z));
+      assert.ok(w.dist(x, z) < 65535, `sobre lo que hay en ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
+      n++;
+    }
+    assert.ok(n > 40, `${n}`);
+  });
 
 test('en la Luna, a quien sale volando le cuesta más caer, y la gravedad vuelve a ser la de allí', () => {
   const vuela = (mapa) =>
@@ -141,5 +161,37 @@ test('en la playa, la isla llega hasta la cerca y pasada la orilla no crece nada
     assert.ok(w.h(75, 0) < AGUA + 0.05 && w.h(0, -75) < AGUA + 0.05, 'alrededor hay mar');
     const fuera = w.arb.flat().filter(([x, , z]) => Math.max(Math.abs(x), Math.abs(z)) > BORDE + 1);
     assert.ok(fuera.length < 12, 'solo las palmeras de los islotes');
+  }
+});
+
+test('en ningún mapa hay huecos donde esconderse de los refuerzos', () => {
+  const P = 0.5,
+    N = 212,
+    h = (N * P) / 2;
+  for (const q of TEMAS) {
+    const { w, jug } = montaRiesgo(1, 12, 'media', { mapa: q.n }),
+      p = jug.b.p,
+      ya = new Uint8Array(N * N),
+      en = (x, z) => Math.floor((x + h) / P) * N + Math.floor((z + h) / P),
+      cola = [en(p.x, p.z)],
+      malos = [];
+    w.cg = null;
+    w.campo(p.x, p.z);
+    ya[cola[0]] = 1;
+    while (cola.length) {
+      const c = cola.pop(),
+        x = ((c / N) | 0) * P - h + P / 2,
+        z = (c % N) * P - h + P / 2;
+      if (w.dist(x, z) >= 65535) malos.push([x, z]);
+      for (const k of [c + N, c - N, c + 1, c - 1]) {
+        if (k < 0 || k >= N * N || ya[k]) continue;
+        ya[k] = 1;
+        if (w.libre(((k / N) | 0) * P - h + P / 2, (k % N) * P - h + P / 2, 0.38)) cola.push(k);
+      }
+    }
+    for (const [x, z] of malos) {
+      w.campo(x, z);
+      assert.ok(w.dist(p.x, p.z) < 65535, `${q.n}: nadie llega a ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
   }
 });

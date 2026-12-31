@@ -107,7 +107,7 @@ Cada uno tiene su disparo (clic), su golpe de cerca (clic derecho), su movimient
 
 **El golpe de cerca es el mismo para todos por dentro:** abre, paga, enciende, tumba torres y devuelve brasas, lo dé quien lo dé.
 
-**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. Las agujas de Lord Chupón, un 35 %. Las monedas de Tragaperras, un 40 % al ir y un 30 % al volver. El veneno y el sangrado, solo a menos de 8 m y una quinta parte.
+**Cuánto activan los objetos.** Un golpe limpio, entero. Los que pillan a varios a la vez, la mitad. Las agujas de Lord Chupón, un 35 %. Las monedas de Tragaperras, un 40 % al ir y un 30 % al volver. Una oca lanzada, la mitad; en el Silbido, un 30 %; a picotazos, un 10 %. El veneno y el sangrado, solo a menos de 8 m y una quinta parte.
 
 #### Cardo
 
@@ -123,8 +123,8 @@ Lo de siempre: bastones, patada y gancho. En Riesgo cambia la Q.
 
 Sapo mercenario. Pega poco de golpe y mucho con el tiempo: lo suyo son los grupos. 120 de vida, más 35 por nivel.
 
-- **Veneno.** De 1 a 5 dosis; cada una hace 0,2 × base por segundo durante 5 s, y una nueva renueva el tiempo de todas. Quien cae pasa la mitad de las suyas, redondeando hacia abajo, a los 3 más cercanos en 5 m. Con 3 dosis o más, tose cada 2 s y contagia una a un sano. Sin nadie que lo alimente, se apaga solo.
-- **Escupitajo (clic).** Vuela 0,45 s y cae en 1,6 m a la redonda: 0,7 × base y 1 dosis, cada 0,5 s. Un aro marca dónde. Contra una casa, cae al pie.
+- **Veneno.** De 1 a 5 dosis; cada una hace 0,28 × base por segundo durante 5 s, y una nueva renueva el tiempo de todas. Quien cae pasa la mitad de las suyas, redondeando hacia abajo, a los 3 más cercanos en 5 m. Con 3 dosis o más, tose cada 2 s y contagia una a un sano. Sin nadie que lo alimente, se apaga solo.
+- **Escupitajo (clic).** Vuela 0,45 s y cae en 1,6 m a la redonda: 1 × base y 1 dosis, cada 0,5 s. Un aro marca dónde. Contra una casa, cae al pie.
 - **Charco.** Tres escupitajos cerca en 4 s, den o no a alguien. Dura 10 s y pone 1 dosis cada 1,5 s, hasta 3. Tres charcos como mucho.
 - **Garra.** 1,8 × base, más un 25 % por dosis. Empuja poco. Las brasas que devuelve envenenan.
 - **Salto (E).** Hasta 15 m en 0,75 s, por encima de todo y sin que nada le dé. Recarga: 3,5 s. Sin teclas, va hacia el ratón. Deja una nube que dura 3 s y pone 1 dosis; al caer, otra. Si donde cae no se puede estar, se queda más corto.
@@ -147,15 +147,31 @@ Aristócrata a vapor. Va de uno en uno: pinchar, arrastrar y morder. 130 de vida
 
 #### Tragaperras
 
-Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 90 de vida, más 26 por nivel: el más frágil. Corre un 10 % más que Cardo.
+Se crió en los recreativos. No para quieto: tira, rebota entre sus monedas, rodea y se lo cobra todo. 100 de vida, más 29 por nivel: el más frágil. Corre un 10 % más que Cardo.
 
-- **Las monedas.** Son 12 y nunca se pierden: lo que tira se queda en el suelo, junto a lo que golpea, y se recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
+- **Las monedas.** Son 12 y nunca se pierden: la que da en alguien bota 3 m hacia él y se queda en el suelo hasta que la recoge al pasar. Cada una es munición, trampolín, proyectil de vuelta y peso en la riñonera. Si cae donde no se llega, vuelve sola a los 8 s. Las que sacan los objetos no salen de la bolsa.
 - **Carrerilla.** Cada empujón y cada rebote suman 1, hasta 5, durante 2,5 s. Cada una da un 4 % de velocidad y un 8 % de daño. Un golpe le quita 2.
-- **Calderilla (clic).** 0,6 × base, a 14 m como mucho, cada 0,15 s.
+- **Calderilla (clic).** 0,75 × base, a 14 m como mucho, cada 0,15 s.
 - **Empujón (E).** La regla de peso de Cardo, al revés: él empuja. Suelta una moneda y sale 9 m hacia donde se mueve; 14 m si tiene detrás una pared o a alguien que pese. A los ligeros de detrás los lanza al otro lado, y contra una pared se hacen daño. En vuelo nada le da. 2 cargas, 3 s cada una.
 - **Rebote.** Si acaba el Empujón sobre una moneda suya, la recoge y recupera la carga. El rumbo se corrige hacia la que esté a mano, que lleva un aro blanco.
 - **Riñonazo.** 1,2 × base, más 0,12 por moneda en la riñonera. Llena manda lejos; vacía, apenas empuja.
-- **¡Lo mío es mío! (Q).** Vuelven todas a la vez, a través de paredes y enemigos: 0,8 × base cada una a cada uno que pillen. Recarga: 4,5 s. Sin monedas fuera, no se gasta. Con la Q lista, un hilo une cada moneda con él.
+- **¡Lo mío es mío! (Q).** Vuelven todas a la vez, a través de paredes y enemigos: 0,8 × base cada una a cada uno que pillen. Recarga: 4,5 s. Sin monedas fuera, no se gasta. Con la Q lista, un camino de guiones translúcidos por el suelo lleva de cada moneda a él.
+
+#### El cabr*n de las ocas
+
+Nadie sabe cómo se llama, y nadie llega a decir la palabra entera: una oca grazna encima, y ese graznido es el asterisco. Las ocas sí tienen nombre: La Jefa, Paqui, Loli, Puri y Mari. 100 de vida, más 30 por nivel. Corre un 5 % menos que Cardo.
+
+- **Las ocas.** Van 5 detrás de él, en fila. No eligen a quién: van a donde se las manda. Si el suyo cae, saltan solas a otro a menos de 5 m, una única vez, y después vuelven. También vuelven si él se aleja más de 22 m.
+- **No mueren, pero se asustan.** Una explosión o el pisotón de un jefe deja fuera 2 s a las que pille sueltas. Lo que revienta por un objeto suyo no las asusta.
+- **Mala leche.** Cada 2 s picando, un enfado más, hasta 3. Con cada uno pega un 15 % más. Al volver a su lado se le pasa.
+- **Guardaespaldas.** Cada una que lleva al lado le quita un 5 % del daño. Mandarlas todas pega más, pero lo deja solo.
+- **¡Hala, a por él! (clic).** Lanza una a 16 m, cada 0,25 s: 0,6 × base al llegar y luego picotazos de 0,35 × base cada 0,4 s. Sin ninguna en la mano, la más cercana a quien se señala cambia de enemigo. La Jefa sale siempre la última y pega un 50 % más.
+- **Vuelo regional (E).** Las que lleva al lado lo cargan por encima de casas y enemigos: 7 m él solo y 15 m con las cinco. En el aire nada le da y puede seguir lanzando, pero cada una que suelta acorta el vuelo. Las que están picando siguen a lo suyo. Recarga: 4 s.
+- **Garrotazo.** 1,8 × base, y todas las sueltas van a por ese y pican un 30 % más deprisa durante 4 s.
+- **Silbido (Q).** Vuelven todas en uve y arrasan un pasillo de 18 × 5 m hacia donde apunta: 0,8 × base cada una, más 0,3 por enfado. La Jefa llega 0,5 s tarde y cae de culo en 2,8 m a la redonda, con su 50 % de más. Recarga: 9 s.
+- **Bastón de repuesto.** En sus manos es una oca más, hasta 8. A partir de ahí, cada copia les da a todas un 10 % de daño.
+
+En el marcador, una cabeza por oca: blanca, a su lado; amarilla, fuera; roja, muy enfadada; gris, asustada.
 
 ### Remates
 
@@ -209,7 +225,7 @@ Se marcan antes de salir, una o varias, en cualquier dificultad o noche. Con alg
 
 ### El cuaderno
 
-En el baúl del título. Fichas de los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
+En el baúl del título. Fichas de los cinco personajes y de lo que solo tiene cada uno (veneno, cortes, monedas, ocas…), los 40 objetos, las ocho habilidades de la X, los enemigos, los élites, los jefes, los remates y los pactos: qué hace cada uno y cómo se le gana. Lo que aún no se ha visto sale en silueta. Un personaje se apunta al jugar con él, con todo lo suyo; un objeto se apunta al cogerlo; un enemigo, al tenerlo a 16 m; un jefe, al llegar; un remate, al hacerlo; un pacto, al firmarlo.
 
 ### Cosas del mapa
 

@@ -3,10 +3,10 @@
 Roguelike de acción y sigilo en 3D para el navegador. Un duende mercenario jubilado contra Krampus: 15 niveles cortos, todo a un golpe, un gancho de cuerda y tres segundos de tiempo lento para salir de los líos.
 
 - **Modo historia:** la campaña. Cada 15 segundos toca una habilidad loca distinta durante 10: hacer una conga, quitar la gravedad, soltar una estampida de renos.
-- **Riesgo de Nieve:** partida larga en mapas grandes, con vida, 40 objetos que se acumulan y diez jefes. Cuanto más tardas, más difícil. Se gana al volver a casa, con ocho noches y ocho travesuras para complicarlo.
+- **Riesgo de Nieve:** partida larga con vida, 40 objetos que se acumulan y diez jefes. Cuatro personajes que se juegan distinto y once mapas, de un pueblo nevado a la Luna. Cuanto más tardas, más difícil. Se gana al volver a casa, con ocho noches y ocho travesuras para complicarlo.
 - **Baúl:** la despensa, el cuaderno con todo lo que has visto y el laboratorio, para probar las habilidades sueltas.
 
-Reglas y números de los dos modos: [`docs/MODOS.md`](docs/MODOS.md).
+Reglas y números de los dos modos: [`docs/MODOS.md`](docs/MODOS.md). Personajes y mapas: [`docs/PERSONAJES.md`](docs/PERSONAJES.md).
 
 ![El gancho de cuerda trae a un guardia](docs/gancho.jpg)
 
@@ -37,6 +37,8 @@ pnpm dev
 | Esc, M           | Esc, M           | Pausa, sonido                                                                       |
 
 La mano se elige en _Ajustes_, desde el título o la pausa. Ahí mismo se cambian las teclas una a una y se dan la vuelta los botones del ratón.
+
+La tabla es la de Cardo. En Riesgo de Nieve, con los demás cambian el clic, la patada, la E y la Q: lo explica la pantalla de elegir personaje.
 
 También con mando y en móvil.
 
