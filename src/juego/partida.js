@@ -931,6 +931,7 @@ class Partida {
       }
     });
     this.oyen(p, 26);
+    this.per.asusta(p, r);
   }
   /** Vuelve a mover a un caído: las explosiones y los golpes no lo ignoran. */
   empuja(e, p, r) {
@@ -1041,12 +1042,15 @@ class Partida {
       reno: '¡PATAPUM!',
       trineo: '¡CRASH!',
       pala: '¡DONG!',
-      fuego: { veneno: '¡PUAJ!', sangre: '¡GLUPS!', desgarro: '¡CHAS!' }[m.ult] || '¡FUUU!',
+      fuego: { veneno: '¡PUAJ!', sangre: '¡GLUPS!', desgarro: '¡CHAS!', pico: '¡CUAC!' }[m.ult] || '¡FUUU!',
       escupe: '¡CHOF!',
       aguja: '¡CHAS!',
       sierra: '¡BRRRAS!',
       moneda: '¡CLIN!',
       cobro: '¡CHIN!',
+      oca: '¡CUAC!',
+      uve: '¡FLAP!',
+      culo: '¡CULAZO!',
     }[como];
     if (on) this.ono(on, p);
     if (!suyo) this.impacto(p);
@@ -1877,7 +1881,7 @@ class Partida {
       fijo = this.fin === 'mal' ? (j.c.jv || j.c.j)[0] : null;
     this.cx = amor(this.cx, fijo ? fijo.x : p.x + dx, 8, dt);
     this.cz = amor(this.cz, fijo ? fijo.z : p.z + dz, 8, dt);
-    this.cy = amor(this.cy, p.y, 6, dt);
+    this.cy = amor(this.cy, p.y + this.per.alza, 6, dt);
     this.zo = amor(
       this.zo,
       (this.tension > 0.4 ? 1.07 : 1) * (j.lento ? 0.9 : 1) * (this.fin ? 0.72 : 1) * this.kZoom * this.kPlano,

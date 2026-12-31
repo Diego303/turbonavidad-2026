@@ -175,7 +175,7 @@ class Skup extends Heroe {
       tecla = m > 0.1,
       dx = tecla ? x / m : f.x,
       dz = tecla ? z / m : f.z,
-      b = this.sitio(dx, dz, tecla ? G.lejos : clamp(hyp(J.mir.x - p.x, J.mir.z - p.z), G.min, G.lejos)),
+      b = this.sitio(dx, dz, tecla ? G.lejos : clamp(hyp(J.mir.x - p.x, J.mir.z - p.z), G.min, G.lejos)) || p.clone(),
       l = hyp(b.x - p.x, b.z - p.z);
     this.sal = { a: p.clone(), b, t: 0, k: 0, alto: 2.4 + (G.alto - 2.4) * (l / G.lejos), yaw: Math.atan2(dx, dz), gr: this.toca() };
     this.cdE = this.maxE = G.cd * J.kGan;
@@ -189,19 +189,6 @@ class Skup extends Heroe {
     S.muelle();
     J.polvo(p, 16, 1.3);
     J.w.ras.pon(p.x, p.z, 1.1, 1.1, 0, 0.9);
-  }
-  /** Punto libre y al que se llegue andando, lo más lejos que se pueda en esa dirección. */
-  sitio(dx, dz, L) {
-    const w = this.J.w,
-      p = this.j.b.p;
-    if (!w.cd) w.campo(p.x, p.z);
-    for (let l = L; l > 1; l -= 0.75)
-      for (const k of [0, 0.8, -0.8, 1.7, -1.7]) {
-        const x = p.x + dx * l + dz * k,
-          z = p.z + dz * l - dx * k;
-        if (w.libre(x, z, 0.55) && w.dist(x, z) < 65535) return v3(x, w.piso(x, z, p.y + 1), z);
-      }
-    return p.clone();
   }
   /** ¿Toca el de la cámara? Uno en cada bloque, donde caiga, y nunca dos muy seguidos. */
   toca() {

@@ -1,5 +1,13 @@
-import { clamp } from '../nucleo/util.js';
+import { clamp, v3 } from '../nucleo/util.js';
 
+/** Dónde se pone cada oca en la peana, y hacia dónde mira, vistas desde él. */
+const CORRO = [
+  [-0.5, 0.82, 0.25],
+  [0.86, 0.52, -0.35],
+  [0.95, -0.4, 0.5],
+  [-0.62, -0.72, -0.2],
+  [-1.08, 0.06, 0.1],
+];
 /** Lo que hace cada personaje mientras se le elige. `t`: segundos desde que ha puesto los pies en la peana y se ha enderezado. */
 const GESTOS = {
   /** Se remanga con un par de bastonazos al aire y se queda esperando. */
@@ -42,6 +50,28 @@ const GESTOS = {
     S.gol = v > 4 && v < 4.45 ? (v - 4) / 0.45 : v > 4.7 && v < 5.15 ? (v - 4.7) / 0.45 : -1;
     S.apu = v > 5.8 && v < 6.8 ? 1 : 0;
     S.ret = S.apu ? 1 - ((v * 5) % 1) : 0;
+  },
+  /** Con sus ocas alrededor: silba y se alborotan, manda a una y da un garrotazo. */
+  ocas(c, t) {
+    const S = c.oca;
+    if (!S) return;
+    const v = t % 11,
+      s = Math.sin(c.yaw),
+      k = Math.cos(c.yaw);
+    S.sop = v > 1 && v < 1.6 ? 1 : 0;
+    S.lan = v > 4.6 && v < 5.1 ? 1 : 0;
+    S.gol = v > 7.6 && v < 8.02 ? (v - 7.6) / 0.42 : -1;
+    CORRO.forEach(([x, z, y], i) => {
+      const q = (S.l[i] ??= { p: v3() }),
+        a = t - i * 0.06,
+        salta = v > 1.4 && v < 2.3 ? Math.sin(((v - 1.4) / 0.9) * Math.PI) : 0;
+      q.p.set(c.p.x + x * k + z * s, c.p.y + 0.35 * salta, c.p.z - x * s + z * k);
+      q.yaw = c.yaw + y + 0.12 * Math.sin(a * 0.8 + i * 2);
+      q.jefa = !i;
+      q.enf = 0;
+      q.pk = v > 5 && v < 6.6 && i === 1 ? (v * 2.5) % 1 : 0;
+      q.modo = c.aire > 0.5 || salta ? 'vuela' : q.pk ? 'pica' : 'anda';
+    });
   },
 };
 

@@ -119,7 +119,20 @@ const RIE = {
    * Cuánta suerte dan a los objetos los golpes que no son limpios. Los que pillan a varios, la mitad: si no, cuantos más enemigos, más
    * objetos saltarían por cada uno.
    */
-  activa: { escupe: 0.5, aguja: 0.35, sierra: 0.5, moneda: 0.4, cobro: 0.3, boom: 0.5, grito: 0.5, reno: 0.5, trineo: 0.5 },
+  activa: {
+    escupe: 0.5,
+    aguja: 0.35,
+    sierra: 0.5,
+    moneda: 0.4,
+    cobro: 0.3,
+    oca: 0.5,
+    uve: 0.3,
+    culo: 0.5,
+    boom: 0.5,
+    grito: 0.5,
+    reno: 0.5,
+    trineo: 0.5,
+  },
   /** Los que repiten contacto: como mucho un golpe cada tantos segundos. */
   roce: { domino: 0.5, objeto: 0.5, reno: 0.45, trineo: 0.4, grito: 0.5, nevada: 0.5 },
   dMalo: {
@@ -937,7 +950,7 @@ class Riesgo {
   pupa(m, de) {
     const J = this.J,
       base = RIE.dMalo[m?.jefe ? 'jefe' : m?.tipo] ?? RIE.dMalo.boom;
-    let d = base * (m?.kd ?? 1 + 0.25 * (this.nivM - 1)) * Math.pow(this.dif, 0.4) * (J.t < m?.brio ? REV.tambor.dano : 1);
+    let d = base * (m?.kd ?? 1 + 0.25 * (this.nivM - 1)) * Math.pow(this.dif, 0.4) * (J.t < m?.brio ? REV.tambor.dano : 1) * J.per.coraza;
     J.inv = 0.14;
     const t = this.n('tirita');
     if (t && this.ef.suerte(1 - 1 / (1 + EFE.tirita * t))) {
@@ -1003,6 +1016,7 @@ class Riesgo {
   /** Golpe a todo lo que haya en un círculo: aquí, Cardo. La finta y el vuelo del gancho lo salvan, como siempre. */
   zona(p, r, m) {
     const q = this.J.jug.b.p;
+    this.J.per.asusta(p, r);
     if (hyp(q.x - p.x, q.z - p.z) < r) this.J.pupa(1, p, m);
   }
   /** Fogonazo de un tamaño dado. Solo se ve y se oye. */
@@ -1290,7 +1304,7 @@ class Riesgo {
   }
 }
 /** Golpes que apenas interrumpen. */
-const LEVE = new Set(['baston', 'bola', 'duende', 'rebote', 'escupe', 'aguja', 'sierra', 'moneda', 'cobro']);
+const LEVE = new Set(['baston', 'bola', 'duende', 'rebote', 'escupe', 'aguja', 'sierra', 'moneda', 'cobro', 'oca', 'uve']);
 const CERO = v3();
 /** El golpe de Cardo: de aquí salen todas las cadenas. */
 const DIRECTO = Object.freeze({ n: 0, ya: [] });

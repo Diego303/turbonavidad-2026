@@ -10,6 +10,7 @@ import { LOCURAS, TODAS } from '../src/juego/locuras.js';
 import { PERSONAJES } from '../src/juego/personajes.js';
 import { CHAPU } from '../src/juego/heroes/chapucero.js';
 import { CHUPON } from '../src/juego/heroes/chupon.js';
+import { OCAS } from '../src/juego/heroes/ocas.js';
 import { TRAGA } from '../src/juego/heroes/tragaperras.js';
 import { SKUP } from '../src/juego/heroes/skup.js';
 import { VEN } from '../src/juego/heroes/veneno.js';
@@ -247,6 +248,32 @@ test('Lord Chupón: lo que dice MODOS.md es lo que hace', () => {
   dice(`Las agujas de Lord Chupón, un ${RIE.activa.aguja * 100} %`);
   assert.equal(PERSONAJES.chupon.hab.gancho.cd, `${R.malo} s`);
   assert.equal(PERSONAJES.chupon.hab.lento.cd, `${B.pide} de sangre`);
+});
+
+test('Las ocas: lo que dice MODOS.md es lo que hacen', () => {
+  const { lanza: L, pica: P, enfado: F, vuelo: V, garrota: G, silbido: Q } = OCAS,
+    N = PERSONAJES.ocas.num,
+    co = (n) => String(n).replace('.', ','),
+    por = (n) => Math.round(n * 100);
+  dice(`${N.vida} de vida, más ${N.vidaNiv} por nivel. Corre un ${por(1 - OCAS.corre)} % menos que Cardo`);
+  dice(`Van ${OCAS.n} detrás de él`);
+  dice(`saltan solas a otro a menos de ${P.salta} m, una única vez`);
+  dice(`si él se aleja más de ${OCAS.correa} m`);
+  dice(`deja fuera ${OCAS.susto} s a las que pille sueltas`);
+  dice(`Cada ${F.cada} s picando, un enfado más, hasta ${F.tope}. Con cada uno pega un ${por(F.mas)} % más`);
+  dice(`Cada una que lleva al lado le quita un ${por(OCAS.guarda)} % del daño`);
+  dice(
+    `Lanza una a ${L.lejos} m, cada ${co(L.cada)} s: ${co(L.d)} × base al llegar y luego picotazos de ${co(P.d)} × base cada ${co(P.cada)} s`,
+  );
+  dice(`sale siempre la última y pega un ${por(OCAS.jefa - 1)} % más`);
+  dice(`${V.lejos[0]} m él solo y ${V.lejos[1]} m con las cinco`);
+  dice(`${co(G.d)} × base, y todas las sueltas van a por ese y pican un ${por(G.prisa - 1)} % más deprisa durante ${G.marca} s`);
+  dice(`un pasillo de ${Q.largo} × ${Q.ancho} m hacia donde apunta: ${co(Q.d)} × base cada una, más ${co(Q.mas)} por enfado`);
+  dice(`llega ${co(Q.culo.tarda)} s tarde y cae de culo en ${co(Q.culo.r)} m a la redonda`);
+  dice(`una oca más, hasta ${OCAS.tope}. A partir de ahí, cada copia les da a todas un ${por(OCAS.sobra)} % de daño`);
+  dice(`en el Silbido, un ${por(RIE.activa.uve)} %; a picotazos, un ${por(P.a)} %`);
+  assert.equal(PERSONAJES.ocas.hab.gancho.cd, `${V.cd} s`);
+  assert.equal(PERSONAJES.ocas.hab.lento.cd, `${Q.cd} s`);
 });
 
 test('Tragaperras: lo que dice MODOS.md es lo que hace', () => {

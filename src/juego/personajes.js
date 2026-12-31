@@ -187,10 +187,63 @@ const PERSONAJES = {
       i: '<path d="M4 31 16 20 4 9h9l12 11-12 11zM18 31l12-11L18 9h7l12 11-12 11z" fill="#f4b92e"/>',
     },
   },
+  ocas: {
+    /** Nadie llega a decir la palabra entera: una oca grazna encima. Ese graznido es el asterisco (`nombre`). */
+    n: 'El cabr*n de las ocas',
+    de: 'Vecino del pueblo de al lado',
+    f: 'Nadie sabe cómo se llama. Él tampoco lo aclara.',
+    juego: '¿A quién le echo cada oca y cuándo las llamo?',
+    dif: 2,
+    col: '#7a5a3a',
+    luz: '#f2c14a',
+    pip: [3, 4, 5, 4],
+    num: { vida: 100, vidaNiv: 30 },
+    golpe: { n: 'Garrotazo', otro: 'Otro garrotazo', de: 'garrota', on: '¡GARROTAZO!', t: 0.42, cd: 0.6 },
+    /** Lo que un objeto hace de otra manera en sus manos: qué hace y qué suma cada copia. */
+    botin: { baston: ['Una oca más, hasta ocho. Luego, todas pegan un 10 % más', '+1 oca'] },
+    hab: {
+      b0: {
+        n: '¡Hala, a por él!',
+        b: 'Oca',
+        d: 'Lanza una oca, que se queda picoteando. Si no le queda ninguna, la más cercana va a por quien señales',
+        i: '<path d="M3 13h9M2 20h7M4 27h8" fill="none" stroke-width="3.2"/><path d="M12 25q1-9 11-9 3-9 9-7 4 1 4 6-3 4-5 5 0 11-10 11-8 0-9-6z" fill="#fff"/><path d="m35 11 5 3-5 3z" fill="#ef8420" stroke-width="1.8"/><path d="M15 24q6-6 11 0-5 5-11 0z" fill="#dedace"/><circle cx="31.5" cy="12.5" r="1.5" fill="#14101f" stroke="none"/>',
+      },
+      pata: {
+        n: 'Garrotazo',
+        b: 'Garrote',
+        d: 'Aturde, y todas las ocas sueltas van a por ese y pican más deprisa. Devuelve las brasas y abre cofres',
+        i: '<path d="M6 35 25 12q2-7 8-7 5 1 4 7-1 5-7 6L11 37q-4 2-5-2z" fill="#8a5d38"/><path d="m15 28 3 2M22 19l3 3" fill="none"/><path d="M6 14 3 8M13 10l-1-7M8 20l-6-1" fill="none" stroke-width="3"/>',
+      },
+      gancho: {
+        n: 'Vuelo regional',
+        b: 'Volar',
+        cd: '4 s',
+        d: 'Las ocas que lleva al lado lo cargan por encima de casas y enemigos. Cuantas más, más lejos',
+        i: '<path d="M20 15Q14 3 3 6q3 8 14 12M20 15Q26 3 37 6q-3 8-14 12" fill="#fff"/><path d="M15 16q5-4 10 0v5q-5 4-10 0z" fill="#fff"/><path d="M17 23v6M23 23v6" fill="none" stroke="#ef8420" stroke-width="3"/><path d="M12 32q8-6 16 0l-2 5H14z" fill="#27262f"/>',
+      },
+      lento: {
+        n: 'Silbido',
+        b: 'Silbar',
+        cd: '9 s',
+        d: 'Vuelven todas en uve y arrasan el pasillo hacia el que apunta. Enfadadas pegan más. La Jefa llega tarde y cae de culo',
+        i: '<path d="M4 14h20v5h2a9 9 0 1 1-9 9v-4H4z" fill="#e0b040"/><circle cx="26" cy="28" r="3.6" fill="#6a4a10"/><path d="M9 14v4" fill="none"/><path d="M28 9q3-2 2-6M34 13q4-1 5-5" fill="none" stroke-width="3"/>',
+      },
+    },
+    pasiva: {
+      n: 'Mala leche',
+      d: 'Cada 2 s picando, una oca se enfada y pega más; a su lado se calma. Cada una que lleva al lado le quita un 5 % del daño',
+      i: '<path d="M9 38V21Q7 6 20 6q12 0 12 12 0 8-7 10v10z" fill="#ff6a50"/><path d="m29 13 10 5-10 6q-3-5 0-11z" fill="#ef8420"/><path d="m16 11 8 4" fill="none" stroke-width="3.4"/><circle cx="21" cy="17" r="2" fill="#14101f" stroke="none"/>',
+    },
+  },
 };
+/** Cabeza de oca: el marcador de quien las lleva y el asterisco de su nombre. */
+const OCA =
+  '<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path class="pl" d="M8 39V20Q6 5 19 5q11 0 11 11 0 8-7 10v13z" fill="#fff"/><path d="M27 12l11 4-10 6q-3-5-1-10z" fill="#ef8420"/><circle cx="20" cy="14" r="2.4" fill="#14101f" stroke="none"/></svg>';
+/** Su nombre, como se pinta: el asterisco es una oca. */
+const nombre = (k) => PERSONAJES[k].n.replace('*', `<i class="oca" role="img" aria-label="cuac">${OCA}</i>`);
 const quienVale = (k) => (Object.hasOwn(PERSONAJES, k ?? '') ? k : 'cardo');
 /** Icono de una habilidad. */
 const icoHab = (h) =>
   `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${h.i}</svg>`;
 
-export { PERSONAJES, icoHab, quienVale };
+export { OCA, PERSONAJES, icoHab, nombre, quienVale };

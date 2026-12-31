@@ -8,6 +8,7 @@ const RETRATOS = {
   Skup: de('skup'),
   'Lord Chupón': de('chupon'),
   Tragaperras: de('tragaperras'),
+  'El cabr*n de las ocas': de('ocas'),
 };
 
 export { RETRATOS };

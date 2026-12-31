@@ -282,6 +282,18 @@ class Mundo {
     }
     return f;
   }
+  /** Lo más alto que haya en (x, z), tejados incluidos: para pasar por encima. */
+  techo(x, z) {
+    let y = this.h(x, z);
+    this.cerca(x, z, 0.4, (c) => {
+      const a = x - c.x,
+        b = z - c.z,
+        lx = c.t === 'c' ? 0 : a * c.c - b * c.s,
+        lz = c.t === 'c' ? 0 : a * c.s + b * c.c;
+      if (c.t === 'c' ? hyp(a, b) < c.r + 0.4 : Math.abs(lx) < c.hx + 0.4 && Math.abs(lz) < c.hz + 0.4) y = Math.max(y, tapa(c, lx, lz));
+    });
+    return y;
+  }
   hueco(r, x, z, a, rad = 0.8) {
     for (let i = 0; i < 40; i++) {
       const X = x + (r() * 2 - 1) * a,

@@ -152,6 +152,7 @@ Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su
 - [x] Flecos de Skup: aros grandes pegados al suelo, rótulo del croac a un lado y zarpazo más visible
 - [x] Lord Chupón, el que vive de la sangre
 - [x] Tragaperras, el de las monedas
+- [x] El cabr*n de las ocas, el que no pega: manda
 - [x] Seis mapas para las etapas de Riesgo: tanques, castillo, Luna, ciudad, vaquería y playa
 - [x] Balance de los cuatro con un jugador automático, fichas en el cuaderno y repaso de documentos
 - [ ] Probar los personajes nuevos con mando y en un móvil de verdad

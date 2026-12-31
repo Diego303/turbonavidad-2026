@@ -408,7 +408,7 @@ src/
 │                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos · mapas/ (los que no son de nieve)
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
-│                 personajes: trajes-heroes · skup · chupon · tragaperras · gestos
+│                 personajes: trajes-heroes · skup · chupon · tragaperras · ocas · gestos
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas · travesuras · pactos · cuaderno

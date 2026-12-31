@@ -9,7 +9,7 @@
  *   verE() / verQ() / verB()                    lo que enseña el marcador: { k: de 0 a 1, on: en marcha, t: texto }
  * El golpe de cerca no se reescribe: siempre es `Partida.patea`, y así abre, paga, enciende y devuelve brasas con cualquiera.
  */
-import { $, clamp, hayDOM, pon } from '../../nucleo/util.js';
+import { $, clamp, hayDOM, pon, v3 } from '../../nucleo/util.js';
 import { tecla } from '../../nucleo/entrada.js';
 import { PERSONAJES, icoHab } from '../personajes.js';
 
@@ -65,6 +65,10 @@ class Heroe {
   devuelve() {}
   /** Lo que sigue la cámara, si no es a él. */
   centro() {}
+  /** Lo que sube la cámara por encima de eso. */
+  get alza() {
+    return 0;
+  }
   repite() {}
   rebote() {}
   dibuja() {}
@@ -90,6 +94,25 @@ class Heroe {
   /** Nada le da mientras tanto. */
   get aSalvo() {
     return false;
+  }
+  /** Por cuánto se multiplica el daño que recibe. */
+  get coraza() {
+    return 1;
+  }
+  /** Algo ha reventado, o un jefe ha golpeado el suelo, en `p` y con radio `r`. */
+  asusta() {}
+  /** Punto libre y al que se llegue andando, lo más lejos que se pueda en esa dirección, entre `L` y `min` metros. Nada, si no lo hay. */
+  sitio(dx, dz, L, min = 1) {
+    const w = this.J.w,
+      p = this.j.b.p;
+    if (!w.cd) w.campo(p.x, p.z);
+    for (let l = L; l > min; l -= 0.75)
+      for (const k of [0, 0.8, -0.8, 1.7, -1.7]) {
+        const x = p.x + dx * l + dz * k,
+          z = p.z + dz * l - dx * k;
+        if (w.libre(x, z, 0.55) && w.dist(x, z) < 65535) return v3(x, w.piso(x, z, p.y + 1), z);
+      }
+    return null;
   }
   verE() {
     return { k: 1 };

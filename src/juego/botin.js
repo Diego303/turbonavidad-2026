@@ -4,6 +4,7 @@
  */
 import { LOCAS_RIE, icoLoca } from './ruleta.js';
 import { PACTOS, PACTO_COL } from './pactos.js';
+import { PERSONAJES } from './personajes.js';
 
 const RAREZA = [
   { n: 'Normal', c: '#fffdf4' },
@@ -293,6 +294,11 @@ const BOTIN = {
     '<path d="M10 14Q2 11 4 2q3 6 10 7M30 14q8-3 6-12-3 6-10 7" fill="#f4e6c8"/><path d="M9 11q11-6 22 0 1 12-4 19l-7 7-7-7Q8 23 9 11z" fill="#a8322a"/><path d="m13 18 5 2M27 18l-5 2M15 27q5 4 10 0" fill="none"/>',
   ),
 };
+/** Un objeto como lo ve quien juega: en algunas manos hace otra cosa (`botin` en `personajes.js`). */
+const delBotin = (k, quien) => {
+  const q = PERSONAJES[quien]?.botin?.[k];
+  return q ? { ...BOTIN[k], d: q[0], s: q[1] } : BOTIN[k];
+};
 /** Icono de un objeto, de un pacto o de una habilidad. */
 const icoBotin = (k) =>
   BOTIN[k] || PACTOS[k]
@@ -308,4 +314,4 @@ const sacaBotin = (r, [raro, leg], mas = 0) => {
   return l[Math.floor(r() * l.length)];
 };
 
-export { BOTIN, LOCAS_RIE, RAREZA, colBotin, icoBotin, sacaBotin };
+export { BOTIN, LOCAS_RIE, RAREZA, colBotin, delBotin, icoBotin, sacaBotin };

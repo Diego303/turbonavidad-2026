@@ -2,20 +2,21 @@
 
 Lo que falta por hacer de esta tanda y cómo hacerlo. Lo que ya funciona está en [`MODOS.md`](MODOS.md#personajes); el orden, en [`PLAN.md`](PLAN.md#personajes-y-mapas). Cuando un personaje se termina, sus reglas pasan a `MODOS.md` y de aquí se borran.
 
-Los cuatro personajes están hechos. **Siguiente paso: los seis mapas.** Un commit por cada uno, con pruebas, formato, compilación, vista en el navegador y fluidez medida.
+Los cinco personajes y los seis mapas están hechos. Lo que venga después, igual: un commit por cada cosa, con pruebas, formato, compilación, vista en el navegador y fluidez medida.
 
 ## Qué piensa quien juega
 
-| Personaje   | Pregunta                                   | Ritmo              | Estado |
-| ----------- | ------------------------------------------ | ------------------ | ------ |
-| Cardo       | ¿A quién traigo y a quién pateo?           | Ráfagas            | Hecho  |
-| Skup        | ¿Dónde preparo el terreno?                 | Siembra y espera   | Hecho  |
-| Lord Chupón | ¿A quién me bebo ahora?                    | Caza de uno en uno | Hecho  |
-| Tragaperras | ¿Dónde están mis monedas y por dónde paso? | Sin parar quieto   | Hecho  |
+| Personaje      | Pregunta                                      | Ritmo                   | Estado |
+| -------------- | --------------------------------------------- | ----------------------- | ------ |
+| Cardo          | ¿A quién traigo y a quién pateo?              | Ráfagas                 | Hecho  |
+| Skup           | ¿Dónde preparo el terreno?                    | Siembra y espera        | Hecho  |
+| Lord Chupón    | ¿A quién me bebo ahora?                       | Caza de uno en uno      | Hecho  |
+| Tragaperras    | ¿Dónde están mis monedas y por dónde paso?    | Sin parar quieto        | Hecho  |
+| El de las ocas | ¿A quién le echo cada oca y cuándo las llamo? | Reparte, espera y silba | Hecho  |
 
 ## Receta para un personaje nuevo
 
-1. **Ficha** en `PERSONAJES` (`juego/personajes.js`): textos, números que cambien respecto a Cardo, golpe de cerca, cuatro habilidades (`b0`, `pata`, `gancho`, `lento`), pasiva e iconos. `b` tiene 9 letras como mucho y `d`, 140.
+1. **Ficha** en `PERSONAJES` (`juego/personajes.js`): textos, números que cambien respecto a Cardo, golpe de cerca, cuatro habilidades (`b0`, `pata`, `gancho`, `lento`), pasiva e iconos. `b` tiene 9 letras como mucho y `d`, 140. Si un objeto hace otra cosa en sus manos, `botin`: `{ objeto: [qué hace, qué suma cada copia] }`.
 2. **Reglas** en `juego/heroes/<clave>.js`, una clase que extiende `Heroe`, dada de alta en `CLASES` (`heroes/indice.js`). `skup.js` sirve de modelo.
 3. **Cuerpo** en `actores/<clave>.js`, registrado en `trajes-heroes.js`: `juego` (miembros), `torso`, `cabeza`, `forma`, `posa` si no anda como una persona y `extra` para las piezas sueltas. Cada miembro, menos de 1.500 triángulos.
 4. **Gesto** en `actores/gestos.js`, lo que hace en el escaparate.
@@ -26,23 +27,25 @@ Los cuatro personajes están hechos. **Siguiente paso: los seis mapas.** Un comm
 
 ### Lo que `Partida` le pide a un héroe
 
-| Gancho                                              | Para qué                                                      |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| `dispara(o, f)`, `movil(o, f, x, z)`, `especial(f)` | Clic, E y Q                                                   |
-| `golpea(f)`                                         | Se acaba de dar un golpe de cerca, acierte o no               |
-| `mando(x, z, f, dt, dj)`                            | Si devuelve `true`, el movimiento lo lleva él                 |
-| `paso(dt, dj)`                                      | Sus relojes. `dt`, el del mundo; `dj`, el suyo                |
-| `fuerza(m, como)`                                   | Daño del golpe, en múltiplos del base                         |
-| `acierta(m, como, d)`, `baja(m, como)`              | Ha dado; ha caído                                             |
-| `devuelve(b)`                                       | Ha devuelto una brasa                                         |
-| `repite(d)`, `rebote(o, d, e)`                      | Repuesto y caramelo: otro disparo. `e.va` es a quién va       |
-| `justa()`                                           | Esquiva en el último momento                                  |
-| `vel`, `alcance`, `lejos`, `aSalvo`                 | Velocidad, alcance del golpe, cuánto empuja y si es intocable |
-| `pose(c, dt)`, `dibuja(dt)`, `centro()`             | Lo que se ve, y a dónde mira la cámara                        |
-| `verE()`, `verQ()`, `verB()`                        | El marcador                                                   |
-| `recarga(cd, q)`, `tensa(m)`, `punta`, `soga`       | Si usa el gancho: cuánto tarda, a quién agarra y cómo se ve   |
-| `aguanta()`                                         | Un golpe lo mataría: `true` si sigue en pie por su cuenta     |
-| `herido()`                                          | Le acaban de hacer daño                                       |
+| Gancho                                              | Para qué                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `dispara(o, f)`, `movil(o, f, x, z)`, `especial(f)` | Clic, E y Q                                                                                 |
+| `golpea(f)`                                         | Se acaba de dar un golpe de cerca, acierte o no                                             |
+| `mando(x, z, f, dt, dj)`                            | Si devuelve `true`, el movimiento lo lleva él                                               |
+| `paso(dt, dj)`                                      | Sus relojes. `dt`, el del mundo; `dj`, el suyo                                              |
+| `fuerza(m, como)`                                   | Daño del golpe, en múltiplos del base                                                       |
+| `acierta(m, como, d)`, `baja(m, como)`              | Ha dado; ha caído                                                                           |
+| `devuelve(b)`                                       | Ha devuelto una brasa                                                                       |
+| `repite(d)`, `rebote(o, d, e)`                      | Repuesto y caramelo: otro disparo. `e.va` es a quién va                                     |
+| `justa()`                                           | Esquiva en el último momento                                                                |
+| `vel`, `alcance`, `lejos`, `aSalvo`                 | Velocidad, alcance del golpe, cuánto empuja y si es intocable                               |
+| `pose(c, dt)`, `dibuja(dt)`, `centro()`, `alza`     | Lo que se ve, a dónde mira la cámara y cuánto sube                                          |
+| `verE()`, `verQ()`, `verB()`                        | El marcador                                                                                 |
+| `recarga(cd, q)`, `tensa(m)`, `punta`, `soga`       | Si usa el gancho: cuánto tarda, a quién agarra y cómo se ve                                 |
+| `aguanta()`                                         | Un golpe lo mataría: `true` si sigue en pie por su cuenta                                   |
+| `herido()`, `coraza`                                | Le acaban de hacer daño; por cuánto se multiplica el que recibe                             |
+| `asusta(p, r)`                                      | Ha reventado algo o un jefe ha golpeado el suelo                                            |
+| `sitio(dx, dz, L, min)`                             | No se reescribe: el punto más lejano al que se llega en esa dirección, para saltos y vuelos |
 
 Para que los objetos sirvan a todos: `J.mis.lanza?.(J, f)` al disparar, `J.mis.engancha?.(J, m)` al llegar a alguien con la E, `J.kGan` multiplica la recarga de la E, `J.rie.kQ` la de la Q y `J.rie.ef.q()` avisa de que se ha usado. Con `J.lanza > 0`, el disparo lo hace la clase base.
 
@@ -50,13 +53,14 @@ Aros, discos, hilos y gotas sobre la cabeza están en `heroes/pinceles.js` y los
 
 ### Cuánto activan los objetos
 
-| Golpe                  | Parte                                       |
-| ---------------------- | ------------------------------------------- |
-| Directo                | Entera                                      |
-| En área                | 0,5                                         |
-| Agujas de Chupón       | 0,35                                        |
-| Monedas de Tragaperras | 0,4 al ir y 0,3 al volver                   |
-| Veneno y sangrado      | 0,2, y solo a menos de 8 m. Más lejos, nada |
+| Golpe                  | Parte                                             |
+| ---------------------- | ------------------------------------------------- |
+| Directo                | Entera                                            |
+| En área                | 0,5                                               |
+| Agujas de Chupón       | 0,35                                              |
+| Monedas de Tragaperras | 0,4 al ir y 0,3 al volver                         |
+| Ocas                   | 0,5 lanzadas, 0,3 en el Silbido y 0,1 a picotazos |
+| Veneno y sangrado      | 0,2, y solo a menos de 8 m. Más lejos, nada       |
 
 ## Balance previsto y medido
 
@@ -132,7 +136,7 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 - [x] Partidas enteras con jefes y con la cúpula llena, con el jugador automático
 - [x] Fichas de personajes en el cuaderno, y qué es el veneno
 
-## Al acabar los cuatro
+## Al acabar los cinco
 
 - [x] Repaso de balance de todos con el mismo simulador y con jefes de verdad
 - [x] Poner al día `DISENO-TECNICO.md`, `FICHA.md` y `README.md`

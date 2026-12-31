@@ -1,7 +1,7 @@
 /**
  * Un jugador automático para Riesgo de Nieve, con las reglas de verdad y sin dibujar. Juega igual con todos: se mueve, esquiva con el tiempo de
  * reacción y los fallos de una persona, abre cofres, enciende lo que toque, acaba con el jefe y sube al trineo. De cada personaje solo sabe a
- * qué distancia se pone y cuándo usa lo suyo. Sirve para que una prueba juegue etapas enteras y para comparar a los cuatro:
+ * qué distancia se pone y cuándo usa lo suyo. Sirve para que una prueba juegue etapas enteras y para compararlos:
  *
  *   node tests/jugador.js <personaje> [semillas] [etapas] [dificultad] [mapa] [jefe]
  *   node tests/jugador.js skup 1,2,3 5 dura
@@ -60,6 +60,17 @@ const MODO = {
       const fuera = h.mon.filter((m) => m.est === 'suelo').length;
       if (h.cdQ <= 0 && fuera >= (r.jefes.some((m) => !m.ko) ? 4 : 6)) pulsa('lento');
       else if (h.cg > 0 && !h.vue && cerca < 2.4) pulsa('gancho');
+    },
+    golpea: () => true,
+  },
+  ocas: {
+    lejos: 7.5,
+    alcance: 14,
+    huye: (h) => h.cdE <= 0 && !h.vue,
+    usa({ h, e, d, cerca, n }, pulsa) {
+      const rojas = h.l.filter((o) => o.est === 'pica' && o.enf > 1).length;
+      if (h.cdQ <= 0 && !h.vue && d < 16 && (rojas >= 2 || n >= 3 || (e.jefe && rojas))) pulsa('lento');
+      else if (h.cdE <= 0 && !h.vue && cerca < 2.4) pulsa('gancho');
     },
     golpea: () => true,
   },

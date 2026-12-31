@@ -6,9 +6,10 @@ import { TODAS } from '../juego/locuras.js';
 import { sabe } from '../juego/cuaderno.js';
 import { PACTOS, PACTO_COL } from '../juego/pactos.js';
 import { REMATE, REMATES } from '../juego/remates.js';
-import { PERSONAJES, icoHab } from '../juego/personajes.js';
+import { PERSONAJES, icoHab, nombre } from '../juego/personajes.js';
 import { CHAPU } from '../juego/heroes/chapucero.js';
 import { CHUPON } from '../juego/heroes/chupon.js';
+import { OCAS } from '../juego/heroes/ocas.js';
 import { TRAGA } from '../juego/heroes/tragaperras.js';
 import { VEN } from '../juego/heroes/veneno.js';
 import { RETRATOS } from './retratos.js';
@@ -211,6 +212,24 @@ const SUYO = {
       'No se cura solo: pincha a uno, arrástralo y bebe',
     ],
   ],
+  ocas: [
+    [
+      'enfado',
+      'Mala leche',
+      PERSONAJES.ocas.pasiva,
+      `Cada ${OCAS.enfado.cada} s picando, un enfado más, hasta ${OCAS.enfado.tope}. Con cada uno pega un ${OCAS.enfado.mas * 100} % más`,
+      'Cuando estén rojas, silba',
+    ],
+    [
+      'jefa',
+      'La Jefa',
+      {
+        i: '<path d="M7 38V20Q5 4 19 4q12 0 12 11 0 8-7 10v13z" fill="#fff"/><path d="m28 11 11 4-10 6q-3-5-1-10z" fill="#ef8420"/><path d="m14 8 8 4" fill="none" stroke-width="3.4"/><circle cx="20" cy="15" r="2.2" fill="#14101f" stroke="none"/><path d="M5 26q10 5 20-1l1 6q-11 6-21 1zM6 29l-4 7M7 31l0 7" fill="#c9252c"/>',
+      },
+      `Pega un ${(OCAS.jefa - 1) * 100} % más y sale siempre la última. Del Silbido vuelve tarde y cae de culo`,
+      'Cae donde apuntabas al silbar',
+    ],
+  ],
   tragaperras: [
     [
       'monedas',
@@ -241,7 +260,7 @@ const SECCION = {
         return [
           {
             k: 'h.' + k,
-            n: q.n,
+            n: nombre(k),
             i: `<img src="${RETRATOS[q.n]}" alt="" />`,
             c: q.col,
             d: `${q.de}. ${q.f}`,
