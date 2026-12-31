@@ -1,4 +1,4 @@
-# TurboNavidad 2026. Documento de diseño técnico
+# TurboLeche. Documento de diseño técnico
 
 Describe el juego entero: qué es, qué cuenta, cómo se juega, cómo se ve y cómo está hecho. Los números son los del código en esta versión. Lo que aún no existe lleva la marca **(plan)** y su sitio en [`PLAN.md`](PLAN.md).
 
@@ -228,27 +228,28 @@ Nueve golpes, tres por fase, y en cada una solo le duele una cosa. Si se le pega
 
 Cada misión es un objeto de `src/juego/misiones.js` con su objetivo y sus ganchos; `Partida` los llama sin saber cuál es. Las que hay:
 
-| Misión       | Cómo se gana                                                                                                            | Cómo se pierde, además de caer |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Corral**   | Abrir tres jaulas y salir                                                                                               |                                |
-| **Antenas**  | Tumbar tres antenas y salir                                                                                             |                                |
-| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                                | La casa recibe 12 golpes       |
-| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                      | Se acaba el tiempo             |
-| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                           |                                |
-| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                        |                                |
-| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                     |                                |
-| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                             |                                |
-| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                          |                                |
-| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                                 |                                |
-| **Torre**    | Subir de argolla en argolla y romper los tres repetidores y la voz. Cada altura se abre al vaciarla. Caer no hace daño  |                                |
-| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                          |                                |
-| **Convoy**   | Pasar cinco remolques con el gancho y soltar el enganche. Cada remolque se abre al vaciarlo. El suelo arrastra a 11 m/s | Quedarse atrás                 |
-| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                              |                                |
-| **Jefe**     | Acabar con Krampus                                                                                                      |                                |
+| Misión       | Cómo se gana                                                                                                          | Cómo se pierde, además de caer |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Corral**   | Abrir tres jaulas y salir                                                                                             |                                |
+| **Antenas**  | Tumbar tres antenas y salir                                                                                           |                                |
+| **Vecinos**  | Que tu casa aguante 60 s o acabar con las cuatro oleadas                                                              | La casa recibe 12 golpes       |
+| **Correo**   | Coger tres sacas en 90 s y salir. Pesan poco: vienen con el gancho                                                    | Se acaba el tiempo             |
+| **Cantina**  | Vaciar un barracón de cuatro salas, a oscuras                                                                         |                                |
+| **Cazador**  | Acabar con tres oleadas que ya saben dónde estás                                                                      |                                |
+| **Farolas**  | Tener cinco farolas encendidas a la vez y salir. Cada una dura 60 s                                                   |                                |
+| **Ventisca** | No dejar a nadie en pie sin ver a más de 8,5 m. Los pasos ajenos se dibujan                                           |                                |
+| **Aduana**   | Cruzar de sur a norte sin que te vean. Si te ven, la salida se cierra y hay que tumbar a todos                        |                                |
+| **Afinador** | Atarlo con el gancho y llevarlo a la salida. Los golpes solo lo aturden                                               |                                |
+| **Torre**    | Subir andando por la rampa que rodea la torre y romper los tres repetidores y la voz. Cada altura se abre al vaciarla |                                |
+| **Reloj**    | Recuperar el reloj sin tiempo lento y salir con todos avisados                                                        |                                |
+| **Convoy**   | Pasar andando cinco remolques y soltar el enganche. Cada pasarela cae al vaciar el suyo. El suelo arrastra a 11 m/s   | Quedarse atrás                 |
+| **Jaula**    | Romper tres candados monte arriba y llegar hasta Papá Noel                                                            |                                |
+| **Jefe**     | Acabar con Krampus                                                                                                    |                                |
 
 - **Oleadas:** entran por tres puertas con banderas rojas. El suelo avisa 1,5 s antes. Si queda uno en pie, la siguiente se adelanta.
 - **Asedio:** quien ataca la casa no hace caso a los gritos de los demás: hay que dejarse ver para llevárselo.
-- **Alturas** (torre y convoy): la argolla siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
+- **Se sube andando.** Lo que está en alto tiene rampa: nada obliga a usar el gancho para subir. En la torre, una de 3,2 m de ancho da dos vueltas y para en descansillos, con barandillas que frenan a quien anda pero no a los disparos. En el convoy se pasa por pasarelas, y quien cae a la carretera vuelve por la rampa del último remolque. La flecha sigue el camino, no la línea recta.
+- **Tramos** (torre y convoy, `J.tramos`): la barrera o la pasarela siguiente está cerrada, roja y con un aspa, hasta que no queda nadie en la plataforma. Al caer la primera tanda saltan otros dos, con 1 s de aviso (`releva`, en `misiones.js`). Los golpes y las explosiones no pasan de una altura a otra (`Mundo.separa`). A quien cae a la carretera se lo lleva, sea quien sea.
 - **Oscuridad y ventisca** usan el mismo velo (`FX.velo`), en el último pase. A oscuras, cada guardia lleva linterna y ve al 70-75 %; en la ventisca, al 50 %.
 
 | Nº  | Acto          | Nombre           | Misión hoy | Misión propia                | Enemigos |
@@ -299,7 +300,7 @@ Son 24 y algunas se acumulan.
 
 **Caminos.** Después de la mejora se elige por dónde ir al nivel siguiente: uno tranquilo o uno que paga mejor (`RUTAS` en `rutas.js`). El orden de la historia no cambia. El camino altera el número de guardias, su cadencia, el oído o los bastones, siempre a través de `nivel()`, y paga galletas, una segunda mejora o un objeto.
 
-**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en el título: un objeto para empezar cada partida y gorros, que no cambian nada.
+**Galletas y despensa.** Ganar un nivel da una galleta, una o dos más por la nota y otra si nadie te ha visto. Repetir un nivel ya cobrado no da más. Se gastan en la despensa, dentro del baúl: un objeto para empezar cada partida y gorros, que no cambian nada.
 
 **Reto de hoy.** Un solo nivel con semilla, camino y mejoras sacados de la fecha: el mismo para todos. No toca la partida guardada. La primera victoria del día da 3 galletas.
 
@@ -370,10 +371,31 @@ Seis villancicos de dominio público pasados a modo menor y a techno duro. Van e
 - **Pulsaciones guardadas:** cada tecla se recuerda unos 170 ms, así que pulsar un poco antes de tiempo también cuenta.
 - **Agachar, en táctil,** se queda puesto hasta que se vuelve a tocar: el dedo hace falta para lo demás.
 - **Menús con el mando:** cruceta o stick para moverse, A acepta, B sigue o salta el diálogo.
+- **Título:** cinco botones. Modo historia, Riesgo de Nieve, reto de hoy, baúl (despensa, cuaderno y laboratorio) y ajustes. Con una historia a medias, el primero pregunta si se sigue o se empieza otra.
+- **Ventanas:** todas salen de `hoja` (`ui.js`) y nunca pasan del alto de la pantalla. El título y los botones se quedan a la vista y se desliza lo de en medio, con la rueda, el dedo, las flechas o AvPág. Esc y la B del mando vuelven a la anterior. Con una abierta, el marcador se esconde.
 - **Marcador:** objetivo arriba a la izquierda, tiempo a la derecha, y reloj, gancho, objeto y bastones abajo. Una flecha en el borde señala el objetivo más cercano.
 - **Carteles:** en los tres primeros niveles, clavados junto a la entrada, con la tecla que tenga puesta cada uno (`lecciones` en `guion.js`).
 - **Consejos:** uno por mecánica (gancho, objeto y tiempo lento). Desaparecen para siempre al usarla.
 - **Accesibilidad:** se respeta la preferencia de menos movimiento, se puede quitar el temblor y regular la ayuda al apuntar. En los ajustes, que se abren desde el título y desde la pausa, se elige mano, se cambian las teclas (si chocan dos, se intercambian), se rayan las zonas que ven los guardias, con rayas cruzadas cuando sospechan, y se puede aguantar un golpe más. El golpe extra no cuenta en el reto.
+
+### Elegir historia y personaje
+
+- **Modo historia** abre las portadas de `historias.js`. Solo está escrita la de Cardo; las demás se ven en gris. Con una partida a medias, pregunta si se sigue o se empieza.
+- **Riesgo de Nieve** abre el escaparate (`ui/escaparate.js`): el personaje cae en una peana de la misma plaza que hay detrás del menú, se le puede girar arrastrando y las flechas pasan de uno a otro. No carga otra escena. Lo que hace mientras espera está en `actores/gestos.js`. Quiénes son y qué falta, en [`PERSONAJES.md`](PERSONAJES.md).
+- La cámara se mueve de lado, no gira: el personaje se ve de frente aunque la ficha ocupe media pantalla.
+
+### Épocas del año
+
+El juego se llama TurboLeche todo el año. En cada época, el menú de inicio cambia de plaza y lleva una etiqueta con la edición. Solo cambia el menú: todo se puede jugar siempre.
+
+| Época          | Fechas                           | Etiqueta             | Plaza del menú                                                         |
+| -------------- | -------------------------------- | -------------------- | ---------------------------------------------------------------------- |
+| Navidad        | Del 1 de diciembre al 6 de enero | Edición Navidad 2026 | El pueblo de siempre, con árbol y guirnaldas                           |
+| Fuera de época | El resto                         | Ninguna              | El mismo pueblo al atardecer, con la fuente en el centro y sin adornos |
+
+El año es el del día en que empezó la época: el 3 de enero de 2027 sigue siendo la Navidad de 2026. La fecha es la del dispositivo. Con `?epoca=navidad` o `?epoca=normal` en la dirección se ve cualquiera.
+
+Para añadir una: su entrada en `EPOCAS` (`src/juego/epocas.js`) y, si su plaza es nueva, otra en `PLAZAS` (`src/mundo/generador.js`).
 
 ## 12. Arquitectura
 
@@ -388,7 +410,7 @@ src/
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
 │                 habilidades: locuras · ruleta · laboratorio
-│                 Riesgo: riesgo · cosas · botin · efectos · cuenta · marcas
+│                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas
 ├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
 └─ ui/            menús, marcador de Riesgo y CSS
 ```
@@ -418,6 +440,7 @@ entrada ─► nº de pasos fijos según el tiempo del mundo
 | Dos relojes    | El mundo usa tiempo escalado; el medidor del tiempo lento, tiempo real. Lo que hace Cardo se multiplica por 2,9 mientras dura |
 | Colisionadores | Cilindros y cajas giradas, en una rejilla de 4 m                                                                              |
 | Movimiento     | El desplazamiento se trocea para no atravesar paredes ni con la finta                                                         |
+| Rampas         | Un colisionador con `inc` tiene la tapa y la base inclinadas: se anda por encima, de lado es pared y por debajo se pasa       |
 | Rayos          | Contra colisionadores y terreno. Sirven para vista, balas, gancho y puntería                                                  |
 | Caídas         | 15 articulaciones con integración de Verlet y 24 uniones. Chocan con suelo y paredes, y las explosiones los vuelven a mover   |
 | Animación      | Sin clips: piernas y brazos se calculan con cinemática inversa a partir de la velocidad                                       |
@@ -498,7 +521,7 @@ Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Co
 
 ## 18. Datos guardados
 
-En `localStorage`, con el prefijo `turbonavidad26-`. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
+En `localStorage`, con el prefijo `turbonavidad26-`: es el nombre antiguo del juego y no se cambia, porque se perdería lo guardado. Sin cuentas, sin servidor y sin datos personales. Si el navegador no deja guardar, se juega igual.
 
 | Clave      | Contenido                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |

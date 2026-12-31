@@ -16,10 +16,11 @@
 import * as T from 'three';
 import { MAT, matDibujo } from '../mundo/materiales.js';
 import { TAU, TI, amor, ang, clamp, hayDOM, hyp, pick, rnd, v3 } from '../nucleo/util.js';
-import { mueve, rayo, tapa } from '../mundo/fisica.js';
+import { base, mueve, rayo, tapa } from '../mundo/fisica.js';
 import { CAJA, CIL, ESF, Lote, M4 } from '../mundo/geo.js';
 import { S, rui, ton } from '../nucleo/audio.js';
 import { E, toma } from '../nucleo/entrada.js';
+import { FX } from '../nucleo/render.js';
 import { Tanda, _m, _y, _z, pinta } from '../actores/rig.js';
 import { reno } from '../mundo/piezas.js';
 
@@ -115,16 +116,18 @@ const cima = (w, x, z, y) => {
   w.cerca(x, z, 0.3, (c) => {
     const a = x - c.x,
       b = z - c.z;
-    let lx = 0;
+    let lx = 0,
+      lz = 0;
     if (c.t === 'c') {
       /* troncos y postes se esquivan */
       if (c.r < 0.9 || hyp(a, b) > c.r) return;
     } else {
       lx = a * c.c - b * c.s;
-      if (Math.abs(lx) > c.hx || Math.abs(a * c.s + b * c.c) > c.hz) return;
+      lz = a * c.s + b * c.c;
+      if (Math.abs(lx) > c.hx || Math.abs(lz) > c.hz) return;
     }
-    const t = tapa(c, lx);
-    if (c.y0 < y + 2.2 && t < h + 9 && t > f) f = t;
+    const t = tapa(c, lx, lz);
+    if (base(c, lz) < y + 2.2 && t < h + 9 && t > f) f = t;
   });
   return f;
 };
@@ -677,7 +680,7 @@ const LOCURAS = {
         c = []; // cajones, petardos y regalos
       const cae = () => {
         t = 0;
-        w.g = 1;
+        w.g = w.peso ?? 1;
         S.boom(0.6);
         J.sacude(0.6);
         J.ono('¡CATAPLOF!', j.b.p, 'g');
@@ -1044,6 +1047,41 @@ const LOCURAS = {
   },
 };
 /** El mismo trineo con el que se escapa en Riesgo de Nieve. */
+/** Las que solo salen en Riesgo. En la historia, el reloj lo lleva Cardo en la Q. */
+const PROPIAS = {
+  reloj: {
+    n: 'Reloj de bolsillo',
+    co: 'Todo se frena menos tú',
+    como: 'X para el tiempo 3 segundos. Con otra X lo sueltas antes.',
+    cdR: 20,
+    dur: 3,
+    apaga: true,
+    crea(J) {
+      const j = J.jug;
+      return {
+        activa: () => j.lento,
+        corta() {
+          j.lento = false;
+          S.lentoNo();
+        },
+        usa() {
+          if (j.lento) {
+            this.corta();
+            return;
+          }
+          j.lento = true;
+          j.lleno = false;
+          j.tic = 0;
+          j.lt = j.ltM;
+          S.lentoSi();
+          FX.onda = 0;
+        },
+        paso() {},
+      };
+    },
+  },
+};
+const TODAS = { ...LOCURAS, ...PROPIAS };
 function formaTrineo() {
   const L = new Lote();
   L.add(CAJA(0.95, 0.12, 1.9, 0.04), M4(0, 0.42, 0), '#c5202c');
@@ -1058,7 +1096,7 @@ function formaTrineo() {
 
 /* ── ponerlas, quitarlas y usarlas ── */
 /** Pone la habilidad `id` en J.loc. Si había otra, la retira antes. `de`: de qué lista sale (el laboratorio tiene más). */
-function ponLoc(J, id, de = LOCURAS) {
+function ponLoc(J, id, de = TODAS) {
   quitaLoc(J);
   J.locId = id;
   J.locD = de[id];
@@ -1108,6 +1146,7 @@ function pasoRestos(J, dt, dj) {
 
 export {
   LOCURAS,
+  TODAS,
   arrolla,
   cercaDe,
   coge,

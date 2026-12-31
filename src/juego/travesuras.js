@@ -1,13 +1,13 @@
 /** Lo que se elige antes de salir a Riesgo de Nieve: las travesuras, que cambian una regla, y las ocho noches, que se suman. */
 
 const TRAVESURAS = {
-  cristal: { n: 'Cristal', d: 'El triple de daño, un cuarto de vida' },
-  enjambre: { n: 'Enjambre', d: 'El doble de enemigos, la mitad de vida' },
-  elites: { n: 'Solo élites', d: 'Todos lo son' },
+  cristal: { n: 'Cristal', d: 'El triple de daño, pero un cuarto de la vida' },
+  enjambre: { n: 'Enjambre', d: 'El doble de enemigos, con la mitad de vida' },
+  elites: { n: 'Solo élites', d: 'Todos los enemigos son élites' },
   aguinaldo: { n: 'Aguinaldo', d: 'Los enemigos sueltan objetos. No hay cofres' },
   bando: { n: 'Un solo bando', d: 'En cada etapa, un único tipo de enemigo' },
-  rencor: { n: 'Rencor', d: 'Al caer, dejan un petardo encendido' },
-  prisa: { n: 'Con prisa', d: 'El frío va el doble de rápido y pagan el doble' },
+  rencor: { n: 'Rencor', d: 'Los enemigos dejan un petardo encendido al caer' },
+  prisa: { n: 'Con prisa', d: 'El frío sube el doble de rápido y los enemigos pagan el doble' },
   carta: { n: 'A la carta', d: 'Cada cofre te deja elegir uno de tres' },
 };
 /** Cada noche lleva también lo de las anteriores. La primera se abre al volver a casa en Ventisca, y cada una, al ganar la de antes. */
@@ -18,7 +18,7 @@ const NOCHES = [
   'Los enemigos corren más',
   'Te curas la mitad',
   'Ganas menos galletas',
-  'Los enemigos atacan más seguido',
+  'Los enemigos atacan más a menudo',
   'Cada golpe te quita vida máxima hasta la etapa siguiente',
 ];
 /** Los números de unas y de otras. */

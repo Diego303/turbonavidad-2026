@@ -21,8 +21,6 @@ const ICONOS = {
   cascabel: '<circle cx="20" cy="22" r="13" fill="#ffd21f"/><path d="M8 23h24M20 23v9M16 9q4-6 8 0" fill="none"/>',
   sorpresa:
     '<path d="M8 18h24v16H8z" fill="#e2323a"/><path d="M20 18v16M6 12h28v7H6z" fill="#e2323a"/><path d="M20 12q-9-9-10-3 0 4 10 3 9-9 10-3 0 4-10 3" fill="#ffd21f"/>',
-  gancho:
-    '<path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke="#14101f" stroke-width="9"/><path d="M14 36V15a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 33v-5M14 22v-5M17 9l4-1M28 13v4" stroke="#e2323a" stroke-width="5"/>',
 };
 const icono = (k) =>
   `<svg viewBox="0 0 40 40" aria-hidden="true" stroke="#14101f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS[k]}</svg>`;

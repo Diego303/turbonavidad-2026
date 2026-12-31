@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acaba, alcanza, anda, calma, cerca, da, montaRiesgo, patea } from './ayuda.js';
-import { BOTIN, LOCAS } from '../src/juego/botin.js';
+import { BOTIN, LOCAS_RIE as LOCAS } from '../src/juego/botin.js';
 import { COSAS } from '../src/juego/cosas.js';
 import { CASA } from '../src/juego/guion.js';
 import { ELITE, FRIO, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';

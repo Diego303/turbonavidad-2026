@@ -6,7 +6,7 @@
  *   engancha(m)                  al agarrar a alguien con el gancho
  *   paso(dt)                     lo que sigue en marcha: fuego, sangre, hielo, cohetes, estrellas, migas, ayudantes y aliados
  * Cadenas: lo que pega un objeto (`Riesgo.sec`) puede activar otro. `cad` dice por dónde va: `n`, saltos que lleva, y `ya`, qué objetos
- * han salido. Acaban siempre: cada salto tiene menos suerte, son tres como mucho y ninguno se repite. El fuego no lleva `cad`: no encadena.
+ * han salido. `a`, si está, dice qué parte de la suerte da ese golpe. Acaban siempre: cada salto tiene menos suerte, son tres como mucho y ninguno se repite. El fuego no lleva `cad`: no encadena.
  */
 import { Aliados } from '../actores/aliados.js';
 import { Cuerpo } from '../actores/cuerpo.js';
@@ -17,6 +17,10 @@ const EFE = {
   /** `k`: lo que queda de la suerte en cada salto. `paso`: rebotes por paso; el resto espera al siguiente. `cola`: cuántos pueden esperar. */
   cadena: { k: 0.5, saltos: 3, paso: 12, cola: 160 },
   tirita: 0.14,
+  /** Bastón de repuesto: con qué frecuencia sale otro, por copia. */
+  repuesto: 0.2,
+  /** Ponche: vida por golpe y copia. */
+  ponche: 1,
   prende: { t: 3, cada: 0.5, d: 0.55 },
   aturde: 1.2,
   salto: { p: 0.25, r: 9, d: 0.8 },
@@ -32,11 +36,15 @@ const EFE = {
   iman: { r: 2.5, mas: 1.5, t: 0.5, v: 21 },
   rebote: { r: 13, vel: 46 },
   bola: { cada: 3, tope: 4 },
+  /** Medianoche: cuánto más pegan los golpes guardados y cuánto se guardan tras la Q. */
   guarda: 0.5,
+  eco: 4,
   mascara: 0.25,
   /** Ayudantes: cuántos se ven como mucho. Los que pasen de ahí hacen disparar más deprisa a los demás. */
   ayuda: { tope: 7, cada: 0.85, al: 15, vel: 34, r: 1.7 },
 };
+/** Los golpes que son el disparo de alguien. */
+const DISPARO = new Set(['baston', 'cabeza', 'escupe', 'aguja', 'moneda']);
 class Efectos {
   constructor(rie) {
     this.rie = rie;
@@ -53,13 +61,14 @@ class Efectos {
     this.pie = null; // última patada contada
     this.nPie = 0;
     this.arr = []; // los que arrastra el imán
+    this.eco = 0; // lo que queda para que suene Medianoche, tras usar la Q
     this.lenA = false;
     this.gua = new Set(); // enemigos con golpes guardados
     this.ali = new Aliados(this);
   }
-  /** Toda la suerte de los objetos pasa por aquí. */
+  /** Toda la suerte de los objetos pasa por aquí. `cad.a`: parte que activa ese golpe, si no es limpio. */
   suerte(p, cad) {
-    const k = p * EFE.cadena.k ** (cad?.n || 0);
+    const k = p * EFE.cadena.k ** (cad?.n || 0) * (cad?.a ?? 1);
     for (let i = this.rie.n('decimo'); i >= 0; i--) if (Math.random() < k) return true;
     return false;
   }
@@ -84,7 +93,7 @@ class Efectos {
       r = this.rie,
       n = (k) => (cad.ya.includes(k) ? 0 : r.n(k)),
       va = (k, p) => n(k) && this.suerte(p, cad);
-    r.cura(2 * n('ponche') * EFE.cadena.k ** cad.n);
+    r.cura(EFE.ponche * n('ponche') * EFE.cadena.k ** cad.n * (cad.a ?? 1));
     if (va('cerilla', 0.15 * n('cerilla'))) this.prende(m, Math.max(1, 0.15 * n('cerilla')), 'cerilla');
     if (va('acebo', EFE.sangra.p * n('acebo'))) {
       m.san ??= { n: 0, t: 0, s: EFE.sangra.cada };
@@ -97,10 +106,9 @@ class Efectos {
       this.astillas(m.ojo(v3()), '#b5763a', 5);
       this.revienta(m.b.p, EFE.nuez.r, EFE.nuez.d, 'nuez', this.sigue('nuez', cad), 0.12);
     }
-    /* el bastón, cuando es de Cardo, busca a otro. Los de los ayudantes no */
+    /* lo que dispara quien se juega busca a otro. Lo de los ayudantes no */
     const b = m.por;
-    if (b?.k === 'baston' && (como === 'rebote' || (!b.eco && (como === 'baston' || como === 'cabeza'))))
-      this.rebota(m, b.sal ?? r.n('caramelo'));
+    if (b && (como === 'rebote' || (!b.eco && DISPARO.has(como)))) this.rebota(m, b.sal ?? r.n('caramelo'));
     if (!m.jefe && va('espumillon', 0.1 * n('espumillon'))) {
       m.atur = Math.max(m.atur, EFE.aturde);
       J.ono('¡BZZ!', m.b.p, 'p');
@@ -182,7 +190,7 @@ class Efectos {
     for (let i = 0; i < n; i++)
       this.J.tr.pon(p, v3(rnd(-6, 6), rnd(2, 7), rnd(-6, 6)), [rnd(0.1, 0.24), rnd(0.08, 0.3), rnd(0.08, 0.16)], c, 2);
   }
-  /** Bastón que sale de `m` hacia otro. `n`: rebotes que le quedan. */
+  /** Otro disparo que sale de `m` hacia alguien cercano. `n`: rebotes que le quedan. */
   rebota(m, n) {
     if (n <= 0) return;
     const J = this.J,
@@ -193,7 +201,13 @@ class Efectos {
         .sub(o)
         .normalize();
     S.rebota();
-    J.luego(0.02, () => J.bala('baston', o, d.multiplyScalar(EFE.rebote.vel), J, { eco: 1, como: 'rebote', sal: n - 1, ya: [m] }));
+    J.luego(0.02, () => J.per.rebote(o, d, { eco: 1, como: 'rebote', sal: n - 1, ya: [m], va: e }));
+  }
+  /** Bastón de repuesto: a veces sale otro detrás. Con cinco copias, siempre; a partir de ahí, a veces salen tres. */
+  repuesto(d) {
+    const J = this.J,
+      p = EFE.repuesto * this.rie.n('baston');
+    for (let i = Math.floor(p) + (p % 1 && this.suerte(p % 1) ? 1 : 0); i > 0; i--) J.luego(0.08 * i, () => J.vivo && J.per.repite(d));
   }
   /** Una patada más, acierte o no. `h`: la lista de pateados, que es otra en cada patada. */
   patea(d, h) {
@@ -258,7 +272,15 @@ class Efectos {
     }
     if (this.arr.some((a) => a.x)) this.arr = this.arr.filter((a) => !a.x);
   }
-  /** Medianoche: el golpe se apunta y espera a que acabe el tiempo lento. */
+  /** Se acaba de usar la Q. */
+  q() {
+    this.eco = EFE.eco;
+  }
+  /** ¿Se guardan ahora los golpes? Tras la Q y mientras dure el reloj de la X. */
+  get calla() {
+    return this.eco > 0 || this.J.jug.lento;
+  }
+  /** Medianoche: el golpe se apunta y espera a la campanada. */
   aparta(m, d, de) {
     (m.gua ??= {})[de] = (m.gua[de] || 0) + d;
     this.gua.add(m);
@@ -338,8 +360,9 @@ class Efectos {
     if (this.arr.length) this.arrastra(dt);
     this.ayudantes(dt);
     this.ali.paso(dt);
-    if (this.lenA && !this.J.jug.lento) this.suenan();
-    this.lenA = this.J.jug.lento;
+    this.eco -= dt;
+    if (this.lenA && !this.calla) this.suenan();
+    this.lenA = this.calla;
   }
   sangre(dt) {
     const J = this.J,

@@ -1,6 +1,6 @@
 # Diseño y estilo: Tebeo
 
-Guía del aspecto de TurboNavidad 2026. Sirve para decidir cómo se dibuja cualquier cosa nueva: un enemigo, un objeto, un menú o un golpe.
+Guía del aspecto de TurboLeche. Sirve para decidir cómo se dibuja cualquier cosa nueva: un enemigo, un objeto, un menú o un golpe.
 
 Las reglas del juego están en [`DISENO-TECNICO.md`](DISENO-TECNICO.md).
 
@@ -54,6 +54,8 @@ Medidos en una captura; cambian algo con la luz de cada zona.
 | Tejado al sol         | `#eed6bc`        |
 
 La nieve ocupa la mayor parte de la pantalla. Por eso es casi blanca y sin detalle: cualquier cosa encima destaca.
+
+En los mapas que no son de nieve, el suelo trae sus tres tonos (`amb.suelo`) y cumple lo mismo: claro, liso y con poco color.
 
 ### Un color por bando
 

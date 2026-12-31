@@ -256,23 +256,22 @@ test('décimo premiado: la suerte se tira dos veces', () => {
   assert.deepEqual(tira(1), [true, 2]);
 });
 
-test('medianoche: los golpes esperan al final del tiempo lento y pegan más', () => {
+test('medianoche: tras la Q, los golpes esperan a la campanada y pegan más', () => {
   const { j, r, m, d } = con([
     [3, 0],
     [4, 1, 'tira', 5],
   ]);
   da(j, 'medianoche');
-  j.jug.alterna();
-  assert.ok(j.jug.lento);
+  r.ef.q();
   golpea(m[0]);
   golpea(m[0]);
   golpea(m[1]);
   assert.equal(m[0].vida, m[0].vidaM);
   assert.ok(!m[1].ko, 'nadie cae hasta la campanada');
   assert.equal(r.R.dano, 0);
-  j.paso(1 / 120, 1 / 120);
-  j.jug.alterna();
-  anda(j, 0.05);
+  anda(j, EFE.eco - 0.1);
+  assert.equal(r.R.dano, 0);
+  anda(j, 0.2);
   cerca(m[0].vidaM - m[0].vida, 2 * d * RIE.golpe['puño'] * 1.5);
   assert.ok(m[1].ko);
   assert.equal(r.ef.gua.size, 0);

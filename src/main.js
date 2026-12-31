@@ -18,6 +18,9 @@ import {
   capa,
   creditos,
   cuaderno,
+  desliza,
+  eligeHistoria,
+  eligePer,
   eligeRiesgo,
   final,
   finRiesgo,
@@ -25,7 +28,9 @@ import {
   mejora,
   montaMenu,
   pausa,
+  pintaBaul,
   pintaDespensa,
+  pintaHistoria,
   pintaMenu,
   pintaReto,
   pintaAjustes,
@@ -35,12 +40,14 @@ import { Cine } from './juego/cine.js';
 import { TONO, frase } from './juego/guion.js';
 import { ofrece } from './juego/mejoras.js';
 import { RUTAS, cruce, retoDe } from './juego/rutas.js';
+import { epocaHoy } from './juego/epocas.js';
 import { apuntaReto, despensa, premio, suma } from './juego/despensa.js';
 import { OBJETOS } from './juego/objetos.js';
 import { LAB, defLab } from './juego/laboratorio.js';
 import { defDe, nuevaRiesgo } from './juego/riesgo.js';
 import { apuntaCasa, apuntaMarca, eligeDif, marcas, supera } from './juego/marcas.js';
 import { Marcador } from './ui/marcador.js';
+import { Escaparate } from './ui/escaparate.js';
 import { borra, guarda, recupera } from './juego/guardado.js';
 import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
@@ -72,15 +79,21 @@ function escala() {
 }
 /** Hace `f` cuando sobre tiempo entre fotogramas. */
 const ocio = (f) => (window.requestIdleCallback ? requestIdleCallback(f) : setTimeout(f, 80));
+/** Los personajes que falten se modelan en ratos libres, pero nunca jugando: solo Krampus son 40 ms. Los del nivel ya están. */
+let modela = false;
+function resto() {
+  modela = true;
+  if (ENT.jugando()) setTimeout(resto, 500);
+  else if (adelanta()) ocio(resto);
+  else modela = false;
+}
 /** Lo recién montado ya se puede dibujar. */
 function lista() {
   document.body.classList.remove('prep');
   cargando = false;
   ritmo.limpia();
   ta = performance.now();
-  ocio(function mas() {
-    if (adelanta()) ocio(mas);
-  });
+  if (!modela) ocio(resto);
 }
 
 function limpia() {
@@ -184,18 +197,53 @@ function continua() {
 function riesgo(dif = 'media', sem, intro = true, mas = {}) {
   audio();
   RUN = nuevaRiesgo(dif, sem, null, mas);
-  RUN.marca = eligeDif(RUN.dif);
+  RUN.marca = eligeDif(RUN.dif, RUN.per);
   arranca(intro);
 }
-/** Elegir dificultad antes de salir. */
-function abreRiesgo() {
-  audio();
-  eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, mas), sale: titulo });
+/** Quién sale en grande en la plaza: `[personaje, vista]`, o null. La plaza puede estar aún montándose. */
+let luce = null;
+function escaparate(...q) {
+  luce = q[0] ? q : null;
+  const j = G.J;
+  if (!j?.titulo || j.prep) return;
+  if (luce) (j.esca ??= new Escaparate(j)).pon(...luce);
+  else j.esca?.fuera();
 }
-/** Lo que se ha visto en Riesgo de Nieve. */
-function abreCuaderno() {
+/** Primero con quién y luego la dificultad. */
+function abreRiesgo(quien = marcas().per) {
   audio();
-  cuaderno(titulo);
+  escaparate(quien);
+  eligePer(quien, {
+    mira: (k) => escaparate(k),
+    gira: (d) => G.J?.esca?.arrastra(d),
+    va(per) {
+      S.coge();
+      escaparate(per, 'riesgo');
+      eligeRiesgo(marcas(), { va: (dif, mas) => riesgo(dif, undefined, true, { ...mas, per }), sale: () => abreRiesgo(per) });
+    },
+    sale: titulo,
+  });
+}
+/** Desde el título: qué historia. Con una a medias, pregunta si se sigue o se empieza otra. */
+function historia() {
+  const q = recupera();
+  audio();
+  eligeHistoria(q, {
+    cardo: () => (q ? pintaHistoria(q, { sigue: continua, nueva: () => juega(1), sale: historia }) : juega(1)),
+    sale: titulo,
+  });
+}
+/** El baúl: lo que se abre desde él vuelve a él. `ultimo`: dónde se queda el foco al volver. */
+function abreBaul(ultimo) {
+  const a = (k) => () => abreBaul(k);
+  audio();
+  pintaBaul({
+    ultimo,
+    despensa: () => pintaDespensa(a('despensa')),
+    cuaderno: () => cuaderno(a('cuaderno')),
+    lab: () => abreLab(a('lab')),
+    sale: titulo,
+  });
 }
 /** Reto del día: una partida de un solo nivel que no toca la que está guardada. */
 function reto() {
@@ -209,8 +257,8 @@ function reto() {
     sale: titulo,
   });
 }
-/** Laboratorio: lista de mecánicas. Se abre desde el título o al pausar dentro. No toca la partida guardada. */
-function abreLab() {
+/** Laboratorio: lista de mecánicas. Se abre desde el baúl o al pausar dentro. No toca la partida guardada. */
+function abreLab(vuelve = titulo) {
   const j = G.J,
     d = j?.def.lab;
   audio();
@@ -220,7 +268,7 @@ function abreLab() {
       RUN = { niv: 3, mej: {}, sem: 77, lab: id };
       arranca(false);
     },
-    sigue: () => (d ? sigue(j) : titulo()),
+    sigue: () => (d ? sigue(j) : vuelve()),
     sale: titulo,
   });
 }
@@ -235,20 +283,22 @@ function otraLab(k = 1) {
 function titulo() {
   olvida();
   quita();
+  escaparate();
   pintaMenu(recupera());
   /* al cerrar un menú abierto desde el título, la plaza sigue ahí */
-  if (G.J?.titulo && G.J.gorro === OP.gorro) return;
+  if (G.J?.titulo && G.J.gorro === OP.gorro && G.J.def.plaza === plazaHoy()) return;
   limpia();
   document.body.classList.remove('jug', 'lab', 'riesgo');
   document.body.classList.add('menu', 'prep');
   calla();
   trasPintar(plaza);
 }
+const plazaHoy = () => epocaHoy()?.plaza || 'normal';
 /** La plaza que se ve detrás del menú. El menú ya funciona: si entretanto se ha empezado a jugar, no hace falta. */
 function plaza() {
   if (cargando || G.J) return;
   enciende();
-  const j = new Partida(nivel(1, 41), { niv: 1, mej: {}, sem: 41 });
+  const j = new Partida({ ...nivel(1, 41), plaza: plazaHoy() }, { niv: 1, mej: {}, sem: 41 });
   j.monta();
   j.titulo = 0.001;
   j.gorro = OP.gorro;
@@ -259,6 +309,7 @@ function plaza() {
     if (G.J !== j) return;
     j.prep = false;
     FX.neg = 1;
+    if (luce) escaparate(...luce);
     cuadro(1e-4);
     lista();
   });
@@ -336,12 +387,20 @@ function finRie(j) {
   finRiesgo(
     j.rie,
     { marca: RUN.marca, nueva: !RUN.tra.length && supera(RUN, RUN.marca), abre },
-    { repite: otraVez, noche: () => riesgo('dura', undefined, false, { noche: abre }), sale: titulo },
+    {
+      repite: otraVez,
+      noche: () => riesgo('dura', undefined, false, { noche: abre, per: RUN.per }),
+      otro() {
+        titulo();
+        abreRiesgo(RUN.per);
+      },
+      sale: titulo,
+    },
   );
 }
 /** Repetir: en Riesgo no se repite la etapa, se empieza otra partida. */
 function otraVez() {
-  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false, { noche: RUN.noche, tra: RUN.tra });
+  if (RUN.modo === 'riesgo') return riesgo(RUN.dif, undefined, false, { noche: RUN.noche, tra: RUN.tra, per: RUN.per });
   arranca(false);
 }
 function resultado(j) {
@@ -456,10 +515,12 @@ function bucle(t) {
   if (mide) mide(dr);
   if (ritmo.mira(dr * 1e3)) escala();
 }
-/** Pausa o sigue: Esc, P y el botón Start del mando. */
+/** Pausa, sigue o, en cualquier otra ventana, vuelve a la de antes: Esc, P y el botón Start del mando. */
 function conmuta() {
-  const s = document.querySelector('[data-a=sigue][data-esc]');
-  s ? s.click() : pausar();
+  const s = document.querySelector('#capa [data-esc]');
+  if (!s) return pausar();
+  /* volver no es elegir a ciegas: vale nada más abrirse la ventana (`detail`, como un clic de ratón) */
+  s.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: s.dataset.a === 'sale' ? 1 : 0 }));
 }
 const ENT = {
   audio,
@@ -504,6 +565,12 @@ const ENT = {
       b && b.click();
       return true;
     }
+    /* una ventana larga también se desliza con las flechas, menos encima de una barra, que las usa para lo suyo */
+    const d = { ArrowDown: 70, ArrowUp: -70, PageDown: 300, PageUp: -300 }[e.code];
+    if (c && d && e.target.type !== 'range' && desliza(d)) {
+      e.preventDefault();
+      return true;
+    }
     return c && e.target.closest?.('input,button') !== null && e.code !== 'KeyR';
   },
 };
@@ -529,13 +596,10 @@ document.addEventListener('visibilitychange', () => {
 });
 OP.gorro = despensa().gorro;
 montaMenu({
-  juega,
-  continua,
+  historia,
   riesgo: abreRiesgo,
   reto,
-  despensa: () => pintaDespensa(titulo),
-  cuaderno: abreCuaderno,
-  lab: abreLab,
+  baul: () => abreBaul(),
   otraLab: () => otraLab(),
   ajustes: () => pintaAjustes(titulo),
 });
@@ -579,6 +643,7 @@ if (location.search.includes('prueba')) {
     UM,
     JUG,
     T,
+    abreRiesgo,
     set RUN(v) {
       RUN = v;
     },

@@ -28,7 +28,7 @@ class Jugador {
     this.b = { p: v3(x, J.w.piso(x, z) + 0.02, z), v: v3(), r: JUG.radio, h: 1.5, suelo: true };
     this.pp = this.b.p.clone();
     this.yaw = this.py = yaw;
-    this.c = new Cuerpo({ jug: 1, esc: 0.94, arma: 'baston' });
+    this.c = new Cuerpo({ jug: 1, tipo: J.quien, esc: 0.94 });
     this.c.p.copy(this.b.p);
     this.agachado = false;
     this.dash = 0;
@@ -36,8 +36,11 @@ class Jugador {
     /* fintas de más: cuántas quedan, cuántas caben y lo que falta para la siguiente */
     this.fx = this.fxM = this.fxT = 0;
     this.casi = 0; // un poco más que la finta: margen para esquivar a Krampus por los pelos
-    this.patT = 0;
-    this.atT = 0;
+    this.patT = 0; // lo que queda del golpe de cerca, y cuánto dura entero
+    this.patD = 0.34;
+    this.atT = 0; // lo que queda del gesto de lanzar, y cuánto dura entero
+    this.atD = 0.3;
+    this.tira = false; // detrás de este va otro
     this.pasoN = 0;
     this.som = [];
     this.mira = v3(x, 1, z - 5);
@@ -78,7 +81,6 @@ class Jugador {
     this.esperas(dt);
     this.agachado = !!E.k.agacha && this.dash <= 0;
     b.h = this.agachado ? 1 : 1.5;
-    if (this.arco) return this.sube(dt);
     if (this.tir) {
       b.v.x = this.tir.x * GANCHO.lleva;
       b.v.z = this.tir.z * GANCHO.lleva;
@@ -110,7 +112,7 @@ class Jugador {
       b.v.z *= k;
     }
     b.v.y -= JUG.g * dt;
-    mueve(w, b, dt);
+    mueve(w, b, dt, { vuela: !!this.tir });
     const sp = hyp(b.v.x, b.v.z);
     if (b.suelo && this.dash <= 0) {
       this.pasoN += sp * dt;
@@ -142,31 +144,12 @@ class Jugador {
     this.atT = Math.max(0, this.atT - dt);
     this.patT = Math.max(0, this.patT - dt);
   }
-  /** Subida con el gancho a una argolla: parábola de un punto a otro, sin choques por el camino. */
-  sube(dt) {
-    const A = this.arco,
-      b = this.b,
-      k = (A.t = Math.min(1, A.t + dt / A.T));
-    b.p.lerpVectors(A.a, A.b, k);
-    b.p.y += Math.sin(k * Math.PI) * 1.1;
-    b.v.subVectors(A.b, A.a).multiplyScalar(1 / A.T);
-    b.suelo = false;
-    if ((this.sm = (this.sm || 0) - dt) < 0) {
-      this.sm = 0.03;
-      this.sombra();
-    }
-    if (k >= 1) {
-      this.arco = null;
-      b.v.multiplyScalar(0.2).setY(0);
-      this.vuelo = GANCHO.impulso;
-    }
-  }
   /** ¿Puede hacer una finta ya? Las de más solo se gastan si a la normal le falta un rato. */
   get puede() {
     return this.fd <= 0 || (this.fx > 0 && this.dash <= 0 && this.fd > 0.12);
   }
   finta(wx, wz, f) {
-    if (!this.puede || this.arco) return false;
+    if (!this.puede) return false;
     if (this.fd > 0) {
       this.fx--;
       this.fxT = JUG.fintaX;
@@ -236,10 +219,11 @@ class Jugador {
     c.vel.copy(b.v);
     c.aire = amor(c.aire, this.tir ? 1 : this.dash > 0 ? 0.55 : 0, 20, dt);
     /* la habilidad puede mandar en la postura: dice cuánto se agacha y coloca pies, manos y cabeza */
-    const ag = this.J.loc?.pose?.(c);
+    const ag = this.J.loc?.pose?.(c) ?? this.J.per.pose(c, dt);
     c.agacha = amor(c.agacha, ag ?? (this.agachado ? 0.85 : this.dash > 0 ? 0.6 : 0), 16, dt);
-    c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / 0.3) : 0;
-    c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / 0.34) : 0;
+    c.sigue = this.tira;
+    c.at = this.atT > 0 ? Math.min(1, (this.atT + falta) / this.atD) : this.tira && c.at > 0 ? 1e-3 : 0;
+    c.pata = this.patT > 0 ? Math.min(1, (this.patT + falta) / this.patD) : 0;
     c.apunta = amor(c.apunta, this.J.lanza > 0 ? 1 : 0, 12, dt);
     c.posa(dt, this.J.w);
   }

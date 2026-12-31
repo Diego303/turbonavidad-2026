@@ -1,11 +1,12 @@
 /** Los pactos con Krampus: el puesto de la tienda y lo que hace cada uno. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { anda, calma, cerca, da } from './ayuda.js';
-import { BOTIN, LOCAS } from '../src/juego/botin.js';
+import { anda, calma, cerca, conAzar, da } from './ayuda.js';
+import { BOTIN, LOCAS_RIE as LOCAS } from '../src/juego/botin.js';
 import { PAC, PACTOS, ofrece } from '../src/juego/pactos.js';
 import { Partida } from '../src/juego/partida.js';
 import { RIE, defDe, nuevaRiesgo } from '../src/juego/riesgo.js';
+import { CHAPU } from '../src/juego/heroes/chapucero.js';
 import { VOCES } from '../src/juego/guion.js';
 import { olvidaV, sabe } from '../src/juego/cuaderno.js';
 import { rng, v3 } from '../src/nucleo/util.js';
@@ -104,14 +105,16 @@ test('cuernos y plomo: daño, vida y velocidad, y se multiplican entre ellos', (
   cerca(con('cuernos', 'plomo').rie.vidaM, vidaM);
 });
 
-test('corona: cada golpe da galletas y cada golpe recibido quita una parte; los rebotes no pagan', () => {
+test('corona: la mitad de los golpes da galletas y cada golpe recibido quita una parte; los rebotes no pagan', () => {
   const j = con('corona'),
     r = j.rie,
     m = duro(j);
   r.oro = 0;
-  pega(j, m);
+  conAzar(PAC.corona.sale + 0.01, () => pega(j, m));
+  assert.equal(r.oro, 0);
+  conAzar(PAC.corona.sale - 0.01, () => pega(j, m));
   assert.equal(r.oro, 1);
-  r.sec(m, 5, 'cohete');
+  conAzar(0, () => r.sec(m, 5, 'cohete'));
   assert.equal(r.oro, 1);
   r.oro = 100;
   j.inv = 0;
@@ -211,21 +214,18 @@ test('corazón de carbón: solo curan los que caen', () => {
   cerca(r.vida, 20 + r.vidaM * 0.05, 1e-3);
 });
 
-test('reloj robado: más ritmo y sin tiempo lento, también en la etapa siguiente', () => {
+test('reloj robado: más ritmo y la Q cuesta el doble, también en la etapa siguiente', () => {
   const a = calma();
   anda(a, 0.1);
   const j = con('robado'),
     r = j.rie;
   anda(j, 0.1);
   cerca(j.kCad, a.kCad * 1.5);
-  j.jug.alterna();
-  assert.ok(!j.jug.lento && j.jug.lt === 0);
-  j.jug.gana?.(2);
-  anda(j, 1);
-  assert.equal(j.jug.lt, 0);
+  assert.equal(r.kQ, PAC.robado.q);
+  assert.equal(j.per.bajas, CHAPU.bajas * 2);
   const q = new Partida(defDe({ ...r.R, etapa: 2 }), { ...r.R, etapa: 2 });
   q.monta();
-  assert.ok(q.sinReloj);
+  assert.equal(q.rie.kQ, PAC.robado.q);
 });
 
 test('los pactos no los toca el caldero ni los roba Krampus, y los ocho juntos aguantan una etapa', () => {

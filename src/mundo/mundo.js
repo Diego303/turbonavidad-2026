@@ -1,6 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
+import { base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
@@ -8,6 +9,13 @@ import { SIN_N, cam, render } from '../nucleo/render.js';
 const _fr = new T.Frustum(),
   _pv = new T.Matrix4(),
   _es = new T.Sphere();
+/** Altura del suelo de la plataforma o rampa `c` en (x, z), o `null` si ese punto le queda fuera. */
+const sobre = (c, x, z) => {
+  const a = x - c.x,
+    b = z - c.z,
+    lz = a * c.s + b * c.c;
+  return Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(lz) < c.hz ? tapa(c, 0, lz) : null;
+};
 
 class Mundo {
   constructor(o) {
@@ -31,6 +39,7 @@ class Mundo {
     this.claros = [];
     this.ver = 0;
     this.plats = [];
+    this.vivo = []; // adornos que se mueven solos: se llama a cada uno en cada fotograma, con la hora
     this.ras = new Rastro(o.tam);
     this.esc.fog = new T.FogExp2('#000', 0.01);
     this.esc.background = new T.Color('#000');
@@ -91,6 +100,7 @@ class Mundo {
       this.uN.c.value.set(l.copo ?? '#cfdcf5');
       this.uN.k.value = l.copos ?? 1;
       this.uN.g.value = l.copoG ?? 1;
+      this.copos.visible = this.uN.k.value > 0;
     }
   }
   cielo() {
@@ -166,12 +176,14 @@ class Mundo {
       ),
     );
   }
-  suelo(seg) {
+  /** `mancha(x, z)`: de 0 a 1, dónde hay segundo suelo. */
+  suelo(seg, mancha) {
     const t = this.tam * 1.3,
       g = new T.PlaneGeometry(t, t, seg, seg);
     g.rotateX(-Math.PI / 2);
     const P = g.attributes.position,
-      c = [];
+      c = [],
+      M = new Float32Array(P.count);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i),
         z = P.getZ(i),
@@ -181,7 +193,9 @@ class Mundo {
       const cu = this.h(x + e, z) + this.h(x - e, z) + this.h(x, z + e) + this.h(x, z - e) - 4 * y,
         k = clamp(1 - cu * 0.22, 0.74, 1.06);
       c.push(k, k, k);
+      if (mancha) M[i] = mancha(x, z);
     }
+    g.setAttribute('man', new T.BufferAttribute(M, 1));
     g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     g.computeVertexNormals();
     const m = new T.Mesh(g, matNieve(this.ras));
@@ -254,16 +268,17 @@ class Mundo {
   }
   /** ¿Hay una plataforma entre los puntos `a` y `b`? Los golpes y las explosiones no atraviesan su suelo. */
   separa(a, b) {
-    const en = (c, p) => Math.abs(p.x - c.x) < c.hx && Math.abs(p.z - c.z) < c.hz;
-    return this.plats.some((c) => a.y > c.y1 !== b.y > c.y1 && (en(c, a) || en(c, b)));
+    return this.plats.some((c) => {
+      const f = sobre(c, a.x, a.z) ?? sobre(c, b.x, b.z);
+      return f !== null && a.y > f !== b.y > f;
+    });
   }
   /** Altura a la que se pisa en (x, z): el suelo o la plataforma (`plats`) más alta que quede por debajo de `y`. */
   piso(x, z, y = 1e9) {
     let f = this.h(x, z);
     for (const c of this.plats) {
-      const a = x - c.x,
-        b = z - c.z;
-      if (!c.no && c.y1 > f && c.y1 < y + 0.7 && Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(a * c.s + b * c.c) < c.hz) f = c.y1;
+      const t = c.no ? null : sobre(c, x, z);
+      if (t !== null && t > f && t < y + 0.7) f = t;
     }
     return f;
   }
@@ -284,7 +299,7 @@ class Mundo {
   }
   roca(x, z, s) {
     const y = this.h(x, z);
-    this.lo.piedra.add(ROCA(s, (this.r() * 1e6) | 0), M4(x, y + s * 0.15, z, this.r() * TAU), '#5b6474');
+    this.lo.piedra.add(ROCA(s, (this.r() * 1e6) | 0), M4(x, y + s * 0.15, z, this.r() * TAU), this.tinRoca || '#5b6474');
     this.cil(x, z, s * 0.84, y - 1, y + s * 0.72);
   }
   bosque(n, f) {
@@ -421,7 +436,11 @@ class Mundo {
   }
   /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
   cierra() {
-    const g = [PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1), PINO(this.o.sem + 2, 10.4, 2.1, 13, 1.5), PINO(this.o.sem + 3, 7.2, 2.6, 10, 0.8)],
+    const g = this.flora?.(this.o.sem) || [
+        PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1),
+        PINO(this.o.sem + 2, 10.4, 2.1, 13, 1.5),
+        PINO(this.o.sem + 3, 7.2, 2.6, 10, 0.8),
+      ],
       k = new T.Color(),
       m = new T.Matrix4();
     this.arb.forEach((l, i) => {
@@ -451,6 +470,8 @@ class Mundo {
       this.lo[q] = null;
     }
     this.nieva(2200);
+    /* los adornos que se mueven: los tiene todos la escena antes de compilar */
+    for (const q of this.vivo) q(TI.value);
   }
   nieva(n) {
     const p = new Float32Array(n * 3),
@@ -480,6 +501,7 @@ class Mundo {
     });
     const P = new T.Points(g, m);
     P.frustumCulled = false;
+    this.copos = P;
     P.renderOrder = 5;
     this.esc.add(P);
   }
@@ -495,6 +517,7 @@ class Mundo {
     UM.somb.value = s.shadow.map?.depthTexture;
     this.alumbra(cam, foco);
     this.poda();
+    for (const q of this.vivo) q(TI.value);
     if (this.uN) {
       this.uN.o.value.copy(foco);
       this.uN.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
@@ -531,9 +554,10 @@ class Mundo {
         /* el terreno no cambia: la altura de cada celda se mira una sola vez */
         let y = this.alt[k];
         if (y !== y) y = this.alt[k] = this.h(X, Z);
-        if (c.y1 < y + 0.7 || c.y0 > y + 1.5) continue;
         const a = X - c.x,
-          b = Z - c.z;
+          b = Z - c.z,
+          lz = c.inc ? a * c.s + b * c.c : 0;
+        if ((c.inc ? tapa(c, 0, lz) : c.y1) < y + 0.7 || base(c, lz) > y + 1.5) continue;
         if (c.t === 'c' ? hyp(a, b) < c.r + 0.42 : Math.abs(a * c.c - b * c.s) < c.hx + 0.42 && Math.abs(a * c.s + b * c.c) < c.hz + 0.42)
           g[k] = 1;
       }

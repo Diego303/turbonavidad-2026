@@ -2,7 +2,7 @@
 
 Textos para itch.io o cualquier otra página. La imagen de portada es `public/compartir.jpg` (1200 × 630). A itch.io se sube la carpeta `dist` comprimida en zip, como juego HTML.
 
-**Título:** TurboNavidad 2026
+**Título:** TurboLeche
 
 **Frase corta:** Un duende mercenario, jubilado, vuelve al trabajo la noche equivocada.
 
@@ -12,7 +12,7 @@ Cardo lleva once inviernos jubilado. Esta noche Krampus se ha llevado a Papá No
 
 Acción y sigilo en 3D con aspecto de tebeo. Un golpe para cada uno, tú incluido. Patea, tira del gancho, frena el tiempo tres segundos y, si sale mal, estás jugando otra vez al momento.
 
-- 15 niveles en 4 actos, cada uno con su misión: defiende una casa, asalta un convoy, sube a una torre a base de gancho
+- 15 niveles en 4 actos, cada uno con su misión: defiende una casa, asalta un convoy, toma una torre rampa a rampa
 - 24 mejoras, parejas que se potencian y dos caminos para llegar a cada nivel
 - Ocho habilidades locas que van rotando: una conga, una estampida de renos, quitar la gravedad
 - Riesgo de Nieve: un modo aparte, con mapas grandes, diez jefes y 40 objetos que se acumulan

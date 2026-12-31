@@ -288,6 +288,10 @@ class Bulto extends Cuerpo {
   }
   tinta() {}
   hiela() {}
+  /** Acusa el golpe. */
+  dado() {
+    this.toca = 1;
+  }
   posa(dt) {
     const s = 1 - Math.sin(this.toca * PI) * 0.09;
     this.toca = Math.max(0, this.toca - dt * 5);

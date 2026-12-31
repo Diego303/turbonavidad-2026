@@ -18,7 +18,7 @@ import { _c } from './rig.js';
  */
 const JEFES = {
   capataz: { n: 'El Capataz', s: 'Pisa fuerte y embiste', tipo: 'bruto', esc: 2.1, v: 760, vel: 5.2, ata: ['pisoton', 'carga'] },
-  artillera: { n: 'La Artillera', s: 'Llueve desde lejos', tipo: 'mortero', esc: 1.8, v: 640, vel: 3.6, ata: ['lluvia', 'abanico'] },
+  artillera: { n: 'La Artillera', s: 'Bombardea desde lejos', tipo: 'mortero', esc: 1.8, v: 640, vel: 3.6, ata: ['lluvia', 'abanico'] },
   mellizos: { n: 'Los Mellizos', s: 'Dos a la vez', tipo: 'tira', esc: 1.55, v: 400, vel: 5.4, ata: ['abanico', 'carga'], dos: true },
   krampus: {
     n: 'Krampus',
@@ -31,7 +31,7 @@ const JEFES = {
   },
   tio: {
     n: 'El Tió',
-    s: 'Cuanto más le pegas, más suelta',
+    s: 'Cuanto más le pegas, más cosas suelta',
     esc: 2.1,
     alto: 1.05,
     v: 820,
@@ -52,7 +52,7 @@ const JEFES = {
   },
   raton: {
     n: 'El Rey Ratón',
-    s: 'Primero, su corte',
+    s: 'Primero, acaba con su corte',
     tipo: 'raton',
     esc: 1.9,
     v: 600,
@@ -71,7 +71,7 @@ const JEFES = {
     ata: ['pisoton', 'nevada', 'come'],
     mod: { pisoton: { r: 2.1 } },
   },
-  tren: { n: 'El Tren', s: 'Solo le duele el último vagón', esc: 2, alto: 1.5, v: 540, vel: 20, ata: [] },
+  tren: { n: 'El Tren', s: 'Pégale al último vagón', esc: 2, alto: 1.5, v: 700, vel: 20, ata: [] },
 };
 /** Los que se reparten las etapas. Krampus va aparte: viene cada cinco. */
 const TURNO = Object.keys(JEFES).filter((k) => k !== 'krampus');

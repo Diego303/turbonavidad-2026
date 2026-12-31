@@ -8,7 +8,7 @@ const RUTAS = {
   bosque: { n: 'Por el bosque', d: 'Tres guardias menos', en: -3, galletas: 1 },
   noche: { n: 'De madrugada', d: 'Los guardias tardan más en disparar', cad: 1.15, galletas: 1 },
   mayor: { n: 'Por la calle mayor', d: 'Tres guardias más', en: 3, doble: true },
-  tiro: { n: 'Por el campo de tiro', d: 'Los guardias disparan más seguido', cad: 0.85, galletas: 4 },
+  tiro: { n: 'Por el campo de tiro', d: 'Los guardias disparan más a menudo', cad: 0.85, galletas: 4 },
   hielo: { n: 'Por el lago helado', d: 'Te oyen al doble de distancia', oido: 2, objeto: true },
   puente: { n: 'Por el puente viejo', d: 'Pierdes un bastón por el camino', bast: -1, galletas: 3 },
 };

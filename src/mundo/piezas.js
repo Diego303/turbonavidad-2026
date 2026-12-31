@@ -29,8 +29,10 @@ function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   pieza(w, 'metal', CAJA(0.38, 0.06, 0.38), x, y + alto + 0.36, z, 0.5, '#1b1c21');
   pieza(w, 'piedra', CAJA(0.4, 0.09, 0.4, 0.03), x, y + alto + 0.43, z, 0.5, NIEVE);
   pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, encendida(w, new T.Color(c).multiplyScalar(6)));
-  pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
-  pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+  if (!w.sobria) {
+    pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
+    pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+  }
   if (!w.apagado) {
     if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
     w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
@@ -74,8 +76,9 @@ function pisadas(w, r, a, b) {
       0.5 + r() * 0.3,
     );
 }
-/** Guirnalda de bombillas que cuelga entre dos puntos. */
+/** Guirnalda de bombillas que cuelga entre dos puntos. Con el pueblo sin adornos (`w.sobria`), nada. */
 function luces(w, a, b, cae = 1.2) {
+  if (w.sobria) return;
   const m = v3((a.x + b.x) / 2, (a.y + b.y) / 2 - cae * 2, (a.z + b.z) / 2),
     c = new T.QuadraticBezierCurve3(a, m, b),
     n = Math.max(8, Math.round(a.distanceTo(b) / 0.9));
@@ -303,16 +306,18 @@ function casa(w, x, z, yaw, r) {
   {
     const [p, q] = P(0, B + 0.05);
     pieza(w, 'madera', CAJA(1.2, 2.2, 0.12, 0.03), p, y + 1.4, q, yaw, '#7d1f22');
-    const [c, d] = P(0, B + 0.15);
-    w.lo.tela.add(new T.TorusGeometry(0.27, 0.085, 7, 16), M4(c, y + 1.85, d, yaw), '#23502f');
-    pieza(w, 'tela', CAJA(0.2, 0.14, 0.08, 0.02), c, y + 1.58, d, yaw, '#b3121f');
+    if (!w.sobria) {
+      const [c, d] = P(0, B + 0.15);
+      w.lo.tela.add(new T.TorusGeometry(0.27, 0.085, 7, 16), M4(c, y + 1.85, d, yaw), '#23502f');
+      pieza(w, 'tela', CAJA(0.2, 0.14, 0.08, 0.02), c, y + 1.58, d, yaw, '#b3121f');
+    }
     const [e, f] = P(0, B + 0.75);
     pieza(w, 'piedra', CAJA(1.9, 0.3, 1.2, 0.05), e, y + 0.12, f, yaw, '#6a7080');
     const [g, h] = P(1, B + 0.3);
     pieza(w, 'luz', CAJA(0.15, 0.22, 0.15), g, y + 2.2, h, yaw, new T.Color(7, 3.6, 1));
     w.halo(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
   }
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 17 && !w.sobria; i++) {
     const [a, b] = P(-A - 0.3 + (i / 16) * (A * 2 + 0.6), B + 0.86);
     pieza(
       w,
@@ -355,7 +360,7 @@ function puesto(w, x, z, t, r) {
       ['#b3121f', '#d8b25a', '#2e5c40', '#c8d3e8', '#8a3a1c'][i],
     );
   }
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7 && !w.sobria; i++) {
     const [e, f] = L2(x, z, t, -1.5 + i * 0.5, 1.02);
     pieza(w, 'luz', ESF(0.07, 6, 5), e, y + 2.24, f, 0, LUCES[(i + 1) % 4]);
   }
@@ -742,7 +747,10 @@ function antena(J, x, z, i) {
   return d;
 }
 /** Caja de petardos: explota si la disparas y resbala si la pateas. */
-let _gp, _gc;
+let _gp;
+const _gc = new Map();
+/** Tabla, marco, lo que lleva encima y aspa de un cajón. Cada mapa puede traer los suyos (`amb.cajon`): la silueta es siempre la misma. */
+const CAJON = ['#6b4a2c', '#4a321e', NIEVE, '#553a22'];
 function petardos(J, x, z) {
   const w = J.w,
     y = w.piso(x, z);
@@ -782,22 +790,23 @@ function petardos(J, x, z) {
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
-    y = w.piso(x, z) + y0;
-  if (!_gc) {
+    y = w.piso(x, z) + y0,
+    t = w.amb?.cajon || CAJON;
+  if (!_gc.has(t)) {
     const L = new Lote();
-    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), '#6b4a2c');
+    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), t[0]);
     for (const k of [-1, 1]) {
-      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), '#4a321e');
+      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), t[1]);
       for (const q of [-1, 1]) {
-        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), '#4a321e');
+        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), t[1]);
       }
-      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), '#553a22');
-      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), '#553a22');
+      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), t[3]);
+      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), t[3]);
     }
-    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), NIEVE);
-    _gc = L.geo();
+    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), t[2]);
+    _gc.set(t, L.geo());
   }
-  const m = new T.Mesh(_gc, MAT.madera);
+  const m = new T.Mesh(_gc.get(t), MAT.madera);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;
   m.scale.setScalar(s);
@@ -812,6 +821,7 @@ function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
     r: s * 0.6,
     h: s,
     s,
+    tinta: [t[0], t[1], t[3]],
     col: w.caja(x, z, s / 2, s / 2, yaw, y - 0.1, y + s),
     sobre: null,
   };
@@ -942,40 +952,160 @@ function trasto(J, x, z, L, o = {}) {
 }
 /** Vacía y sin nadie por saltar a ella (`rel`: segunda tanda pendiente; `entran`: los que están en el aire). */
 const despejada = (J, c) => !c.rel && !c.entran && vacia(J, c);
+/* ── subir andando: tarimas, rampas y barandillas ── */
+const TABLA = '#5d4029',
+  VIGA = '#4a3222';
+/** Tarima de tablones con el suelo a `y`. Con `guarda`, tiene quien la guarde: `lim` es por dónde se mueve, sin salirse. */
+function tarima(w, x0, z0, x1, z1, y, guarda) {
+  const x = (x0 + x1) / 2,
+    z = (z0 + z1) / 2,
+    a = x1 - x0,
+    l = z1 - z0;
+  pieza(w, 'madera', CAJA(a, 0.24, l, 0.03), x, y - 0.12, z, 0, TABLA);
+  for (let k = 0.5; k < l; k += 0.9) pieza(w, 'madera', CAJA(a, 0.02, 0.05, 0.005), x, y + 0.005, z0 + k, 0, '#2c1d14');
+  const c = w.caja(x, z, a / 2, l / 2, 0, y - 0.26, y);
+  if (guarda) c.lim = [x0 + 0.4, x1 - 0.4, z0 + 0.4, z1 - 0.4];
+  w.plats.push(c);
+  return c;
+}
+/** Rampa recta de tablones, de `a` metros de ancho, del punto bajo `p` al alto `q`. */
+function rampa(w, p, q, a) {
+  const dx = q[0] - p[0],
+    dz = q[2] - p[2],
+    l = hyp(dx, dz),
+    yaw = Math.atan2(dx, dz),
+    inc = (q[1] - p[1]) / l,
+    f = Math.atan(inc),
+    x = (p[0] + q[0]) / 2,
+    y = (p[1] + q[1]) / 2,
+    z = (p[2] + q[2]) / 2;
+  pieza(w, 'madera', CAJA(a, 0.24, l / Math.cos(f) + 0.06, 0.03), x, y - 0.12, z, yaw, TABLA, -f);
+  /* travesaños: se ve de lejos que por ahí se sube */
+  for (let k = 0.45; k < l; k += 0.7) {
+    const u = k / l;
+    pieza(w, 'madera', CAJA(a * 0.94, 0.07, 0.12, 0.02), p[0] + dx * u, p[1] + (q[1] - p[1]) * u + 0.02, p[2] + dz * u, yaw, '#8a6038', -f);
+  }
+  const c = w.caja(x, z, a / 2, l / 2, yaw, y - 0.26, y, { inc });
+  w.plats.push(c);
+  return c;
+}
+/** Barandilla de `p` a `q`: para a quien anda. Los disparos, el gancho y los cuerpos que salen volando pasan. */
+function baranda(w, p, q) {
+  const dx = q[0] - p[0],
+    dz = q[2] - p[2],
+    l = hyp(dx, dz),
+    yaw = Math.atan2(dx, dz),
+    inc = (q[1] - p[1]) / l,
+    x = (p[0] + q[0]) / 2,
+    y = (p[1] + q[1]) / 2,
+    z = (p[2] + q[2]) / 2,
+    n = Math.max(1, Math.round(l / 1.7));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n,
+      Y = p[1] + (q[1] - p[1]) * u;
+    pieza(w, 'madera', CAJA(0.13, 0.95, 0.13, 0.02), p[0] + dx * u, Y + 0.45, p[2] + dz * u, yaw, VIGA);
+    pieza(w, 'piedra', CAJA(0.2, 0.08, 0.2, 0.03), p[0] + dx * u, Y + 0.96, p[2] + dz * u, yaw, NIEVE);
+  }
+  for (const h of [0.42, 0.82])
+    pieza(w, 'madera', CAJA(0.07, 0.1, l / Math.cos(Math.atan(inc)), 0.02), x, y + h, z, yaw, '#7a5533', -Math.atan(inc));
+  return w.caja(x, z, 0.08, l / 2, yaw, y - 0.2, y + 1, { inc, fant: 1, baranda: 1 });
+}
+/** Poste de apoyo, del suelo a `y`. */
+function poste(w, x, z, y) {
+  pieza(w, 'madera', CIL(0.15, 0.19, y + 0.4, 8), x, y / 2 - 0.2, z, 0, VIGA);
+  w.cil(x, z, 0.18, -1, y);
+}
 /**
- * Argolla para el gancho: engancharla sube a Cardo a `sube`. Con `abre`, empieza cerrada (roja y con un aspa) y se
- * abre para siempre la primera vez que `abre()` diga que sí.
+ * Algo que corta el paso hasta que `abre()` dice que sí, y entonces se quita para siempre. Se mira en cada paso (`mira`)
+ * y se mueve al dibujar (`pon`). `gira(k)` coloca la pieza: 0, cerrada; 1, abierta. Deja pasar a los `tarda` segundos.
  */
-function argolla(J, x, y, z, sube, abre) {
-  const pinta = (col, aspa) => {
-      const L = new Lote();
-      L.add(new T.TorusGeometry(0.3, 0.075, 7, 16), M4(0, 0, 0), col);
-      L.add(CAJA(0.16, 0.3, 0.16, 0.02), M4(0, 0.38, 0), '#3f4148');
-      if (aspa) for (const s of [-1, 1]) L.add(CAJA(0.62, 0.11, 0.11, 0.02), M4(0, 0, 0, 0, 0, s * 0.785), col);
-      const m = new T.Mesh(L.geo(), MAT.objeto);
-      m.position.set(x, y, z);
-      m.rotation.y = Math.PI / 4;
-      m.castShadow = true;
-      J.w.esc.add(m);
-      return m;
-    },
-    si = pinta('#ffcf3a'),
-    no = abre ? pinta('#d3202c', true) : null,
-    ha = J.w.halo(x, y, z, '#ffcf3a', 1.8, 0.4),
-    q = { p: v3(x, y, z), sube, on: !abre };
-  si.visible = q.on;
-  if (ha) ha.visible = q.on;
+function cierre(J, p, abre, { col, gira, tarda = 0, alPasar }) {
+  const q = { p, on: false, k: 0 };
   q.mira = () => {
     if (q.on || !abre()) return q.on;
-    q.on = si.visible = true;
-    no.visible = false;
-    if (ha) ha.visible = true;
-    S.cerrojo ? S.cerrojo() : S.meta();
-    J.texto('Abierta', q.p);
-    J.destello(q.p, '#ffd070', 60, 0.3);
+    q.on = true;
+    const pasa = () => {
+      J.w.saca(col);
+      alPasar?.();
+    };
+    tarda ? J.luego(tarda, pasa) : pasa();
+    S.meta();
+    J.texto('Abierto', p);
+    J.destello(p, '#ffd070', 60, 0.3);
     return true;
   };
-  J.anclas.push(q);
+  q.pon = (dt) => {
+    if (!q.on || q.k >= 1) return;
+    q.k = Math.min(1, q.k + dt * 2.6);
+    gira(q.k * q.k * (3 - 2 * q.k));
+  };
+  gira(0);
+  J.pasos.push(q);
+  return q;
+}
+/** Barrera de paso a nivel, de `a` metros, a lo largo del eje z de `yaw`. Cerrada, tumbada y roja; al abrirse, se levanta. */
+function barrera(J, x, y, z, yaw, a, abre) {
+  const w = J.w,
+    s = Math.sin(yaw),
+    c = Math.cos(yaw),
+    e = -a / 2 + 0.12,
+    L = new Lote(),
+    g = new T.Group();
+  for (const k of [-1, 1]) pieza(w, 'metal', CAJA(0.24, 1.2, 0.24, 0.03), x + s * k * e, y + 0.6, z + c * k * e, yaw, '#3f4148');
+  for (let i = 0, n = 8; i < n; i++)
+    L.add(CAJA(0.16, 0.24, (a - 0.1) / n, 0.02), M4(0, 0, ((i + 0.5) * (a - 0.1)) / n), i % 2 ? '#fff6e8' : '#d3202c');
+  for (const k of [-1, 1]) L.add(CAJA(0.12, 0.15, 1.15, 0.02), M4(0, 0, a / 2, 0, k * 0.785), '#d3202c');
+  const m = new T.Mesh(L.geo(), MAT.objeto);
+  m.castShadow = true;
+  g.add(m);
+  g.position.set(x + s * e, y + 1, z + c * e);
+  g.rotation.order = 'YXZ';
+  g.rotation.y = yaw;
+  w.esc.add(g);
+  return cierre(J, v3(x, y + 1, z), abre, {
+    col: w.caja(x, z, 0.12, a / 2, yaw, y - 0.1, y + 1.3, { fant: 1 }),
+    gira: (k) => (g.rotation.x = -k * 1.45),
+  });
+}
+/**
+ * Pasarela levadiza entre dos remolques, hacia -z: de pie corta el paso y, al abrirse, cae y se cruza andando.
+ * Sin `abre`, ya está echada.
+ */
+function pasarela(J, x, y, z, l, a, abre) {
+  const w = J.w,
+    L = new Lote(),
+    g = new T.Group();
+  L.add(CAJA(a, 0.16, l + 0.5, 0.03), M4(0, -0.02, -l / 2), TABLA);
+  for (let k = 0.3; k < l; k += 0.6) L.add(CAJA(a * 0.94, 0.05, 0.1, 0.01), M4(0, 0.07, -k), '#8a6038');
+  for (const s of [-1, 1]) {
+    L.add(CAJA(0.1, 0.24, l, 0.02), M4(s * (a / 2 - 0.05), 0.12, -l / 2), VIGA);
+    /* por debajo, que es lo que se ve cuando está de pie, el aspa roja */
+    if (abre) L.add(CAJA(0.22, 0.05, 2.5, 0.02), M4(0, -0.12, -l / 2, s * 0.785), '#d3202c');
+  }
+  const m = new T.Mesh(L.geo(), MAT.objeto);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  g.position.set(x, y, z);
+  w.esc.add(g);
+  const echa = () => {
+    const c = w.caja(x, z - l / 2, a / 2, l / 2 + 0.1, 0, y - 0.2, y);
+    w.plats.push(c);
+    w.rehaz(c);
+    for (const s of [-1, 1]) w.caja(x + s * (a / 2), z - l / 2, 0.06, l / 2 - 0.3, 0, y - 0.2, y + 1, { fant: 1, baranda: 1 });
+  };
+  if (!abre) return echa();
+  return cierre(J, v3(x, y + 1.2, z), abre, {
+    col: w.caja(x, z, a / 2, 0.12, 0, y - 0.1, y + 1.3, { fant: 1 }),
+    gira: (k) => (g.rotation.x = (1 - k) * 1.5),
+    /* hasta que no ha caído del todo no se quita el tope: quien corre se colaría por el hueco */
+    tarda: 0.38,
+    alPasar() {
+      echa();
+      S.madera();
+      J.sacude(0.25);
+      J.polvo(v3(x, y, z - l), 16);
+    },
+  });
 }
 /** ¿No queda nadie en pie encima de la plataforma `c`? */
 const vacia = (J, c) =>
@@ -1194,8 +1324,9 @@ export {
   L2,
   antena,
   arbolon,
-  argolla,
   bandera,
+  baranda,
+  barrera,
   bidon,
   cajon,
   cajones,
@@ -1212,16 +1343,20 @@ export {
   jaula,
   luces,
   muneco,
+  pasarela,
   petardos,
   pieza,
   pisadas,
+  poste,
   puesto,
+  rampa,
   reloj,
   reloje,
   reno,
   rodadas,
   saca,
   salida,
+  tarima,
   tienda,
   torre,
   trasto,

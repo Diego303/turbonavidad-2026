@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { monta } from './ayuda.js';
 import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE } from '../src/actores/trajes.js';
 import { JUEGO, JUEGOS, PARTES } from '../src/actores/miembros.js';
+import { HEROES } from '../src/actores/trajes-heroes.js';
 import { cam } from '../src/nucleo/render.js';
 
 test('cada personaje tiene traje, proporciones y arma, y ninguna pieza sale negra', () => {
@@ -44,7 +45,8 @@ test('todos tienen brazos, piernas, manos y botas, con color y sin pasarse de tr
       const { position, color } = g[k][p].attributes;
       assert.ok(position.array.every(Number.isFinite) && color.array.every(Number.isFinite), `${k} ${p}`);
       assert.ok(Math.max(...color.array) > 0.02, `${k} ${p} sale negro`);
-      assert.ok(g[k][p].index.count / 3 < 900, `${k} ${p} tiene demasiados triángulos`);
+      /* de los de un personaje solo hay uno en pantalla */
+      assert.ok(g[k][p].index.count / 3 < (HEROES.has(k) ? 1500 : 900), `${k} ${p} tiene demasiados triángulos`);
     }
 });
 

@@ -91,7 +91,7 @@ class Malo {
   /** Límites de la plataforma que tiene debajo, o null si está en el suelo. */
   donde() {
     const p = this.b.p,
-      c = this.J.w.plats.find((q) => Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
+      c = this.J.w.plats.find((q) => q.lim && Math.abs(p.x - q.x) < q.hx && Math.abs(p.z - q.z) < q.hz && Math.abs(p.y - q.y1) < 0.6);
     return c ? [c.x - c.hx + 0.4, c.x + c.hx - 0.4, c.z - c.hz + 0.4, c.z + c.hz - 0.4] : null;
   }
   /** Los que van subidos a algo no se bajan solos. */
@@ -103,22 +103,26 @@ class Malo {
     p.x = clamp(p.x, P[0], P[1]);
     p.z = clamp(p.z, P[2], P[3]);
   }
-  /** Pasa a perseguir; si grita, avisa a los que estén cerca. */
+  /** Pasa a perseguir; si grita, avisa a los que estén cerca. `J.vig`: los modos en los que aquí nadie se esconde, con sus números. */
   alerta(grita = true) {
     if (this.ko || this.preso || this.est === 'caza') return;
-    const J = this.J;
+    const J = this.J,
+      V = J.vig;
     this.est = 'caza';
-    this.cd = Math.max(this.cd, rnd(0.3, 0.8));
+    this.cd = Math.max(this.cd, V ? rnd(...V.cd) : rnd(0.3, 0.8));
     J.vistos++;
     if (grita) {
       S.alerta();
       J.signo(this, '!');
       for (const m of J.malos)
-        if (m !== this && !m.ko && !m.meta && m.b.p.distanceTo(this.b.p) < IA.grito) J.luego(rnd(0.12, 0.4), () => m.alerta(false));
+        if (m !== this && !m.ko && !m.meta && m.b.p.distanceTo(this.b.p) < (V ? V.grito : IA.grito))
+          J.luego(V ? rnd(0.05, 0.2) : rnd(0.12, 0.4), () => m.alerta(false));
     }
   }
   oye(p, fijo) {
     if (this.preso) return;
+    /* sin sigilo no hay nada que investigar: quien oye algo, viene */
+    if (this.J.vig) return this.alerta();
     if (fijo && !this.ko && this.est === 'sospecha') {
       this.sus = p.clone();
       this.t = Math.min(this.t, 0.5);
@@ -152,7 +156,7 @@ class Malo {
     this.vt -= dt;
     if (this.vt < 0) {
       this.vt = 0.11;
-      const al = V ? 34 : IA.vista * J.vistaK * (this.est === 'caza' ? 1.7 : 1);
+      const al = V ? 34 : Math.max(IA.vista * J.vistaK * (this.est === 'caza' ? 1.7 : 1), J.vig?.ve || 0);
       this.los = !J.oculto && d < al && seVen(w, this.ojo(_a).clone(), _b.set(j.b.p.x, j.b.p.y + j.b.h * 0.75, j.b.p.z).clone());
       if (this.est === 'ronda' && !V)
         for (const m of J.malos)
@@ -180,7 +184,7 @@ class Malo {
     if (this.tirado > 0) {
       this.tirado -= dt;
       b.v.y -= 24 * dt;
-      mueve(w, b, dt);
+      mueve(w, b, dt, { vuela: 1 });
       this.c.p.copy(b.p);
       this.c.vel.copy(b.v);
       this.c.aire = 1;
@@ -196,7 +200,11 @@ class Malo {
       vel = 0,
       mira = null;
     const c = this.c;
-    if (this.est !== 'caza') {
+    if (this.est !== 'caza' && J.vig && !V) {
+      /* en cualquier dirección: el que se acerca a la vista, se nota */
+      if (this.los && d < J.vig.ve * (j.agachado ? J.vig.agacha : 1)) (this.det += dt / J.vig.tarda) > 1 && this.alerta();
+      else this.det = 0;
+    } else if (this.est !== 'caza') {
       const ve = V
         ? this.los && hyp(j.b.p.x - this.foco.x, j.b.p.z - this.foco.z) < 2.9
         : this.los && (Math.abs(ang(this.yaw, aj)) < IA.cono || d < 1.9);

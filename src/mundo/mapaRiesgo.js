@@ -1,16 +1,32 @@
-/** Mapas de Riesgo de Nieve: 7×7 celdas con un hito en el centro. Se empieza en un borde y la baliza queda lejos: el camino es la exploración. */
+/**
+ * Mapas de Riesgo de Nieve: 7×7 celdas con un hito en el centro. Se empieza en un borde y la baliza queda lejos: el camino es la exploración.
+ * El trazado es el mismo para todos. Lo que cambia de un sitio a otro es un dato (`TEMAS`), y los que no son de nieve van en `mapas/`.
+ */
 import { baraja, hyp, pick2, rng, ruido, suave, v3 } from '../nucleo/util.js';
 import { Mundo } from './mundo.js';
 import { CELDA, celda, patrulla, vigias } from './celdas.js';
 import { arbolon, bidon, farola, fuente, luces, muneco, petardos, pieza, pisadas, reloje, valla } from './piezas.js';
 import { CIL } from './geo.js';
+import { CASTILLO } from './mapas/castillo.js';
+import { CIUDAD } from './mapas/ciudad.js';
+import { LUNA } from './mapas/luna.js';
+import { PLAYA } from './mapas/playa.js';
+import { TANQUES } from './mapas/tanques.js';
+import { VAQUERIA } from './mapas/vaqueria.js';
+import { crateres } from './mapas/obra.js';
 import { Jugador } from '../actores/jugador.js';
 import { crea } from '../actores/especiales.js';
 
 /** Cuánto mide el mapa desde el centro hasta la empalizada. */
 const BORDE = 53;
-/** Ambientes. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página. */
-const TEMAS = [
+/**
+ * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página.
+ * Un mapa de otro sitio puede traer, además: `celdas` (cómo se levanta cada una), `hito(w, r)`, `amb` (luz, suelo y partículas, `ponEstilo`),
+ * `alto(n, x, z, k, b)` (el relieve: `k` sube del centro hacia fuera y `b`, pasado el borde), `mancha(n, x, z, hoyo)` (dónde hay segundo suelo; `hoyo.l`, los cráteres), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
+ * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca`, `nevado` (si hay muñecos)
+ * y `fuera` (cuántos árboles pasado el borde).
+ */
+const NEVADOS = [
   { n: 'El pueblo', mez: ['casa', 'casa', 'casa', 'puestos', 'cajas', 'tiendas', 'bosque'], hito: 'arbol', tono: [1, 1, 1] },
   { n: 'El bosque', mez: ['bosque', 'bosque', 'bosque', 'rocas', 'tiendas', 'cajas', 'casa'], hito: 'fuente', tono: [0.8, 0.92, 1.02] },
   {
@@ -22,6 +38,25 @@ const TEMAS = [
   { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
   { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
 ];
+const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD, VAQUERIA, PLAYA];
+const TEMAS = [...NEVADOS, ...OTROS];
+/**
+ * Dónde se juega cada etapa: se turnan los de nieve y los demás, cada grupo barajado con la semilla. No se repite ninguno hasta verlos todos.
+ * @param {number} sem @param {number} e etapa, desde 1
+ */
+function temaDe(sem, e) {
+  const r = rng(sem ^ 0x51ed270b),
+    a = baraja(r, [...NEVADOS]),
+    b = baraja(r, [...OTROS]),
+    l = [];
+  let q = r() < 0.5;
+  while (a.length || b.length) {
+    /* si un grupo se acaba antes, el otro sigue solo */
+    l.push(q ? a.shift() || b.shift() : b.shift() || a.shift());
+    q = !q;
+  }
+  return l[(e - 1) % l.length];
+}
 
 /**
  * Llena J.w, J.jug, J.malos y J.plan: lo que hay que colocar, [qué, x, z]. Las reglas de cada cosa las pone `Riesgo`.
@@ -31,11 +66,17 @@ function mapaRiesgo(J, d) {
   const r = rng(d.sem),
     n = ruido(d.sem),
     { tema, ronda } = d,
+    /* cruces de los pasillos, donde nunca hay nada levantado. El del centro es del hito */
+    cruces = [];
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) cruces.push([(i - 2.5) * CELDA, (k - 2.5) * CELDA]);
+  const hoyo = tema.crater && crateres(rng(d.sem ^ 0x3b9aca07), cruces, tema.crater),
     h = (x, z) => {
       const k = suave(8, 22, hyp(x, z)),
         b = suave(BORDE + 1, BORDE + 26, Math.max(Math.abs(x), Math.abs(z)));
+      if (tema.alto) return tema.alto(n, x, z, k, b) + (hoyo ? hoyo(x, z) : 0);
       let y = k && (n.fbm(x * 0.028, z * 0.028, 3) * 2 + n.fbm(x * 0.012 + 5, z * 0.012, 2) * 2.2) * k;
       if (b) y += b * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 9);
+      if (hoyo) y += hoyo(x, z);
       return y;
     },
     w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27, trozo: 30 }));
@@ -43,15 +84,21 @@ function mapaRiesgo(J, d) {
   w.lim = BORDE - 2; // hasta dónde huye un guardia
   w.humos = [];
   w.tono = tema.tono;
+  w.amb = tema.amb;
+  w.sobria = !!tema.sobria;
+  w.tinRoca = tema.tinRoca;
+  w.flora = tema.flora;
+  w.g = w.peso = tema.peso ?? 1;
   J.r = r;
   J.ag = [];
   J.torres = [];
-  w.suelo(190);
+  w.suelo(190, tema.mancha && ((x, z) => tema.mancha(n, x, z, hoyo)));
   const cel = [];
   for (let i = 0; i < 7; i++) for (let k = 0; k < 7; k++) cel.push({ x: (i - 3) * CELDA, z: (k - 3) * CELDA, i, k });
   const en = (i, k) => cel[i * 7 + k],
     lejos = (c, q) => hyp(c.x - q.x, c.z - q.z);
-  if (tema.hito === 'arbol') arbolon(w, 0, 0);
+  if (tema.hito.call) tema.hito(w, r, J);
+  else if (tema.hito === 'arbol') arbolon(w, 0, 0);
   else if (tema.hito === 'reloj') J.ag = reloje(w, 0, -1);
   else fuente(w, 0, 0);
   const ini = pick2(r, [en(3, 6), en(6, 3), en(3, 0), en(0, 3)]);
@@ -72,7 +119,11 @@ function mapaRiesgo(J, d) {
         c.u = 1;
       }
   const resto = cel.filter((c) => !c.u);
-  for (const c of resto) celda(J, r, pick2(r, tema.mez), c.x + (r() - 0.5) * 2, c.z + (r() - 0.5) * 2, ((r() * 4) | 0) * (Math.PI / 2));
+  for (const c of resto) {
+    const k = pick2(r, tema.mez),
+      a = [c.x + (r() - 0.5) * 2, c.z + (r() - 0.5) * 2, ((r() * 4) | 0) * (Math.PI / 2)];
+    tema.celdas?.[k] ? tema.celdas[k](J, r, ...a) : celda(J, r, k, ...a);
+  }
 
   /* luz: seis farolas de verdad, el resto solo brilla */
   let nl = 0;
@@ -81,13 +132,14 @@ function mapaRiesgo(J, d) {
     if (Math.max(Math.abs(x), Math.abs(z)) > BORDE - 1 || r() < 0.25) continue;
     const l = (c.i * 2 + c.k) % 5 === 0 && nl < 6;
     if (l) nl++;
-    farola(w, x, z, r() < 0.6 ? '#ffa552' : '#ff8436', l ? 24 : 0, 3.3, 14);
+    (tema.farola || farola)(w, x, z, r() < 0.6 ? '#ffa552' : '#ff8436', l ? 24 : 0, 3.3, 14);
   }
   for (let i = 0; i < 4; i++) {
     const c = pick2(r, cel);
-    bidon(w, ...w.hueco(r, c.x - 6, c.z + 6, 1.5), i < 2);
+    (tema.lumbre || bidon)(w, ...w.hueco(r, c.x - 6, c.z + 6, 1.5), i < 2);
   }
-  for (let i = 0; i < 16; i++) {
+  const cu = tema.cuerda === undefined ? { alto: 4.2, col: '#4a3222', f: (w, a, b) => luces(w, a, b, 0.45) } : tema.cuerda;
+  for (let i = 0; i < 16 && cu; i++) {
     const v = r() < 0.5,
       k = (((r() * 6) | 0) - 2.5) * CELDA,
       m = (r() - 0.5) * 70,
@@ -96,11 +148,11 @@ function mapaRiesgo(J, d) {
       P = [a, b].map(([x, z]) => {
         const [X, Z] = w.hueco(r, x, z, 0.6, 0.3),
           y = w.h(X, Z);
-        pieza(w, 'madera', CIL(0.06, 0.08, 4.4, 6), X, y + 2.1, Z, 0, '#4a3222');
-        w.cil(X, Z, 0.1, y - 1, y + 4.2);
-        return v3(X, y + 4.2, Z);
+        pieza(w, 'madera', CIL(0.06, 0.08, cu.alto + 0.2, 6), X, y + cu.alto / 2, Z, 0, cu.col);
+        w.cil(X, Z, 0.1, y - 1, y + cu.alto);
+        return v3(X, y + cu.alto, Z);
       });
-    luces(w, P[0], P[1], 0.45);
+    cu.f(w, ...P);
   }
   for (let i = 0; i < 22; i++) {
     const a = pick2(r, cel),
@@ -108,11 +160,12 @@ function mapaRiesgo(J, d) {
     if (a !== b && lejos(a, b) < 45) pisadas(w, r, [a.x + 7, a.z + 7 * (r() - 0.3)], [b.x + 7, b.z + 7 * (r() - 0.3)]);
   }
   for (const s of [-1, 1]) {
-    valla(w, -BORDE, s * BORDE, BORDE, s * BORDE);
-    valla(w, s * BORDE, -BORDE, s * BORDE, BORDE);
+    (tema.cerca || valla)(w, -BORDE, s * BORDE, BORDE, s * BORDE);
+    (tema.cerca || valla)(w, s * BORDE, -BORDE, s * BORDE, BORDE);
   }
+  tema.remata?.(J, r, cel, cruces);
   w.claros.push([ini.x, ini.z, 5], [bal.x, bal.z, 9]);
-  w.bosque(150, (x, z) => Math.max(-x, -z) > BORDE + 1.8 || Math.max(x, z) > BORDE + 9);
+  w.bosque(tema.fuera ?? 150, (x, z) => Math.max(-x, -z) > BORDE + 1.8 || Math.max(x, z) > BORDE + 9);
   J.jug = new Jugador(J, ini.x, ini.z, Math.atan2(-ini.x, -ini.z));
   J.sal = { p: v3(bal.x, 0, bal.z), toca: () => false, abre() {} };
 
@@ -158,7 +211,7 @@ function mapaRiesgo(J, d) {
   }
 
   /* muñecos de nieve: unos son de verdad y otros, no */
-  for (let i = 0; i < 6 + Math.min(4, d.etapa); i++) {
+  for (let i = 0; i < 6 + Math.min(4, d.etapa) && (tema.nevado ?? !tema.amb); i++) {
     const c = pick2(r, resto),
       [x, z] = w.hueco(r, c.x, c.z, 6.5, 1);
     if (hyp(x - ini.x, z - ini.z) < 14 || J.plan.some((q) => hyp(q[1] - x, q[2] - z) < 3)) continue;
@@ -183,4 +236,4 @@ function mapaRiesgo(J, d) {
   return [{ x: bal.x, z: bal.z }];
 }
 
-export { BORDE, TEMAS, mapaRiesgo };
+export { BORDE, NEVADOS, OTROS, TEMAS, mapaRiesgo, temaDe };

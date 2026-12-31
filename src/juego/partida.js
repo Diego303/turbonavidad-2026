@@ -7,8 +7,10 @@ import { genera } from '../mundo/generador.js';
 import { Tropa, _a, _b, _c, _k, _m, _x, _y, _z, entre } from '../actores/rig.js';
 import { TURNOS, Turnos, sube } from '../actores/turnos.js';
 import { Golpes, Motas, Trozos } from '../actores/particulas.js';
-import { GANCHO, Gancho } from './gancho.js';
+import { Gancho } from './gancho.js';
 import { OBJETOS, Objetos, icono } from './objetos.js';
+import { creaHeroe } from './heroes/indice.js';
+import { quienVale } from './personajes.js';
 import { pasoRestos, quitaLoc, usaLoc } from './locuras.js';
 import { Ruleta } from './ruleta.js';
 import { tecla, E, olvidaAcc, rumbo, toma } from '../nucleo/entrada.js';
@@ -35,6 +37,7 @@ class Partida {
     this.run = run;
     this.niv = def.niv;
     this.m = run.mej;
+    this.quien = quienVale(run.per); // con quién se juega; en la historia, siempre Cardo
     this.dif = { cad: def.cad };
     this.malos = [];
     this.vivos = [];
@@ -45,7 +48,8 @@ class Partida {
     this.flo = [];
     this.cola = [];
     /* lo que ponen las misiones: avisos en el suelo, cuenta atrás, barra de aguante y velo de oscuridad o ventisca */
-    this.anclas = [];
+    this.tramos = []; // plataformas con gente que hay que vaciar para seguir, y lo que corta el paso entre ellas
+    this.pasos = [];
     this.rastro = [];
     this.sinReloj = false;
     this.robado = false;
@@ -60,12 +64,14 @@ class Partida {
     this.locCd = 0;
     this.restos = [];
     this.utiles = new Set();
-    this.oculto = false;
-    this.kPata = this.kAlc = this.borr = FX.borr = 0;
+    this.oculto = this.guiado = false;
+    this.kPata = this.kAlc = this.borr = FX.borr = FX.fuera = 0;
     this.kVel = this.kZoom = 1;
     /* Riesgo de Nieve, si es lo que se juega, y lo que cambia de tacto: cada cuánto se pega, cuándo vuelven los bastones, qué reloj da una baja, plano y rótulos a la vez */
     this.rie = null;
     this.kCad = this.kPlano = this.kGan = 1;
+    this.cad = 0; // segundos entre bastón y bastón si el modo tiene su propio ritmo
+    this.vig = null; // cómo se dan cuenta los guardias, si no es por conos
     this.vuelve = COMBATE.vuelve;
     this.porBaja = 0.6;
     this.kLanza = 1; // de cuántos caídos sale una lanza
@@ -116,17 +122,20 @@ class Partida {
     const o = genera(this, this.def),
       w = this.w;
     if (this.mis.limpia) this.obj[0].n = this.malos.length;
-    this.tropa = new Tropa(w, Math.max(this.malos.length, this.def.enemigos) + 14, 8 + (this.def.ayudas || 0), [
-      'tira',
-      ...this.malos.map((m) => m.tipo),
-      ...(this.def.vienen || []),
-    ]);
+    this.tropa = new Tropa(
+      w,
+      Math.max(this.malos.length, this.def.enemigos) + 14,
+      8 + (this.def.ayudas || 0),
+      ['tira', ...this.malos.map((m) => m.tipo), ...(this.def.vienen || [])],
+      this.quien,
+    );
     this.hu = new Motas(w, 900, false);
     this.lz = new Motas(w, 900, true);
     this.tr = new Trozos(w, 160);
     this.go = new Golpes(w);
     this.gancho = new Gancho(this);
     this.objs = new Objetos(this);
+    this.per = creaHeroe(this);
     this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, cae: 1.6, fija: true };
     w.luces.push(this.fl);
     this.flT = 0;
@@ -503,12 +512,11 @@ class Partida {
   }
   hud() {
     if (!hayDOM) return;
-    let s = '';
-    for (let i = 0; i < this.bastM; i++) s += `<i class="${i < this.bast ? '' : 'no'}"></i>`;
+    let s = this.per.verB();
     if (this.lanza) s += `<b>${this.lanza}</b>`;
     $('hAm').innerHTML = s;
-    $('hAm').classList.toggle('fuego', !!this.lanza);
-    if ($('hG').lastElementChild?.textContent !== tecla('gancho')) $('hG').innerHTML = icono('gancho') + `<kbd>${tecla('gancho')}</kbd>`;
+    $('hAm').className = this.lanza ? 'fuego' : this.cad && this.bastM && !this.bast ? 'seco' : '';
+    this.per.rotula();
     const O = this.objs;
     $('hO').innerHTML =
       Array.from(
@@ -624,41 +632,48 @@ class Partida {
     }
     if (this.bast > 0) {
       this.bast--;
-      this.cdA = 0.19;
-      j.atT = 0.3;
+      this.cdA = this.cad || 0.19;
+      /* con ritmo propio, el gesto dura lo que tarda en salir el siguiente: brazo y bastón van a la vez */
+      j.atT = j.atD = this.cad ? this.cad / this.kCad : 0.3;
       const D = this.apuntaA(o, d, 34, COMBATE.cono, COMBATE.baston);
       this.bala('baston', o, D.multiplyScalar(COMBATE.baston), this, { per: (this.m.per || 0) + (this.m.cristal ? 2 : 0) });
+      this.mis.lanza?.(this, d);
       S.lanza();
       this.hud();
       return true;
     }
-    this.cdA = 0.3;
-    j.atT = 0.3;
-    rui(0.12, 0.14, 900, 'bandpass', 2600);
-    for (const e of this.malos) {
-      if (e.ko || e.tipo === 'vigia') continue;
-      const a = e.b.p.x - j.b.p.x,
-        b = e.b.p.z - j.b.p.z,
+    const e = this.malos.find((m) => {
+      if (m.ko || m.tipo === 'vigia') return false;
+      const a = m.b.p.x - j.b.p.x,
+        b = m.b.p.z - j.b.p.z,
         l = hyp(a, b);
-      if (l < 1.9 && (a * d.x + b * d.z) / l > 0.4) {
-        e.cae(d.clone(), 7, 2.6, 'puño', 2);
-        this.sacude(0.24);
-        this.tumbo(d, 0.7);
-        this.go.pon(v3(e.b.p.x - d.x * 0.35, e.b.p.y + 1.25, e.b.p.z - d.z * 0.35), v3(-d.x, 0.2, -d.z), 0.6);
-        break;
-      }
+      return l < 1.9 && (a * d.x + b * d.z) / l > 0.4;
+    });
+    /* manteniendo pulsado y sin bastones, mover el brazo parecería un lanzamiento del que no sale nada */
+    if (!e && this.cad) return false;
+    this.cdA = 0.3;
+    j.atT = j.atD = 0.3;
+    rui(0.12, 0.14, 900, 'bandpass', 2600);
+    if (e) {
+      e.cae(d.clone(), 7, 2.6, 'puño', 2);
+      this.sacude(0.24);
+      this.tumbo(d, 0.7);
+      this.go.pon(v3(e.b.p.x - d.x * 0.35, e.b.p.y + 1.25, e.b.p.z - d.z * 0.35), v3(-d.x, 0.2, -d.z), 0.6);
     }
     return true;
   }
   patea(f) {
-    const j = this.jug;
-    if (j.patT > 0.04) return;
-    j.patT = 0.34;
+    const j = this.jug,
+      P = this.per;
+    if (P.cdP > 0) return;
+    P.cdP = P.d.golpe.cd;
+    j.patT = j.patD = P.d.golpe.t;
     this.loc?.accion?.('pata', f);
     if (f && !j.tir && j.dash <= 0) this.embiste(f);
     this.pata = COMBATE.ventanaPata;
     this.pataH = new Set();
     rui(0.13, 0.12, 600, 'bandpass', 1500);
+    P.golpea(f);
   }
   /** Pasito hacia el enemigo que queda justo fuera de alcance: la patada no se queda corta por un palmo. */
   embiste(f) {
@@ -684,7 +699,7 @@ class Partida {
     const j = this.jug,
       o = j.b.p,
       ya = this.pataH,
-      al = COMBATE.alcancePata + this.kAlc + 0.45 * (this.m.pata || 0) + (j.dash > 0 ? 0.5 : 0),
+      al = COMBATE.alcancePata + this.per.alcance + this.kAlc + 0.45 * (this.m.pata || 0) + (j.dash > 0 ? 0.5 : 0),
       sp = hyp(j.b.v.x, j.b.v.z),
       en = (p, r) => {
         const a = p.x - o.x,
@@ -710,7 +725,7 @@ class Partida {
         }
         e.cae(
           d.clone(),
-          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos,
+          (11.5 + Math.min(12, sp) * 0.5 + (j.vuelo > 0 ? 5 : 0) + this.kPata + 2.5 * (this.m.pata || 0)) * this.kLejos * this.per.lejos,
           4,
           'patada',
           0,
@@ -745,6 +760,7 @@ class Partida {
         b.v.copy(q.multiplyScalar(40));
         b.d = this;
         b.t = 0;
+        this.per.devuelve(b);
         n++;
         this.texto('¡Devuelta!', b.p);
         this.frena(0.13, 0.12);
@@ -762,10 +778,11 @@ class Partida {
           this.lanzaPetardo(s, d, 16 + Math.min(10, sp) * 0.4);
         }
       }
+    /* `false` si a eso no le hace nada: ni frena ni sacude */
     for (const q of this.vivos)
-      if (q.viva && en(q.p, q.r)) {
-        q.golpe(d);
-        n++;
+      if (q.viva && !ya.has(q) && en(q.p, q.r)) {
+        ya.add(q);
+        if (q.golpe(d) !== false) n++;
       }
     for (const q of this.objs.a)
       if (q.k === 'bola' && !ya.has(q) && en(q.b.p, q.r)) {
@@ -809,7 +826,7 @@ class Partida {
         v3(p.x + rnd(-0.4, 0.4), p.y + rnd(0.1, 1) * k, p.z + rnd(-0.4, 0.4)),
         v3(rnd(-3, 3) + (d ? d.x * rnd(2, 8) : 0), rnd(1.5, 6), rnd(-3, 3) + (d ? d.z * rnd(2, 8) : 0)),
         i % 3 ? [rnd(0.4, 0.9), 0.05, 0.13] : [0.12, 0.05, rnd(0.25, 0.5)],
-        pick(['#6b4a2c', '#4a321e', '#7a5533']),
+        pick(s.tinta),
       );
     this.polvo(p, 10);
     this.oyen(p, 8);
@@ -934,7 +951,7 @@ class Partida {
   pupa(n, de, quien) {
     if (!this.vivo || this.fin) return;
     if (this.jug.dash > 0) return this.esquiva();
-    if (this.inv > 0 || this.jug.tir) return;
+    if (this.inv > 0 || this.jug.tir || this.per.aSalvo) return;
     if (this.mis.pupa?.(this, n, de, quien)) return;
     if (this.objs.para(this.jug.b.p)) {
       this.inv = 0.9;
@@ -957,6 +974,7 @@ class Partida {
     if (j.esq) return;
     j.esq = true;
     j.suma(1, true);
+    this.per.justa();
     this.texto('Por los pelos', v3(j.b.p.x, j.b.p.y + 1.6, j.b.p.z));
     S.lleno();
     this.frena(0.12, 0.2);
@@ -999,13 +1017,18 @@ class Partida {
         libro: 'Final flojo',
         zanca: 'Zancadilla',
       }[como];
-    if (frase) this.texto(frase, p);
-    else if (sigilo && (como === 'patada' || como === 'puño')) this.texto('Sin ruido', p);
-    else if (this.combo > 1) this.texto('×' + this.combo, p);
+    /* en Riesgo cada remate dice lo que ha sido y lo que paga; el sigilo y la cuenta de seguidos no son de allí */
+    const suyo = this.mis.remate?.(this, m, como);
+    if (suyo) this.impacto(p, 1.3);
+    else if (frase) this.texto(frase, p);
+    else if (!this.mis.remate) {
+      if (sigilo && (como === 'patada' || como === 'puño')) this.texto('Sin ruido', p);
+      else if (this.combo > 1) this.texto('×' + this.combo, p);
+    }
     j.suma(j.lento ? (this.m.segundo ? (junto(this.m, 'horas') ? 0.9 : 0.5) : 0) : this.porBaja);
     m.como = como;
     const on = {
-      patada: '¡PATAPLAF!',
+      patada: this.per.d.golpe.on,
       baston: '¡ZAS!',
       bola: '¡FUSS!',
       cabeza: '¡CLONC!',
@@ -1018,13 +1041,19 @@ class Partida {
       reno: '¡PATAPUM!',
       trineo: '¡CRASH!',
       pala: '¡DONG!',
-      fuego: '¡FUUU!',
+      fuego: { veneno: '¡PUAJ!', sangre: '¡GLUPS!', desgarro: '¡CHAS!' }[m.ult] || '¡FUUU!',
+      escupe: '¡CHOF!',
+      aguja: '¡CHAS!',
+      sierra: '¡BRRRAS!',
+      moneda: '¡CLIN!',
+      cobro: '¡CHIN!',
     }[como];
     if (on) this.ono(on, p);
-    this.impacto(p);
+    if (!suyo) this.impacto(p);
     if (!(sigilo && como !== 'boom')) this.oyen(m.b.p, 6);
     if (this.mis.limpia) this.cumple(0);
     this.mis.baja?.(this, m, como);
+    this.per.baja(m, como);
     const q = this.malos.some((e) => !e.ko);
     if (!q && !this.mis.seguida) this.frena(0.45, 0.12);
     else this.frena(this.mis.seguida ? 0.025 : 0.05, 0.07);
@@ -1076,6 +1105,7 @@ class Partida {
         m.g1 = m.c.golpeA;
       }
     }
+    this.per.paso(dt, dj);
     this.gancho.paso(dt, dj);
     this.objs.paso(dt);
     this.locCd -= dj;
@@ -1147,8 +1177,8 @@ class Partida {
     f.normalize();
     j.py = j.yaw;
     if (!this.fin && this.vivo) {
-      if (toma('lento', 160)) j.alterna();
-      if (!j.arco && toma('loco', 170)) usaLoc(this, f);
+      if (toma('lento', 160)) this.per.especial(f);
+      if (toma('loco', 170)) usaLoc(this, f);
       const a = this.loc?.gira?.() || 0;
       if (a) {
         const c = Math.cos(a),
@@ -1156,13 +1186,17 @@ class Partida {
         [x, z] = [x * c + z * s, z * c - x * s];
         f.applyAxisAngle(ARRIBA, a * 0.5);
       }
-      if (this.loc?.mando?.(x, z, f, dt, dj)) return olvidaAcc();
+      /* `guiado`: la habilidad de la X lleva el cuerpo, y las demás esperan */
+      if ((this.guiado = !!this.loc?.mando?.(x, z, f, dt, dj))) return olvidaAcc();
+      if (this.per.mando(x, z, f, dt, dj)) return;
       if (E.b.finta && j.puede && toma('finta', 170)) j.finta(x, z, f);
       const o = v3(j.b.p.x + f.x * 0.3, j.b.p.y + (j.agachado ? 0.8 : 1.05), j.b.p.z + f.z * 0.3);
       if (toma('pata', 160) || toma('b2', 160)) this.patea(f);
-      else if (toma('gancho', 170)) this.gancho.lanza(o, f);
+      else if (toma('gancho', 170)) this.per.movil(o, f, x, z);
       else if (toma('objeto', 170)) this.objs.usa(f);
-      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && (this.lanza || this.mis.seguida)))) this.ataca(o, f);
+      else if (this.cdA <= 0 && (toma('b0', 190) || (E.bot[0] && (this.lanza || this.mis.seguida)))) this.per.dispara(o, f);
+      /* mientras vaya a salir otro, el brazo vuelve atrás a por él */
+      j.tira = !!this.cad && !!E.bot[0] && this.bast > 0 && !this.lanza;
       if (this.pata > 0) {
         this.pata -= dj;
         this.pataHaz(f);
@@ -1198,6 +1232,12 @@ class Partida {
       w = this.w;
     for (const b of this.balas) {
       b.t += dt;
+      /* el que se pierde a lo lejos cuenta ya como vuelto: si no, tirar al aire dejaría huecos */
+      if (this.cad && b.k === 'baston' && !b.eco && b.t > this.vuelve) {
+        b.eco = 1;
+        this.bast = Math.min(this.bastM, this.bast + 1);
+        this.hud();
+      }
       b.v.y -= b.g * dt;
       const l = b.v.length() * dt,
         D = b.v.clone().normalize();
@@ -1233,12 +1273,12 @@ class Partida {
             e.cae(v3(D.x, 0, D.z).normalize(), b.k === 'bola' ? 13 : 9, 2.8, b.como || (cab ? 'cabeza' : b.k), cab ? 2 : 1);
             if (b.k === 'baston') {
               if (bl) {
-                if (!b.eco) this.tiraBaston(b.p, D);
+                if (!b.eco) this.tiraBaston(b.p, D, b.t);
               } else if (b.per > 0) {
                 b.per--;
                 (b.ya = b.ya || []).push(e);
                 q = null;
-              } else if (!b.eco) this.clav.push({ e, j: cab ? 2 : 1, d: D.clone(), p: v3(), t: 0 });
+              } else if (!b.eco) this.clav.push({ e, j: cab ? 2 : 1, d: D.clone(), p: v3(), t: this.cad && b.t });
             }
             break;
           }
@@ -1261,7 +1301,7 @@ class Partida {
               this.choque(b, D.clone().negate());
               o.golpe(D);
               q = o;
-              if (b.k === 'baston' && !b.eco) this.tiraBaston(b.p, D);
+              if (b.k === 'baston' && !b.eco) this.tiraBaston(b.p, D, b.t);
               break;
             }
       } else if (this.vivo) {
@@ -1271,7 +1311,7 @@ class Partida {
           pz = b.p.z + D.z * l * 0.5,
           d = hyp(px - c.p.x, py - clamp(py, c.p.y + 0.2, c.p.y + c.h), pz - c.p.z);
         if (b.carbon ? d < 1.5 && j.casi > 0 : d < 0.62 && j.dash > 0) b.carbon ? b.d.casi() : this.esquiva();
-        else if (d < 0.34 && !j.tir) {
+        else if (d < 0.34 && !j.tir && !this.per.aSalvo) {
           q = j;
           this.choque(b, D.clone().negate(), 'cuerpo');
           this.pupa(1, b.p, b.d);
@@ -1314,7 +1354,7 @@ class Partida {
               q = null;
               continue;
             }
-            if (!b.eco) this.clav.push({ p: b.p.clone().addScaledVector(D, -0.3), d: D, t: 0 });
+            if (!b.eco) this.clav.push({ p: b.p.clone().addScaledVector(D, -0.3), d: D, t: this.cad && b.t });
             S.clava();
             this.polvo(b.p, 5);
             this.chispa(b.p, 4, [3, 3, 3.4]);
@@ -1326,12 +1366,15 @@ class Partida {
           }
         }
       }
-      if (q || b.t > 4) b.f = 1;
-      else {
+      if (q || b.t > (b.dura ?? 4)) {
+        b.f = 1;
+        b.alFin?.(q);
+      } else {
         b.p.addScaledVector(D, l);
         if ((b.n += dt) > (b.k === 'baston' || b.k === 'bola' ? 0.007 : 0.012)) {
           b.n = 0;
-          if (b.k === 'baston') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.07, [0.9, 0.9, 1.2], 0.5);
+          if (b.estela) b.estela();
+          else if (b.k === 'baston') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.07, [0.9, 0.9, 1.2], 0.5);
           else if (b.k === 'bola') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.12, [5, 2, 0.6], 0.7);
           else
             this.lz.pon(
@@ -1351,11 +1394,12 @@ class Partida {
     }
     this.balas = this.balas.filter((b) => !b.f);
   }
-  tiraBaston(p, D) {
+  /** Bastón que cae al suelo. `t`: lo que lleva volando. Con ritmo propio, lo que tarda en volver se cuenta desde que sale de la mano. */
+  tiraBaston(p, D, t) {
     this.clav.push({
       p: v3(p.x - D.x * 0.6, this.w.piso(p.x, p.z, p.y) + 0.35, p.z - D.z * 0.6),
       d: v3(D.x * 0.3, -1, D.z * 0.3).normalize(),
-      t: 0,
+      t: this.cad && t,
     });
   }
   pasoSueltos(dt) {
@@ -1445,8 +1489,9 @@ class Partida {
           (q.t > this.vuelve || (hyp(q.p.x - j.b.p.x, q.p.z - j.b.p.z) < COMBATE.recoge && q.p.y - j.b.p.y < 3))
         ) {
           q.f = 1;
+          /* lanzando sin parar, sonar con cada uno sería un martilleo: solo avisa si no quedaba ninguno */
+          if (!this.cad || !this.bast) S.coge();
           this.bast++;
-          S.coge();
           this.hud();
         }
       }
@@ -1532,7 +1577,8 @@ class Partida {
     FX.borr = amor(FX.borr, this.borr, 3, dt);
     FX.gol.z = Math.max(0, FX.gol.z - dt * 7);
     this.tono -= dt;
-    ahoga(FX.lento);
+    /* fuera de la cúpula, la música suena como en la pausa; los golpes, casi igual, que hacen falta */
+    ahoga(Math.max(FX.lento, 0.12 * FX.fuera), Math.max(FX.lento, FX.fuera));
     this.interpola(al);
     for (const m of this.malos) {
       if (m.preso && !m.ko) this.loc.poseM?.(m);
@@ -1567,29 +1613,23 @@ class Partida {
         continue;
       }
       _b.copy(p).project(cam);
+      /* detrás de la cámara, `project` lo pinta del revés */
+      if (_b.z > 1) {
+        f.e.style.opacity = 0;
+        continue;
+      }
       f.e.style.transform = `translate(${(((_b.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - _b.y) / 2) * innerHeight - (1 - f.t / f.m) * 26).toFixed(1)}px) translate(-50%,-50%)`;
       f.e.style.opacity = Math.min(1, f.t * 4);
     }
     this.flo = this.flo.filter((f) => !f.x);
     this.consejo();
     this.rul?.pinta();
-    {
-      const g = this.gancho,
-        e = $('hG'),
-        k = g.est !== 'libre' ? 0 : clamp(1 - g.cd / GANCHO.recarga, 0, 1);
-      pon(e, '--k', k.toFixed(2));
-      e.classList.toggle('si', k >= 1);
-    }
+    this.per.marca();
     /* doce veces por segundo parece igual de vivo y ahorra repintar unas letras enormes en cada fotograma */
     if ((this.tR -= dt) <= 0 || this.fin) {
       this.tR = 0.08;
       pon($('hT'), '', reloj(this.t));
     }
-    const k = j.lt / j.ltM,
-      rj = $('hR');
-    pon(rj, '--k', k.toFixed(3));
-    pon(rj, 'class', j.lento ? 'on' : k >= 1 ? 'si' : '');
-    pon($('hRs'), '', j.lt.toFixed(1).replace('.', ','));
     if (this.fin && this.tFin > 0 && (this.tFin -= dt) <= 0) G.termina(this);
   }
   /** Oscuridad o ventisca: lo que no está cerca de Cardo ni de una luz se pierde. Lo pinta el último pase. */
@@ -1620,10 +1660,14 @@ class Partida {
       j = this.jug,
       w = this.w;
     t.z();
-    for (const m of this.malos) t.dibuja(m.c);
+    /* a través de las paredes solo se marca a los que siguen en pie: ni caídos ni aliados */
+    for (const m of this.malos) if (!m.ko) t.dibuja(m.c);
+    t.corta();
+    for (const m of this.malos) if (m.ko) t.dibuja(m.c);
     if (this.extras) for (const c of this.extras) t.dibuja(c);
-    j.c.arma = this.lanza ? 'lanza' : this.bast > 0 ? 'baston' : null;
+    j.c.arma = this.per.arma();
     t.dibuja(j.c);
+    this.per.dibuja(dt * this.ts);
     this.loc?.dibuja?.(dt * this.ts);
     for (const l of this.restos) l.dibuja?.(dt * this.ts);
     for (const s of j.som) {
@@ -1631,16 +1675,17 @@ class Partida {
           this.somb ||
           (this.somb = new Cuerpo({
             jug: 1,
-            esc: 0.94,
+            tipo: this.quien,
+            esc: j.c.esc,
           })),
         k = (1 - s.t) * 0.9;
       s.j.forEach((p, i) => c.j[i].lerpVectors(p, _b.copy(s.j[0]), k));
       c.rag = {};
-      c.esc = 0.94 * (1 - k * 0.9);
+      c.esc = j.c.esc * (1 - k * 0.9);
       this.tropa.estela(c);
     }
     for (const b of this.balas) {
-      if (b.m) continue;
+      if (b.m || b.propia) continue;
       if (b.k === 'baston') {
         _y.copy(b.v).normalize().negate();
         this.ejeY(this.entrePasos(b.p, b.v, _a));
@@ -1752,7 +1797,8 @@ class Partida {
       w = this.w;
     let n = 0;
     this.cf = !this.cf;
-    for (const [mi, m] of this.malos.entries()) {
+    /* donde la vista no va por conos, no se pintan */
+    for (const [mi, m] of this.vig ? [] : this.malos.entries()) {
       if (m.ko || m.preso || m.duerme || m.est === 'caza' || m.tipo === 'vigia' || hyp(m.b.p.x - this.cx, m.b.p.z - this.cz) > 30) {
         m.rr = null;
         continue;
@@ -1818,11 +1864,13 @@ class Partida {
     if (this.cine) return this.cine.cam(dt);
     if (this.titulo) {
       this.titulo += dt;
-      return this.planoA(v3(0, 4.2, -1), 0.95 + this.titulo * 0.028, 32 + Math.sin(this.titulo * 0.1) * 3, 0.9);
+      this.planoA(v3(0, 4.2, -1), 0.95 + this.titulo * 0.028, 32 + Math.sin(this.titulo * 0.1) * 3, 0.9);
+      this.esca?.frame(dt);
+      return;
     }
     /* casi siempre se sigue a Cardo; con los hilos, a quien manejas */
     const j = this.jug,
-      p = v3().copy(this.loc?.centro?.() || v3().lerpVectors(j.pp, j.b.p, al));
+      p = v3().copy(this.loc?.centro?.() || this.per.centro() || v3().lerpVectors(j.pp, j.b.p, al));
     if (!this.fin) this.apunta(p, dt);
     const dx = clamp((this.mir.x - p.x) * 0.24, -4.6, 4.6),
       dz = clamp((this.mir.z - p.z) * 0.24, -4.6, 4.6),
@@ -1912,6 +1960,7 @@ class Partida {
     for (const m of this.malos) {
       if (m.ko || m.duerme || m === this.titere || hyp(m.b.p.x - p.x, m.b.p.z - p.z) > 32) continue;
       _b.set(m.b.p.x, m.b.p.y + 1, m.b.p.z).project(cam);
+      if (_b.z > 1) continue;
       const q = hyp(((_b.x + 1) / 2) * innerWidth - E.rx, ((1 - _b.y) / 2) * innerHeight - E.ry) - (m.tipo === 'vigia' ? 12 : 0);
       if (q < mm) {
         mm = q;
@@ -1921,7 +1970,7 @@ class Partida {
     this.mirE = e;
     if (e) this.mir.set(e.b.p.x, e.b.p.y + 1, e.b.p.z);
   }
-  /** Flecha al objetivo más cercano, en el borde si queda fuera. */
+  /** Flecha al objetivo más cercano, en el borde si queda fuera. Sale de Cardo y va recta hacia él. */
   guia() {
     const e = $('gui'),
       j = this.jug.b.p;
@@ -1936,28 +1985,24 @@ class Partida {
               ? this.malos.filter((m) => !m.ko).map((m) => m.b.p)
               : []
             : this.vivos.filter((v) => v.viva).map((v) => v.p));
-        p = l.sort((a, b) => a.distanceTo(j) - b.distanceTo(j))[0];
+        /* con dos casi a la misma distancia no baila: hasta que otro no está bastante más cerca, sigue con el que estaba */
+        p = l.reduce(
+          (a, b) => (a && a.distanceTo(j) - (a === this.guiP ? 6 : 0) <= b.distanceTo(j) - (b === this.guiP ? 6 : 0) ? a : b),
+          null,
+        );
       }
     }
+    this.guiP = p;
     if (!p) {
       e.style.opacity = 0;
       return;
     }
-    _b.copy(p)
-      .setY(p.y + 1.4)
-      .project(cam);
-    let x = _b.x,
-      y = _b.y;
-    const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / (y > 0 && (this.cuenta || this.barra) ? 0.66 : 0.84)),
-      f = m > 1;
-    if (f) {
-      x /= m;
-      y /= m;
-    }
-    e.style.opacity = f ? 1 : 0;
-    e.style.transform = `translate(${((x + 1) / 2) * innerWidth}px,${((1 - y) / 2) * innerHeight}px) translate(-50%,-50%)`;
-    e.firstElementChild.style.transform = `rotate(${Math.atan2(_b.x, _b.y)}rad)`;
-    e.lastElementChild.textContent = Math.round(p.distanceTo(j)) + ' m';
+    const q = rumboEn(cam, _a.copy(j).setY(j.y + 1), _b.copy(p).setY(p.y + 1.4), this.cuenta || this.barra ? 0.66 : 0.84);
+    e.style.opacity = q.f ? 1 : 0;
+    if (!q.f) return;
+    e.style.transform = `translate(${((q.x + 1) / 2) * innerWidth}px,${((1 - q.y) / 2) * innerHeight}px) translate(-50%,-50%)`;
+    e.firstElementChild.style.transform = `rotate(${q.a}rad)`;
+    pon(e.lastElementChild, '', Math.round(p.distanceTo(j)) + ' m');
   }
   /* ── repetición ── */
   empiezaRep() {
@@ -2057,6 +2102,26 @@ class Partida {
     this.w.fin();
   }
 }
+/**
+ * Dónde poner la flecha que lleva de `o` a `p`: `f`, si `p` se sale del marco; `x`, `y`, el punto del borde (de -1 a 1), y `a`, su giro.
+ * A más de unos 30 m hacia la cámara, `p` queda detrás de ella y `project` lo da al revés: se mira un punto del camino que sí esté delante.
+ */
+function rumboEn(cam, o, p, arriba = 0.84) {
+  const hondo = (v) => -_g.copy(v).applyMatrix4(cam.matrixWorldInverse).z,
+    a = hondo(o),
+    b = hondo(p),
+    q = _g2.copy(p);
+  if (b < a * 0.3) q.lerpVectors(o, p, (a * 0.7) / (a - b));
+  q.project(cam);
+  _g.copy(o).project(cam);
+  const x = q.x - _g.x,
+    y = q.y - _g.y,
+    f = b < a * 0.3 || Math.abs(q.x) > 0.92 || q.y > arriba || q.y < -0.84,
+    k = Math.min(x ? ((x > 0 ? 0.92 : -0.92) - _g.x) / x : 1e9, y ? ((y > 0 ? arriba : -0.84) - _g.y) / y : 1e9);
+  return { f, x: _g.x + x * k, y: _g.y + y * k, a: Math.atan2(x * cam.aspect, y) };
+}
+const _g = v3(),
+  _g2 = v3();
 const _r = new T.Raycaster();
 const ARRIBA = v3(0, 1, 0);
 /** Color de las imágenes residuales de Cardo. */
@@ -2064,4 +2129,4 @@ const ARRIBA = v3(0, 1, 0);
 const COD = { lanza: 2, baston: 3, pala: 4, tubo: 5, maza: 6, baculo: 7, cencerro: 8, diapason: 9 };
 const DECOD = Object.fromEntries(Object.entries(COD).map(([k, v]) => [v, k]));
 
-export { H, Partida };
+export { H, Partida, rumboEn };

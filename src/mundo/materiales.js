@@ -155,7 +155,10 @@ const muestras = () => {
   }
   return _mu;
 };
-/** Suelo: nieve con relieve fino, destellos y las huellas que le estampa Rastro. */
+/**
+ * Suelo: relieve fino y las huellas que le estampa Rastro. El color no va aquí: lo pone el pase de tebeo (`FX.suelo`) según la luz que recibe.
+ * `man`, de 0 a 1 en cada vértice, dice dónde hay segundo suelo; el borde lo rompe el ruido. Viaja en la identidad del píxel.
+ */
 function matNieve(ras) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
@@ -163,18 +166,18 @@ function matNieve(ras) {
     s.uniforms.ras = { value: ras.rt.texture };
     s.uniforms.tam = { value: ras.tam };
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute float man;varying float vM;varying vec3 vW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvM=man;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vW;uniform sampler2D ras;uniform float tam;float hu0;' +
+        '#include <common>\nvarying float vM;varying vec3 vW;uniform sampler2D ras;uniform float tam;float hu0;' +
           GLSL_R +
           'float hu(vec2 p){return textureLod(ras,vec2(p.x/tam+.5,.5-p.y/tam),0.).r;}',
       )
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\nhu0=hu(vW.xz)*surco;{float g=vn(vW.xz*.7)*.6+vn(vW.xz*3.1)*.4;diffuseColor.rgb=diffuseColor.rgb*nie*.93*(1.-hu0*.36)*(.92+.08*g)+.018;}',
+        '#include <color_fragment>\nhu0=hu(vW.xz)*surco;{float g=vn(vW.xz*.7)*.6+vn(vW.xz*3.1)*.4;diffuseColor.rgb=diffuseColor.rgb*vec3(.922,.965,1.)*.93*(1.-hu0*.36)*(.92+.08*g)+.018;}',
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -182,10 +185,14 @@ function matNieve(ras) {
       {float e=tam/2048.*1.1;vec2 p=vW.xz,q=p*1.6;float a=hu(p+vec2(e,0.))-hu(p-vec2(e,0.)),b=hu(p+vec2(0.,e))-hu(p-vec2(0.,e));vec3 g=vnd(q)*.0816;
        normal=normalize(normal+(viewMatrix*vec4(a*1.9*surco-g.y,0.,b*1.9*surco-g.z,0.)).xyz);}`,
       )
-      .replace('#include <lights_fragment_begin>', GLSL_LUCES);
+      .replace('#include <lights_fragment_begin>', GLSL_LUCES)
+      .replace(
+        '#include <opaque_fragment>',
+        '#include <opaque_fragment>\ngN.a-=.08*smoothstep(.46,.54,vM+(vn(vW.xz*.55)-.5)*.5+(vn(vW.xz*2.3)-.5)*.18);',
+      );
   };
   m.customProgramCacheKey = () => 'suelo';
-  return conId(m, ID.nieve);
+  return conId(m, ID.suelo);
 }
 
 /** Huellas: cada pisada se estampa en una textura que lee el suelo. */

@@ -95,11 +95,19 @@ body.menu #menu {
 #menu h1 span {
   display: block;
 }
-#menu h1 small {
-  font-size: 0.34em;
-  margin-left: 0.25em;
-  vertical-align: 1.05em;
-  letter-spacing: 0;
+/* la edición de la época, como una pegatina bajo el nombre */
+#edi {
+  width: fit-content;
+  margin: 0.55em 0 0 0.3em;
+  padding: 0.12em 0.6em 0.16em;
+  font: var(--peso) clamp(22px, min(3.2vw, 5vh), 42px) / 1.1 var(--f);
+  color: #fffdf4;
+  background: #c4161f;
+  border: 3px solid #14101f;
+  transform: rotate(-4deg);
+}
+#edi[hidden] {
+  display: none;
 }
 .por {
   align-self: center;
@@ -157,8 +165,7 @@ dt {
   gap: 16px;
 }
 #jugar,
-#aRie,
-#seguir {
+#aRie {
   font-size: clamp(30px, 6vh, 44px);
   padding: 14px 34px 16px;
   white-space: nowrap;
@@ -206,6 +213,9 @@ dt {
 @media (max-height: 640px) {
   .por p {
     display: none;
+  }
+  #edi {
+    margin-bottom: 0.7em;
   }
 }
 /* contador para medir: solo con ?prueba */
@@ -380,14 +390,7 @@ body:has(.car) #hud {
   display: block;
   font-size: 20px;
 }
-/* la mochila de la pausa se desliza sola: los botones siempre quedan a la vista */
-.moc {
-  max-height: min(44vh, 560px);
-  margin: 14px 0;
-  padding: 2px 10px 2px 2px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
+/* la mochila de la pausa */
 .moc h3 {
   margin: 12px 0 6px;
   font-size: 20px;
@@ -395,15 +398,12 @@ body:has(.car) #hud {
 .moc .inv {
   margin: 0 0 8px;
 }
-.moc .inv em {
+.inv em {
   display: block;
   font-style: normal;
   opacity: 0.72;
 }
 /* el cuaderno: lo que no se ha visto, en silueta */
-.cua {
-  max-height: min(58vh, 680px);
-}
 .cua .no i {
   background: #c9c4b8;
 }
@@ -618,8 +618,99 @@ body:has(.car) #hud {
   box-shadow: inset 0 0 0 2px var(--tx);
   opacity: 0.4;
 }
+/* el depósito de Lord Chupón: un tubo tumbado con la marca de los 50 */
+#hAm .dep {
+  position: relative;
+  align-self: center;
+  width: 132px;
+  height: 26px;
+  border: var(--borde);
+  border-radius: 14px;
+  background: #2a0a10;
+  overflow: hidden;
+}
+#hAm .dep s {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--k, 0));
+  transform-origin: 0 0;
+  background: linear-gradient(#ff6a72 0 26%, #e0202c 26% 74%, #a3101c 74%);
+}
+#hAm .dep::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 1.5px);
+  background: #fff2cf;
+}
+#hAm .dep.si s {
+  animation: late 0.85s infinite;
+}
+#hAm .dep.on s {
+  background: linear-gradient(#ffb0a0 0 26%, #ff4a3a 26% 74%, #c81a1a 74%);
+}
+/* las monedas de Tragaperras: cuántas lleva y, al lado, la carrerilla */
+#hAm .mon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+#hAm .mon s {
+  width: 34px;
+  height: 34px;
+  border: var(--borde);
+  border-radius: 50%;
+  background: radial-gradient(circle, #b8791a 0 14%, #ffdf6c 15% 52%, #f4b92e 53%);
+}
+#hAm .mon em {
+  min-width: 34px;
+  font: var(--peso) 40px/1 var(--f);
+  color: #ffd24a;
+  -webkit-text-stroke: 7px #14101f;
+  paint-order: stroke fill;
+}
+#hAm .mon.seca {
+  animation: seco 0.3s steps(2) infinite;
+}
+#hAm .racha {
+  display: flex;
+  gap: 3px;
+  align-self: center;
+  text-decoration: none;
+}
+#hAm .racha s {
+  width: 13px;
+  height: 22px;
+  border: var(--borde);
+  background: var(--fondo);
+  transform: skewX(-14deg);
+}
+#hAm .racha s.si {
+  background: #ffc83a;
+}
+@keyframes late {
+  0%,
+  30%,
+  100% {
+    filter: none;
+  }
+  12%,
+  42% {
+    filter: brightness(1.45);
+  }
+}
 #hAm.fuego i {
   opacity: 0.35;
+}
+/* ninguno en la mano: parpadean los huecos */
+#hAm.seco i {
+  animation: seco 0.3s steps(2) infinite;
+}
+@keyframes seco {
+  50% {
+    opacity: 0.9;
+    box-shadow: inset 0 0 0 3px #d3202f;
+  }
 }
 #hAm b {
   font: var(--peso) 44px/0.95 var(--f);
@@ -704,13 +795,38 @@ kbd {
   border-radius: min(var(--radio), 12px);
   background: linear-gradient(0deg, var(--ac) calc(var(--k, 1) * 100%), var(--fondo) 0);
 }
+/* en Riesgo la Q es una casilla como las demás, con su dibujo */
+.riesgo #hR {
+  width: 54px;
+  height: 54px;
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  background: linear-gradient(0deg, var(--ac) calc(var(--k, 1) * 100%), var(--fondo) 0);
+}
+.riesgo #hR::before {
+  display: none;
+}
+.riesgo #hR.on {
+  transform: scale(1.12);
+  margin-right: 6px;
+}
+/* cargas de la E y lo que queda de la Q */
+#hG b,
+.riesgo #hR b {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  font: var(--peso) 17px/1 var(--f);
+}
+.riesgo #hR svg,
 #hG svg,
 #hO svg {
   width: 100%;
   height: 100%;
   padding: 4px;
 }
-#hG:not(.si) svg {
+#hG:not(.si) svg,
+.riesgo #hR:not(.si, .on) svg {
   opacity: 0.55;
 }
 #hO div {
@@ -844,12 +960,23 @@ body:not(.riesgo) #hX,
 .riesgo :is(#hT, #hO, #hHp, #rul) {
   display: none;
 }
+/* con fondo: sin él, la tinta de vallas y casas se confunde con las letras */
+.riesgo :is(#hQ, #rV) {
+  background: var(--fondo);
+  border: var(--borde);
+  border-radius: min(var(--radio), 12px);
+  text-shadow: none;
+}
+.riesgo #hQ {
+  width: fit-content;
+  padding: 5px 13px 7px;
+}
 /* no hay objetos sueltos, pero los demás botones no se mueven de sitio */
 .riesgo #bts [data-k='objeto'] {
   visibility: hidden;
 }
 .riesgo #hB {
-  bottom: max(100px, calc(env(safe-area-inset-bottom) + 86px));
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 110px));
 }
 #rie .ba {
   position: relative;
@@ -879,6 +1006,7 @@ body:not(.riesgo) #hX,
   left: max(20px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   width: min(340px, 44vw);
+  padding: 8px 10px 5px;
 }
 #rV.tur .ba i {
   background: #7d8370;
@@ -949,7 +1077,7 @@ body:not(.riesgo) #hX,
   border-top: 11px solid var(--tx);
 }
 .tactil #rD {
-  top: 64px;
+  top: 74px;
   right: max(14px, env(safe-area-inset-right));
   width: 168px;
   padding: 5px 9px;
@@ -962,9 +1090,16 @@ body:not(.riesgo) #hX,
   letter-spacing: -0.02em;
 }
 .tactil #rV {
-  top: 178px;
+  top: 150px;
   bottom: auto;
   width: min(46vw, 260px);
+  padding: 5px 8px 3px;
+}
+.riesgo.tactil #hQ {
+  padding: 2px 9px 4px;
+}
+.riesgo.tactil #hObj {
+  font-size: 18px;
 }
 /* jefe: quién es y cuánto le queda */
 #rJ {
@@ -978,6 +1113,12 @@ body:not(.riesgo) #hX,
 #rJ > b {
   display: block;
   font: var(--peso) 34px/1 var(--f);
+}
+#rJ > span {
+  display: inline-block;
+  padding: 0 10px 2px;
+  background: var(--fondo);
+  text-shadow: none;
 }
 #rJ .ba {
   margin-top: 3px;
@@ -1074,7 +1215,7 @@ body:not(.riesgo) #hX,
 #rI {
   position: absolute;
   left: max(20px, env(safe-area-inset-left));
-  top: 84px;
+  top: 100px;
   --l: 40px;
   --n: 5;
   display: flex;
@@ -1090,6 +1231,14 @@ body:not(.riesgo) #hX,
   background: var(--c);
   border: 2px solid #14101f;
   border-radius: 50%;
+}
+/* prestado: se va a romper */
+#rI .pre {
+  outline: 3px dashed #fffdf4;
+  outline-offset: 1px;
+}
+#rI .fin {
+  animation: lat 0.3s infinite alternate;
 }
 #rI svg {
   display: block;
@@ -1153,7 +1302,7 @@ body:not(.riesgo) #hX,
 /* en móvil, dos filas como mucho: la lista entera está en la pausa */
 .tactil #rI {
   --t: max(16px, calc(var(--l) * 0.65));
-  top: 250px;
+  top: 236px;
   max-width: 46vw;
   max-height: calc(var(--t) * 2.25);
   overflow: hidden;
@@ -1187,7 +1336,7 @@ body:not(.riesgo) #hX,
   font-size: 22px;
 }
 .tactil #rJ {
-  top: 282px;
+  top: 298px;
   width: 80vw;
 }
 .tactil #rJ > b {
@@ -1311,6 +1460,10 @@ body:not(.riesgo) #hX,
 .fl.tx {
   font: var(--peso) 27px/1 var(--f);
 }
+/* remate con gracia: lo que ha sido y lo que paga */
+.fl.re {
+  font: var(--peso) 32px/1 var(--f);
+}
 /* ruidos de quien no se ve: iguales en todos los estilos, porque son información */
 .fl.ru {
   font: var(--peso) 24px/1 var(--f);
@@ -1423,25 +1576,30 @@ body:not(.riesgo) #hX,
   min-height: 44px;
 }
 
-/* paneles */
+/* ventanas: la hoja nunca pasa del alto de la pantalla. El título y los botones se quedan y se desliza lo de en medio */
 #capa {
   position: fixed;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center start;
-  padding: 24px clamp(20px, 8vw, 130px);
+  padding: max(24px, env(safe-area-inset-top)) clamp(20px, 8vw, 130px) max(24px, env(safe-area-inset-bottom));
   background: var(--velo);
 }
 #capa.baja {
   place-items: end start;
   background: linear-gradient(0deg, var(--fondo), transparent 70%);
 }
-body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
-  opacity: 0;
+/* con una ventana delante, el marcador solo estorba */
+body:has(#capa > .pa) :is(#hud, #menu) {
+  visibility: hidden;
 }
 .pa {
+  display: flex;
+  flex-direction: column;
   max-width: 720px;
+  max-height: 100%;
   width: 100%;
   background: var(--fondo);
   border: var(--borde);
@@ -1454,8 +1612,31 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   padding: 0 0 12px;
 }
 .pa h2 {
-  font-size: clamp(44px, 6.4vw, 74px);
+  flex: none;
+  font-size: clamp(44px, min(6.4vw, 10vh), 74px);
   line-height: 0.95;
+}
+/* los márgenes negativos dejan sitio al borde de lo que está elegido, que sobresale. Las sombras de los cantos avisan de que hay más */
+.cu {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 6px -10px 0;
+  padding: 0 10px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tx) transparent;
+  background:
+    linear-gradient(var(--fondo) 40%, transparent) 0 0 / 100% 44px no-repeat local,
+    linear-gradient(transparent, var(--fondo) 60%) 0 100% / 100% 44px no-repeat local,
+    linear-gradient(rgba(20, 16, 31, 0.3), transparent) 0 0 / 100% 12px no-repeat scroll,
+    linear-gradient(transparent, rgba(20, 16, 31, 0.3)) 0 100% / 100% 12px no-repeat scroll;
+}
+.baja .cu {
+  background: none;
+}
+.cu > :first-child {
+  margin-top: 8px;
 }
 .fr {
   margin: 16px 0;
@@ -1467,10 +1648,11 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   margin-right: 6px;
 }
 .fi {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 22px;
+  margin-top: 16px;
 }
 .res {
   display: flex;
@@ -1479,7 +1661,7 @@ body:has(#capa.baja:not([hidden])) :is(#hB, #rV) {
   flex-wrap: wrap;
 }
 .ra {
-  font-size: clamp(130px, 19vw, 230px);
+  font-size: clamp(110px, min(19vw, 34vh), 230px);
   line-height: 0.76;
   color: var(--ac);
 }
@@ -1496,6 +1678,15 @@ dl {
   gap: 12px 18px;
   align-items: center;
   margin: 18px 0;
+}
+/* las dos barras de sonido, en una fila si caben */
+.aj.so {
+  grid-template-columns: repeat(2, auto minmax(90px, 220px));
+}
+@media (max-width: 700px) {
+  .aj.so {
+    grid-template-columns: auto minmax(0, 260px);
+  }
 }
 .aj .c {
   grid-column: 1 / -1;
@@ -1538,6 +1729,323 @@ input[type='checkbox'] {
   display: block;
   font-size: clamp(60px, 10vw, 130px);
   line-height: 0.9;
+}
+
+/* historias: portadas de tebeo */
+.his {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  gap: 16px;
+  margin: 18px 0 8px;
+}
+.cub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 14px;
+  text-align: left;
+  border: var(--borde);
+  border-radius: var(--radio);
+  background: #fffdf4;
+  overflow: hidden;
+}
+.cub img,
+.cub u {
+  width: calc(100% + 28px);
+  margin: 0 -14px 10px;
+  height: min(230px, 30vh);
+  object-fit: cover;
+  object-position: 50% 12%;
+  border-bottom: 4px solid #14101f;
+  background: radial-gradient(#ffd21f, #e2323a 130%);
+}
+.cub u {
+  display: grid;
+  place-items: center;
+  font: var(--peso) 110px/1 var(--f);
+  text-decoration: none;
+  color: rgba(20, 16, 31, 0.25);
+  background: #cfc8ba;
+}
+.cub i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 12px 4px;
+  font: var(--peso) 30px/1 var(--f);
+  background: #14101f;
+  color: #ffd21f;
+}
+.cub b {
+  font: var(--peso) 27px/1.02 var(--f);
+}
+.cub em {
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.cub:not(:disabled):hover,
+.cub:not(:disabled):focus-visible {
+  background: var(--ac);
+  transform: translateY(-3px) rotate(-0.6deg);
+}
+.cub:disabled {
+  opacity: 0.72;
+  filter: grayscale(1);
+}
+
+/* elegir personaje: él, en la plaza, y su ficha al lado */
+#capa.esc {
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 3vw, 48px) max(20px, env(safe-area-inset-bottom));
+  background: linear-gradient(90deg, rgba(20, 16, 31, 0.5), transparent 22%, transparent 46%, rgba(20, 16, 31, 0.62) 74%);
+  touch-action: none;
+}
+.pa.per {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, min(600px, 50vw));
+  max-width: none;
+  height: 100%;
+  padding: 0;
+  gap: 0 24px;
+  background: none;
+  border: 0;
+  cursor: grab;
+}
+[data-estilo='comic'] .pa.per {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* la dificultad, con el personaje al lado */
+#capa.lad {
+  padding-left: clamp(16px, 3vw, 48px);
+}
+.per h2 {
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: start;
+  padding: 4px 26px 10px 20px;
+  font-size: clamp(46px, min(8vw, 15vh), 128px);
+  line-height: 0.86;
+  color: #fffdf4;
+  background: var(--c);
+  border: 5px solid #14101f;
+  box-shadow: 9px 9px 0 #14101f;
+  -webkit-text-stroke: 2px #14101f;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #14101f;
+  transform: rotate(-3deg);
+  transform-origin: 0 100%;
+  animation: rot 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes rot {
+  from {
+    transform: rotate(-9deg) scale(1.5);
+    opacity: 0;
+  }
+}
+.per .cu {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+  max-height: 100%;
+  margin: 0;
+  padding: 14px 20px 16px;
+  background: #fffdf4;
+  border: 4px solid #14101f;
+  box-shadow: 8px 8px 0 rgba(20, 16, 31, 0.75);
+  cursor: auto;
+  animation: ent 0.26s ease-out;
+}
+@keyframes ent {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+.per .cu > :first-child {
+  margin-top: 0;
+}
+.per .de {
+  display: inline-block;
+  padding: 1px 12px 3px;
+  background: #14101f;
+  color: #ffd21f;
+  font: var(--peso) 25px/1.1 var(--f);
+}
+.per .fr {
+  margin: 8px 0 10px;
+  font-size: 21px;
+}
+.pa.per .pip {
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 3px 10px;
+  margin: 0;
+  align-items: center;
+}
+.pip dd {
+  display: flex;
+  gap: 4px;
+}
+.pip i {
+  width: 17px;
+  height: 11px;
+  border: 2px solid #14101f;
+  background: var(--c);
+  transform: skewX(-14deg);
+}
+.pip .no {
+  background: none;
+  opacity: 0.4;
+}
+.per .ju {
+  margin: 10px 0 4px;
+  padding-top: 8px;
+  border-top: 3px solid #14101f;
+  font-size: 19px;
+  font-style: italic;
+}
+.ju span {
+  float: right;
+  font-style: normal;
+}
+.hab {
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 9px;
+  list-style: none;
+}
+.hab li {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.hab i {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border: 4px solid #14101f;
+  background: #ffd21f;
+}
+.hab .pas i {
+  background: var(--c);
+  border-radius: 50%;
+}
+.hab svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+}
+.hab p {
+  line-height: 1.18;
+  font-size: 18px;
+}
+.hab b {
+  display: block;
+  font: var(--peso) 25px/1.05 var(--f);
+}
+.hab small {
+  float: right;
+  margin-top: -25px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hab kbd {
+  position: static;
+  margin-left: 8px;
+  white-space: nowrap;
+  opacity: 1;
+}
+.per .fi {
+  grid-area: 3 / 1 / 4 / 3;
+  align-items: center;
+  margin-top: 18px;
+}
+.per .fi .bo {
+  margin: 0;
+}
+.eli {
+  display: flex;
+  gap: 10px;
+  margin-right: auto;
+}
+.eli button {
+  width: clamp(58px, 11vh, 96px);
+  height: clamp(58px, 11vh, 96px);
+  padding: 0;
+  border: 4px solid #14101f;
+  background: var(--c);
+  overflow: hidden;
+  transition:
+    transform 0.12s,
+    filter 0.12s;
+}
+.eli button:not([aria-pressed='true']) {
+  filter: grayscale(0.75) brightness(0.82);
+}
+.eli button:is([aria-pressed='true'], :hover, :focus-visible) {
+  transform: translateY(-6px);
+  filter: none;
+}
+.eli button[aria-pressed='true'] {
+  outline: 4px solid #ffd21f;
+  outline-offset: 0;
+  box-shadow: 5px 5px 0 #14101f;
+}
+.eli img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  pointer-events: none;
+}
+/* de pie, él arriba y la ficha debajo */
+@media (max-aspect-ratio: 8/10) {
+  #capa.esc {
+    background: linear-gradient(0deg, rgba(20, 16, 31, 0.75), transparent 55%);
+  }
+  .pa.per {
+    grid-template: auto minmax(0, 43vh) minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .per h2 {
+    grid-area: 1 / 1;
+  }
+  .per .cu {
+    grid-area: 3 / 1;
+    align-self: end;
+  }
+  .per .fi {
+    grid-area: 4 / 1;
+    margin-top: 12px;
+  }
+  .eli {
+    width: 100%;
+  }
+  .pip i {
+    width: 12px;
+  }
+  .per .fi .bo {
+    flex: 1;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 8/10) {
+  .per .cu {
+    padding: 8px 14px 10px;
+  }
+  .hab i {
+    width: 44px;
+    height: 44px;
+  }
+  .hab li {
+    grid-template-columns: 44px 1fr;
+  }
+  .per .fi {
+    margin-top: 10px;
+  }
 }
 
 /* zurdo o diestro */
@@ -1642,7 +2150,7 @@ input[type='checkbox'] {
   /* con esquinas rectas del todo, Chrome da por tapado el lienzo detrás de la caja y a veces deja un hueco negro en otro sitio */
   --radio: 1px;
 }
-[data-estilo='comic'] :is(#menu h1, #gran, .fl.tx, .fl.sg, .ra, #hT, #hAm b) {
+[data-estilo='comic'] :is(#menu h1, #gran, .fl.tx, .fl.re, .fl.sg, .ra, #hT, #hAm b) {
   color: #ffd21f;
   -webkit-text-stroke: 0.075em #14101f;
   paint-order: stroke fill;
@@ -1752,7 +2260,11 @@ input[type='checkbox'] {
 [data-estilo='comic'] #tip b {
   color: #c4161f;
 }
-[data-estilo='comic'] #hG:not(.si) {
+[data-estilo='comic'] .riesgo #hR {
+  box-shadow: none;
+}
+[data-estilo='comic'] #hG:not(.si),
+[data-estilo='comic'] .riesgo #hR:not(.si, .on) {
   background: linear-gradient(0deg, #c9c2b0 calc(var(--k, 1) * 100%), #fffdf4 0);
 }
 [data-estilo='comic'] .car {
@@ -1805,41 +2317,60 @@ input[type='checkbox'] {
     max-width: 58vw;
   }
 }
-@media (max-height: 640px) {
-  /* sin sitio para dos barras: se desliza la hoja entera */
-  .moc {
-    max-height: none;
-    overflow: visible;
+/* con poca altura, menos aire: lo que se gana es para lo de en medio */
+@media (max-height: 760px) {
+  #capa {
+    padding-top: 14px;
+    padding-bottom: 20px;
   }
-  /* el cuaderno cabe entero: solo se desliza la lista */
-  .cuad {
-    padding: 12px 24px;
+  .pa {
+    padding: 20px 28px;
   }
-  .cuad h2 {
-    font-size: 34px;
-  }
-  .cuad .pes {
-    margin: 6px 0;
-  }
-  .cuad .cua {
-    max-height: max(110px, calc(100dvh - 232px));
-    overflow-y: auto;
-    margin: 6px 0;
-  }
-  .cuad .fi {
-    margin-top: 6px;
+  .fr {
+    margin: 12px 0;
+    font-size: 21px;
   }
 }
 @media (max-height: 520px) {
+  #capa {
+    padding: 8px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left));
+  }
+  .pa {
+    padding: 10px 20px 12px;
+  }
+  .pa h2 {
+    font-size: 34px;
+  }
+  .pa .fi {
+    margin-top: 8px;
+  }
+  .pa .bo {
+    min-height: 44px;
+    padding: 7px 22px 8px;
+    font-size: 25px;
+  }
+  .cu .ops:not(.dos) {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+  .cu .op {
+    padding: 8px 14px 10px;
+    line-height: 1.2;
+  }
+  .cu .op b {
+    font-size: 27px;
+  }
   #menu h1 {
     font-size: clamp(40px, 15vh, 80px) !important;
+  }
+  /* al lado del nombre: debajo no hay sitio */
+  #edi {
+    margin: -2.5em 0 1.3em calc(clamp(40px, 15vh, 80px) * 2.6);
   }
   .por p {
     margin: 0.5em 0;
   }
   #jugar,
-  #aRie,
-  #seguir {
+  #aRie {
     font-size: 28px;
     padding: 10px 34px;
   }

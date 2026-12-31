@@ -1,4 +1,5 @@
 /** Quién ha hecho el daño en Riesgo de Nieve: de qué golpe sale cada uno y cómo se llama en las barras del final. */
+import { PERSONAJES } from './personajes.js';
 import { BOTIN, colBotin, icoBotin } from './botin.js';
 
 const ico = (i) =>
@@ -11,6 +12,17 @@ const FUENTE = {
     i: '<path d="M10 4h12v17l11 5q3 2 2 8H10z" fill="#8a5a34"/><path d="M10 34h25M10 10h12" fill="none" stroke-width="4"/>',
   },
   palo: { n: 'Bastón', i: BOTIN.baston.i },
+  garra: { n: 'Garra', i: PERSONAJES.skup.hab.pata.i },
+  escupe: { n: 'Escupitajo', i: PERSONAJES.skup.hab.b0.i },
+  veneno: { n: 'Veneno', i: PERSONAJES.skup.pasiva.i },
+  aguja: { n: 'Agujas', i: PERSONAJES.chupon.hab.b0.i },
+  muerde: { n: 'Mordisco', i: PERSONAJES.chupon.hab.pata.i },
+  sangre: { n: 'Sangrado', i: '<path d="M20 4q12 15 12 22a12 12 0 0 1-24 0q0-7 12-22z" fill="#e0202c"/>' },
+  desgarro: { n: 'Desgarro', i: PERSONAJES.chupon.hab.gancho.i },
+  sierra: { n: 'Banquete', i: PERSONAJES.chupon.hab.lento.i },
+  moneda: { n: 'Calderilla', i: PERSONAJES.tragaperras.hab.b0.i },
+  bolsa: { n: 'Riñonazo', i: PERSONAJES.tragaperras.hab.pata.i },
+  cobro: { n: '¡Lo mío es mío!', i: PERSONAJES.tragaperras.hab.lento.i },
   puño: {
     n: 'Puñetazo',
     i: '<path d="M8 15q0-6 6-6h12q7 0 7 7v8q0 8-9 8H15q-7 0-7-7z" fill="#e8ac86"/><path d="M15 9v9M21 9v9M27 10v8" fill="none"/>',
@@ -39,6 +51,11 @@ const GOLPE = {
   domino: 'pata',
   torre: 'pata',
   baston: 'palo',
+  escupe: 'escupe',
+  aguja: 'aguja',
+  sierra: 'sierra',
+  moneda: 'moneda',
+  cobro: 'cobro',
   puño: 'puño',
   bola: 'lanza',
   brasa: 'vuelta',
@@ -48,9 +65,15 @@ const GOLPE = {
   rebote: 'caramelo',
   nevada: 'nevada',
 };
-/** De quién es un golpe a `m`. Un cuerpo que arrastra el gancho también cuenta como dominó, y en la cabeza dan el bastón y las brasas. */
+/** De quién es un golpe a `m`. El de cerca, y lo que venga de él, lleva el nombre que le da cada personaje. Un cuerpo que arrastra el gancho también cuenta como dominó, y en la cabeza dan el bastón y las brasas. */
 const deGolpe = (J, m, como) =>
-  como === 'domino' && J.gancho.est === 'trae' ? 'gancho' : como === 'cabeza' ? GOLPE[m.por?.k] || 'palo' : GOLPE[como] || 'loca';
+  como === 'domino' && J.gancho.est === 'trae'
+    ? 'gancho'
+    : como === 'cabeza'
+      ? GOLPE[m.por?.k] || 'palo'
+      : GOLPE[como] === 'pata'
+        ? J.per.d.golpe.de
+        : GOLPE[como] || 'loca';
 /** Los `n` que más han pegado, de más a menos, y el resto junto: [{ k, n, i, c, d, p }]. `p` es sobre el primero. */
 function reparto(por, n = 7) {
   const l = Object.entries(por)

@@ -1,5 +1,5 @@
 /** Sonido sintetizado: no hay archivos de audio. `A.fil` y `A.filM` son los filtros que ahogan los efectos y la música con el tiempo lento. */
-import { OP, hayDOM, lerp, mem, rnd } from './util.js';
+import { G, OP, hayDOM, lerp, mem, rnd } from './util.js';
 
 /** `on`: ya se ha tocado algo. Hasta entonces el navegador no deja sonar, y lo que se pidiera saldría todo junto después. */
 const A = {
@@ -159,12 +159,20 @@ const rui = (d, v, f, tipo = 'bandpass', f2 = 0, t0 = 0, e = 0.15, q = 1) => {
   s.start(t, rnd(1.4));
   s.stop(t + d + 0.02);
 };
-/** Ahoga o abre el sonido global (0 = normal, 1 = tiempo lento). */
-const ahoga = (k) => {
-  if (A.fil) for (const f of [A.fil, A.filM]) f.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+/** Ahoga o abre el sonido (0 = normal, 1 = tiempo lento). `m`: la música, si va por su cuenta. */
+const ahoga = (k, m = k) => {
+  if (!A.fil) return;
+  A.fil.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(k, 0.5)), A.ctx.currentTime, 0.05);
+  A.filM.frequency.setTargetAtTime(lerp(18000, 520, Math.pow(m, 0.5)), A.ctx.currentTime, 0.05);
 };
 const S = {
   paso(v = 1) {
+    /* la nieve cruje; lo duro suena seco y la hierba y la arena, sordo */
+    if (G.pisa === 'duro') {
+      rui(0.04, 0.1 * v, rnd(1500, 2100), 'bandpass', 700, 0, 0.05);
+      return ton(rnd(150, 180), 0.05, 0.07 * v, 'sine', 80);
+    }
+    if (G.pisa === 'blando') return rui(0.1, 0.13 * v, rnd(420, 620), 'lowpass', 180, 0, 0.05);
     rui(0.09, 0.13 * v, rnd(700, 1000), 'lowpass', 240, 0, 0.05);
     rui(0.05, 0.05 * v, rnd(2600, 3600), 'bandpass', 0, 0.012, 0);
   },
@@ -300,6 +308,151 @@ const S = {
   notas() {
     for (let i = 0; i < 3; i++) ton(880 * Math.pow(1.2, i), 0.14, 0.05, 'triangle', 0, i * 0.05);
   },
+  /** Cardo sale de la cúpula, y vuelve a entrar. */
+  fuera() {
+    aparta(0.6, 0.4);
+    ton(330, 0.5, 0.16, 'sawtooth', 82, 0, 0.5);
+    ton(660, 0.4, 0.05, 'triangle', 165, 0.02, 0.5);
+  },
+  dentro() {
+    ton(196, 0.26, 0.12, 'triangle', 392, 0, 0.4);
+    ton(587, 0.3, 0.06, 'sine', 0, 0.12, 0.6);
+  },
+  /** Remate con gracia: dos notas, más arriba cuanto más larga es la racha. */
+  remate(n = 1) {
+    const f = 784 * Math.pow(1.189, n - 1);
+    ton(f, 0.16, 0.08, 'triangle', 0, 0.03, 0.4);
+    ton(f * 1.5, 0.26, 0.08, 'triangle', 0, 0.1, 0.5);
+  },
+  /* ── Skup ── */
+  escupe() {
+    rui(0.12, 0.2, 700, 'bandpass', 2400, 0, 0.1, 3);
+    ton(330, 0.13, 0.12, 'sine', 110);
+  },
+  plof() {
+    rui(0.16, 0.24, 1000, 'lowpass', 180);
+    ton(230, 0.15, 0.16, 'sine', 64);
+    ton(520, 0.06, 0.05, 'sine', 900, 0.05);
+  },
+  pedo() {
+    const f = rnd(74, 104);
+    for (let i = 0; i < 9; i++) ton(f * rnd(0.88, 1.14), 0.055, 0.17, 'sawtooth', f * 0.7, i * 0.038 + rnd(0.008), 0.08);
+    rui(0.36, 0.09, 420, 'lowpass', 140);
+  },
+  hincha() {
+    ton(84, 1, 0.12, 'triangle', 250, 0, 0.1);
+    rui(0.9, 0.05, 500, 'bandpass', 1300, 0, 0.05, 3);
+  },
+  croac(k = 1) {
+    aparta(0.5, 0.35);
+    for (let i = 0; i < 8; i++) ton(118 + i * 5, 0.05, 0.22 + 0.08 * k, 'sawtooth', 84, i * 0.026, 0.4);
+    ton(150, 0.42, 0.26 + 0.1 * k, 'sawtooth', 320, 0.21, 0.6);
+    ton(75, 0.5, 0.3, 'sine', 48, 0.2, 0.6);
+    rui(0.4, 0.2, 900, 'bandpass', 2200, 0.2, 0.5, 2);
+  },
+  tos() {
+    rui(0.06, 0.09, 1100, 'bandpass', 500, 0, 0.05, 2);
+    rui(0.07, 0.08, 900, 'bandpass', 380, 0.09, 0.05, 2);
+  },
+  garra() {
+    for (let i = 0; i < 3; i++) rui(0.09, 0.13, 3000 - i * 500, 'bandpass', 900, i * 0.02, 0.1, 3);
+  },
+  /** La lengua, de cerca. */
+  relame() {
+    rui(0.3, 0.16, 500, 'bandpass', 1700, 0, 0.1, 5);
+    ton(180, 0.32, 0.12, 'sine', 640, 0.02);
+    ton(1180, 0.12, 0.05, 'triangle', 1760, 0.24, 0.5);
+  },
+  /* ── Lord Chupón ── */
+  aguja() {
+    rui(0.05, 0.16, 5200, 'bandpass', 2600, 0, 0.06, 4);
+    ton(1450, 0.06, 0.06, 'square', 520, 0, 0.05);
+  },
+  gruñe() {
+    ton(92, 0.16, 0.12, 'sawtooth', 150, 0, 0.1);
+  },
+  /** `k`, de 0 a 1: lo que sangraba. */
+  muerde(k = 0) {
+    aparta(0.25, 0.75);
+    rui(0.07, 0.34, 2600, 'bandpass', 700, 0, 0.1, 2);
+    ton(190, 0.12, 0.26, 'square', 60, 0, 0.1);
+    /* el trago */
+    for (let i = 0; i < 2 + Math.round(3 * k); i++) ton(150 + 30 * i, 0.09, 0.13, 'sine', 330 + 40 * i, 0.09 + i * 0.075, 0.1);
+  },
+  desgarra() {
+    for (let i = 0; i < 4; i++) rui(0.07, 0.16, 3400 - i * 600, 'bandpass', 900, i * 0.03, 0.12, 4);
+  },
+  /** Dos golpes. `k`: 1, cuando le salva la vida. */
+  latido(k = 0) {
+    aparta(0.5, 0.45);
+    for (const t of k ? [0, 0.17, 0.62, 0.79] : [0, 0.17]) ton(66, 0.2, 0.5, 'sine', 38, t, 0.3);
+  },
+  banquete() {
+    aparta(0.7, 0.35);
+    ton(70, 0.7, 0.24, 'sawtooth', 240, 0, 0.4);
+    rui(0.6, 0.22, 500, 'bandpass', 3600, 0.05, 0.4, 2);
+    for (let i = 0; i < 3; i++) ton(330 * 1.26 ** i, 0.3, 0.07, 'square', 0, 0.12 + i * 0.07, 0.4);
+  },
+  sierra() {
+    ton(230, 0.2, 0.12, 'sawtooth', 410, 0, 0.12);
+    rui(0.2, 0.16, 3000, 'bandpass', 5200, 0, 0.12, 5);
+  },
+  cierra() {
+    ton(260, 0.3, 0.12, 'sawtooth', 70, 0, 0.2);
+    rui(0.08, 0.2, 700, 'lowpass', 200, 0.24);
+  },
+  /* ── Tragaperras ── */
+  tira() {
+    ton(2100, 0.05, 0.05, 'triangle', 1500, 0, 0.05);
+    rui(0.05, 0.08, 2600, 'bandpass', 4200, 0, 0.03, 2);
+  },
+  /** Golpe en una chapa hueca. */
+  chapa() {
+    rui(0.16, 0.3, 900, 'bandpass', 300, 0, 0.1, 2);
+    ton(150, 0.22, 0.2, 'triangle', 90, 0, 0.1);
+  },
+  /** Mugido. `v`: cuál de las tres vacas. */
+  muu(v = 0) {
+    const f = [124, 108, 140][v] || 124;
+    ton(f * 0.8, 0.95, 0.16, 'sawtooth', f, 0, 0.3);
+    ton(f * 1.6, 0.95, 0.05, 'triangle', f * 2, 0, 0.3);
+    rui(0.7, 0.05, 420, 'bandpass', 700, 0.05, 0.2, 3);
+  },
+  /** Alarma de coche: dos notas que se turnan. */
+  claxon(n) {
+    for (const f of [n ? 466 : 392, n ? 587 : 494]) ton(f, 0.3, 0.05, 'square', 0, 0, 0.12);
+  },
+  tintin() {
+    ton(2637, 0.09, 0.03, 'sine', 0, 0, 0.12);
+    ton(3520, 0.07, 0.02, 'sine', 0, 0.05, 0.12);
+  },
+  /** `n`: las que lleva cogidas seguidas. Cada una, un tono más aguda. */
+  coin(n = 0) {
+    const f = 988 * 1.0595 ** Math.min(n, 14);
+    ton(f, 0.06, 0.08, 'square', 0, 0, 0.1);
+    ton(f * 1.335, 0.16, 0.08, 'square', 0, 0.055, 0.2);
+  },
+  /** `k`, de 0 a 1: lo llena que va la riñonera. */
+  bolsazo(k = 1) {
+    rui(0.16, 0.12 + 0.12 * k, 500, 'bandpass', 1900, 0, 0.1);
+    for (let i = 0; i < 1 + Math.round(4 * k); i++) ton(1700 + rnd(1500), 0.07, 0.045, 'triangle', 0, 0.03 + i * 0.028, 0.15);
+  },
+  empuja(k = 0) {
+    ton(k ? 110 : 170, 0.2, 0.26, 'triangle', k ? 620 : 480, 0, 0.1);
+    rui(0.22, 0.24, 700, 'bandpass', 3200, 0, 0.12);
+    ton(2349, 0.12, 0.05, 'triangle', 0, 0.02, 0.2);
+  },
+  /** Rebote sobre una moneda; `n`, cuánta carrerilla lleva. */
+  bota(n = 1) {
+    const f = 392 * 1.122 ** n;
+    ton(f, 0.18, 0.16, 'triangle', f * 2, 0, 0.2);
+    ton(f * 2, 0.14, 0.07, 'square', 0, 0.09, 0.3);
+  },
+  /** Suena a premio. */
+  cobra(n = 6) {
+    aparta(0.5, 0.5);
+    for (let i = 0; i < Math.min(12, 3 + n); i++) ton(1319 * [1, 1.26, 1.5, 2][i % 4], 0.07, 0.06, 'square', 0, i * 0.045, 0.2);
+  },
   hiela() {
     ton(1500, 0.12, 0.05, 'triangle', 700);
   },
@@ -308,7 +461,7 @@ const S = {
  * El mismo sonido muchas veces en el mismo instante no se distingue, y cada uno crea sus nodos: con veinte cohetes estallando a la vez se iba
  * medio fotograma. De cada uno, dos como mucho en `JUNTOS` segundos, salvo que el nuevo suene más fuerte.
  */
-const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, otro: 0.03 };
+const JUNTOS = { petardo: 0.12, notas: 0.12, boom: 0.06, hiela: 0.06, plof: 0.06, tos: 0.12, tintin: 0.05, otro: 0.03 };
 for (const k in S) {
   const f = S[k],
     d = JUNTOS[k] ?? JUNTOS.otro;

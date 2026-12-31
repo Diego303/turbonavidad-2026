@@ -14,18 +14,18 @@ const PACTOS = {
   plomo: {
     n: 'Botas de plomo',
     b: 'El doble de vida',
-    m: 'Un 35 % más lento',
+    m: 'Vas un 35 % más lento',
     i: '<path d="M11 4h13v17l9 4q4 2 4 8H11z" fill="#8a93a5"/><path d="M9 32h29v5H9z" fill="#4a5265"/><path d="M11 10h13M15 21h8" fill="none"/>',
   },
   corona: {
     n: 'Corona astillada',
-    b: 'Cada golpe tuyo da galletas',
+    b: 'La mitad de tus golpes dan galletas',
     m: 'Cada golpe que recibes te quita un 12 % de las que llevas',
     i: '<path d="M5 32 3 11l9 8 5-13 4 9 4-7 4 11 8-8-3 21z" fill="#ffcf3a"/><path d="m20 15-3 6 5 4-3 7" fill="none"/><circle cx="11" cy="27" r="2" fill="#e2323a"/><circle cx="29" cy="27" r="2" fill="#e2323a"/>',
   },
   vela: {
     n: 'Vela negra',
-    b: 'La habilidad de la X recarga en la mitad',
+    b: 'La habilidad de la X se recarga en la mitad de tiempo',
     m: 'Se usa sola en cuanto está lista',
     i: '<path d="M14 17h12v18H14z" fill="#3a3148"/><path d="M14 17h12v5q-3 5-5 0-2 8-4 1-2 2-3-1z" fill="#6a5a88"/><path d="M20 15q-6-4 0-13 6 9 0 13z" fill="#b48cff"/><path d="M8 35h24v3H8z" fill="#ffcf3a"/>',
   },
@@ -50,7 +50,7 @@ const PACTOS = {
   robado: {
     n: 'Reloj robado',
     b: 'Atacas un 50 % más rápido',
-    m: 'Te quedas sin tiempo lento',
+    m: 'La Q cuesta el doble de recargar',
     i: '<circle cx="20" cy="23" r="13" fill="#ffcf3a"/><circle cx="20" cy="23" r="9" fill="#fffdf4"/><path d="M16 4h8v6h-8z" fill="#ffcf3a"/><path d="M20 17v6l5 3" fill="none"/><path d="M6 36 34 8" stroke="#e2323a" stroke-width="4"/>',
   },
 };
@@ -60,12 +60,12 @@ const PAC = {
   cuernos: { dano: 2, vida: 0.5 },
   plomo: { vida: 2, vel: 0.65 },
   /** `da`: galletas por golpe, que suben con el frío como las demás. `quita`: parte de las que se llevan. */
-  corona: { da: 1, quita: 0.12 },
+  corona: { da: 1, sale: 0.5, quita: 0.12 },
   vela: { recarga: 0.5, cada: 0.5 },
   impaciente: { carga: 2, radio: 0.5 },
   espejo: { cada: 60 },
   corazon: { cura: 0.05 },
-  robado: { cad: 1.5 },
+  robado: { cad: 1.5, q: 2 },
 };
 /** Los que enseña el puesto esta vez, con el azar `r`. La vela, solo si se lleva algo en la X. */
 function ofrece(R, r) {

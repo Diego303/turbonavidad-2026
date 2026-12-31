@@ -11,9 +11,10 @@
  *   abre                  cuenta como abrir algo: las bengalas saltan
  *   gratis(c), va(r, c)   ya está pagado; nombre que manda sobre `n`, si da alguno
  */
-import { BOTIN, LOCAS, sacaBotin } from './botin.js';
+import { BOTIN, LOCAS_RIE, sacaBotin } from './botin.js';
 import { FORMA } from '../mundo/piezas-riesgo.js';
-import { LOCURAS, moldea, suelto } from './locuras.js';
+import { conTeclas } from '../nucleo/entrada.js';
+import { TODAS, moldea, suelto } from './locuras.js';
 import { Cuerpo } from '../actores/cuerpo.js';
 import { PACTOS, ofrece } from './pactos.js';
 import { VOCES } from './guion.js';
@@ -105,7 +106,7 @@ const mostrador = (k, px, una) => ({
 });
 const dicho = (id) => {
   const b = BOTIN[id];
-  return `${b.n}: ${b.d[0].toLowerCase()}${b.d.slice(1)}`;
+  return `${b.n}: ${conTeclas(b.d[0].toLowerCase() + b.d.slice(1))}`;
 };
 /** Cuelga un objeto a la vista encima de una cosa, a `x` metros de su centro. */
 const muestra = (r, c, id, x, y = 1.25, z = 0.5) => {
@@ -119,12 +120,13 @@ const OLLA = [
   { pide: 5, de: 1, n: 'raros' },
 ];
 /** Lo que echaría: primero aquello de lo que se llevan menos copias. null si no llega. */
-function echa(R, o) {
-  const l = R.orden.filter((k) => BOTIN[k].r === o.de && R.inv[k]).sort((a, b) => R.inv[a] - R.inv[b]),
+/* lo prestado no vale: se rompería dentro */
+function echa(r, o) {
+  const l = r.R.orden.filter((k) => BOTIN[k].r === o.de && r.fijo(k)).sort((a, b) => r.fijo(a) - r.fijo(b)),
     q = {};
   let n = o.pide;
   for (const k of l) {
-    const v = Math.min(n, R.inv[k]);
+    const v = Math.min(n, r.fijo(k));
     if (v) q[k] = v;
     n -= v;
   }
@@ -143,17 +145,17 @@ const elCaldero = (ollas) => ({
       Object.assign(muestra(r, c, sacaBotin(c.az, PREMIO[i]), (k - (ollas.length - 1) / 2) * 2.4, 2, 0), { o: OLLA[i], i }),
     );
   },
-  no: (r, c) => !echa(r.R, r.cosas.elige(c).o),
+  no: (r, c) => !echa(r, r.cosas.elige(c).o),
   dice(r, c) {
     const { o } = r.cosas.elige(c),
-      q = echa(r.R, o);
+      q = echa(r, o);
     if (q) return `Patada. Echas ${lista(Object.entries(q).map(([k, n]) => BOTIN[k].n + (n > 1 ? ` ×${n}` : '')))}`;
-    const n = r.R.orden.reduce((s, k) => s + (BOTIN[k].r === o.de ? r.n(k) : 0), 0);
+    const n = r.R.orden.reduce((s, k) => s + (BOTIN[k].r === o.de ? r.fijo(k) : 0), 0);
     return `Pide ${o.pide} ${o.n}. Llevas ${n}`;
   },
   alPatear(r, c, d) {
     const g = r.cosas.elige(c),
-      q = echa(r.R, g.o),
+      q = echa(r, g.o),
       J = r.J,
       p = v3(c.p.x + g.x, c.p.y + 1.2, c.p.z);
     if (!q) {
@@ -161,7 +163,7 @@ const elCaldero = (ollas) => ({
       J.texto(`Te faltan ${g.o.n}`, p);
       return false;
     }
-    for (const k in q) r.quita(k, q[k]);
+    for (const k in q) r.quita(k, q[k], true);
     J.ono('¡CHOF!', p);
     S.boom(0.25);
     S.muelle();
@@ -189,7 +191,7 @@ const COSAS = {
     abre: true,
     alPatear(r, c, d) {
       /* una que no lleve ya */
-      const l = LOCAS.filter((k) => k !== r.R.equipo);
+      const l = LOCAS_RIE.filter((k) => k !== r.R.equipo);
       r.J.ono('¡CLAC!', c.p, 'p');
       S.muelle();
       r.J.polvo(c.p, 12);
@@ -271,7 +273,7 @@ const COSAS = {
       S.cristal();
       r.cosas.gasta(c, true);
       r.migas(v3(c.p.x, c.p.y + 0.4, c.p.z), 9, d);
-      r.gana(5 + c.az() * 5, 0);
+      r.gana(3 + c.az() * 3, 0);
     },
   },
   baliza: {
@@ -340,7 +342,7 @@ const COSAS = {
         q = PACTOS[id];
       return c.va === id && r.J.t < c.seg
         ? 'Otra patada y firmas. No se puede deshacer'
-        : `${q.b}. A cambio: ${q.m[0].toLowerCase()}${q.m.slice(1)}`;
+        : `${q.b}. A cambio: ${conTeclas(q.m[0].toLowerCase() + q.m.slice(1))}`;
     },
     alPatear(r, c) {
       const { id } = r.cosas.elige(c),
@@ -387,11 +389,11 @@ const COSAS = {
   },
   /** Una habilidad en el suelo. Sin ninguna en la X se coge al tocarla; si ya se lleva otra, a patadas, para no cambiarla sin querer. */
   loca: {
-    n: (r, c) => LOCURAS[c.id].n,
+    n: (r, c) => TODAS[c.id].n,
     r: 0.5,
     alto: 1.6,
     ve: (r, c) => c.q,
-    dice: (r, c) => `${LOCURAS[c.id].co}. Patada para cambiarla`,
+    dice: (r, c) => `${TODAS[c.id].co}. Patada para cambiarla`,
     alPatear: (r, c) => c.q && r.cosas.recoge(c),
   },
 };
@@ -658,10 +660,13 @@ class Cosas {
   /** Letrero de una cosa: nombre, segunda línea y si no llega para pagarla. */
   letrero(c) {
     const r = this.rie,
-      g = this.coste(c);
+      g = this.coste(c),
+      { n, otro } = r.J.per.d.golpe,
+      s = g ? `Patada, ${galletas(g)}` : c.D.dice(r, c);
     return {
       n: c.D.va?.(r, c) || (typeof c.D.n === 'function' ? c.D.n(r, c) : c.D.n),
-      s: g ? `Patada, ${galletas(g)}` : c.D.dice(r, c),
+      /* cada uno lo hace a su manera: garra, mordisco… */
+      s: n === 'Patada' ? s : s.replace(/^Otra patada/, otro).replace(/Patada/, n),
       no: g > r.oro || !!c.D.no?.(r, c),
     };
   }

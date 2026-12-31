@@ -42,6 +42,7 @@ const baraja = (r, l) => {
 };
 const TI = { value: 0 };
 
+/* el nombre antiguo del juego, a propósito: cambiarlo borraría lo guardado por quien ya juega */
 const PRE = 'turbonavidad26-';
 const mem = {
   get(k, d) {
@@ -63,7 +64,19 @@ const mem = {
 const calmo = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Opciones del jugador. */
 const OP = Object.assign(
-  { vol: 0.8, mus: 0.7, tiembla: !calmo, ayuda: 1, trama: false, dos: false, zurdo: false, reves: false, teclas: null, teclasZ: null },
+  {
+    vol: 0.8,
+    mus: 0.7,
+    tiembla: !calmo,
+    ayuda: 1,
+    trama: false,
+    dos: false,
+    pirueta: true,
+    zurdo: false,
+    reves: false,
+    teclas: null,
+    teclasZ: null,
+  },
   mem.get('op2', {}),
 );
 /** Estado global mínimo: la partida en curso (J). Todo lo demás cuelga de ella. */

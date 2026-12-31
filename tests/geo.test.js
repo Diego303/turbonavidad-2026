@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAJA, CIL, ESF, Lote, M4, MOLDES } from '../src/mundo/geo.js';
+import { OTROS } from '../src/mundo/mapaRiesgo.js';
 import { monta, montaRiesgo } from './ayuda.js';
 
 /** Suma con peso de los números de una pieza: cambia si se mueve, gira o estira. */
@@ -9,7 +10,12 @@ const firma = (g) => Object.keys(g.attributes).map((k) => k + g.attributes[k].ar
 test('las piezas compartidas salen intactas de montar los mapas', () => {
   MOLDES.clear();
   const g = new Map();
-  for (const f of [() => monta(3), () => monta(13), () => montaRiesgo(2)]) {
+  for (const f of [
+    () => monta(3),
+    () => monta(13),
+    () => montaRiesgo(2, 5),
+    ...OTROS.map((t) => () => montaRiesgo(1, 5, 'media', { mapa: t.n })),
+  ]) {
     f().cierra();
     for (const [k, q] of MOLDES) g.set(k, q);
   }

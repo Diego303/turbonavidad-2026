@@ -8,6 +8,7 @@ import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
 import './trajes-riesgo.js';
 import './trajes-jefes.js';
+import { EXTRA, HEROES } from './trajes-heroes.js';
 import { MAT, brilla, siluM } from '../mundo/materiales.js';
 import { cam } from '../nucleo/render.js';
 
@@ -24,6 +25,8 @@ const _a = v3(),
   _q = new T.Quaternion(),
   _h = v3(),
   _k = new T.Color(),
+  _tor = new T.Matrix4(),
+  _cab = new T.Matrix4(),
   RASTRO = new T.Color('#1d5f7a').multiplyScalar(1.6),
   ARRIBA = v3(0, 1, 0),
   VISTA = new T.Frustum(),
@@ -60,7 +63,7 @@ const PZ = {};
 function moldea(tipo) {
   const tr = TRAJE[tipo],
     jg = JUEGO[tipo] || 'guardia';
-  for (const k of [jg, tipo === 'cardo' ? jg : 'guardia']) PZ.mi[k] ??= JUEGOS[k]();
+  for (const k of [jg, HEROES.has(tipo) ? jg : 'guardia']) PZ.mi[k] ??= JUEGOS[k]();
   PZ.torso[tr] ??= TORSOS[tr]();
   if (tipo !== 'cardo') PZ.cab[tr] ??= CABEZAS[tr]();
 }
@@ -76,12 +79,13 @@ function piezas() {
   PZ.cab = {};
   PZ.gorro = {};
   PZ.mi = {};
+  PZ.extra = {};
   moldea('cardo');
   PZ.ojos = junta([
     [CIL(0.047, 0.047, 0.02, 10), M4(-0.066, 0.02, 0.153, 0, Math.PI / 2)],
     [CIL(0.047, 0.047, 0.02, 10), M4(0.066, 0.02, 0.153, 0, Math.PI / 2)],
   ]);
-  PZ.estela = [PZ.mi.cardo.brazo, PZ.mi.cardo.ante, PZ.mi.cardo.muslo, PZ.mi.cardo.espi, PZ.torso.cardo].map(blanca);
+  PZ.estela = {};
   /* bastón de caramelo afilado */
   {
     const c = new T.CurvePath();
@@ -122,6 +126,12 @@ const blanca = (g) => {
   const q = gemela(g);
   q.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
   return q;
+};
+/** El bulto de quien se juega, para el rastro que deja. */
+const bulto = (tipo) => {
+  moldea(tipo);
+  const m = PZ.mi[JUEGO[tipo]];
+  return (PZ.estela[tipo] ??= [m.brazo, m.ante, m.muslo, m.espi, PZ.torso[TRAJE[tipo]]].map(blanca));
 };
 /** Colores ya leídos: descifrar un '#fff' por pieza y fotograma sale caro. */
 const TINTES = {};
@@ -195,8 +205,11 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
 class Tropa {
-  /** `nj`: cuántos cuerpos como el de Cardo, contando sus sombras. `tipos`: quién sale seguro; los demás se traen al aparecer. */
-  constructor(w, n = 26, nj = 8, tipos = []) {
+  /**
+   * `nj`: cuántos cuerpos como el de quien se juega, contando sus sombras. `tipos`: quién sale seguro; los demás se traen al aparecer.
+   * `heroe`: quién se juega. Las piezas de Cardo se traen siempre: los duendes en prácticas las llevan.
+   */
+  constructor(w, n = 26, nj = 8, tipos = [], heroe = 'cardo') {
     piezas();
     this.w = w;
     this.n = n;
@@ -208,13 +221,14 @@ class Tropa {
       cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), nj, MAT.jugL),
       baston: B(PZ.baston, 60, MAT.jugL),
     };
-    /* el rastro de la finta: el cuerpo de Cardo de un solo color */
-    this.es = PZ.estela.map((g, i) => (this.t['estela' + i] = B(g, i < 4 ? nj * 2 : nj, MAT.jug, false)));
+    /* el rastro de la finta: el cuerpo de un solo color */
+    this.es = bulto(heroe).map((g, i) => (this.t['estela' + i] = B(g, i < 4 ? nj * 2 : nj, MAT.jug, false)));
     for (const k in PZ.arma) this.t[k] = B(PZ.arma[k], k === 'lanza' ? n + 10 : n, MAT.arma);
     /** Las seis piezas de brazos y piernas de cada personaje. */
     this.mi = {};
     this.silu = [];
     this.trae('cardo');
+    this.trae(heroe);
     for (const k of tipos) this.trae(k);
     const L = () => brilla('#fff', { vertexColors: true });
     this.t.ojos = B(PZ.ojos, n, L(), false);
@@ -226,7 +240,7 @@ class Tropa {
   trae(tipo) {
     if (this.mi[tipo] || !TRAJE[tipo]) return;
     moldea(tipo);
-    const J = tipo === 'cardo',
+    const J = HEROES.has(tipo),
       tr = TRAJE[tipo],
       pon = (k, g, n, m, tapado) => {
         if (this.t[k]) return;
@@ -239,21 +253,32 @@ class Tropa {
         s.renderOrder = 8;
         s.userData.comun = true;
         this.w.esc.add(s);
-        this.silu.push([s, o]);
+        this.silu.push([s, o, this.t[k]]);
       };
     this.mi[tipo] = PARTES.map((p) => {
       const j = PZ.mi[JUEGO[tipo]]?.[p] ? JUEGO[tipo] : 'guardia';
       pon(p + '-' + j, PZ.mi[j][p], (J ? this.nj : this.n) * 2, J ? MAT.jug : MAT.malo, !J && p !== 'mano' && p !== 'bota');
       return this.t[p + '-' + j];
     });
-    if (J) return;
-    pon('torso-' + tr, PZ.torso[tr], this.n, MAT.malo, true);
-    pon('cab-' + tr, PZ.cab[tr], this.n, MAT.maloL, true);
+    if (tipo === 'cardo') return; // los suyos son `torsoJ` y `cabJ`
+    pon('torso-' + tr, PZ.torso[tr], J ? this.nj : this.n, J ? MAT.jug : MAT.malo, !J);
+    pon('cab-' + tr, PZ.cab[tr], J ? this.nj : this.n, J ? MAT.jugL : MAT.maloL, !J);
+    const X = EXTRA[tipo];
+    if (X) {
+      PZ.extra[tipo] ??= X.piezas();
+      const luz = X.luz && brilla('#fff', { vertexColors: true });
+      for (const k in PZ.extra[tipo])
+        pon(`${tipo}-${k}`, PZ.extra[tipo][k], this.nj * (X.n?.[k] || 1), X.luz?.includes(k) ? luz : MAT.jugL, false);
+    }
   }
   z() {
     for (const k in this.t) this.t[k].z();
     cam.updateMatrixWorld();
     VISTA.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  }
+  /** Los que se dibujen a partir de aquí no se ven a través de las paredes. */
+  corta() {
+    for (const q of this.silu) q[3] = q[2].n;
   }
   /** ¿Se ve, él o su sombra? A quien queda fuera no se le dibuja: en un mapa grande son casi todos. */
   seVe(c) {
@@ -263,14 +288,14 @@ class Tropa {
   }
   f() {
     for (const k in this.t) this.t[k].f();
-    for (const [s, o] of this.silu) {
+    for (const [s, o, , n] of this.silu) {
       s.geometry = o.geometry;
       s.instanceMatrix = o.instanceMatrix;
-      s.count = o.count;
-      s.visible = o.visible;
+      s.count = Math.min(n ?? 0, o.count);
+      s.visible = s.count > 0;
     }
   }
-  /** El rastro de Cardo: solo el bulto del cuerpo, teñido. */
+  /** El rastro de quien se juega: solo el bulto del cuerpo, teñido. */
   estela(c, col = RASTRO) {
     const { j, esc: s } = c,
       g = s * 0.95 * c.f.g[0],
@@ -305,30 +330,34 @@ class Tropa {
       tr = TRAJE[c.tipo];
     if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
     rx.normalize();
-    t[J ? 'torsoJ' : 'torso-' + tr].put(entre(j[0], j[1], rx, gk, gk), c.tinte || '#fff');
+    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(_tor.copy(entre(j[0], j[1], rx, gk, gk)), c.tinte || '#fff');
     /* cabeza orientada por la mirada */
     if (c.rag) {
       _y.subVectors(j[2], j[1]).normalize();
       _x.copy(rx).addScaledVector(_y, -rx.dot(_y)).normalize();
       _z.crossVectors(_x, _y);
+      if (F.cue) for (const e of [_y, _z]) e.applyAxisAngle(_x, -F.cue);
     } else {
       const a = c.yaw + c.giraC,
-        p = c.pitch * 0.7;
+        p = c.pitch * 0.7 + (c.alza || 0);
       _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
       _x.set(Math.cos(a), 0, -Math.sin(a));
       _y.crossVectors(_z, _x);
+      if (c.rueda) for (const e of [_x, _y, _z]) e.applyAxisAngle(c.eje, c.rueda);
     }
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
     _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
-    t[J ? 'cabJ' : 'cab-' + tr].put(_m, c.tinte || '#fff');
+    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(_cab.copy(_m), c.tinte || '#fff');
     if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],
       [6, 7, 8],
     ]) {
       mi[0].put(entre(j[a], j[b], rx, gk * G2[0], gk * G2[0]), P[0]);
+      if (F.manco && a > 3) continue;
       mi[1].put(entre(j[b], j[d], rx, gk * G2[1], gk * G2[1]), P[1]);
-      _y.subVectors(j[d], j[b]).normalize();
+      if (c.dm && !c.rag) _y.copy(c.dm[a > 3 ? 1 : 0]);
+      else _y.subVectors(j[d], j[b]).normalize();
       mi[4].put(base(rx, s * G2[4], j[d]), P[4]);
     }
     /* las piernas siguen a la cadera, no a los hombros */
@@ -343,8 +372,9 @@ class Tropa {
       mi[3].put(entre(j[b], j[d], _h, gk * G2[3], gk * G2[3]), P[3]);
       /* en el suelo la suela va plana y la punta algo hacia fuera; en el aire, el pie sigue a la espinilla */
       const sb = s * G2[5],
-        pisa = c.rag ? 0 : 0.8 * (1 - clamp((j[d].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
-      _y.subVectors(j[b], j[d]).normalize().lerp(ARRIBA, pisa).normalize();
+        pisa = c.rag || c.dp ? 0 : 0.8 * (1 - clamp((j[d].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
+      if (c.dp && !c.rag) _y.copy(c.dp[k > 0 ? 1 : 0]);
+      else _y.subVectors(j[b], j[d]).normalize().lerp(ARRIBA, pisa).normalize();
       _a.set(-_h.z, 0, _h.x)
         .multiplyScalar(k * 0.24 * pisa)
         .add(_h)
@@ -352,6 +382,7 @@ class Tropa {
       _b.copy(j[d]).addScaledVector(_y, 0.094 * sb - 0.072 * s);
       mi[5].put(base(_a, sb, _b), P[5]);
     }
+    EXTRA[c.tipo]?.pon(t, c, _tor, _cab, rx, entre);
     if (c.escudo && !c.rag) {
       _z.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
       _x.set(_z.z, 0, -_z.x);

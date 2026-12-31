@@ -54,7 +54,7 @@ class Escudo extends Malo {
       S.rebota();
       S.golpe();
       J.chispa(this.ojo(v3()), 10);
-      J.texto('Por detrás', this.b.p);
+      J.texto('Pégale por detrás', this.b.p);
       this.b.v.x += dir.x * 5;
       this.b.v.z += dir.z * 5;
       if (this.est !== 'caza') this.alerta();

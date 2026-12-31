@@ -4,6 +4,7 @@ import { FORMAS } from './trajes.js';
 import './trajes-especiales.js';
 import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
 import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+import { base, tapa } from '../mundo/fisica.js';
 /** Altura del suelo bajo cada punto de un cuerpo caído, en el paso en curso. */
 const SUELO = new Float64Array(15);
 
@@ -22,6 +23,11 @@ function ik(a, t, l1, l2, pista, m) {
   _b.copy(pista).addScaledVector(_a, -pista.dot(_a)).normalize();
   m.copy(a).addScaledVector(_a, x).addScaledVector(_b, y);
 }
+/**
+ * Gesto de lanzar; `e` va de 0 a 1. Lo lanzado sale de la mano en 0, así que el latigazo va lo primero: si antes cargara el brazo, llegaría
+ * tarde. Devuelve cuánto manda el gesto sobre la postura y dónde va la mano: 0, atrás, y 1, delante. `sigue`: hay otro detrás y vuelve a cargar.
+ */
+const latigazo = (e, sigue) => (sigue ? [1, suave(0, 0.2, e) * (1 - suave(0.45, 0.95, e))] : [1 - suave(0.5, 1, e), suave(0, 0.2, e)]);
 const HIELO = new T.Color(0.6, 1.15, 1.9);
 class Cuerpo {
   constructor(o = {}) {
@@ -35,13 +41,16 @@ class Cuerpo {
     this.esc = o.esc || 1;
     this.jug = !!o.jug;
     /* traje y proporciones: solo dibujo */
-    this.tipo = o.jug ? 'cardo' : o.tipo || 'tira';
+    this.tipo = o.tipo || (o.jug ? 'cardo' : 'tira');
     this.f = FORMAS[this.tipo] || FORMAS.tira;
+    const suya = this.f.posa;
+    if (suya) this.posa = (dt, w) => suya(this, dt, w, ik);
     this.ojo = new T.Color(6, 0.5, 0.12);
     this.agacha = 0;
     this.aire = 0;
     this.inc = v3();
     this.at = 0;
+    this.sigue = false;
     this.pata = 0;
     this.arma = o.arma || null;
     this.apunta = 0;
@@ -112,10 +121,8 @@ class Cuerpo {
     j[2].set(j[1].x + ix * 0.15 * s, j[1].y + (0.2 - F.enc * 0.35) * s, j[1].z + iz * 0.15 * s);
     j[2].x += sy * (0.03 + F.enc * 0.6) * s;
     j[2].z += cy * (0.03 + F.enc * 0.6) * s;
-    const tw =
-        Math.sin(f) * 0.16 * mv +
-        (this.at > 0 ? -1.0 * Math.sin(this.at * Math.PI) * (this.at > 0.5 ? 1 : -0.6) : 0) +
-        (this.apunta > 0 ? -0.5 * this.apunta : 0),
+    const [lu, lv] = this.at > 0 ? latigazo(1 - this.at, this.sigue) : [0, 0],
+      tw = Math.sin(f) * 0.16 * mv + lerp(-0.8, 0.6, lv) * lu + (this.apunta > 0 ? -0.5 * this.apunta : 0),
       ct = Math.cos(this.yaw + tw),
       st = Math.sin(this.yaw + tw);
     for (const [i, k] of [
@@ -213,13 +220,10 @@ class Cuerpo {
           hz = lerp(hz, 0.52 * s, a);
         }
       }
-      if (this.at > 0 && k > 0) {
-        const e = 1 - this.at;
-        /* carga atrás y latigazo */ const u = e < 0.28 ? e / 0.28 : 1,
-          v = e < 0.28 ? 0 : suave(0.28, 0.62, e);
-        hx = lerp(lerp(hx, 0.34 * s, u), 0.02 * s, v);
-        hy = lerp(lerp(hy, 1.72 * s, u), 1.12 * s, v);
-        hz = lerp(lerp(hz, -0.38 * s, u), 0.72 * s, v);
+      if (lu > 0 && k > 0) {
+        hx = lerp(hx, lerp(0.34, 0.02, lv) * s, lu);
+        hy = lerp(hy, lerp(1.72, 1.12, lv) * s, lu);
+        hz = lerp(hz, lerp(-0.38, 0.72, lv) * s, lu);
       }
       if (this.golpeA > 0 && k > 0) {
         const e = 1 - this.golpeA,
@@ -342,8 +346,11 @@ class Cuerpo {
         for (const i of [0, 1, 2, 11, 14]) {
           const p = j[i];
           w.cerca(p.x, p.z, 0.2, (c) => {
-            if (p.y < c.y0 || c.dos) return;
-            let nx, nz, d;
+            if (c.dos || c.baranda || (!c.inc && p.y < c.y0)) return;
+            let nx,
+              nz,
+              d,
+              y1 = c.y1;
             if (c.t === 'c') {
               const a = p.x - c.x,
                 e = p.z - c.z;
@@ -360,8 +367,12 @@ class Cuerpo {
                 ix = c.hx + 0.12 - Math.abs(lx),
                 iz = c.hz + 0.12 - Math.abs(lz);
               if (ix < 0 || iz < 0) return;
-              if (p.y > c.y1 - 0.3) {
-                if (p.y < c.y1 + 0.1) p.y = c.y1 + 0.1;
+              if (c.inc) {
+                y1 = tapa(c, lx, lz);
+                if (p.y < base(c, lz)) return;
+              }
+              if (p.y > y1 - 0.3) {
+                if (p.y < y1 + 0.1) p.y = y1 + 0.1;
                 return;
               }
               if (ix < iz) {
@@ -374,7 +385,7 @@ class Cuerpo {
                 d = iz;
               }
             }
-            if (p.y > c.y1) return;
+            if (p.y > y1) return;
             p.x += nx * d;
             p.z += nz * d;
           });

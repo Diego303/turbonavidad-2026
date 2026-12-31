@@ -70,7 +70,7 @@ Cada misión es una entrada de `MISION` en `misiones.js`; si pide un mapa a mano
 | C     | 6 Pan de jengibre, 12 Ventisca                 | Visión reducida: luz solo alrededor de Cardo y ruidos dibujados en pantalla | Una sola técnica para los dos |
 | D     | 5 La aduana, 7 El afinador                     | Dos formas de ganar; enemigo que hay que traer vivo con el gancho           | Estados nuevos de `Malo`      |
 | E     | 8 Quién habla, 10 Lo que se llevó, 14 La jaula | Escenarios a mano: torre, cámara del reloj y montaña                        | Nueva cuadrícula fija         |
-| F     | 13 El convoy                                   | Escenario que se mueve; saltar entre camiones con el gancho                 | Lo más caro: al final         |
+| F     | 13 El convoy                                   | Escenario que se mueve; pasar de camión en camión                           | Lo más caro: al final         |
 
 **Hecho cuando** ningún nivel se confunde con otro si te quitan el título.
 
@@ -114,7 +114,44 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] **5.** Pactos con Krampus en la tienda
 - [x] Repaso de fluidez de todo lo nuevo: va igual que antes en una etapa normal y algo mejor en una cargada
 
+**Repaso con lo que dijo quien la jugó.** Trece puntos, medidos contra `b59e059` con 16 partidas automáticas antes y después:
+
+- [x] Bastón más flojo y con su propio ritmo; brazo y disparo van a la vez
+- [x] Menos galletas y menos vida gratis; subir de nivel ya no cura; la hucha va por suerte
+- [x] Guardias que se enteran por cercanía y avisan al primer golpe, sin conos
+- [x] Remates con premio y racha, y su sección en el cuaderno
+- [x] Aviso al salir de la cúpula, flecha que ya no señala al revés, siluetas solo de los vivos y marcador con fondo
+- [x] El Tren: la patada le da una vez y los vagones no se atraviesan
+- [x] Repaso de textos de Riesgo
+- [ ] Volver a jugarla con personas
+
+### Un juego para todo el año
+
+- [x] Nombre nuevo, TurboLeche, sin perder lo guardado
+- [x] Ediciones por época: etiqueta con el año y plaza propia en el menú. De momento, Navidad y la normal
+- [x] Menú con cinco botones y un baúl para lo demás; ventanas que nunca se cortan
+- [x] A la torre y al convoy se sube andando, con rampas y pasarelas en vez de argollas
+- [ ] Más personajes además de Cardo, que se desbloquean en la historia
+- [ ] Más mapas
+- [ ] Más épocas, empezando por Halloween
+
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
+
+### Personajes y mapas
+
+Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
+
+**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje o un mapa nuevos y los flecos de Skup. Lo siguiente son esos flecos y el balance.
+
+- [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
+- [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
+- [x] Cardo: Chapuza en la Q, y el tiempo lento pasa a la X
+- [x] Skup, el sapo de los venenos
+- [x] Flecos de Skup: aros grandes pegados al suelo, rótulo del croac a un lado y zarpazo más visible
+- [x] Lord Chupón, el que vive de la sangre
+- [x] Tragaperras, el de las monedas
+- [x] Seis mapas para las etapas de Riesgo: tanques, castillo, Luna, ciudad, vaquería y playa
+- [ ] Balance de los cuatro, fichas en el cuaderno y repaso de documentos
 
 ## Fase 5. Lanzamiento
 

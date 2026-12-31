@@ -134,7 +134,7 @@ class Trozos {
       if (q.l <= 0) continue;
       q.l -= dt;
       if (!q.q) {
-        q.v.y -= 21 * dt;
+        q.v.y -= 21 * (w.peso ?? 1) * dt;
         q.p.addScaledVector(q.v, dt);
         q.r.premultiply(_q.setFromAxisAngle(q.w, q.g * dt));
         const y = w.h(q.p.x, q.p.z) + q.s[1] * 0.5;

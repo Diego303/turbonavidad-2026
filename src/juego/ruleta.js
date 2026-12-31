@@ -1,13 +1,16 @@
 /** La ruleta del modo historia: 10 segundos con una habilidad loca, 5 sin nada, y otra vez. */
-import { LOCURAS, ponLoc, quitaLoc, sobre } from './locuras.js';
+import { LOCURAS, TODAS, ponLoc, quitaLoc, sobre } from './locuras.js';
 import { S } from '../nucleo/audio.js';
 import { $, TI, baraja, clamp, pon, rng } from '../nucleo/util.js';
 import { tecla } from '../nucleo/entrada.js';
 
-const LOCAS = Object.keys(LOCURAS);
+const LOCAS = Object.keys(LOCURAS),
+  /** Las que pueden salir en Riesgo. */
+  LOCAS_RIE = Object.keys(TODAS);
 /** Ritmo, en segundos del mundo: el tiempo lento también alarga la habilidad, y es a propósito. */
 const RULETA = { activa: 10, pausa: 5, primera: 3, avisa: 1 };
 const ICO_LOCA = {
+  reloj: '<circle cx="20" cy="23" r="13" fill="#fffdf4"/><path d="M20 15v8l6 4M20 10V5M15 5h10" fill="none" stroke-width="3.2"/>',
   cerveza:
     '<path d="M9 13h16v21H9z" fill="#ffb52e"/><path d="M25 18h6v11h-6" fill="none"/><path d="M8 14q0-7 6-6 4-4 7 0 6-1 5 6z" fill="#fff"/>',
   libro:
@@ -86,4 +89,4 @@ class Ruleta {
   }
 }
 
-export { LOCAS, RULETA, Ruleta, icoLoca };
+export { LOCAS, LOCAS_RIE, RULETA, Ruleta, icoLoca };

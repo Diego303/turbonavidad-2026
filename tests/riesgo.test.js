@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
+import { conSemilla, acaba, alcanza, anda, cerca, junto, montaRiesgo, patea } from './ayuda.js';
 import { v3 } from '../src/nucleo/util.js';
 import { DIFICIL, RIE, defRiesgo, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { JEFES, TURNO } from '../src/actores/jefes.js';
-import { TEMAS } from '../src/mundo/mapaRiesgo.js';
+import { NEVADOS, TEMAS, temaDe } from '../src/mundo/mapaRiesgo.js';
 
 const DE = v3(1, 0, 0);
 
@@ -30,11 +30,16 @@ for (const sem of [1, 5, 77, 2026, 31337])
     }
   });
 
-test('misma semilla, misma etapa; cinco ambientes seguidos', () => {
+test('misma semilla, misma etapa; no se repite un sitio hasta verlos todos', () => {
   const pinta = (j) => JSON.stringify([j.plan, j.malos.map((m) => [m.tipo, m.b.p.x, m.b.p.z])]);
   assert.equal(pinta(montaRiesgo(2, 77)), pinta(montaRiesgo(2, 77)));
   assert.notEqual(pinta(montaRiesgo(2, 77)), pinta(montaRiesgo(2, 78)));
-  assert.equal(new Set([1, 2, 3, 4, 5].map((e) => montaRiesgo(e, 9).def.nom)).size, TEMAS.length);
+  for (const s of [9, 10, 11]) {
+    const l = TEMAS.map((_, i) => temaDe(s, i + 1));
+    assert.equal(new Set(l).size, TEMAS.length);
+    assert.equal(temaDe(s, 1), temaDe(s, TEMAS.length + 1));
+    assert.notEqual(NEVADOS.includes(l[0]), NEVADOS.includes(l[1]), 'se turnan');
+  }
 });
 
 test('la dificultad sigue la fórmula y no para', () => {
@@ -55,14 +60,18 @@ test('un golpe quita vida y tumba al que se queda sin ella; el bruto no tiene bl
   const j = montaRiesgo(1, 5),
     r = j.rie,
     p = j.jug.b.p,
-    m = r.nace('bruto', p.x + 3, p.z);
+    m = r.nace('bruto', p.x + 3, p.z),
+    pega = r.dano * RIE.golpe.baston;
   let n = 0;
   while (!m.ko && n++ < 30) {
+    /* solo el segundo es crítico: con la suerte de verdad, la prueba fallaba de vez en cuando */
+    r.ef.suerte = () => n === 2;
+    m.est = 'caza';
     const v = m.vida;
     m.cae(DE, 8, 3, 'baston', 1);
-    if (!m.ko) cerca(v - m.vida, r.dano * RIE.golpe.baston * (v - m.vida > r.dano * 2 ? 2 : 1));
+    if (!m.ko) cerca(v - m.vida, pega * (n === 2 ? 2 : 1));
   }
-  assert.ok(m.ko && n >= 3 && n <= Math.ceil(RIE.vMalo.bruto / (r.dano * RIE.golpe.baston)));
+  assert.ok(m.ko && n >= 3 && n <= Math.ceil(RIE.vMalo.bruto / pega));
   assert.equal(r.R.bajas, 1);
   assert.ok(r.oro >= RIE.oro.bruto && r.R.xp > 0);
 });
@@ -104,7 +113,7 @@ test('de casi lleno no se cae de un golpe, y la vida vuelve poco a poco', () => 
   cerca(r.vida - v, RIE.regen);
 });
 
-test('subir de nivel da vida, daño y cura', () => {
+test('subir de nivel da daño y sitio para más vida, pero no cura', () => {
   const j = montaRiesgo(1, 5),
     r = j.rie;
   r.vida = 50;
@@ -112,7 +121,7 @@ test('subir de nivel da vida, daño y cura', () => {
   assert.equal(r.R.nivel, 2);
   assert.equal(r.vidaM, RIE.vida + RIE.vidaNiv);
   cerca(r.dano, RIE.dano + RIE.danoNiv);
-  cerca(r.vida, 50 + RIE.vidaNiv + r.vidaM * 0.25);
+  assert.equal(r.vida, 50);
 });
 
 test('el director manda gente sin pasarse, siempre donde se puede llegar', () => {
@@ -200,7 +209,7 @@ test('etapa de tótems: tres cúpulas, luego el jefe, luego el trineo', () => {
     r.vida = 40;
     cargar(j, t, RIE.totem + 0.3, 3);
     assert.equal(t.car, 1);
-    assert.ok(r.vida > 40 + r.vidaM * 0.29, 'encender un tótem cura');
+    assert.ok(r.vida > 40 + r.vidaM * (RIE.curaTotem - 0.01), 'encender un tótem cura');
     assert.equal(j.obj[0].v, i === 2 ? 3 : i + 1);
   });
   assert.equal(r.fase, 'jefe');
@@ -229,12 +238,15 @@ test('cada jefe usa sus ataques, avisa antes y se mueve hacia Cardo; ninguno se 
     j.pupa = () => golpes++;
     /* el Muñeco solo come si está herido */
     if (k === 'muneco') r.jefes[0].vida *= 0.9;
-    anda(j, 40, () => {
-      for (const m of r.jefes) {
-        if (m.hace) ata.add(m.hace.k);
-        assert.ok((m.pesa || m.vuela) && Number.isFinite(m.b.p.x));
-      }
-    });
+    /* eligen ataque a suertes, y el pisotón solo de cerca: sin semilla, una de cada veinte veces a alguno no le tocaba */
+    conSemilla(5, () =>
+      anda(j, 40, () => {
+        for (const m of r.jefes) {
+          if (m.hace) ata.add(m.hace.k);
+          assert.ok((m.pesa || m.vuela) && Number.isFinite(m.b.p.x));
+        }
+      }),
+    );
     assert.deepEqual([...ata].sort(), [...JEFES[k].ata].sort(), k);
     assert.ok(golpes > 0, `${k} no acierta ni a uno quieto`);
     if (k !== 'tren') assert.ok(Math.hypot(r.jefes[0].b.p.x - j.jug.b.p.x, r.jefes[0].b.p.z - j.jug.b.p.z) < 26, `${k} se ha perdido`);
