@@ -65,6 +65,8 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **Geometría sin color de vértices sale negra.** Pásala por `pinta(geo, () => '#fff')` antes de meterla en una `Tanda`.
 - **Dos destinos de color.** La escena se dibuja en color + normales. Todo `ShaderMaterial` propio dentro de la escena debe declarar y escribir `gN`: si es transparente, empieza con `SIN_N` y acaba con `gN=vec4(0.);`. Si falta, WebGL falla o salen basuras.
 - **`pow` con base negativa da NaN** y el resplandor lo extiende en forma de anillo negro. `clamp` antes de `pow`.
+- **Una tira fina en el lote `luz` sale negra:** el contorno de tinta se la come. Lo blanco y plano pegado al suelo (la espuma de la playa) va con `MAT.nieve`, que no lleva contorno contra él.
+- **El pase satura lo que da al sol:** paja, arena y madera clara salen amarillas. Se eligen más grises de lo que se quieren ver.
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
 - **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
 - **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.

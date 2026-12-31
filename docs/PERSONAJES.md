@@ -90,7 +90,7 @@ Pedidos: campo de tanques de la Segunda Guerra Mundial, castillo en ruinas embru
 - [x] La Luna
 - [x] La ciudad
 - [x] La vaquería
-- [ ] La playa del naufragio
+- [x] La playa del naufragio
 
 ### Receta para un mapa nuevo
 

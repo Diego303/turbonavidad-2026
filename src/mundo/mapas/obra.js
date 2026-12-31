@@ -69,21 +69,22 @@ function cable(w, a, b, cae, col = '#1b1a20', r = 0.022, f) {
     p = q;
   }
 }
-/** Una lámina que se ve por los dos lados: platos, lonas, hojas. */
+/** Una lámina que se ve por los dos lados: platos, lonas, hojas, cascos. */
 function doble(g) {
   const a = g.index ? g.toNonIndexed() : g,
-    P = a.attributes.position.array,
-    n = P.length,
-    Q = new Float32Array(n * 2);
-  Q.set(P);
-  for (let i = 0; i < n; i += 9) for (let k = 0; k < 9; k++) Q[n + i + k] = P[i + ((2 - ((k / 3) | 0)) * 3 + (k % 3))];
-  const q = new T.BufferGeometry();
-  q.setAttribute('position', new T.BufferAttribute(Q, 3));
-  const N = a.attributes.normal.array,
-    M = new Float32Array(n * 2);
-  M.set(N);
-  for (let i = 0; i < n; i += 9) for (let k = 0; k < 9; k++) M[n + i + k] = -N[i + ((2 - ((k / 3) | 0)) * 3 + (k % 3))];
-  q.setAttribute('normal', new T.BufferAttribute(M, 3));
+    q = new T.BufferGeometry();
+  for (const k of ['position', 'normal', 'color']) {
+    const A = a.attributes[k]?.array;
+    if (!A) continue;
+    const n = A.length,
+      Q = new Float32Array(n * 2),
+      s = k === 'normal' ? -1 : 1;
+    Q.set(A);
+    /* la otra cara: los mismos vértices de cada triángulo, al revés */
+    for (let i = 0; i < n; i += 9)
+      for (let e = 0; e < 3; e++) for (let d = 0; d < 3; d++) Q[n + i + e * 3 + d] = s * A[i + (2 - e) * 3 + d];
+    q.setAttribute(k, new T.BufferAttribute(Q, 3));
+  }
   return q;
 }
 /** Lo que no deja pasar en el borde, sea cual sea la cerca que se vea. */

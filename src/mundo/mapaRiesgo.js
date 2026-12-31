@@ -10,6 +10,7 @@ import { CIL } from './geo.js';
 import { CASTILLO } from './mapas/castillo.js';
 import { CIUDAD } from './mapas/ciudad.js';
 import { LUNA } from './mapas/luna.js';
+import { PLAYA } from './mapas/playa.js';
 import { TANQUES } from './mapas/tanques.js';
 import { VAQUERIA } from './mapas/vaqueria.js';
 import { crateres } from './mapas/obra.js';
@@ -21,8 +22,9 @@ const BORDE = 53;
 /**
  * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página.
  * Un mapa de otro sitio puede traer, además: `celdas` (cómo se levanta cada una), `hito(w, r)`, `amb` (luz, suelo y partículas, `ponEstilo`),
- * `alto(n, x, z, k, b)` (el relieve: `k` sube del centro hacia fuera y `b`, pasado el borde), `mancha(n, x, z)` (dónde hay segundo suelo), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
- * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca` y `nevado` (si hay muñecos).
+ * `alto(n, x, z, k, b)` (el relieve: `k` sube del centro hacia fuera y `b`, pasado el borde), `mancha(n, x, z, hoyo)` (dónde hay segundo suelo; `hoyo.l`, los cráteres), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
+ * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca`, `nevado` (si hay muñecos)
+ * y `fuera` (cuántos árboles pasado el borde).
  */
 const NEVADOS = [
   { n: 'El pueblo', mez: ['casa', 'casa', 'casa', 'puestos', 'cajas', 'tiendas', 'bosque'], hito: 'arbol', tono: [1, 1, 1] },
@@ -36,7 +38,7 @@ const NEVADOS = [
   { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
   { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
 ];
-const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD, VAQUERIA];
+const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD, VAQUERIA, PLAYA];
 const TEMAS = [...NEVADOS, ...OTROS];
 /**
  * Dónde se juega cada etapa: se turnan los de nieve y los demás, cada grupo barajado con la semilla. No se repite ninguno hasta verlos todos.
@@ -90,7 +92,7 @@ function mapaRiesgo(J, d) {
   J.r = r;
   J.ag = [];
   J.torres = [];
-  w.suelo(190, tema.mancha && ((x, z) => tema.mancha(n, x, z)));
+  w.suelo(190, tema.mancha && ((x, z) => tema.mancha(n, x, z, hoyo)));
   const cel = [];
   for (let i = 0; i < 7; i++) for (let k = 0; k < 7; k++) cel.push({ x: (i - 3) * CELDA, z: (k - 3) * CELDA, i, k });
   const en = (i, k) => cel[i * 7 + k],
@@ -163,7 +165,7 @@ function mapaRiesgo(J, d) {
   }
   tema.remata?.(J, r, cel, cruces);
   w.claros.push([ini.x, ini.z, 5], [bal.x, bal.z, 9]);
-  w.bosque(150, (x, z) => Math.max(-x, -z) > BORDE + 1.8 || Math.max(x, z) > BORDE + 9);
+  w.bosque(tema.fuera ?? 150, (x, z) => Math.max(-x, -z) > BORDE + 1.8 || Math.max(x, z) > BORDE + 9);
   J.jug = new Jugador(J, ini.x, ini.z, Math.atan2(-ini.x, -ini.z));
   J.sal = { p: v3(bal.x, 0, bal.z), toca: () => false, abre() {} };
 

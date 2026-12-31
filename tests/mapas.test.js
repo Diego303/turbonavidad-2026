@@ -7,6 +7,7 @@ import { crea } from '../src/actores/especiales.js';
 import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
 import { BORDE, OTROS } from '../src/mundo/mapaRiesgo.js';
 import { COCHE } from '../src/mundo/mapas/ciudad.js';
+import { AGUA } from '../src/mundo/mapas/playa.js';
 import { VACA } from '../src/mundo/mapas/vaqueria.js';
 
 const DE = v3(1, 0, 0);
@@ -125,3 +126,20 @@ test('en la vaquería, a las vacas no se les hace nada: mugen y las oyen', () =>
     /* de frente no se atraviesan, y rodeándolas se pasa */
     assert.ok(!j.w.libre(v.p.x, v.p.z, 0.3));
   }));
+
+test('en la playa, la isla llega hasta la cerca y pasada la orilla no crece nada en el agua', () => {
+  for (const s of [3, 12, 77, 2026]) {
+    const w = montaRiesgo(1, s, 'media', { mapa: 'La playa del naufragio' }).w;
+    for (let u = -BORDE; u <= BORDE; u += 1.5)
+      for (const [x, z] of [
+        [u, -BORDE],
+        [u, BORDE],
+        [-BORDE, u],
+        [BORDE, u],
+      ])
+        assert.ok(w.h(x, z) > AGUA + 0.3, `semilla ${s}: el mar entra en ${x}, ${z}`);
+    assert.ok(w.h(75, 0) < AGUA + 0.05 && w.h(0, -75) < AGUA + 0.05, 'alrededor hay mar');
+    const fuera = w.arb.flat().filter(([x, , z]) => Math.max(Math.abs(x), Math.abs(z)) > BORDE + 1);
+    assert.ok(fuera.length < 12, 'solo las palmeras de los islotes');
+  }
+});
