@@ -411,6 +411,13 @@ const S = {
     rui(0.16, 0.3, 900, 'bandpass', 300, 0, 0.1, 2);
     ton(150, 0.22, 0.2, 'triangle', 90, 0, 0.1);
   },
+  /** Mugido. `v`: cuál de las tres vacas. */
+  muu(v = 0) {
+    const f = [124, 108, 140][v] || 124;
+    ton(f * 0.8, 0.95, 0.16, 'sawtooth', f, 0, 0.3);
+    ton(f * 1.6, 0.95, 0.05, 'triangle', f * 2, 0, 0.3);
+    rui(0.7, 0.05, 420, 'bandpass', 700, 0.05, 0.2, 3);
+  },
   /** Alarma de coche: dos notas que se turnan. */
   claxon(n) {
     for (const f of [n ? 466 : 392, n ? 587 : 494]) ton(f, 0.3, 0.05, 'square', 0, 0, 0.12);

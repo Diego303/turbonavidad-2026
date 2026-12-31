@@ -11,6 +11,7 @@ import { CASTILLO } from './mapas/castillo.js';
 import { CIUDAD } from './mapas/ciudad.js';
 import { LUNA } from './mapas/luna.js';
 import { TANQUES } from './mapas/tanques.js';
+import { VAQUERIA } from './mapas/vaqueria.js';
 import { crateres } from './mapas/obra.js';
 import { Jugador } from '../actores/jugador.js';
 import { crea } from '../actores/especiales.js';
@@ -35,7 +36,7 @@ const NEVADOS = [
   { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
   { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
 ];
-const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD];
+const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD, VAQUERIA];
 const TEMAS = [...NEVADOS, ...OTROS];
 /**
  * Dónde se juega cada etapa: se turnan los de nieve y los demás, cada grupo barajado con la semilla. No se repite ninguno hasta verlos todos.

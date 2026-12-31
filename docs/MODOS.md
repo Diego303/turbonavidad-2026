@@ -86,6 +86,7 @@ Todas las etapas tienen el mismo trazado: 7 × 7 celdas y un hito en el centro. 
 | El castillo embrujado | De noche: murallas a medio caer, lápidas, mausoleos, calabazas y fantasmas de adorno, que ni pegan ni reciben                   | El torreón, con el trono vacío           |
 | La Luna               | La base de una lechera: cúpulas, cristales, una cantera de queso y vacas a la deriva. Los caídos vuelan más lejos               | La Lechera, un cohete que es una botella |
 | La ciudad             | Calles, tiendas, terrazas, obras y coches aparcados. A un coche que recibe le salta la alarma 4 s y la oyen los guardias a 18 m | Una rotonda con la vaca de bronce        |
+| La vaquería           | De día y sin nieve: prados, graneros, silos, huerto y pacas. Las vacas mugen si les dan, y las oyen a 12 m; no se les hace nada | La cisterna de leche                     |
 
 Los sacos y el espino cortan el paso, pero se dispara por encima. Las reglas y los números son los mismos en todos: en la Luna solo cambia lo que tarda en caer quien sale volando.
 

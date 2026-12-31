@@ -7,6 +7,7 @@ import { crea } from '../src/actores/especiales.js';
 import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
 import { BORDE, OTROS } from '../src/mundo/mapaRiesgo.js';
 import { COCHE } from '../src/mundo/mapas/ciudad.js';
+import { VACA } from '../src/mundo/mapas/vaqueria.js';
 
 const DE = v3(1, 0, 0);
 
@@ -108,4 +109,19 @@ test('en la ciudad, un golpe hace saltar la alarma de un coche y acuden los que 
     assert.notEqual(l.est, 'caza');
     for (let i = 0; i < COCHE.dura * 120 + 2; i++) c.act(1 / 120);
     assert.notEqual(c.golpe(DE), false, 'al callarse, vuelve a valer');
+  }));
+
+test('en la vaquería, a las vacas no se les hace nada: mugen y las oyen', () =>
+  conSemilla(9, () => {
+    const j = montaRiesgo(1, 12, 'media', { mapa: 'La vaquería' }),
+      v = j.vivos[0],
+      m = crea(j, v.p.x + 6, v.p.z, 'tira'),
+      l = crea(j, v.p.x + (v.p.x > 0 ? -1 : 1) * (VACA.oye + 8), v.p.z, 'tira');
+    assert.ok(j.vivos.length >= 6, 'hay vacas');
+    assert.equal(v.golpe(DE), false);
+    assert.ok(v.viva);
+    assert.equal(m.est, 'caza');
+    assert.notEqual(l.est, 'caza');
+    /* de frente no se atraviesan, y rodeándolas se pasa */
+    assert.ok(!j.w.libre(v.p.x, v.p.z, 0.3));
   }));
