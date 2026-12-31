@@ -5,7 +5,7 @@ import { conSemilla, alcanza, anda, junto, montaRiesgo, palanca } from './ayuda.
 import { v3 } from '../src/nucleo/util.js';
 import { crea } from '../src/actores/especiales.js';
 import { ponLoc, quitaLoc, usaLoc } from '../src/juego/locuras.js';
-import { BORDE, OTROS } from '../src/mundo/mapaRiesgo.js';
+import { BORDE, OTROS, TEMAS } from '../src/mundo/mapaRiesgo.js';
 import { COCHE } from '../src/mundo/mapas/ciudad.js';
 import { AGUA } from '../src/mundo/mapas/playa.js';
 import { VACA } from '../src/mundo/mapas/vaqueria.js';
@@ -141,5 +141,37 @@ test('en la playa, la isla llega hasta la cerca y pasada la orilla no crece nada
     assert.ok(w.h(75, 0) < AGUA + 0.05 && w.h(0, -75) < AGUA + 0.05, 'alrededor hay mar');
     const fuera = w.arb.flat().filter(([x, , z]) => Math.max(Math.abs(x), Math.abs(z)) > BORDE + 1);
     assert.ok(fuera.length < 12, 'solo las palmeras de los islotes');
+  }
+});
+
+test('en ningún mapa hay huecos donde esconderse de los refuerzos', () => {
+  const P = 0.5,
+    N = 212,
+    h = (N * P) / 2;
+  for (const q of TEMAS) {
+    const { w, jug } = montaRiesgo(1, 12, 'media', { mapa: q.n }),
+      p = jug.b.p,
+      ya = new Uint8Array(N * N),
+      en = (x, z) => Math.floor((x + h) / P) * N + Math.floor((z + h) / P),
+      cola = [en(p.x, p.z)],
+      malos = [];
+    w.cg = null;
+    w.campo(p.x, p.z);
+    ya[cola[0]] = 1;
+    while (cola.length) {
+      const c = cola.pop(),
+        x = ((c / N) | 0) * P - h + P / 2,
+        z = (c % N) * P - h + P / 2;
+      if (w.dist(x, z) >= 65535) malos.push([x, z]);
+      for (const k of [c + N, c - N, c + 1, c - 1]) {
+        if (k < 0 || k >= N * N || ya[k]) continue;
+        ya[k] = 1;
+        if (w.libre(((k / N) | 0) * P - h + P / 2, (k % N) * P - h + P / 2, 0.38)) cola.push(k);
+      }
+    }
+    for (const [x, z] of malos) {
+      w.campo(x, z);
+      assert.ok(w.dist(p.x, p.z) < 65535, `${q.n}: nadie llega a ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
   }
 });

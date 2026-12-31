@@ -577,7 +577,47 @@ class Mundo {
   }
   campo(x, z) {
     if (!this.cg) this.rejilla();
-    this.mapa([[x, z]], this.cd);
+    const s = this.salida(x, z);
+    this.mapa(s ? [[x, z], s] : [[x, z]], this.cd);
+  }
+  /**
+   * Hay huecos donde cabe un cuerpo y la rejilla, que va a metros, da por cerrados: una marquesina, entre dos coches. Desde ahí no saldría
+   * ninguna ruta y dejarían de llegar refuerzos. Devuelve la primera casilla a campo abierto a la que se llega andando; nada, si no hace falta.
+   */
+  salida(x, z) {
+    const N = this.tam | 0,
+      h = N >> 1,
+      g = this.cg,
+      en = (a, b) => clamp(Math.floor(a + h), 1, N - 2) * N + clamp(Math.floor(b + h), 1, N - 2),
+      /* desde ahí se va lejos: si son cuatro casillas sueltas, no vale */
+      abierta = (c) => {
+        const l = g[c] ? [] : [c];
+        for (let i = 0; i < l.length && l.length < 90; i++)
+          for (const o of [1, -1, N, -N]) if (!g[l[i] + o] && !l.includes(l[i] + o)) l.push(l[i] + o);
+        return l.length >= 90;
+      },
+      s = en(x, z);
+    if ([0, 1, -1, N, -N].some((o) => abierta(s + o))) return null;
+    const P = 0.4,
+      L = 20,
+      M = 2 * L + 1,
+      ya = new Uint8Array(M * M),
+      q = [L * M + L];
+    ya[q[0]] = 1;
+    for (const c of q)
+      for (const o of [1, -1, M, -M]) {
+        const k = c + o,
+          a = (k / M) | 0,
+          b = k % M;
+        if (a < 1 || b < 1 || a > M - 2 || b > M - 2 || ya[k]) continue;
+        ya[k] = 1;
+        const X = x + (a - L) * P,
+          Z = z + (b - L) * P;
+        if (!this.libre(X, Z, 0.34)) continue;
+        if (abierta(en(X, Z))) return [X, Z];
+        q.push(k);
+      }
+    return null;
   }
   /** Distancia desde uno o varios puntos a todo el mapa. Sin `d`, en una tabla nueva. */
   mapa(ps, d) {
