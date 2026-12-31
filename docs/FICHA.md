@@ -15,7 +15,8 @@ Acción y sigilo en 3D con aspecto de tebeo. Un golpe para cada uno, tú incluid
 - 15 niveles en 4 actos, cada uno con su misión: defiende una casa, asalta un convoy, toma una torre rampa a rampa
 - 24 mejoras, parejas que se potencian y dos caminos para llegar a cada nivel
 - Ocho habilidades locas que van rotando: una conga, una estampida de renos, quitar la gravedad
-- Riesgo de Nieve: un modo aparte, con mapas grandes, diez jefes y 40 objetos que se acumulan
+- Riesgo de Nieve: un modo aparte, con diez jefes, 40 objetos que se acumulan y once mapas: un pueblo nevado, un castillo embrujado, la Luna
+- Cuatro personajes para ese modo: el duende, un sapo que envenena, un aristócrata a vapor que muerde y uno que pelea a monedazos
 - Un reto distinto cada día, el mismo para todos
 - Teclado y ratón, mando o móvil. Se juega en el navegador, sin instalar nada
 

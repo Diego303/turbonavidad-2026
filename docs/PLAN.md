@@ -131,8 +131,10 @@ Cinco tandas, un commit cada una. Cada tanda se mide contra `592c422` antes de c
 - [x] Ediciones por época: etiqueta con el año y plaza propia en el menú. De momento, Navidad y la normal
 - [x] Menú con cinco botones y un baúl para lo demás; ventanas que nunca se cortan
 - [x] A la torre y al convoy se sube andando, con rampas y pasarelas en vez de argollas
-- [ ] Más personajes además de Cardo, que se desbloquean en la historia
-- [ ] Más mapas
+- [x] Cuatro personajes para Riesgo de Nieve, abiertos desde el principio
+- [ ] Que se desbloqueen en la historia, y que se pueda jugar con ellos allí
+- [x] Seis mapas más para Riesgo de Nieve
+- [ ] Usar alguno de los mapas nuevos en la historia
 - [ ] Más épocas, empezando por Halloween
 
 Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco habilidades del laboratorio en Riesgo, imprenta, trapero, retos que desbloquean, guardar entre etapas, riesgo del día, ayudantes que se compran, etapas con sorpresa, la plaza (oleadas) y otro personaje.
@@ -141,7 +143,7 @@ Ideas apuntadas, sin fecha: altar de sangre, jefe que da a elegir, las cinco hab
 
 Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su Q. Lo demás (finta, X y objetos) es de todos.
 
-**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje o un mapa nuevos y los flecos de Skup. Lo siguiente son esos flecos y el balance.
+**Por dónde seguir:** [`PERSONAJES.md`](PERSONAJES.md) tiene el diseño completo de lo que falta, la receta para un personaje o un mapa nuevos y los flecos de Skup. Está todo menos probarlo con mando y en un móvil de verdad.
 
 - [x] Base: datos en `personajes.js`, reglas en `heroes/`, cuerpo en `trajes-heroes.js`
 - [x] Elegir historia en el Modo historia y personaje en Riesgo de Nieve
@@ -151,7 +153,8 @@ Cada personaje de Riesgo de Nieve tiene su disparo, su golpe de cerca, su E y su
 - [x] Lord Chupón, el que vive de la sangre
 - [x] Tragaperras, el de las monedas
 - [x] Seis mapas para las etapas de Riesgo: tanques, castillo, Luna, ciudad, vaquería y playa
-- [ ] Balance de los cuatro, fichas en el cuaderno y repaso de documentos
+- [x] Balance de los cuatro con un jugador automático, fichas en el cuaderno y repaso de documentos
+- [ ] Probar los personajes nuevos con mando y en un móvil de verdad
 
 ## Fase 5. Lanzamiento
 
