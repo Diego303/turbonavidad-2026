@@ -873,7 +873,7 @@ class Riesgo {
       return;
     }
     const p = v3(m.b.p.x + rnd(-0.5, 0.5), m.b.p.y + 1.9 * m.c.esc + rnd(0.5), m.b.p.z);
-    if ((l[cl] = this.J.flota(cifra(d), () => p, 0.55, 'nu ' + cl))) l[cl].d = d;
+    if ((l[cl] = this.J.flota(cifra(d), () => p, 0.55, 'nu ' + cl))) Object.assign(l[cl], { d, ap: 84 });
   }
   baja(m) {
     const J = this.J,

@@ -1479,9 +1479,9 @@ body:not(.riesgo) #hX,
 #gran {
   position: absolute;
   left: 50%;
-  top: 24%;
+  top: 15%;
   transform: translate(-50%, -50%);
-  font-size: clamp(38px, 7vw, 92px);
+  font-size: clamp(32px, 4.4vw, 60px);
   line-height: 0.95;
   opacity: 0;
   text-align: center;
@@ -2501,4 +2501,31 @@ h2 .oca {
       opacity: 0;
     }
   }
+}
+
+/* nada del marcador va suelto sobre el dibujo: cada cosa, en su cartela */
+[data-estilo='comic'] #pau {
+  background: var(--fondo);
+  border: var(--borde);
+}
+[data-estilo='comic'] #pau::before {
+  inset: 10px 12px;
+}
+[data-estilo='comic'] #gui span {
+  padding: 2px 7px 1px;
+  background: var(--fondo);
+  border: 2px solid #14101f;
+  font-size: 15px;
+  line-height: 1.15;
+  text-shadow: none;
+}
+[data-estilo='comic'] #gui i {
+  filter: drop-shadow(0 0 0 #14101f) drop-shadow(1.5px 1.5px 0 #14101f) drop-shadow(-1.5px -1px 0 #14101f);
+}
+[data-estilo='comic'] #hQ {
+  width: fit-content;
+  padding: 7px 14px 8px;
+  background: var(--fondo);
+  border: var(--borde);
+  text-shadow: none;
 }

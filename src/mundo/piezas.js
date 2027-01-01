@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { manta, suerte, tejado } from './acabado.js';
 import { CAJA, CAPS, CIL, ESF, Lote, M4 } from './geo.js';
-import { TAU, TI, ang, hayDOM, hyp, lerp, pick2, rnd, v3 } from '../nucleo/util.js';
+import { TAU, TI, ang, clamp, hayDOM, hyp, lerp, pick2, rnd, rng, v3 } from '../nucleo/util.js';
 import { MAT, brilla } from './materiales.js';
 import { S, ton } from '../nucleo/audio.js';
 import { _a } from '../actores/rig.js';
@@ -510,25 +510,51 @@ function arbolon(w, x, z) {
       }
     }
   }
+  /* la nieve que han cargado las ramas, piso a piso: cuelga en picos, como la de los pinos */
+  const q0 = suerte(x, z),
+    gira = q0() * TAU,
+    sn = new T.Color(0.8, 0.87, 0.98),
+    hoja = tr.length;
+  for (let i = 1; i < 16; i += 2) {
+    const f = i / 15,
+      R0 = lerp(4, 0.45, Math.pow(f, 0.85)),
+      Y = y + 1.1 + f * (alto - 1.6) + 0.07,
+      n = Math.round(lerp(46, 16, f)),
+      va = (k) => Math.sin((k / n) * TAU * 2 + gira + i * 1.9) + 0.6 * Math.sin((k / n) * TAU * 5 + i * 2.7 + gira) - 0.25,
+      P = (k, t) => {
+        const a = (k / n) * TAU + i,
+          q = R0 * (0.8 + 0.28 * t);
+        return [x + Math.cos(a) * q, Y + 0.84 - 1.26 * t, z + Math.sin(a) * q];
+      };
+    for (let k = 0; k < n; k++) {
+      const u = va(k + 0.5);
+      if (u < 0) continue;
+      const l = Math.min(0.96, 0.44 + u * 0.38),
+        a = clamp(va(k) * 3, 0, 1) * l * 0.74,
+        b = clamp(va(k + 1) * 3, 0, 1) * l * 0.74;
+      for (const t of [
+        [P(k, 0), P(k + 1, 0), P(k, a)],
+        [P(k, a), P(k + 1, 0), P(k + 1, b)],
+        [P(k, a), P(k + 1, b), P(k + 0.5, l + q0() * 0.1)],
+      ]) {
+        for (const p of t) tr.push(...p);
+        for (let m = 0; m < 3; m++) cl.push(sn.r, sn.g, sn.b);
+      }
+    }
+  }
   {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(tr, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
     g.computeVertexNormals();
+    /* la nieve mira arriba y hacia fuera, toda a una: con la normal de cada pico salía a cuadros */
+    for (let i = hoja, N = g.attributes.normal.array; i < tr.length; i += 3) {
+      const a = tr[i] - x,
+        c = tr[i + 2] - z,
+        l = hyp(a, c) * 1.3;
+      ((N[i] = a / l), (N[i + 1] = 0.64), (N[i + 2] = c / l));
+    }
     w.lo.tela.add(g, M4());
-  }
-  /* la nieve que han cargado las ramas, por pisos */
-  const q0 = suerte(x, z);
-  for (let i = 0; i < 34; i++) {
-    const f = q0() ** 1.4 * 0.9,
-      a = i * 2.39996,
-      R0 = lerp(3.55, 0.4, Math.pow(f, 0.85)),
-      s = lerp(0.62, 0.28, f) * (0.7 + q0() * 0.6);
-    w.lo.manto.add(
-      ESF(0.5, 8, 6),
-      M4(x + Math.cos(a) * R0, y + 1.5 + f * (alto - 1.6), z + Math.sin(a) * R0, -a, 0, -0.75, s * 1.5, s * 0.34, s * 2.1),
-      '#000',
-    );
   }
   pieza(w, 'madera', CIL(0.42, 0.55, 2.4, 10), x, y + 0.9, z, 0, '#3a2618');
   for (let i = 0; i < 150; i++) {
@@ -879,26 +905,48 @@ function petardos(J, x, z) {
   J.sueltos.push(b);
   return b;
 }
+/**
+ * Un cajón de un metro: tablas sueltas con rendijas sobre un hueco oscuro, cantoneras que sobresalen y una manta encima. `i` cambia el aspa,
+ * qué tabla falta y cómo cae la manta; la silueta es siempre la misma, que es donde choca.
+ */
+function formaCajon([tabla, marco, encima, aspa], i) {
+  const r = rng(31 + i * 17),
+    L = new Lote().add(CAJA(0.86, 0.9, 0.86, 0.01), M4(0, 0.49, 0), '#1d1420'),
+    tono = new T.Color(),
+    col = (c) =>
+      tono
+        .set(c)
+        .multiplyScalar(0.84 + r() * 0.34)
+        .clone();
+  for (let c = 0; c < 4; c++) {
+    const g = (c * Math.PI) / 2,
+      en = (u, h, d, o) => M4(Math.cos(g) * u + Math.sin(g) * d, h, -Math.sin(g) * u + Math.cos(g) * d, g, 0, o);
+    for (let j = 0; j < 4; j++) {
+      if (i === 1 && c === 1 && j === 2) continue;
+      L.add(CAJA(0.9 + r() * 0.05, 0.195, 0.05, 0.012), en((r() - 0.5) * 0.02, 0.17 + j * 0.218, 0.445, (r() - 0.5) * 0.03), col(tabla));
+    }
+    for (const q of [-1, 1]) L.add(CAJA(0.13, 0.98 + r() * 0.05, 0.05, 0.012), en(q * 0.42, 0.5, 0.49, (r() - 0.5) * 0.025), col(marco));
+    if (i !== 2) L.add(CAJA(1.02, 0.1, 0.04, 0.012), en(0, 0.5, 0.485, (c % 2 ? -1 : 1) * 0.74), col(aspa));
+    else L.add(CAJA(0.8, 0.13, 0.04, 0.012), en(0, 0.5, 0.487, (r() - 0.5) * 0.06), col(aspa));
+    for (const q of [-1, 1]) for (const h of [0.12, 0.88]) L.add(CAJA(0.035, 0.035, 0.02, 0.01), en(q * 0.42, h, 0.518, 0), '#2a2430');
+  }
+  for (let j = 0; j < 5; j++)
+    L.add(CAJA(0.17, 0.05, 1 + r() * 0.04, 0.012), M4(-0.4 + j * 0.2, 0.975, (r() - 0.5) * 0.03, (r() - 0.5) * 0.03), col(tabla));
+  return L.add(manta(1.06 - i * 0.05, 1.04, 0.13, 11 + i * 5), M4(0, 0.985, 0, i * 1.57), encima).geo();
+}
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
     y = w.piso(x, z) + y0,
     t = w.amb?.cajon || CAJON;
-  if (!_gc.has(t)) {
-    const L = new Lote();
-    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), t[0]);
-    for (const k of [-1, 1]) {
-      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), t[1]);
-      for (const q of [-1, 1]) {
-        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), t[1]);
-      }
-      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), t[3]);
-      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), t[3]);
-    }
-    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), t[2]);
-    _gc.set(t, L.geo());
-  }
-  const m = new T.Mesh(_gc.get(t), MAT.madera);
+  /* tres distintos por mapa: cuál toca lo dice el sitio, sin gastar azar del nivel */
+  const k = (suerte(x, z, 7)() * 3) | 0;
+  if (!_gc.has(t))
+    _gc.set(
+      t,
+      [0, 1, 2].map((i) => formaCajon(t, i)),
+    );
+  const m = new T.Mesh(_gc.get(t)[k], MAT.madera);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;
   m.scale.setScalar(s);

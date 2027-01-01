@@ -151,14 +151,27 @@ float nl=dot(n,solW),so=nl>-.02?sombra(vW+n*.05):0.,lit=smoothstep(-.01,.05,nl)*
 float q=step(.5,d.r),b=smoothstep(.50,.47,nl);vec3 S=mix(sue[0],sue[3],q),M=mix(sue[1],sue[4],q),A=mix(sue[2],sue[5],q),c=mix(S,mix(mix(M,A,smoothstep(.77,.80,nl)),S,.38*b),lit);d=M;
 trama=max(trama*.6,.5*smoothstep(.66,.48,nl)*(1.-b)*lit);
 #else
-vec3 c=mix(d*somT+rebT*(.6-.4*n.y),d,lit);c=mix(c,min(d*luzT+.03,vec3(1.)),smoothstep(.70,.74,nl)*so);
+#ifdef FIGURA
+/* cada color oscurece dentro de su familia: la piel sigue siendo piel. De azul solo se tiñe lo blanco y lo gris, y lo negro apenas rebota */
+float va=max(d.r,max(d.g,d.b)),fa=smoothstep(.12,.5,(va-min(d.r,min(d.g,d.b)))/(va+.001));
+vec3 os=d*mix(somT,vec3(dot(somT,vec3(.34,.5,.16)))*vec3(1.1,.98,1.02),.85*fa);os=mix(vec3(dot(os,vec3(.3,.55,.15))),os,1.+.22*fa);
+vec3 c=mix(os+rebT*(.6-.4*n.y)*(.2+.8*va)*(1.-.75*fa),d,lit);
+#else
+vec3 c=mix(d*somT+rebT*(.6-.4*n.y),d,lit);
+#endif
+c=mix(c,min(d*luzT+.03,vec3(1.)),smoothstep(.70,.74,nl)*so);
 c=mix(c,d*.55+.5,smoothstep(.955,.965,dot(n,medio))*so*me);
 #endif
 if(lzN>0){vec3 lo=focos(vW,n);float L=max(lo.r,max(lo.g,lo.b));if(L>.1){vec3 q=lo/L;
 #ifdef MANTO
 c=mix(c,mix(c,d,.7)*vec3(1.05,.95,.80)*mix(vec3(1.),q,.16),smoothstep(.22,.26,L));
 #else
-c=mix(c,d*mix(vec3(.82),q,.6)*1.12+q*.05,smoothstep(.10,.15,L)*(1.-.75*lit));c=mix(c,min(d*mix(vec3(1.),q,.45)*1.2+q*.035,vec3(1.)),smoothstep(.5,.56,L)*.75);
+#ifdef FIGURA
+/* en un cuerpo la farola solo saca de la sombra: de color, ni gota, que a parches no se sabía de qué color es nada */
+c=mix(c,d*mix(vec3(1.),q,.12),smoothstep(.35,.42,L)*(1.-lit)*.7);
+#else
+/* lo blanco sigue blanco: con la farola entera, la nieve salía beis */q=mix(q,vec3(1.),.7*smoothstep(.45,.75,min(d.r,min(d.g,d.b))));c=mix(c,d*mix(vec3(.9),q,.35)*1.06+q*.04,smoothstep(.10,.15,L)*(1.-.75*lit));c=mix(c,min(d*mix(vec3(1.),q,.45)*1.2+q*.035,vec3(1.)),smoothstep(.5,.56,L)*.75);
+#endif
 #endif
 }}
 vec2 v=(viewMatrix*vec4(n,0.)).xy;
@@ -244,7 +257,9 @@ const siluM = new T.ShaderMaterial({
   vertexShader:
     GLSL_TELA +
     'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));gl_Position=projectionMatrix*v;v.z+=1.5;vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
-  fragmentShader: 'layout(location=1) out highp vec4 gN;uniform vec3 c;uniform float k;void main(){gl_FragColor=vec4(c,k);gN=vec4(0.);}',
+  /* rayado en diagonal: se sabe quién hay y dónde, sin tapar del todo lo que tiene delante */
+  fragmentShader:
+    'layout(location=1) out highp vec4 gN;uniform vec3 c;uniform float k;void main(){vec2 p=gl_FragCoord.xy;gl_FragColor=vec4(c,k*mix(.3,1.,step(.52,fract((p.x+p.y)/9.))));gN=vec4(0.);}',
 });
 /** Material básico que brilla (ojos, brasas, bombillas). */
 const brilla = (c, e = {}) => conId(new T.MeshBasicMaterial({ color: c, toneMapped: false, ...e }), ID.luz);
@@ -343,9 +358,9 @@ u=mix(1.+max(q.x*(1.-.5*su),cl*.8),.8,q.y);u=mix(mix(mix(u,.45,pi),2.,smoothstep
 u=mix(.10*q.x+.07*cl,u,so);vec3 c=(mix(S,M,min(u,1.))+(A-M)*max(u-1.,0.))*mix(1.-.13*pi-.16*hs,1.,so);
 c=mix(c,S*(.62+.22*so),tz*(1.-pi)*.7);
 float L=max(vF.r,max(vF.g,vF.b)),trama=(.16+.36*q.y)*smoothstep(.05,.5,r.y)*so;
-if(L>.09){vec3 q=vF/L;L+=(r.w-.5)*.07+(r.x-.5)*.03;float lw=fwidth(L)+.002,f1=smoothstep(.26-lw,.26+lw,L),f2=smoothstep(.80-lw,.80+lw,L);
+if(L>.09){vec3 q=vF/L;L+=(r.w-.5)*.07+(r.x-.5)*.03;float lw=fwidth(L)+.002,f1=smoothstep(.46-lw,.46+lw,L),f2=smoothstep(1.05-lw,1.05+lw,L);
 /* la luz de una farola aclara y templa; no pinta el suelo de naranja */
-vec3 k=vec3(1.05,.985,.83)*mix(vec3(1.),q,.16);c=mix(c,mix(mix(c,A,.66)*vec3(.98,.87,.78),mix(c,A,.7),so)*k,f1);c=mix(c,min(mix(c,A,.8)*k,vec3(1.)),f2);trama+=.45*smoothstep(.10,.25,L)*(1.-f1);}
+vec3 k=mix(vec3(1.),q,.1);float de=mix(1.,.3,so);c=mix(c,mix(c,A,.72)*k*vec3(1.02,1.,.94),f1*de);c=mix(c,min(A*k*1.03,vec3(1.)),f2*de);trama=mix(trama,.5*smoothstep(.16,.44,L),(1.-f1)*smoothstep(.16,.2,L)*(1.-so));}
 gl_FragColor=vec4(lejos(c),1.);gN=vec4(vV,trama,uId-.08*ma);}`,
   });
 /** Huellas: cada pisada se estampa en una textura que lee el suelo. */

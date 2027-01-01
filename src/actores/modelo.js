@@ -227,6 +227,32 @@ const sobre = (s, y, a, k = 1.04) => {
     q = (n) => (s[i][n] || 0) + ((s[i + 1][n] || 0) - (s[i][n] || 0)) * t;
   return [q(3) + Math.sin(a) * q(1) * k, y, q(4) + Math.cos(a) * q(2) * k];
 };
+/** Mancha de pelaje pegada a un cuerpo por secciones, con el borde a mano alzada. `a`, `y`: dónde; `R`: cuánto mide; `r`: su azar. */
+function mancha(s, a, y, R, r, k = 1.03) {
+  const n = 11,
+    p = [sobre(s, y, a, k)],
+    N = [[Math.sin(a), 0, Math.cos(a)]],
+    ix = [],
+    o = sobre(s, y, a, 1),
+    ancho = Math.max(0.05, Math.sqrt((o[0] - (s[0][3] || 0)) ** 2 + (o[2] - (s[0][4] || 0)) ** 2)),
+    b = Array.from({ length: n }, (_, i) => 0.78 + r() * 0.34 + (i % 3 ? 0 : 0.12));
+  for (const q of [0.5, 1])
+    for (let i = 0; i < n; i++) {
+      const g = (i / n) * TAU,
+        A = a + (Math.cos(g) * R * b[i] * q) / ancho;
+      p.push(sobre(s, y + Math.sin(g) * R * b[i] * q * 1.15, A, k));
+      N.push([Math.sin(A), 0, Math.cos(A)]);
+    }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    ix.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p.flat(), 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(N.flat(), 3));
+  g.setIndex(ix);
+  return g;
+}
 /** Cuerno: oscuro en la raíz y claro en la punta. `anillos`: cuántos lleva, como los de carnero. */
 const cuerno = (pts, r, n = 10, base = '#8d7648', punta = '#efe3bd', anillos = 0) => {
   const g = tubo(pts, anillos ? (t) => curva(r, t) * (1 + (t < 0.8 ? 0.09 * Math.cos(t * anillos * TAU) : 0)) : r, 0, n, 8),
@@ -244,4 +270,4 @@ const cuerno = (pts, r, n = 10, base = '#8d7648', punta = '#efe3bd', anillos = 0
   return [g];
 };
 
-export { bolsa, cinta, cinturon, cuerno, jirones, junta, masa, par, pelo, pinta, remaches, rosco, sobre, suelda, tubo };
+export { bolsa, cinta, cinturon, cuerno, jirones, junta, mancha, masa, par, pelo, pinta, remaches, rosco, sobre, suelda, tubo };

@@ -442,8 +442,14 @@ class Partida {
     if (!cl) this.tono = 0.13;
     const q = p.clone();
     q.y += cl ? 1.2 : 2;
-    this.flota('', () => q, cl ? 0.4 : 0.55, 'ono ' + cl);
-    const e = this.flo.at(-1).e;
+    /* como mucho una grande y dos más: en mitad de una pelea tapaban a quien pega */
+    const l = this.flo.filter((f) => f.ono && !f.x),
+      so = cl === 'g' ? l.filter((f) => f.ono === 'g') : l.slice(0, -2);
+    for (const f of so) f.t = 0;
+    const f = this.flota('', () => q, cl ? 0.4 : 0.55, 'ono ' + cl),
+      e = f.e;
+    f.ono = cl || 'm';
+    f.ap = { g: 215, p: 105 }[cl] || 140;
     e.innerHTML = `<b style="--r:${rnd(-14, 14).toFixed(0)}deg"><span>${s}</span></b>`;
   }
   /** Fogonazo de líneas en el punto del golpe. */
@@ -884,20 +890,21 @@ class Partida {
         0.22,
       );
     }
-    for (let i = 0; i < 30; i++)
+    /* primero la bola de fuego y detrás el humo, que dura algo más. Ni muchas ni negras: dentro hay gente peleando */
+    for (let i = 0; i < 18; i++)
       this.hu.pon(
         p.x + rnd(-1, 1),
         p.y + rnd(1),
         p.z + rnd(-1, 1),
         rnd(-5, 5),
-        rnd(1, 7),
+        rnd(1, i % 3 ? 6 : 8),
         rnd(-5, 5),
-        rnd(0.8, 1.9),
-        rnd(0.8, 2),
-        i % 3 ? [0.09, 0.085, 0.1] : G.polvo || [0.4, 0.46, 0.6],
-        0.6,
+        i % 3 ? rnd(0.7, 1.3) : rnd(0.28, 0.5),
+        rnd(0.9, 1.9),
+        [[1, 0.6, 0.1], [0.3, 0.27, 0.36], G.polvo || [0.9, 0.9, 1]][i % 3],
+        1,
         0.4,
-        1.5,
+        0.9,
         0.1,
       );
     this.w.ras.pon(p.x, p.z, r * 1.1, r * 1.1, 0, 1);
@@ -1149,12 +1156,12 @@ class Partida {
           rnd(0.2, 0.7),
           rnd(0.8, 1.5),
           rnd(-0.2, 0.3),
-          rnd(2.5, 4),
-          rnd(0.6, 1),
-          G.humo || [0.16, 0.17, 0.22],
-          0.3,
+          rnd(1.8, 2.8),
+          rnd(0.42, 0.66),
+          G.humo || [0.8, 0.8, 0.9],
+          1,
           -0.05,
-          3,
+          1.1,
           0.7,
         );
     if (this.vivo && !this.fin) {
@@ -1590,7 +1597,7 @@ class Partida {
     }
     j.c.rag ? j.c.verlet(this.w, d) : j.pose(d, (1 - al) * H);
     const e = dt * this.ts;
-    this.hu.act(e, this.w);
+    this.hu.act(e, this.w, j.c.p);
     this.lz.act(e, this.w);
     this.tr.act(e, this.w);
     this.go.act(e);
@@ -1608,6 +1615,10 @@ class Partida {
     MUS.k = this.fin === 'mal' ? 0.45 : 1 - 0.45 * FX.lento;
     MUS.vivo = this.vivo;
     if (A.vie) A.vie.gain.setTargetAtTime(A.mudo ? 0 : 0.045, A.ctx.currentTime, 0.2);
+    _b.set(j.c.p.x, j.c.p.y + 0.9, j.c.p.z).project(cam);
+    const cx = ((_b.x + 1) / 2) * innerWidth,
+      cy = ((1 - _b.y) / 2) * innerHeight,
+      lado = innerHeight / 1080;
     for (const f of this.flo) {
       f.t -= dt;
       const p = f.f();
@@ -1622,7 +1633,20 @@ class Partida {
         f.e.style.opacity = 0;
         continue;
       }
-      f.e.style.transform = `translate(${(((_b.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - _b.y) / 2) * innerHeight - (1 - f.t / f.m) * 26).toFixed(1)}px) translate(-50%,-50%)`;
+      let x = ((_b.x + 1) / 2) * innerWidth,
+        y = ((1 - _b.y) / 2) * innerHeight - (1 - f.t / f.m) * 26;
+      /* alrededor de Cardo no se escribe: lo que caiga ahí se aparta hacia fuera, y si le sale de dentro, hacia arriba */
+      if (f.ap) {
+        const a = x - cx,
+          b = (y - cy) * 1.25,
+          l = hyp(a, b),
+          R = f.ap * lado;
+        if (l < R) {
+          if (l < R * 0.3) y = cy - R / 1.25;
+          else ((x = cx + (a / l) * R), (y = cy + ((b / l) * R) / 1.25));
+        }
+      }
+      f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
       f.e.style.opacity = Math.min(1, f.t * 4);
     }
     this.flo = this.flo.filter((f) => !f.x);
@@ -2080,7 +2104,7 @@ class Partida {
       }
     }
     t.f();
-    this.hu.act(dt, this.w);
+    this.hu.act(dt, this.w, this.jug.c.p);
     this.lz.act(dt, this.w);
     this.tr.act(dt, this.w);
     this.go.act(dt);

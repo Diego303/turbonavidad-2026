@@ -1,6 +1,6 @@
 /**
  * Partículas (humo, nieve levantada, chispas) y trozos con rebote. El humo y el polvo son nubes de tebeo: borde de bultos, dos tonos y, al
- * irse, se deshacen en puntos de trama. El contorno se lo pone el pase, que las toma por luz.
+ * irse, se quedan en media luna. El contorno se lo pone el pase, que las toma por luz.
  */
 import * as T from 'three';
 import { MAT, brilla } from '../mundo/materiales.js';
@@ -8,8 +8,10 @@ import { SIN_N, cam, render } from '../nucleo/render.js';
 import { Tanda, _m, _q, _x, pinta } from './rig.js';
 import { TURNOS, Turnos, sube } from './turnos.js';
 import { CAJA } from '../mundo/geo.js';
-import { TAU, rnd, v3 } from '../nucleo/util.js';
+import { TAU, clamp, hyp, rnd, v3 } from '../nucleo/util.js';
 
+const _mi = v3(),
+  _v = v3();
 class Motas {
   constructor(w, n, luz) {
     this.N = n;
@@ -39,13 +41,13 @@ class Motas {
           /* destello de cuatro puntas, sin halo */
           'varying vec4 k;varying float g;void main(){vec2 q=abs(gl_PointCoord-.5)*2.;float d=pow(q.x,.62)+pow(q.y,.62),w=1.6/g;float a=smoothstep(1.+w,1.-w,d);gl_FragColor=vec4(k.rgb*(.55+.45*step(d,.72)),a*min(1.,k.a*1.4));gN=vec4(0.);}'
         : SIN_N +
+          /* se va vaciando por un lado hasta quedar en una media luna: entera o a medias, siempre lleva su tinta */
           `varying vec4 k;varying float g;uniform float esc;
-void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),al=min(1.,fract(k.a)*1.35),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
-if(d>b)discard;
-vec2 h=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(5.*esc);if(al<.97&&length(fract(h)-.5)>al*.78)discard;
-vec3 c=pow(clamp(k.rgb,0.,1.)*.9+vec3(.055,.045,.08),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s);
+void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),al=fract(k.a),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
+if(d>b||length(q-vec2(cos(s*1.7),sin(s*1.7)*.6-.35)*.62)<(1.-al)*1.5-.06)discard;
+vec3 c=pow(clamp(k.rgb,0.,1.)*.84+vec3(.13,.115,.16),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s);
 c=l<-.12?c*vec3(.66,.72,.88):l>.46?min(c*1.14+.05,vec3(1.)):c;
-gl_FragColor=vec4(pow(c,vec3(1.25))*2.38,1.);gN=g>9.*esc?vec4(.5,.5,0.,1.):vec4(.5,.5,0.,0.);}`,
+bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5,0.,en?1.:0.);}`,
     });
     this.o = new T.Points(l[0].g, m);
     this.tu = new Turnos(this.o, l);
@@ -71,12 +73,14 @@ gl_FragColor=vec4(pow(c,vec3(1.25))*2.38,1.);gN=g>9.*esc?vec4(.5,.5,0.,1.):vec4(
     q.cr = cr;
     q.fr = fr;
   }
-  act(dt, w) {
+  /** `yo`: dónde está Cardo. El humo que quedaría entre él y la cámara se encoge: a él se le ve siempre. */
+  act(dt, w, yo) {
     this.u.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
     this.u.esc.value = Math.max(1, render.alto / 900);
     const l = this.b,
       t = this.tu;
     let n = 0;
+    if (yo) cam.getWorldDirection(_mi).negate();
     for (const q of this.d) {
       if (q.l <= 0) continue;
       q.l -= dt;
@@ -98,15 +102,24 @@ gl_FragColor=vec4(pow(c,vec3(1.25))*2.38,1.);gN=g>9.*esc?vec4(.5,.5,0.,1.):vec4(
         }
       }
       const e = Math.max(0, q.l / q.m);
+      let k = 1;
+      if (yo) {
+        const a = q.x - yo.x,
+          b = q.y - yo.y - 0.9,
+          c = q.z - yo.z,
+          t = a * _mi.x + b * _mi.y + c * _mi.z;
+        if (t > -1.5) k = clamp((hyp(a - t * _mi.x, b - t * _mi.y, c - t * _mi.z) - 0.5) / 1.3, 0, 1);
+      }
       l[n++] = q.x;
       l[n++] = q.y;
       l[n++] = q.z;
-      l[n++] = q.s * (1 + q.cr * (1 - e));
+      /* lo tenue es más pequeño, no más transparente */
+      l[n++] = q.s * (1 + q.cr * (1 - e)) * (this.luz ? 1 : k * (0.5 + 0.5 * Math.min(1, q.a * 1.3)));
       l[n++] = q.r;
       l[n++] = q.gg;
       l[n++] = q.b;
       /* la parte entera dice qué forma tiene la nube */
-      l[n++] = Math.min(0.999, q.a * Math.min(1, e * 2)) + q.k;
+      l[n++] = Math.min(0.999, (this.luz ? q.a : 1) * Math.min(1, e * 2)) + q.k;
     }
     this.o.visible = n > 0;
     if (!n) return;
@@ -267,6 +280,5 @@ class Golpes {
     this.a.f();
   }
 }
-const _v = v3();
 
 export { Golpes, Motas, Trozos };

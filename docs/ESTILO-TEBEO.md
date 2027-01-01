@@ -116,7 +116,7 @@ Tres tonos con corte limpio: sombra, medio y luz. **Los pone cada material**, no
 - **El sol viene de delante y de la izquierda.** Lo que se ve tiene que estar iluminado: con el sol detrás, todo queda a la sombra y el mapa se vuelve azul. Las sombras se van hacia el fondo a la derecha, largas y duras.
 - **Los personajes llevan un filo de luz** por el lado del sol y otro azulado por el contrario. Los despega del fondo.
 - **Donde dos cosas se tocan, la sombra se cierra:** primero puntos, luego mancha.
-- **Farolas y fuego** dejan en el suelo un charco de luz crema con borde limpio, rodeado de trama. Aclaran y templan; no pintan la nieve de naranja.
+- **Farolas y fuego** dejan en el suelo un charco de luz crema con borde limpio, rodeado de trama. Aclaran y templan; no pintan la nieve de naranja. Al sol casi no se notan, y lo blanco sigue blanco. En un cuerpo solo lo sacan de la sombra: no le cambian el color.
 
 ### Trama
 
@@ -165,7 +165,7 @@ Letra roja con borde de tinta sobre una estrella amarilla. Entran creciendo de g
 
 **Para inventar otra:** en español, corta, que suene a lo que es y que no exista ya. En mayúsculas y con los dos signos. La única en minúsculas es «tilín», porque el cascabel no pega.
 
-**Límite:** si caen cinco a la vez, sale una. El código ya deja un hueco entre onomatopeyas normales.
+**Límite:** si caen cinco a la vez, sale una. Nunca hay más de una grande y tres de las demás, y ni ellas ni los números se escriben encima de Cardo: lo que caería ahí se aparta (`ap`). El código ya deja un hueco entre onomatopeyas normales.
 
 ### Líneas de impacto
 
@@ -177,7 +177,7 @@ Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la
 
 ### Humo, polvo y chispas
 
-Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se deshacen en puntos de trama. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se vacían por un lado hasta quedar en media luna. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
 
 ### Comentarios
 

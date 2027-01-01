@@ -244,6 +244,23 @@ Object.assign(CABEZAS, {
           { n: 14, col: Q.negro },
         ).rotateX(PI / 2),
       ],
+      /* el cuello va con la cabeza y se mete en el collar: al saltar estira el pescuezo y se le veía el hueco */
+      [
+        tubo(
+          [
+            [0, 0, -0.04],
+            [0, -0.03, -0.18],
+            [0, -0.08, -0.34],
+            [0, -0.12, -0.46],
+          ],
+          [0.1, 0.085, 0.09, 0.1],
+          0,
+          10,
+          9,
+        ),
+        M4(),
+        Q.negro,
+      ],
       /* hocico corto, bigotes y colmillos */
       ...par((s) => [
         [ESF(0.052, 9, 7), M4(s * 0.036, -0.05, 0.142), Q.negroC],

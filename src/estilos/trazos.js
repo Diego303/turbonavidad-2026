@@ -254,14 +254,17 @@ const losas = ({ trazo, arco, e, r }) => {
     const [a, b] = en[((j + K) % K) * K + ((i + K) % K)];
     return [i * L + a, j * L + b];
   };
+  /* a corros: enteras aquí, comidas por el polvo allá. Con todas dibujadas, el suelo pesaba más que quien lo pisa */
+  const fa = [e(0, TAU), e(0, TAU)],
+    falta = (x, y) => 0.5 + 0.5 * Math.sin((x / N) * TAU + fa[0]) * Math.sin((y / N) * TAU + fa[1]);
   const junta = (a, b) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       t0 = e(0, 0.05),
       t = e(0.88, 1 - t0);
-    if (r() < 0.88)
+    if (r() < 0.12 + 0.95 * falta((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) ** 1.5)
       trazo(
         arco(a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, Math.atan2(b[1] - a[1], b[0] - a[0]), l * t, e(-0.12, 0.12)),
-        e(3.5, 5.5),
+        e(2.8, 4.4),
         1,
         0.3,
       );

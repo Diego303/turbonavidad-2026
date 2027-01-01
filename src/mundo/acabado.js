@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import { TAU, clamp, hyp, lerp, rng, ruido, suave } from '../nucleo/util.js';
-import { CAJA, M4 } from './geo.js';
+import { CAJA, Lote, M4 } from './geo.js';
 
 /** Un solo ruido para todo: lo que cambia de un sitio a otro es dónde se mira. */
 const n = ruido(1224);
@@ -197,6 +197,58 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
   return { cede, sale: (x, k) => sale(x, k) * L };
 }
 
+/** Matojo: cinco briznas que se abren. Las normales miran arriba, para que tenga el tono del suelo del que sale. */
+let _mat;
+const matojo = (i) => {
+  _mat ??= [0, 1, 2].map((k) => {
+    const L = new Lote(),
+      r = rng(k + 3);
+    for (let b = 0; b < 5; b++) {
+      const h = 0.2 + r() * 0.22,
+        a = (b / 5) * TAU + r();
+      L.add(
+        new T.ConeGeometry(0.035, h, 3, 1, true),
+        M4(Math.cos(a) * 0.05, h * 0.42, Math.sin(a) * 0.05, a, 0, -0.35 - r() * 0.35),
+        '#fff',
+      );
+    }
+    const g = L.geo();
+    for (let n = 0; n < g.attributes.normal.count; n++) g.attributes.normal.setXYZ(n, 0, 1, 0);
+    return g;
+  });
+  return _mat[i % 3];
+};
+/** En la hierba no se amontona nada: al pie de las cosas crecen matojos, a rachas. `col`: dos verdes. */
+function matas(L, c, h, col) {
+  const r = suerte(c.x, c.z, 3),
+    R = c.t === 'c',
+    l = R ? TAU * c.r : 4 * (c.hx + c.hz),
+    k = Math.min(160, Math.round(l / 0.42));
+  for (let i = 0; i < k; i++) {
+    const t = (i + r()) / k,
+      q = r(),
+      v = r(),
+      e = r();
+    let a, b;
+    if (R) [a, b] = [Math.cos(t * TAU) * (c.r + 0.06), Math.sin(t * TAU) * (c.r + 0.06)];
+    else {
+      const d = t * l,
+        A = 2 * c.hx,
+        B = 2 * c.hz,
+        o = 0.05;
+      if (d < A) [a, b] = [d - c.hx, c.hz + o];
+      else if (d < A + B) [a, b] = [c.hx + o, d - A - c.hz];
+      else if (d < 2 * A + B) [a, b] = [d - A - B - c.hx, -c.hz - o];
+      else [a, b] = [-c.hx - o, d - 2 * A - B - c.hz];
+      [a, b] = [a * c.c + b * c.s, b * c.c - a * c.s];
+    }
+    const x = c.x + a,
+      z = c.z + b;
+    if (q > 0.44 + n.fbm(x * 0.5, z * 0.5, 2) * 1.5) continue;
+    L.add(matojo((v * 3) | 0), M4(x, h(x, z) - 0.02, z, e * TAU, 0, 0, 0.8 + v * 0.7), col[e > 0.6 ? 1 : 0]);
+  }
+}
+
 /**
  * Nieve posada en algo plano de `a` × `b` metros: cojín de `g` de grueso con el borde comido y algún goterón. Queda con la base a la altura
  * cero. `sem` cambia la forma.
@@ -219,29 +271,27 @@ function manta(a, b, g = 0.2, sem = 1) {
 }
 
 /**
- * El pulso: nada construido queda a escuadra. Mueve cada punto de `p` unos centímetros según dónde está, y más cuanto más alto; lo que se
- * toca se mueve junto. De altura no cambia nada: los suelos en alto siguen donde los pisa Cardo. `h`: el suelo; `l`, media anchura del mapa.
+ * El pulso: nada construido queda a escuadra. Tuerce despacio y en proporción a la altura, para que una pared, que se mueve por sus esquinas, y
+ * la ventana que lleva en medio vayan juntas. De altura no cambia nada: los suelos en alto siguen donde los pisa Cardo. `h`: el suelo; `l`,
+ * media anchura del mapa.
  */
 function pulso(h, l) {
   const P = 2,
     N = Math.ceil((l * 2) / P) + 3,
-    H = new Float32Array(N * N),
-    K = 0.1;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = h(Math.min(l, i * P - l), Math.min(l, j * P - l)) + 0.3;
+    H = new Float32Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = h(Math.min(l, i * P - l), Math.min(l, j * P - l));
   return (p, n) => {
     for (let i = 0; i < n; i += 3) {
       const x = p[i],
-        y = p[i + 1],
         z = p[i + 2],
         a = ((z + l) / P + 0.5) | 0,
         b = ((x + l) / P + 0.5) | 0;
       if (a < 0 || b < 0 || a >= N || b >= N) continue;
-      let k = (y - H[a * N + b]) * 0.45;
-      if (k <= 0) continue;
-      k = k > 1 ? K : k * K;
-      p[i] = x + (SEN[((x * 0.83 + z * 0.31 + y * 0.5) * VU + 4e5) & 4095] + SEN[((z * 0.57 - x * 0.22 + 1.7) * VU + 4e5) & 4095]) * k;
-      p[i + 2] =
-        z + (SEN[((z * 0.79 - x * 0.37 + y * 0.45 + 2.1) * VU + 4e5) & 4095] + SEN[((x * 0.61 + z * 0.19 + 4.2) * VU + 4e5) & 4095]) * k;
+      const y = p[i + 1] - H[a * N + b];
+      if (y <= 0) continue;
+      const k = Math.min(y * 0.034, 0.3);
+      p[i] = x + (SEN[((x * 0.17 + z * 0.24) * VU + 4e5) & 4095] + SEN[((z * 0.11 - x * 0.2 + 1.7) * VU + 4e5) & 4095]) * k;
+      p[i + 2] = z + (SEN[((z * 0.16 - x * 0.22 + 2.1) * VU + 4e5) & 4095] + SEN[((x * 0.12 + z * 0.19 + 4.2) * VU + 4e5) & 4095]) * k;
     }
   };
 }
@@ -249,4 +299,4 @@ function pulso(h, l) {
 const VU = 4096 / TAU,
   SEN = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i / VU));
 
-export { arrimo, manta, pulso, suerte, tejado };
+export { arrimo, manta, matas, pulso, suerte, tejado };

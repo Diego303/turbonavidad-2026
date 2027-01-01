@@ -11,6 +11,7 @@ import { GESTOS } from '../actores/gestos.js';
 
 /** Dónde gusta la peana, desde qué ángulo se mira y cuánto levanta. */
 const SITIO = { x: -2.6, z: 8, a: 0.7, alto: 0.3 },
+  DE3 = 0.42, // a tres cuartos y de cara al sol: de frente parecían muñecos en su caja
   CAE = 0.34; // lo que tarda en caer del cielo
 let _peana, _aro;
 /** El hueco más cercano a `SITIO` sin nada encima ni entre él y la cámara. Cada plaza tiene sus trastos en un sitio. */
@@ -65,7 +66,7 @@ class Escaparate {
     this.quien = quien;
     J.tropa.trae(quien);
     this.c = new Cuerpo({ jug: 1, tipo: quien, esc: 1 });
-    this.c.yaw = SITIO.a;
+    this.c.yaw = SITIO.a - DE3;
     this.c.p.copy(this.p);
     J.extras = [this.c];
     this.t = 0;
@@ -105,7 +106,7 @@ class Escaparate {
     if (Math.abs(this.gira) < 0.05) this.giro = amor(ang(0, this.giro), 0, 0.6, dt);
     const q = clamp(this.t / CAE, 0, 1);
     c.p.set(p.x, p.y + 6 * (1 - q * q), p.z);
-    c.yaw = SITIO.a + this.giro;
+    c.yaw = SITIO.a - DE3 + this.giro;
     c.vel.set(0, q < 1 ? -18 : 0, 0);
     c.aire = q < 1 ? 1 : amor(c.aire, 0, 16, dt);
     c.agacha = q < 1 ? 0.2 : Math.max(0, 0.9 - (this.t - CAE) * 3.2);

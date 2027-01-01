@@ -544,7 +544,7 @@ const VAQUERIA = {
       copoG: 1,
     },
     um: { nieK: 0, loma: 0, surco: 0.55, bomb: 0.5 },
-    arrimo: [0.2, 0.5],
+    arrimo: { matas: ['#5c9a3c', '#86c04e'] },
     dibujo: 'hierba',
     suelo: ['#5f9468', '#a5d06c', '#cbe88a', '#8f7364', '#d9b483', '#f0d6a6'],
     polvo: [0.78, 0.68, 0.46],

@@ -1,7 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
-import { arrimo, pulso } from './acabado.js';
+import { arrimo, matas, pulso } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
@@ -542,7 +542,7 @@ class Mundo {
   }
   /**
    * Nieve, tierra o arena al pie de todo lo que está clavado en el suelo, que son los colisionadores que se hunden en él. Lo que se rompe o
-   * se mueve, no. `amb.arrimo`: [alto, ancho, y si es del segundo suelo], o `null` si en ese mapa no se amontona nada.
+   * se mueve, no. `amb.arrimo`: [alto, ancho, y si es del segundo suelo], `{ matas: [dos verdes] }` donde crece hierba, o `null`.
    */
   arrima() {
     const a = this.amb?.arrimo === undefined ? [0.3, 0.75] : this.amb.arrimo;
@@ -552,7 +552,8 @@ class Mundo {
       if (c.fant || c.inc || c.y0 > h - 0.7 || c.y1 < h + 0.35) continue;
       const g = c.t === 'c' ? c.r : Math.min(c.hx, c.hz),
         k = clamp(0.45 + g * 0.5, 0.45, 1.15);
-      arrimo(this.lo.manto, c, this.hs || this.h, a[0] * k, a[1] * k, a[2] ? '#fff' : '#000');
+      if (a.matas) matas(this.lo.liso, c, this.hs || this.h, a.matas);
+      else arrimo(this.lo.manto, c, this.hs || this.h, a[0] * k, a[1] * k, a[2] ? '#fff' : '#000');
     }
   }
   nieva(n) {
