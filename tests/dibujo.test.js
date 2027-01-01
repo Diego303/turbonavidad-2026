@@ -35,7 +35,7 @@ test('a la gráfica solo van las luces que se ven, y caben siempre', () => {
   w.luces.at(-1).i = 60;
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, 2);
-  assert.equal(UM.lzC.value[1].x, 60);
+  assert.equal(UM.lzC.value[4], 60);
   for (let i = 0; i < 40; i++) w.luzP(i * 0.1, 1, 0, '#fff', 5, 6);
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, LUCES);

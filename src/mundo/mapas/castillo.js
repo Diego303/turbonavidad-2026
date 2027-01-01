@@ -208,7 +208,7 @@ function mausoleo(w, x, z, yaw, r) {
   o.p('luz', CAJA(1.2, 2.1, 0.06, 0.01), 0, 1.3, 1.62, luz(ESPIRITU, 1.3));
   for (let i = 0; i < 4; i++) o.palo('metal', [-0.45 + i * 0.3, 0.3, 1.7], [-0.45 + i * 0.3, 2.35, 1.7], 0.03, HIERRO);
   o.p('luz', ESF(0.24, 9, 7), 0, 3.75, 2.88, luz(ESPIRITU, 2), 0, 0, 0, [1, 1, 0.3]);
-  w.halo(...(([a, b]) => [a, o.y + 1.6, b])(o.en(0, 2)), ESPIRITU, 3, 0.4);
+  w.corona(...(([a, b]) => [a, o.y + 1.6, b])(o.en(0, 2)), ESPIRITU, 3, 0.4);
   o.caja(0, -0.5, 2.15, 2.15, -1, 4);
   for (const a of [-1.75, -0.75, 0.75, 1.75]) o.cil(a, 2.25, 0.26, -1, 3);
   vela(o, -1.25, 2.5, r);
@@ -231,7 +231,7 @@ function candelabro(w, x, z, col, i, alto = 2.7) {
     o.p('luz', CIL(0.015, 0.075, 0.26, 6), a, alto + h + 0.4, 0, luz(c, 6));
   }
   if (i) w.luzP(x, o.y + alto + 0.4, z, c, i, 15);
-  w.halo(x, o.y + alto + 0.35, z, c, 2.8, 0.45);
+  w.corona(x, o.y + alto + 0.35, z, c, 2.8, 0.45);
   w.cil(x, z, 0.14, o.y - 1, o.y + alto);
 }
 let _fa;

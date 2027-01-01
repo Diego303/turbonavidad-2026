@@ -2025,7 +2025,12 @@ class Partida {
       e.style.opacity = 0;
       return;
     }
-    const q = rumboEn(cam, _a.copy(j).setY(j.y + 1), _b.copy(p).setY(p.y + 1.4), this.cuenta || this.barra ? 0.66 : 0.84);
+    const q = rumboEn(
+      cam,
+      _a.copy(j).setY(j.y + 1),
+      _b.copy(p).setY(p.y + 1.4),
+      innerHeight > innerWidth ? 0.42 : this.cuenta || this.barra ? 0.66 : 0.84,
+    );
     e.style.opacity = q.f ? 1 : 0;
     if (!q.f) return;
     e.style.transform = `translate(${((q.x + 1) / 2) * innerWidth}px,${((1 - q.y) / 2) * innerHeight}px) translate(-50%,-50%)`;

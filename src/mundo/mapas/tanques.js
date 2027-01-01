@@ -279,7 +279,7 @@ function foco(w, x, z, col, i, alto = 3) {
   o.p('metal', CIL(0.34, 0.2, 0.4, 12), 0, alto + 0.1, 0.05, '#4a5038', 0, 2.2);
   o.p('luz', CIL(0.28, 0.28, 0.04, 12), 0, alto - 0.02, 0.2, new T.Color(col).multiplyScalar(6), 0, 2.2);
   if (i) w.luzP(...(([a, b]) => [a, o.y + alto - 0.1, b])(o.en(0, 0.3)), col, i, 14);
-  w.halo(x, o.y + alto, z, col, 2.4, 0.4);
+  w.corona(x, o.y + alto, z, col, 2.4, 0.4);
   w.cil(x, z, 0.3, o.y - 1, o.y + alto);
 }
 /** El Abuelo: el tanque más grande que se hizo, clavado en el centro desde entonces. */

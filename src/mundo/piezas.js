@@ -46,8 +46,7 @@ function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   }
   if (!w.apagado) {
     if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
-    w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
-    w.cono(x, y + alto + 0.1, z, c, 2.7);
+    w.corona(x, y + alto + 0.16, z, c, 2.6, 0.4);
   }
   w.cil(x, z, 0.12, y - 1, y + alto);
 }
@@ -58,7 +57,7 @@ function bidon(w, x, z, luz = true) {
   pieza(w, 'luz', CIL(0.27, 0.27, 0.04, 12), x, y + 0.86, z, 0, new T.Color(5, 1.5, 0.25));
   w.cil(x, z, 0.34, y - 1, y + 0.92);
   if (luz) w.luzP(x, y + 1.5, z, '#ff8a3e', 10, 12);
-  w.halo(x, y + 1.1, z, '#ff7a2e', 2.8, 0.45);
+  w.corona(x, y + 1.1, z, '#ff7a2e', 2.8, 0.45);
   w.fuegos.push([x, y + 0.9, z]);
 }
 /** Surcos de carro a lo largo de una polilínea. */
@@ -387,7 +386,7 @@ function casa(w, x, z, yaw, r) {
     pieza(w, 'piedra', CAJA(1.9, 0.3, 1.2, 0.05), e, y + 0.12, f, yaw, '#6a7080');
     const [g, h] = P(1, B + 0.3);
     pieza(w, 'luz', CAJA(0.15, 0.22, 0.15), g, y + 2.2, h, yaw, new T.Color(7, 3.6, 1));
-    w.halo(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
+    w.corona(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
   }
   for (let i = 0; i < 17 && !w.sobria; i++) {
     const [a, b] = P(-A - 0.3 + (i / 16) * (A * 2 + 0.6), B + 0.86);
@@ -585,7 +584,7 @@ function arbolon(w, x, z) {
     const g = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 1 });
     w.lo.luz.add(g, M4(x, y + alto + 1.2, z, Math.PI / 4), new T.Color(8, 5.4, 1.5));
   }
-  w.halo(x, y + alto + 1.2, z, '#ffd070', 6, 0.55);
+  w.corona(x, y + alto + 1.2, z, '#ffd070', 6, 0.55);
   w.luzP(x + 4.8, y + 5.5, z + 4.8, '#ffb560', 34, 20);
   for (let i = 0; i < 12; i++) {
     const a = i * 2.4,
@@ -1267,7 +1266,7 @@ function hoguera(w, x, z) {
   pieza(w, 'luz', new T.ConeGeometry(0.42, 1.1, 7), x, y + 0.6, z, 0, new T.Color(6, 1.7, 0.25));
   w.cil(x, z, 0.8, y - 1, y + 0.95);
   w.luzP(x, y + 1.8, z, '#ff8a3e', 14, 13);
-  w.halo(x, y + 1.2, z, '#ff7a2e', 4, 0.5);
+  w.corona(x, y + 1.2, z, '#ff7a2e', 4, 0.5);
   w.fuegos.push([x, y + 0.9, z], [x + 0.2, y + 0.7, z - 0.1]);
 }
 /** Estandarte rojo: por ahí van a entrar. */

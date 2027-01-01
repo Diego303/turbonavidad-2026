@@ -24,6 +24,13 @@ const sobre = (c, x, z) => {
 
 /** Lotes vacíos de mapas ya montados. */
 const GUARDA = {};
+/** No se mueve nunca: su matriz se calcula una vez, no en cada fotograma. */
+const quieta = (o) => {
+  o.updateMatrix();
+  o.matrixAutoUpdate = false;
+  return o;
+};
+
 class Mundo {
   constructor(o) {
     this.o = o;
@@ -42,7 +49,9 @@ class Mundo {
     this.ve = []; // las que se ven en este fotograma
     this.pinos = [];
     this.halos = [];
-    this.conos = [];
+    this.cor = []; // los que no cambian: sitio, tamaño y color, seguidos
+    this.kH = 1;
+    this.tS = 0;
     this.fuegos = [];
     this.claros = [];
     this.ver = 0;
@@ -105,10 +114,8 @@ class Mundo {
     u.di.value = l.disco ?? 1;
     this.kL = l.puntos ?? 1;
     for (const h of this.halos) h.material.opacity = h.userData.a * (l.halos ?? 1);
-    for (const c of this.conos) {
-      c.visible = (l.conos ?? 0) > 0;
-      c.material.uniforms.k.value = l.conos ?? 0;
-    }
+    this.kH = l.halos ?? 1;
+    if (this.cora) this.cora.material.uniforms.o.value = this.kH;
     if (this.uN) {
       this.uN.c.value.set(l.copo ?? '#cfdcf5');
       this.uN.k.value = l.copos ?? 1;
@@ -248,7 +255,7 @@ class Mundo {
         const m = new T.Mesh(q, ma);
         m.receiveShadow = true;
         m.renderOrder = 1; // lo último de lo opaco: casi todo lo que tapan las casas ya no se calcula
-        this.esc.add(m);
+        this.esc.add(quieta(m));
         this.sue.push(m);
       }
   }
@@ -383,6 +390,7 @@ class Mundo {
   alumbra(cam, foco) {
     cam.updateMatrixWorld();
     _fr.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.sombrea();
     const l = this.ve;
     l.length = 0;
     for (const q of this.luces) {
@@ -394,11 +402,24 @@ class Mundo {
     l.forEach((q, i) => {
       /* las fijas no titilan: son fogonazos, y ya cambian solos */
       const k = q.fija ? q.i : q.i * this.kL * (1 + 0.12 * Math.sin(TI.value * 9 + q.f) * Math.sin(TI.value * 5.3 + q.f));
-      UM.lzP.value[i].set(q.p.x, q.p.y, q.p.z, 1 / (q.d * q.d));
-      UM.lzC.value[i].set(q.c.r * k, q.c.g * k, q.c.b * k, 1);
+      UM.lzP.value.set([q.p.x, q.p.y, q.p.z, 1 / (q.d * q.d)], i * 4);
+      UM.lzC.value.set([q.c.r * k, q.c.g * k, q.c.b * k, 1], i * 4);
     });
     UM.lzN.value = l.length;
     reparte(l);
+  }
+  /** Solo echa sombra lo que se ve o está al borde: el resto eran más de cien dibujos para nada. Una cuarta parte en cada fotograma. */
+  sombrea() {
+    const C = this.esc.children;
+    for (let i = (this.tS = (this.tS + 1) & 3); i < C.length; i += 4) {
+      const o = C[i];
+      if (!o.isMesh || o.isInstancedMesh || !(o.castShadow || o.userData.lejos)) continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      _es.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      _es.radius = _es.radius * 2.5 + 2; // y lo que alarga la sombra
+      const v = _fr.intersectsSphere(_es);
+      if (v !== o.castShadow) ((o.castShadow = v), (o.userData.lejos = !v));
+    }
   }
   halo(x, y, z, c, s, a = 0.5) {
     if (!hayDOM) return;
@@ -430,35 +451,45 @@ class Mundo {
     this.esc.add(m);
     return m;
   }
-  /** Haz de luz bajo una farola: solo lo encienden los estilos con `conos`. */
-  cono(x, y, z, c, r = 2.6) {
+  /** Halo que ni se mueve ni cambia: el de farolas, guirnaldas y ventanas. Van todos en una malla, que uno a uno eran treinta dibujos. */
+  corona(x, y, z, c, s, a = 0.5) {
+    if (this.cora) return void this.halo(x, y, z, c, s, a); // ya está hecha la malla
+    const k = new T.Color(c).multiplyScalar(a);
+    this.cor.push(x, y, z, s, k.r, k.g, k.b);
+  }
+  coronas() {
+    const n = this.cor.length / 7;
+    if (!n || !hayDOM) return;
+    const b = new T.InstancedInterleavedBuffer(new Float32Array(this.cor), 7),
+      g = new T.InstancedBufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('p', new T.InterleavedBufferAttribute(b, 4, 0));
+    g.setAttribute('c', new T.InterleavedBufferAttribute(b, 3, 4));
+    g.instanceCount = n;
     const m = new T.Mesh(
-      new T.CylinderGeometry(0.12, r, y - this.h(x, z), 20, 1, true),
+      g,
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        side: T.DoubleSide,
-        forceSinglePass: true,
         blending: T.AdditiveBlending,
-        uniforms: { c: { value: new T.Color(c) }, k: { value: 0 }, ti: TI },
+        uniforms: { t: { value: HALO() }, o: { value: this.kH } },
         vertexShader:
-          'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+          'attribute vec4 p;attribute vec3 c;varying vec2 u;varying vec3 k;void main(){u=position.xy+.5;k=c;vec4 q=viewMatrix*vec4(p.xyz,1.);q.xy+=position.xy*p.w;gl_Position=projectionMatrix*q;}',
         fragmentShader:
           SIN_N +
-          'varying vec2 u;varying vec3 n,v;uniform vec3 c;uniform float k;void main(){float f=pow(clamp(abs(dot(normalize(n),normalize(v))),0.,1.),2.2);gl_FragColor=vec4(c*k*f*pow(clamp(u.y,0.,1.),1.6)*.34,1.);gN=vec4(0.);}',
+          'varying vec2 u;varying vec3 k;uniform sampler2D t;uniform float o;void main(){gl_FragColor=vec4(k*texture2D(t,u).a*o,1.);gN=vec4(0.);}',
       }),
     );
-    m.position.set(x, (y + this.h(x, z)) / 2, z);
-    m.visible = false;
-    m.renderOrder = 4;
-    this.conos.push(m);
+    m.frustumCulled = false;
+    this.cora = quieta(m);
     this.esc.add(m);
   }
   /** Pone un grupo de pinos (malla repetida) de hasta `alto` metros. */
   pinar(I, alto) {
     I.castShadow = I.receiveShadow = true;
     I.frustumCulled = false;
-    this.esc.add(I);
+    this.esc.add(quieta(I));
     this.pinos.push({ I, alto, m: I.instanceMatrix.array.slice(), c: I.instanceColor.array.slice(), ve: new Uint8Array(I.count).fill(2) });
   }
   /** Deja solo los pinos que se ven o echan su sombra a la vista. Enteros son más de la mitad de los triángulos. */
@@ -531,11 +562,12 @@ class Mundo {
       for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
         const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
         e.castShadow = e.receiveShadow = q !== 'luz';
-        this.esc.add(e);
+        this.esc.add(quieta(e));
       }
       (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
       this.lo[q] = null;
     }
+    this.coronas();
     this.nieva(2200);
     /* los adornos que se mueven: los tiene todos la escena antes de compilar */
     for (const q of this.vivo) q(TI.value);

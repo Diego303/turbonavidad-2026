@@ -36,8 +36,9 @@ const UM = {
   nieb: { value: new T.Vector4(0, 0, 0, 0) },
   /** Tabla de luces: cuántas hay, sitio y alcance, color y caída. */
   lzN: { value: 0 },
-  lzP: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
-  lzC: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
+  /* seguidas en una lista: con vectores, Three las copiaba de uno en uno en cada cambio de material */
+  lzP: { value: new Float32Array(LUCES * 4) },
+  lzC: { value: new Float32Array(LUCES * 4) },
 };
 /** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. */
 const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz);if(t>0.&&t<rayo.w&&dot(v,v)-t*t<4.6)discard;}`;

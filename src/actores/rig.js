@@ -6,6 +6,7 @@ import { CIL, M4 } from '../mundo/geo.js';
 import { JUEGO, JUEGOS, PARTES } from './miembros.js';
 import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
+import { pesa } from './peso.js';
 import './trajes-riesgo.js';
 import './trajes-jefes.js';
 import { EXTRA, HEROES } from './trajes-heroes.js';
@@ -152,6 +153,7 @@ class Tanda {
     this.n = 0;
     this.N = n;
     this.m.userData.comun = true;
+    this.m.matrixAutoUpdate = false; // se mueven las copias, no la malla
     w.esc.add(this.m);
   }
   z() {
@@ -234,6 +236,9 @@ const lleva = (m, l, k, cab) => {
   e[15] = cab ? 2 : 1;
   return m;
 };
+/** El blanco de un golpe: dura dos o tres fotogramas. */
+const BLANCO = new T.Color(5, 5, 5),
+  CLARO = Array(6).fill(BLANCO);
 class Tropa {
   /**
    * `nj`: cuántos cuerpos como el de quien se juega, contando sus sombras. `tipos`: quién sale seguro; los demás se traen al aparecer.
@@ -278,7 +283,7 @@ class Tropa {
         if (!tapado) return;
         const s = new T.InstancedMesh(o.geometry, siluM, o.count);
         s.instanceMatrix = o.instanceMatrix;
-        s.frustumCulled = false;
+        s.frustumCulled = s.matrixAutoUpdate = false;
         s.visible = false;
         s.renderOrder = 8;
         s.userData.comun = true;
@@ -347,14 +352,17 @@ class Tropa {
     /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
     if (c.mallas || c.oculto || !this.seVe(c)) return;
     if (!this.mi[c.tipo]) this.trae(c.tipo);
-    const j = c.jv || c.j,
+    /* caído manda el muñeco de trapo; y quien lleva piezas propias las cuelga de sus articulaciones tal cual */
+    const j = c.rag ? c.jv || c.j : EXTRA[c.tipo] ? c.j : pesa(c),
       J = c.jug,
       t = this.t,
       s = c.esc,
       rx = _c.subVectors(j[6], j[3]).clone(),
       gk = s * (G.estilo?.gordo || 1),
       F = c.f,
-      P = F.col,
+      bl = c.blanco && !c.rag,
+      P = bl ? CLARO : F.col,
+      tin = bl ? BLANCO : c.tinte || '#fff',
       G2 = F.g,
       mi = this.mi[c.tipo],
       tr = TRAJE[c.tipo];
@@ -363,10 +371,7 @@ class Tropa {
     const la = retrasa(c, j[1]),
       es = clamp(1 + la.y * 0.9, 0.86, 1.16), // se estira o se aplasta
       gt = gk / Math.sqrt(es);
-    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(
-      lleva(_m2.copy(_tor.copy(entre(j[0], j[1], rx, gt, gt))), la, s, 0),
-      c.tinte || '#fff',
-    );
+    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(lleva(_m2.copy(_tor.copy(entre(j[0], j[1], rx, gt, gt))), la, s, 0), tin);
     /* cabeza orientada por la mirada */
     if (c.rag) {
       _y.subVectors(j[2], j[1]).normalize();
@@ -385,7 +390,7 @@ class Tropa {
     _m.makeBasis(_x.multiplyScalar(ce / Math.sqrt(es)), _y.multiplyScalar(ce * es), _z.multiplyScalar(ce / Math.sqrt(es))).setPosition(
       j[2],
     );
-    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(lleva(_m2.copy(_cab.copy(_m)), la, CUELGA.has(c.tipo) ? s : 0, 1), c.tinte || '#fff');
+    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(lleva(_m2.copy(_cab.copy(_m)), la, CUELGA.has(c.tipo) ? s : 0, 1), tin);
     if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],

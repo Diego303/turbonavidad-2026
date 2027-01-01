@@ -175,6 +175,10 @@ Radios de tinta y crema alrededor del golpe, con el centro libre para que se vea
 
 Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
 
+### Cuerpos
+
+Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogramas y el cuerpo vuelve pasándose una vez de largo. Con muchos golpes seguidos no parpadea: como mucho, un fogonazo cada 0,16 s, y ninguno con «menos movimiento». Quietos, respiran y cambian el peso de pierna. Al correr, hombros y cadera suben al contrario. En una patada el tronco se echa atrás; al lanzar y al dar un mazazo, adelante. Cardo nunca espera: su golpe sale en el acto y lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
+
 ### Humo, polvo y chispas
 
 Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se vacían por un lado hasta quedar en media luna. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.

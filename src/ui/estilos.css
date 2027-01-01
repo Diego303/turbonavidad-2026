@@ -2529,3 +2529,9 @@ h2 .oca {
   border: var(--borde);
   text-shadow: none;
 }
+/* de pie, el marcador ocupa todo el ancho de arriba: el rótulo va debajo */
+@media (max-aspect-ratio: 1/1) {
+  #gran {
+    top: 37%;
+  }
+}

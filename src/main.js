@@ -200,14 +200,13 @@ function riesgo(dif = 'media', sem, intro = true, mas = {}) {
   RUN.marca = eligeDif(RUN.dif, RUN.per);
   arranca(intro);
 }
-/** Quién sale en grande en la plaza: `[personaje, vista]`, o null. La plaza puede estar aún montándose. */
-let luce = null;
+/** Quién sale en grande en la plaza: `[personaje, vista]`. Sin nadie, Cardo en el menú. La plaza puede estar aún montándose. */
+let luce;
 function escaparate(...q) {
-  luce = q[0] ? q : null;
+  luce = q[0] ? q : ['cardo', 'menu'];
   const j = G.J;
   if (!j?.titulo || j.prep) return;
-  if (luce) (j.esca ??= new Escaparate(j)).pon(...luce);
-  else j.esca?.fuera();
+  (j.esca ??= new Escaparate(j)).pon(...luce);
 }
 /** Primero con quién y luego la dificultad. */
 function abreRiesgo(quien = marcas().per) {
@@ -309,7 +308,7 @@ function plaza() {
     if (G.J !== j) return;
     j.prep = false;
     FX.neg = 1;
-    if (luce) escaparate(...luce);
+    escaparate(...luce);
     cuadro(1e-4);
     lista();
   });

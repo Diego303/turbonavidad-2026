@@ -74,6 +74,14 @@ class Cuerpo {
     this.tinte = new T.Color('#fff').lerp(k, n).multiplyScalar(1.25);
     this.f = { ...this.f, col: this.f.col.map((q) => new T.Color(q).lerp(k, n - 0.15)) };
   }
+  /** Acusa un golpe: el cuerpo se dobla hacia (x, z) y vuelve. Solo se ve, no mueve a nadie. `k`: 1 es un golpe normal. `luz`: si se pone en blanco. */
+  encaja(x, z, k = 1, luz = true) {
+    const e = (this.enca ??= { x: 0, z: 0, k: 0, luz: false });
+    e.x += x * k;
+    e.z += z * k;
+    e.k = k;
+    e.luz ||= luz;
+  }
   /** De hielo de pies a cabeza, o como estaba. */
   hiela(si) {
     if (si === !!this.antes) return;

@@ -499,8 +499,7 @@ function farola(w, x, z, col, i, alto = 3.9) {
   o.p('manto', manta(0.66, 0.3, 0.13), 1.25, alto + 0.27, 0, '#fff');
   const [X, Z] = o.en(1.25, 0);
   if (i) w.luzP(X, o.y + alto - 0.1, Z, c, i, 15);
-  w.halo(X, o.y + alto, Z, c, 2.4, 0.4);
-  w.cono(X, o.y + alto, Z, c, 2.7);
+  w.corona(X, o.y + alto, Z, c, 2.4, 0.4);
   w.cil(x, z, 0.15, o.y - 1, o.y + alto);
   return col;
 }

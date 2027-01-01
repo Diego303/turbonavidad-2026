@@ -267,8 +267,8 @@ const render = (() => {
       R.toneMapping = T.NoToneMapping;
       R.outputColorSpace = T.LinearSRGBColorSpace;
       R.info.autoReset = false;
-      /* de cerca a lejos, por tramos de 8 m: lo que queda tapado no se calcula. Dentro de cada tramo, por material, que cambiarlo también cuesta */
-      const tramo = (z) => ((2 * cam.near) / (8 * (1.0000001 + cam.near / cam.far - z))) | 0;
+      /* de cerca a lejos, por tramos de 14 m: lo que queda tapado no se calcula. Dentro de cada tramo, por material, que cambiarlo también cuesta */
+      const tramo = (z) => ((2 * cam.near) / (14 * (1.0000001 + cam.near / cam.far - z))) | 0;
       R.setOpaqueSort(
         (a, b) => a.renderOrder - b.renderOrder || tramo(a.z) - tramo(b.z) || a.material.id - b.material.id || a.z - b.z || a.id - b.id,
       );

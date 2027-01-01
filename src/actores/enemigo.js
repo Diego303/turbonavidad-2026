@@ -455,6 +455,7 @@ class Malo {
     const D = t.sub(o).normalize();
     J.bala('brasa', o, D.multiplyScalar(v), this);
     this.c.boca = null;
+    this.c.encaja(-Math.sin(this.yaw), -Math.cos(this.yaw), 0.5, false); // el culatazo
     S.disparo(clamp(1.3 - d / 34, 0.25, 1));
     J.destello(o, '#ff8a3a', 22, 0.08);
     for (let i = 0; i < 9; i++)
@@ -484,6 +485,7 @@ class Malo {
       v = v3((t.x - o.x) / T0, (t.y - o.y) / T0 + (g * T0) / 2, (t.z - o.z) / T0);
     J.bala('bomba', o, v, this, { g, fin: T0, marca: t });
     this.c.boca = null;
+    this.c.encaja(-Math.sin(this.yaw), -Math.cos(this.yaw), 0.5, false); // el culatazo
     S.disparo(0.6);
     S.silba(0.6);
   }

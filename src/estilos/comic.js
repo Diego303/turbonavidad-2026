@@ -26,7 +26,6 @@ const E_COMIC = {
     estr: 0,
     puntos: 0.7,
     halos: 0.25,
-    conos: 0,
     copo: '#ffffff',
     copos: 0.9,
     copoG: 1.4,

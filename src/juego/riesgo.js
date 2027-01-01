@@ -838,6 +838,13 @@ class Riesgo {
     if (c) d *= 2;
     if (cad && m.vida > m.vidaM * 0.9) d *= 1 + 0.5 * this.n('peladilla');
     m.barra = 3;
+    {
+      const p = this.J.jug.b.p,
+        x = m.b.p.x - p.x,
+        z = m.b.p.z - p.z,
+        l = hyp(x, z) || 1;
+      m.c.encaja(x / l, z / l, (c || cab ? 1.5 : 0.9) * (m.jefe ? 0.5 : 1));
+    }
     const espera = cad && this.ef.calla && this.n('medianoche');
     if (espera) this.ef.aparta(m, d, de);
     else {
