@@ -133,6 +133,9 @@ vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(v
 vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
+/** Un punto blanco: lo que lee el pase cuando no hay sombra de contacto. */
+const BLANCA = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+BLANCA.needsUpdate = true;
 /** Un material de cada programa ya compilado. */
 const VIVOS = new Map();
 const render = (() => {
@@ -145,6 +148,7 @@ const render = (() => {
     ancho = 1,
     alto = 1,
     escR = 1,
+    lig = false, // sin sombra de contacto
     W = 1,
     Hh = 1;
   const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
@@ -260,8 +264,9 @@ const render = (() => {
     },
     W: () => W,
     H: () => Hh,
-    monta(c, esc = 1) {
+    monta(c, esc = 1, ligera = false) {
       lien = c;
+      lig = ligera;
       escR = esc;
       R = new T.WebGLRenderer({ canvas: lien, antialias: false, powerPreference: 'high-performance', stencil: false });
       R.shadowMap.enabled = true;
@@ -278,7 +283,10 @@ const render = (() => {
       R.debug.checkShaderErrors = !!import.meta.env?.DEV;
       this.mide();
     },
-    escalaA(v) {
+    /** Cambia la calidad. Solo se rehace la imagen si cambia la resolución. */
+    escalaA(v, ligera = false) {
+      lig = ligera;
+      if (v === escR) return;
       escR = v;
       this.mide();
     },
@@ -381,15 +389,18 @@ const render = (() => {
       U.tN.value = main.textures[1];
       U.tD.value = main.depthTexture;
       const [a, b] = U._ao;
-      U.tA.value = null;
-      pasa(mA, a);
-      U.tP.value = a.texture;
-      mAb.uniforms.dir.value.set(1 / a.width, 0);
-      pasa(mAb, b);
-      U.tP.value = b.texture;
-      mAb.uniforms.dir.value.set(0, 1 / a.height);
-      pasa(mAb, a);
-      U.tA.value = a.texture;
+      if (lig) U.tA.value = BLANCA;
+      else {
+        U.tA.value = null;
+        pasa(mA, a);
+        U.tP.value = a.texture;
+        mAb.uniforms.dir.value.set(1 / a.width, 0);
+        pasa(mAb, b);
+        U.tP.value = b.texture;
+        mAb.uniforms.dir.value.set(0, 1 / a.height);
+        pasa(mAb, a);
+        U.tA.value = a.texture;
+      }
       let s = main.textures[0];
       U.tB.value = null;
       for (let i = 0; i < 5; i++) {

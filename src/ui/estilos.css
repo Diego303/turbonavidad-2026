@@ -2165,6 +2165,16 @@ h2 .oca {
 .ma .op b {
   font-size: 28px;
 }
+.ops.tres.ma {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-bottom: 14px;
+}
+.ops.tres.ma .op {
+  padding: 6px 12px 8px;
+}
+.ops.tres.ma .op b {
+  font-size: 22px;
+}
 
 /* táctil */
 #pal {

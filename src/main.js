@@ -53,7 +53,7 @@ import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
 const lien = $('c'),
-  ritmo = new Ritmo(mem.get('res', 0));
+  ritmo = new Ritmo(mem.get('res', 0), OP.cal);
 let RUN = null,
   cargando = false,
   ta = performance.now(),
@@ -62,7 +62,7 @@ let RUN = null,
 /** Enciende la gráfica y moldea las piezas. Una sola vez, y nunca antes de que se haya pintado el menú. */
 function enciende() {
   if (render.R) return;
-  render.monta(lien, ritmo.escala);
+  render.monta(lien, ritmo.escala, ritmo.ligera);
   piezas();
 }
 /** Hace `f` después del siguiente pintado: lo que haya en pantalla se ve antes de ponerse a trabajar. */
@@ -74,8 +74,15 @@ const trasPintar = (f) => {
 };
 /** Dibuja a la resolución que aguanta el equipo. La próxima vez se empieza con esta. */
 function escala() {
-  render.escalaA(ritmo.escala);
+  render.escalaA(ritmo.escala, ritmo.ligera);
   mem.set('res', ritmo.i);
+}
+/** Lo que se elija en Ajustes se ve en el acto, detrás de la ventana. */
+function calidad() {
+  if (!ritmo.limita(OP.cal)) return;
+  escala();
+  ritmo.limpia();
+  if (G.J) render.pinta(G.J.w.esc);
 }
 /** Hace `f` cuando sobre tiempo entre fotogramas. */
 const ocio = (f) => (window.requestIdleCallback ? requestIdleCallback(f) : setTimeout(f, 80));
@@ -361,7 +368,7 @@ function pausar() {
   const abre = () =>
     pausa(
       {
-        ajustes: () => pintaAjustes(abre, !!j.rie),
+        ajustes: () => pintaAjustes(abre, !!j.rie, calidad),
         sigue: () => sigue(j),
         repite() {
           arranca(false);
@@ -600,7 +607,7 @@ montaMenu({
   reto,
   baul: () => abreBaul(),
   otraLab: () => otraLab(),
-  ajustes: () => pintaAjustes(titulo),
+  ajustes: () => pintaAjustes(titulo, false, calidad),
 });
 titulo();
 requestAnimationFrame(bucle);
