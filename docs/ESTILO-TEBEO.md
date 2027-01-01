@@ -44,18 +44,23 @@ En la interfaz no hay más colores que estos. Si hace falta otro, casi siempre e
 
 ### Escenario, tal como se ve en pantalla
 
-Medidos en una captura; cambian algo con la luz de cada zona.
+| Zona                  | Valor     |
+| --------------------- | --------- |
+| Nieve, tono medio     | `#d6e8ff` |
+| Nieve iluminada       | `#ffffff` |
+| Sombra sobre la nieve | `#7092e2` |
 
-| Zona                  | Valor aproximado |
-| --------------------- | ---------------- |
-| Nieve, tono medio     | `#d9e8fb`        |
-| Nieve iluminada       | `#f9f1ee`        |
-| Sombra sobre la nieve | `#7092e1`        |
-| Tejado al sol         | `#eed6bc`        |
+Los colores del suelo se escriben tal como se ven (`suelo` en `comic.js`). La nieve ocupa la mayor parte de la pantalla: es casi blanca y su dibujo es bajo de contraste, para que cualquier cosa encima destaque.
 
-La nieve ocupa la mayor parte de la pantalla. Por eso es casi blanca y sin detalle: cualquier cosa encima destaca.
+En los mapas que no son de nieve, el suelo trae sus tres tonos (`amb.suelo`) y cumple lo mismo: claro y con poco color.
 
-En los mapas que no son de nieve, el suelo trae sus tres tonos (`amb.suelo`) y cumple lo mismo: claro, liso y con poco color.
+### El suelo se dibuja
+
+Un suelo liso parece una maqueta. Cada uno lleva tres cosas, todas flojas:
+
+- **Lomas** que peina el viento, alargadas en horizontal de pantalla: luz en la cara que da al sol y trama en la otra. En un mapa sin viento, `um.loma` a 0.
+- **Trazos** de tinta propios de su material (`amb.dibujo`): rizos en la nieve y la arena, briznas en la hierba, grietas en el asfalto, cráteres en la Luna, losas en el castillo. En la nieve, solo en las lomas en sombra.
+- **Lo que se arrima** al pie de las cosas (`amb.arrimo`): nieve, arena o tierra. Nada sale del suelo en ángulo recto.
 
 ### Un color por bando
 
@@ -90,27 +95,28 @@ No uses estos códigos para decorar.
 
 ## 3. Línea
 
-- **Grosor:** unos 1,5 píxeles a 900 de alto; crece con la pantalla.
+- **Grosor:** unos 1,5 píxeles a 900 de alto; crece con la pantalla. **Engorda y afina sola**, como la de un pincel.
 - **Irregular:** el trazo tiembla un poco, como hecho a mano. Está fijo a la pantalla, no parpadea.
-- **Dónde aparece:** en el borde de cada objeto, en los pliegues marcados y donde se tocan dos cosas distintas (un guardia sobre la nieve).
-- **Personajes:** tinta al 100 %. El escenario, al 92 %, para que ellos pesen un poco más.
+- **Fuera, negra; dentro, de color.** Lo que separa una cosa de otra va en tinta. Las aristas de dentro, en una versión oscura del color que pisan.
+- **Sin dientes:** un último pase suaviza la tinta. Lo que no lleva tinta no se toca.
+- **Personajes:** tinta al 100 %. El escenario, al 95 %, para que ellos pesen un poco más.
 
 Los objetos muy pequeños con mucho detalle se llenan de tinta y salen negros. **Menos piezas y más grandes.**
 
 ## 4. Luz y sombra
 
-Tres tonos con corte limpio: sombra, medio y luz.
+Tres tonos con corte limpio: sombra, medio y luz. **Los pone cada material**, no el pase: así cada prenda y cada tabla conserva su color.
 
-| Tono   | Nieve           | Objetos                         | Personajes                    |
-| ------ | --------------- | ------------------------------- | ----------------------------- |
-| Sombra | Azul            | Su color, muy oscuro y violáceo | Su color, oscuro pero legible |
-| Medio  | Azul muy pálido | Su color a media fuerza         | Su color, claro               |
-| Luz    | Blanco cálido   | Su color, luminoso              | Su color, luminoso            |
+| Tono   | Cómo sale                                                           |
+| ------ | ------------------------------------------------------------------- |
+| Sombra | El color de la cosa por el del cielo: siempre tira a azul o violeta |
+| Medio  | El color tal cual                                                   |
+| Luz    | El color algo más claro y cálido                                    |
 
-- **Sol bajo y lateral**, cálido (`#fff0d2`). Las sombras son largas, duras y ayudan a componer.
-- **Los personajes reciben el doble de luz** que el escenario. No es realista: es para verlos siempre.
-- **En los personajes, cada color guarda su valor:** la luz se corta en escalones, pero el negro sigue siendo negro y el blanco, papel. Así se distinguen chaqueta, camisa y barba.
-- **Farolas y fuego** tiñen la nieve de crema. Poca intensidad: la nieve se quema enseguida.
+- **El sol viene de delante y de la izquierda.** Lo que se ve tiene que estar iluminado: con el sol detrás, todo queda a la sombra y el mapa se vuelve azul. Las sombras se van hacia el fondo a la derecha, largas y duras.
+- **Los personajes llevan un filo de luz** por el lado del sol y otro azulado por el contrario. Los despega del fondo.
+- **Donde dos cosas se tocan, la sombra se cierra:** primero puntos, luego mancha.
+- **Farolas y fuego** dejan en el suelo un charco de luz crema con borde limpio, rodeado de trama. Aclaran y templan; no pintan la nieve de naranja.
 
 ### Trama
 
@@ -118,11 +124,12 @@ Puntos a 45° en la media sombra, con celdas de unos 4,6 píxeles. Los puntos cr
 
 ## 5. Formas y proporciones
 
-- **Cabezas un 16 % más grandes** y brazos y piernas un 12 % más gruesos que el modelo base. Solo es dibujo: no cambia los choques.
+- **Caricatura:** cabezas un 32 % más grandes, manos un 26 % y pies un 14 %, y brazos y piernas un 12 % más gruesos que el modelo base. Es lo que se reconoce desde lejos. Solo es dibujo: no cambia los choques.
 - **Los cuerpos se modelan por secciones** (`masa` en `modelo.js`): hombro, bíceps, codo, muñeca. Nada de tubos rectos ni de cortes planos en las articulaciones: cada miembro pasa un poco de sus extremos para que al doblarse no haga escalón. Las manos tienen dedos y siguen al antebrazo; las botas pisan planas.
 - **Cada personaje tiene sus proporciones** en `FORMAS`: hombros, cadera, piernas, espalda y grosor de cada miembro. También es solo dibujo.
 - **Siluetas simples.** Desde la cámara un personaje mide pocos centímetros. Se reconoce por gorro, casco, arma y tamaño.
-- **Construcción artesana:** madera torcida, nieve gruesa en los tejados, bordes biselados. Nada perfecto.
+- **Lo blando llega tarde:** faldones, barba y gorro van con un muelle detrás del cuerpo (`MUELLE` en `rig.js`), y el cuerpo se estira al saltar y se aplasta al caer. Un casco no se dobla.
+- **Construcción artesana:** madera torcida, nieve gruesa en los tejados con el borde comido, tejuelas que asoman. Nada a escuadra: `pulso` (`acabado.js`) tuerce unos centímetros todo lo construido.
 - **Objetos que se usan:** entre un 15 y un 25 % más grandes de lo lógico.
 
 ## 6. Golpes
@@ -167,6 +174,10 @@ Radios de tinta y crema alrededor del golpe, con el centro libre para que se vea
 ### Donde choca un proyectil
 
 Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
+
+### Humo, polvo y chispas
+
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se deshacen en puntos de trama. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
 
 ### Comentarios
 
@@ -227,8 +238,11 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 
 | Quiero cambiar…                                         | Está en                                                              |
 | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Luz, sombra, trama, grosor de tinta                     | `src/estilos/comic.js`                                               |
-| Proporciones de los personajes                          | `gordo` y `cabeza`, en el mismo archivo                              |
+| Luz, trama, grosor de tinta                             | `src/estilos/comic.js`                                               |
+| Los tres tonos, la nieve posada, el filo de luz         | `FS_COSA` y `matNieve`, en `src/mundo/materiales.js`                 |
+| Trazos de la madera, la piedra y cada suelo             | `src/estilos/trazos.js`                                              |
+| Nieve arrimada, tejados, mantas de nieve, pulso         | `src/mundo/acabado.js`                                               |
+| Proporciones de los personajes                          | `gordo`, `cabeza`, `mano` y `pie`, en `comic.js`                     |
 | Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']`                 |
 | Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`, `trajes-especiales.js` y `trajes-riesgo.js` |
 | Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                                            |
@@ -255,9 +269,9 @@ Para lanzar una onomatopeya: `J.ono('¡ZAS!', punto)`, con `'p'` si es pequeña 
 
 ## Cómo se pinta
 
-La escena se dibuja una vez en tres imágenes: color, normales con la **identidad** de cada píxel (nieve, objeto, enemigo, jugador, luz) y profundidad. Con eso se calculan oclusión y resplandor, y el pase de `src/estilos/comic.js` pone tinta, tonos y trama. `src/estilos/pon.js` lo aplica al empezar cada nivel.
+La escena se dibuja una vez en tres imágenes: color, ya con sus tonos; normal, **trama** e **identidad** de cada píxel (suelo, nieve, objeto, enemigo, jugador, luz); y profundidad. Con eso se calculan oclusión y resplandor, el pase de `src/estilos/comic.js` pone la tinta y los puntos, y otro suaviza. `src/estilos/pon.js` lo aplica al empezar cada nivel.
 
-- `luz`: cielo, niebla, sol, ambiente, halos, copos y tinte de los conos (`vista`)
-- `um`: material (color y brillo de la nieve, saturación, surcos, bombillas)
-- `gordo` y `cabeza`: proporciones de los personajes. Solo el dibujo, no las colisiones
-- `pase`: GLSL con `C(p)` color, `N(p)`, `I(p)`, `Z(p)`, `W(p)` posición, `ao(p)`, `borde(p, px)` y `tB` resplandor. Acaba en `fin(color, sangre)`, que añade el velo, el golpe recibido y el fundido
+- `luz`: cielo, niebla, sol, ambiente, halos, copos y tinte de los conos (`vista`). `hc` da el color de la sombra; `som`, `claro` y `reb`, cuánto pesan sombra, luz y rebote
+- `um`: material (color y cantidad de nieve posada, saturación, lomas, surcos)
+- `gordo`, `cabeza`, `mano` y `pie`: proporciones de los personajes. Solo el dibujo, no las colisiones
+- `pase`: GLSL con `C(p)` color, `N(p)`, `I(p)`, `Z(p)`, `W(p)` posición, `ao(p)`, `borde(p, n, w)` (silueta y aristas) y `tB` resplandor. Acaba en `fin(color, sangre)`, que añade el velo, el golpe recibido y el fundido. En el alfa deja dónde hay tinta: ahí se suaviza

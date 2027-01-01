@@ -48,8 +48,8 @@ class Escaparate {
     this.g.visible = false;
     w.esc.add(this.g);
     /* un foco de su color por detrás y otro cálido de frente */
-    this.luz = { p: v3(x - 2.6, this.p.y + 2.8, z - 1.2), c: new T.Color('#fff'), i: 0, d: 9, cae: 1.7, fija: true };
-    this.cara = { p: v3(x + 2.6, this.p.y + 2.6, z + 3), c: new T.Color('#ffd9a8'), i: 0, d: 9, cae: 1.7, fija: true };
+    this.luz = { p: v3(x - 2.6, this.p.y + 2.8, z - 1.2), c: new T.Color('#fff'), i: 0, d: 9, fija: true };
+    this.cara = { p: v3(x + 2.6, this.p.y + 2.6, z + 3), c: new T.Color('#ffd9a8'), i: 0, d: 9, fija: true };
     w.luces.push(this.luz, this.cara);
     this.k = 0; // 0, la plaza; 1, el personaje
     this.on = false;

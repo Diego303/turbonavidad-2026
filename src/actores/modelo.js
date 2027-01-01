@@ -3,7 +3,7 @@
  * Ángulo 0 es el frente (+z) y +x, la derecha del personaje.
  */
 import * as T from 'three';
-import { CAJA, ESF, Lote, M4 } from '../mundo/geo.js';
+import { CAJA, ESF, Lote, M4, suelda } from '../mundo/geo.js';
 import { TAU, v3 } from '../nucleo/util.js';
 
 /** Da color a cada vértice según su posición. Sin esto la geometría sale negra. */
@@ -19,47 +19,6 @@ const pinta = (g, f) => {
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   return g;
 };
-/**
- * Une los vértices iguales: la gráfica calcula cada uno una vez en vez de seis. Con una tabla de números y no de textos,
- * que son sesenta mil vértices al abrir el juego.
- */
-function suelda(g) {
-  const A = [g.attributes.position.array, g.attributes.normal.array, g.attributes.color.array],
-    n = A[0].length / 3,
-    N = 2 ** Math.ceil(Math.log2(n * 2)),
-    tabla = new Int32Array(N).fill(-1),
-    red = new Int32Array(n * 9), // cada vértice, redondeado
-    o = A.map(() => new Float32Array(n * 3)),
-    ix = new Uint16Array(n);
-  let m = 0;
-  for (let i = 0; i < n; i++) {
-    let h = 17;
-    const r = m * 9;
-    for (let q = 0; q < 3; q++)
-      for (let d = 0; d < 3; d++) h = Math.imul(h ^ (red[r + q * 3 + d] = Math.round(A[q][i * 3 + d] * (q ? 60 : 5000))), 16777619);
-    h = (h ^ (h >>> 15)) & (N - 1);
-    for (; ; h = (h + 1) & (N - 1)) {
-      const v = tabla[h];
-      if (v < 0) {
-        tabla[h] = ix[i] = m;
-        for (let q = 0; q < 3; q++) for (let d = 0; d < 3; d++) o[q][m * 3 + d] = A[q][i * 3 + d];
-        m++;
-        break;
-      }
-      let k = 0;
-      while (k < 9 && red[v * 9 + k] === red[r + k]) k++;
-      if (k === 9) {
-        ix[i] = v;
-        break;
-      }
-    }
-  }
-  if (m > 65535) return g;
-  const s = new T.BufferGeometry();
-  ['position', 'normal', 'color'].forEach((k, q) => s.setAttribute(k, new T.BufferAttribute(o[q].slice(0, m * 3), 3)));
-  s.setIndex(new T.BufferAttribute(ix, 1));
-  return s;
-}
 /** Una malla con todas las piezas: [geometría, sitio, color]. */
 const junta = (l) => {
   const L = new Lote();

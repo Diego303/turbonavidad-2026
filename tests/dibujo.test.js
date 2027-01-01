@@ -16,8 +16,8 @@ const mira = (x, y, z, d = 26) => {
   cam.updateMatrixWorld();
 };
 
-test('todos los materiales caben en dos programas: compilar es lo que hacía esperar medio minuto', () => {
-  assert.equal(new Set(Object.values(MAT).map((m) => m.customProgramCacheKey())).size, 2);
+test('todos los materiales salen de tres programas: compilar es lo que hacía esperar medio minuto', () => {
+  assert.equal(new Set(Object.values(MAT).map((m) => m.vertexShader + m.fragmentShader + JSON.stringify(m.defines ?? 0))).size, 3);
   const w = monta(1).w;
   w.esc.traverse((o) => assert.ok(!o.isPointLight, 'las luces puntuales van en la tabla: una de Three obliga a compilar todo otra vez'));
 });
@@ -29,7 +29,7 @@ test('a la gráfica solo van las luces que se ven, y caben siempre', () => {
   mira(0, 0, 0);
   w.luzP(0, 2, 0, '#fff', 10, 8);
   w.luzP(300, 2, 300, '#fff', 10, 8);
-  w.luces.push({ p, c: new T.Color('#f00'), i: 0, d: 26, cae: 1.6, fija: true });
+  w.luces.push({ p, c: new T.Color('#f00'), i: 0, d: 26, fija: true });
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, 1, 'ni la que no se ve ni la apagada');
   w.luces.at(-1).i = 60;
@@ -39,6 +39,26 @@ test('a la gráfica solo van las luces que se ven, y caben siempre', () => {
   for (let i = 0; i < 40; i++) w.luzP(i * 0.1, 1, 0, '#fff', 5, 6);
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, LUCES);
+});
+
+test('cada casilla del tablero sabe qué luces le llegan', () => {
+  const w = monta(1).w;
+  w.luces.length = 0;
+  mira(0, 0, 0);
+  for (const [x, z] of [
+    [-7, 2],
+    [5, 4],
+    [0, -9],
+  ])
+    w.luzP(x, 2, z, '#fff', 10, 8);
+  w.alumbra(cam, new T.Vector3());
+  const a = UM.lzT.value.image.data;
+  for (let x = -20; x < 20; x += 0.7)
+    for (let z = -20; z < 20; z += 0.7) {
+      const k = ((Math.floor(z / 3) & 63) * 64 + (Math.floor(x / 3) & 63)) * 4,
+        hay = new Set(a.slice(k, k + 4));
+      w.ve.forEach((q, i) => Math.hypot(q.p.x - x, q.p.z - z) < 4 && assert.ok(hay.has(i + 1), `falta la luz ${i} en ${x}, ${z}`));
+    }
 });
 
 test('los pinos que se ven se dibujan; los que no, no', () => {
@@ -91,7 +111,7 @@ test('lo que trae un mapa, suelo, luz y partículas, no pasa al siguiente', () =
   const foto = (w) => {
       ponEstilo(w);
       return JSON.stringify([
-        Object.entries(UM).map(([k, u]) => (/^(lz|jugP|camP|somb)/.test(k) ? 0 : u.value)),
+        Object.entries(UM).map(([k, u]) => (/^(lz|jugP|camP|somb|rayo|medio)/.test(k) ? 0 : u.value)),
         FX.suelo,
         FX.tono,
         [G.polvo, G.humo, G.pisa],

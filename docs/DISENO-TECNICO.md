@@ -311,13 +311,13 @@ Son 24 y algunas se acumulan.
 | Regla                               | Cómo                                             |
 | ----------------------------------- | ------------------------------------------------ |
 | Tinta en todo contorno              | Trazo irregular, casi negro violáceo (`#14101f`) |
-| Tres tonos por color                | Sombra, medio y luz, sin degradados              |
+| Tres tonos por color                | Sombra, medio y luz, con corte limpio            |
 | Trama en la media sombra            | Puntos a 45°                                     |
 | Nieve blanca, sombra azul           | El suelo es el papel: todo destaca encima        |
 | Rojo y amarillo, para lo importante | Gorro, regalos, peligro, cartelas                |
 | Los golpes suenan en la página      | Onomatopeyas y líneas de impacto                 |
 
-- **Proporciones:** cabezas y brazos algo más gruesos que en el modelo, para que las siluetas se lean desde lejos.
+- **Proporciones:** cabeza, manos y pies de caricatura, para que las siluetas se lean desde lejos.
 - **Personajes:** según las láminas de [`personajes.jpg`](personajes.jpg). Cardo, piel verde, chaqueta negra y gorro rojo; los guardias, azul pizarra; los morteros, ocre; los brutos, granate. Cada tipo tiene cuerpo y arma propios.
 - **Tiempo lento:** líneas de velocidad desde los bordes y color de papel viejo.
 - **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
@@ -404,7 +404,7 @@ src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
-├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo
+├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo · acabado (nieve, tejados)
 │                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos · mapas/ (los que no son de nieve)
 ├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
@@ -413,7 +413,7 @@ src/
 │                 habilidades: locuras · ruleta · laboratorio
 │                 Riesgo: riesgo · cosas · botin · efectos · remates · cuenta · marcas · travesuras · pactos · cuaderno
 │                 personajes: personajes (datos) · heroes/ (reglas de cada uno)
-├─ estilos/       comic (luz, material y pase) · pon (lo aplica)
+├─ estilos/       comic (luz, material y pase) · trazos (láminas de tinta) · pon (lo aplica)
 └─ ui/            menús, escaparate, cuaderno, marcador de Riesgo y CSS
 ```
 
@@ -432,7 +432,7 @@ src/
 entrada ─► nº de pasos fijos según el tiempo del mundo
              └─ paso(1/120): jugador, gancho, objetos, IA (a 60 Hz), balas, sueltos, derribos
         ─► frame(dt): reloj, poses, partículas, cámara, marcador
-        ─► render: escena ─► oclusión ─► resplandor ─► estilo
+        ─► render: escena ─► oclusión ─► resplandor ─► estilo ─► suavizado
 ```
 
 ## 13. Simulación y física
@@ -486,13 +486,12 @@ Riesgo de Nieve tiene su propio generador (`mapaRiesgo.js`): el mismo reparto po
 
 ## 16. Render
 
-La escena se dibuja una vez en tres imágenes: color, orientación de la superficie con la **identidad** de cada píxel (nieve, objeto, enemigo, jugador, luz) y profundidad. Después:
+La escena se dibuja una vez en tres imágenes: color, orientación de la superficie con la trama y la **identidad** de cada píxel (suelo, nieve, objeto, enemigo, jugador, luz) y profundidad. Los materiales son propios (`matG` y `matNieve`) y calculan ya los tres tonos, los trazos y la nieve posada. Después:
 
-1. **Oclusión:** oscurece rincones, a media resolución y con 8 muestras.
+1. **Oclusión:** dónde se cierra la sombra, a un cuarto de tamaño y con 8 muestras.
 2. **Resplandor:** cinco niveles de desenfoque.
-3. **Tebeo:** un pase propio.
-
-**Pase de Tebeo:** separa el color de la luz, reduce la luz a tres bandas, elige paleta según la identidad, añade la trama, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
+3. **Tebeo:** un pase propio. Añade trama y sombra de contacto, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
+4. **Suavizado:** quita los dientes de la tinta. Donde no hay tinta, copia.
 
 Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
 
@@ -503,7 +502,7 @@ Los modelos, texturas y pinos se generan por código al cargar. Los personajes s
 | Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                                               |
 | Resolución | Hasta 1,5 píxeles por píxel CSS. Baja sola hasta la mitad si no llega. Vuelve a subir en la siguiente carga, porque cambiarla da un tirón, y se recuerda para la próxima vez |
 | Carga      | El menú sale al instante y la plaza se monta detrás. Los programas de la gráfica se compilan en segundo plano                                                                |
-| Luces      | Las 16 más importantes de las que se ven, contando el fogonazo                                                                                                               |
+| Luces      | Las 16 más importantes de las que se ven, contando el fogonazo. Cada casilla de 3 m sabe cuáles le llegan, cuatro como mucho                                                 |
 | Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                     |
 | Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista            |
 | Caídos     | En Riesgo, 24 en el suelo como mucho: cada uno cuesta lo mismo que uno en pie                                                                                                |

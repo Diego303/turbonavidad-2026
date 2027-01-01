@@ -136,7 +136,7 @@ class Partida {
     this.gancho = new Gancho(this);
     this.objs = new Objetos(this);
     this.per = creaHeroe(this);
-    this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, cae: 1.6, fija: true };
+    this.fl = { p: v3(), c: new T.Color(), i: 0, d: 26, fija: true };
     w.luces.push(this.fl);
     this.flT = 0;
     this.flM = 1;

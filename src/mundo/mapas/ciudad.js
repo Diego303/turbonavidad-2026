@@ -1,5 +1,6 @@
 /** La ciudad: los pasillos son calles, las celdas son manzanas y en la rotonda hay una vaca de bronce. Un barrio normal en diciembre. */
 import * as T from 'three';
+import { manta } from '../acabado.js';
 import { CAJA, CIL, ESF, Lote, M4 } from '../geo.js';
 import { CELDA } from '../celdas.js';
 import { cajones, luces } from '../piezas.js';
@@ -119,7 +120,7 @@ function casa(w, x, z, yaw, r) {
     o.p('madera', CIL(0.05, 0.98, 0.55, 14), -2, H + 2.1, -1.2, HIERRO);
   } else {
     o.p('piedra', CAJA(0.8, 1.2, 0.8, 0.04), -2.4, H + 0.7, -1.4, '#b5654a');
-    o.p('piedra', CAJA(0.95, 0.14, 0.95, 0.03), -2.4, H + 1.35, -1.4, NIEVE);
+    o.p('manto', manta(0.95, 0.95, 0.22), -2.4, H + 1.35, -1.4, '#fff');
     const [X, Z] = o.en(-2.4, -1.4);
     w.humos.push([X, o.y + H + 1.6, Z]);
   }
@@ -209,8 +210,8 @@ function coche(J, x, z, yaw, r, c = pick2(r, CHAPA)) {
   o.p('liso', CAJA(1.72, 0.4, 1.5, 0.04), -0.2, 1.17, 0, VIDRIO);
   o.p('liso', CAJA(2.16, 0.4, 1.18, 0.04), -0.2, 1.17, 0, VIDRIO);
   o.p('liso', CAJA(0.1, 0.5, 1.52, 0), -0.25, 1.16, 0, c);
-  o.p('piedra', CAJA(1.7, 0.14, 1.2, 0.05), -0.2, 1.5, 0, NIEVE);
-  if (r() < 0.6) o.p('piedra', CAJA(0.8, 0.1, 1.3, 0.04), 1.3, 0.94, 0, NIEVE);
+  o.p('manto', manta(1.7, 1.2, 0.22), -0.2, 1.5, 0, '#fff');
+  if (r() < 0.6) o.p('manto', manta(0.8, 1.3, 0.16), 1.3, 0.94, 0, '#fff');
   for (const s of [-1, 1]) {
     o.p('metal', CAJA(0.14, 0.2, 1.7, 0.04), s * 1.95, 0.42, 0, '#c9ced8');
     for (const a of [-1.2, 1.2]) {
@@ -283,7 +284,7 @@ function bus(w, x, z, yaw, r) {
   const o = new Obra(w, x, z, yaw);
   o.p('liso', CAJA(8.6, 1.3, 2.2, 0.16), 0, 1.02, -1.6, '#d9503f');
   o.p('liso', CAJA(8.6, 1.25, 2.16, 0.18), 0, 2.2, -1.6, '#fbf5e6');
-  o.p('piedra', CAJA(7.8, 0.14, 1.8, 0.05), 0, 2.86, -1.6, NIEVE);
+  o.p('manto', manta(7.8, 1.8, 0.22), 0, 2.86, -1.6, '#fff');
   for (let i = 0; i < 6; i++)
     for (const s of [-1, 1])
       o.p(r() < 0.7 ? 'luz' : 'liso', CAJA(1.1, 0.75, 0.08, 0), -3.3 + i * 1.32, 2.15, -1.6 + s * 1.08, luz('#ffd384', 2.2), 0);
@@ -303,7 +304,7 @@ function bus(w, x, z, yaw, r) {
   /* marquesina */
   for (const a of [-2.6, 0.6]) o.palo('metal', [a, 0, 3], [a, 2.4, 3], 0.05, HIERRO);
   o.p('liso', CAJA(3.8, 0.1, 1.4, 0), -1, 2.45, 2.6, '#53ada2');
-  o.p('piedra', CAJA(3.6, 0.12, 1.2, 0.04), -1, 2.54, 2.6, NIEVE);
+  o.p('manto', manta(3.6, 1.2, 0.19), -1, 2.54, 2.6, '#fff');
   o.p('madera', CAJA(2.6, 0.1, 0.5, 0), -1, 0.5, 2.8, '#b98a5c');
   o.p('luz', CAJA(0.9, 1.5, 0.08, 0), 0.6, 1.25, 2.9, luz('#fff0cf', 1.6), PI / 2);
   o.caja(-1, 3, 1.8, 0.24, -1, 2.4);
@@ -495,7 +496,7 @@ function farola(w, x, z, col, i, alto = 3.9) {
   o.palo('metal', [0.5, alto + 0.24, 0], [1.1, alto + 0.18, 0], 0.045, HIERRO);
   o.p('metal', CAJA(0.7, 0.14, 0.32, 0.03), 1.25, alto + 0.17, 0, HIERRO);
   o.p('luz', CAJA(0.52, 0.06, 0.24, 0), 1.25, alto + 0.08, 0, luz(c, 6));
-  o.p('piedra', CAJA(0.66, 0.08, 0.3, 0.02), 1.25, alto + 0.27, 0, NIEVE);
+  o.p('manto', manta(0.66, 0.3, 0.13), 1.25, alto + 0.27, 0, '#fff');
   const [X, Z] = o.en(1.25, 0);
   if (i) w.luzP(X, o.y + alto - 0.1, Z, c, i, 15);
   w.halo(X, o.y + alto, Z, c, 2.4, 0.4);
@@ -513,7 +514,7 @@ function rotonda(w) {
       a = Math.sin(g) * 4.7,
       b = Math.cos(g) * 4.7;
     o.p('liso', CAJA(1.5, 0.75, 0.75, 0.16), a, 0.38, b, i % 2 ? '#6a9660' : '#5c8855', g);
-    o.p('piedra', CAJA(1.2, 0.12, 0.6, 0.05), a, 0.78, b, NIEVE, g);
+    o.p('manto', manta(1.2, 0.6, 0.19), a, 0.78, b, '#fff', g);
     o.caja(a, b, 0.75, 0.38, -1, 0.8, g);
   }
   o.p('piedra', CAJA(4.2, 0.4, 3.4, 0.06), 0, 0.2, 0, '#e6e2d8');
@@ -546,7 +547,7 @@ function fondo(w, x, z, yaw, r) {
     c = pick2(r, PARED);
   o.p('piedra', CAJA(11.5, H + 2, 6, 0.05), 0, H / 2 - 1, 0, c);
   o.p('piedra', CAJA(12, 0.3, 6.5, 0.06), 0, H, 0, CLARO);
-  o.p('piedra', CAJA(11, 0.2, 5.5, 0.05), 0, H + 0.2, 0, NIEVE);
+  o.p('manto', manta(11, 5.5, 0.32), 0, H + 0.2, 0, '#fff');
   for (let i = 0; i < 5; i++) for (let h = 2.6; h < H - 1; h += 2.3) ventana(o, -4.4 + i * 2.2, h, 3, 0, r, 1.1, 1.4);
   if (r() < 0.6) {
     o.p('madera', CIL(1, 1, 1.4, 12), 2.4, H + 1.6, -0.6, '#b98a5c');
@@ -575,12 +576,14 @@ const CIUDAD = {
       hi: 1.1,
       sol: '#ffe0b4',
       si: 4.3,
-      dir: [-0.66, 0.56, 0.34],
+      dir: [-0.5, 0.58, 0.52],
       puntos: 0.9,
       halos: 0.4,
       copos: 0.75,
     },
-    um: { nieK: 0.5, surco: 0.3 },
+    um: { nieK: 0.5, loma: 0, surco: 0.3 },
+    arrimo: [0.26, 0.7, 1],
+    dibujo: 'asfalto',
     suelo: ['#5b638e', '#949bb3', '#bbc0d0', '#7d98de', '#dce8fb', '#ffffff'],
     polvo: [0.86, 0.88, 0.94],
     humo: [0.5, 0.5, 0.58],
@@ -605,11 +608,11 @@ const CIUDAD = {
       return alLargo(w, x0, z0, x1, z1, 2.6, (o, i, l) => {
         o.p('piedra', CAJA(l - 0.14, 0.4, 0.62, 0.04), 0, 0.2, 0, CLARO);
         o.p('piedra', CAJA(l - 0.14, 0.62, 0.32, 0.04), 0, 0.7, 0, i % 2 ? '#e2553f' : CLARO);
-        o.p('piedra', CAJA(l - 0.3, 0.08, 0.26, 0.02), 0, 1.04, 0, NIEVE);
+        o.p('manto', manta(l - 0.3, 0.26, 0.13), 0, 1.04, 0, '#fff');
       });
     alLargo(w, x0, z0, x1, z1, 3.5, (o, i, l) => {
       o.p('piedra', CAJA(l, 2.3, 0.36, 0), 0, 1.15, 0, i % 3 ? '#b8705a' : '#c27d64');
-      o.p('piedra', CAJA(l, 0.14, 0.5, 0), 0, 2.36, 0, NIEVE);
+      o.p('manto', manta(l, 0.5, 0.22), 0, 2.36, 0, '#fff');
       o.p('piedra', CAJA(0.5, 2.7, 0.5, 0.04), -l / 2, 1.35, 0, '#a7a3ad');
       for (let k = 0; k < 5; k++) o.p('piedra', CAJA(0.5, 0.18, 0.4, 0), -1.2 + r() * 2.4, 0.4 + r() * 1.6, 0, '#a05c48');
     });

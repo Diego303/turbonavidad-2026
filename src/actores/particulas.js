@@ -1,6 +1,9 @@
-/** Partículas (humo, nieve levantada, chispas) y trozos con rebote. */
+/**
+ * Partículas (humo, nieve levantada, chispas) y trozos con rebote. El humo y el polvo son nubes de tebeo: borde de bultos, dos tonos y, al
+ * irse, se deshacen en puntos de trama. El contorno se lo pone el pase, que las toma por luz.
+ */
 import * as T from 'three';
-import { HALO, MAT, brilla } from '../mundo/materiales.js';
+import { MAT, brilla } from '../mundo/materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { Tanda, _m, _q, _x, pinta } from './rig.js';
 import { TURNOS, Turnos, sube } from './turnos.js';
@@ -11,7 +14,8 @@ class Motas {
   constructor(w, n, luz) {
     this.N = n;
     this.i = 0;
-    this.d = Array.from({ length: n }, () => ({ l: 0 }));
+    this.luz = luz;
+    this.d = Array.from({ length: n }, (_, i) => ({ l: 0, k: luz ? 0 : i % 8 }));
     /* sitio, tamaño y color seguidos en una sola lista, con las vivas al principio: un envío por fotograma, y ninguno si no hay */
     this.b = new Float32Array(n * 8);
     const l = Array.from({ length: TURNOS }, () => {
@@ -22,19 +26,26 @@ class Motas {
       g.setAttribute('co', new T.InterleavedBufferAttribute(b, 4, 4));
       return { g, b };
     });
-    this.u = { px: { value: 1 }, m: { value: HALO() } };
+    this.u = { px: { value: 1 }, esc: { value: 1 } };
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: luz ? T.AdditiveBlending : T.NormalBlending,
       uniforms: this.u,
       vertexShader:
-        'attribute vec4 co;attribute float s;uniform float px;varying vec4 k;void main(){vec4 e=modelViewMatrix*vec4(position,1.);gl_PointSize=min(px*s/max(-e.z,.15),260.);k=co;gl_Position=projectionMatrix*e;}',
+        'attribute vec4 co;attribute float s;uniform float px;varying vec4 k;varying float g;void main(){vec4 e=modelViewMatrix*vec4(position,1.);g=gl_PointSize=min(px*s/max(-e.z,.15),260.);k=co;gl_Position=projectionMatrix*e;}',
       fragmentShader: luz
         ? SIN_N +
-          'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.0,d);gl_FragColor=vec4(k.rgb*(a*a*.6+smoothstep(.45,.1,d)),k.a);gN=vec4(0.);}'
+          /* destello de cuatro puntas, sin halo */
+          'varying vec4 k;varying float g;void main(){vec2 q=abs(gl_PointCoord-.5)*2.;float d=pow(q.x,.62)+pow(q.y,.62),w=1.6/g;float a=smoothstep(1.+w,1.-w,d);gl_FragColor=vec4(k.rgb*(.55+.45*step(d,.72)),a*min(1.,k.a*1.4));gN=vec4(0.);}'
         : SIN_N +
-          'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb,k.a*smoothstep(1.,.25,d));gN=vec4(0.);}',
+          `varying vec4 k;varying float g;uniform float esc;
+void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),al=min(1.,fract(k.a)*1.35),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
+if(d>b)discard;
+vec2 h=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(5.*esc);if(al<.97&&length(fract(h)-.5)>al*.78)discard;
+vec3 c=pow(clamp(k.rgb,0.,1.)*.9+vec3(.055,.045,.08),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s);
+c=l<-.12?c*vec3(.66,.72,.88):l>.46?min(c*1.14+.05,vec3(1.)):c;
+gl_FragColor=vec4(pow(c,vec3(1.25))*2.38,1.);gN=g>9.*esc?vec4(.5,.5,0.,1.):vec4(.5,.5,0.,0.);}`,
     });
     this.o = new T.Points(l[0].g, m);
     this.tu = new Turnos(this.o, l);
@@ -62,6 +73,7 @@ class Motas {
   }
   act(dt, w) {
     this.u.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    this.u.esc.value = Math.max(1, render.alto / 900);
     const l = this.b,
       t = this.tu;
     let n = 0;
@@ -93,7 +105,8 @@ class Motas {
       l[n++] = q.r;
       l[n++] = q.gg;
       l[n++] = q.b;
-      l[n++] = q.a * Math.min(1, e * 2);
+      /* la parte entera dice qué forma tiene la nube */
+      l[n++] = Math.min(0.999, q.a * Math.min(1, e * 2)) + q.k;
     }
     this.o.visible = n > 0;
     if (!n) return;

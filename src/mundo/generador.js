@@ -76,7 +76,7 @@ const PLAZAS = {
       hc: '#8f7fd0',
       hs: '#5a3560',
       sol: '#ffb070',
-      dir: [-0.8, 0.4, 0.3],
+      dir: [-0.62, 0.46, 0.5],
       halos: 0.7,
       puntos: 1.1,
     },

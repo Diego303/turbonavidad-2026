@@ -12,21 +12,23 @@ const UM0 = {
   alb: 1,
   satu: 1,
   surco: 1,
+  loma: 1,
   bomb: 1,
 };
-/** Del color que se ve en pantalla al que entra en el pase, que al final lo aclara. */
-const tinta = (v, h) => v.setRGB(...[1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25));
+/** El color tal como se ve: así se guarda la escena, y el pase no lo toca. */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255),
+  tinta = (v, h) => v.setRGB(...rgb(h));
 const _k = new Color();
 /**
  * Todo se pone entero cada vez: lo que cambia un mapa no pasa al siguiente. Lo propio de un mapa va en `w.amb`:
- * `luz` (encima de la del estilo), `um` (números de material), `suelo` (tres colores, o seis si hay un segundo suelo), `polvo` y `humo`.
+ * `luz` (encima de la del estilo), `um` (números de material), `suelo` (tres colores, o seis si hay un segundo suelo), `dibujo` (sus trazos, de `SUELOS`), `polvo` y `humo`.
  */
 function ponEstilo(w) {
   const e = E_COMIC,
     m = w.amb || {},
     u = { ...UM0, ...e.um, ...m.um },
     s = m.suelo || e.suelo;
-  for (const k in u) typeof u[k] === 'string' ? UM[k].value.set(u[k]) : (UM[k].value = u[k]);
+  for (const k in u) typeof u[k] === 'string' ? UM[k].value.set(...rgb(u[k])) : (UM[k].value = u[k]);
   G.estilo = e;
   siluM.uniforms.c.value.set(e.silu || '#ff5a3c');
   siluM.uniforms.k.value = e.siluK ?? 0.7;
@@ -41,6 +43,8 @@ function ponEstilo(w) {
   /* la trama es la media luz tirando a sombra. La de la nieve va a mano */
   m.suelo ? FX.suelo[6].copy(FX.suelo[0]).divide(FX.suelo[1]).addScalar(0.55).multiplyScalar(0.66) : FX.suelo[6].set(0.62, 0.74, 0.98);
   w.luz({ luz: { ...e.luz, ...w.noche, ...m.luz } });
+  const f = tinta(w.esc.fog.color, '#' + w.esc.fog.color.getHexString());
+  UM.nieb.value.set(f.r, f.g, f.b, w.esc.fog.density);
   FX.tono.set(...(w.tono || [1, 1, 1]));
 }
 

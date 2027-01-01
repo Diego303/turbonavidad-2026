@@ -1,14 +1,19 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
+import { arrimo, pulso } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, siluM } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
+import { laminaSuelo } from '../estilos/trazos.js';
 
+/** Un color escrito en hexadecimal, tal como se ve, por `k`. */
+const vista = (v, h, k) => v.set(...[1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) * k));
 const _fr = new T.Frustum(),
   _pv = new T.Matrix4(),
-  _es = new T.Sphere();
+  _es = new T.Sphere(),
+  _sv = v3();
 /** Altura del suelo de la plataforma o rampa `c` en (x, z), o `null` si ese punto le queda fuera. */
 const sobre = (c, x, z) => {
   const a = x - c.x,
@@ -17,6 +22,8 @@ const sobre = (c, x, z) => {
   return Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(lz) < c.hz ? tapa(c, 0, lz) : null;
 };
 
+/** Lotes vacíos de mapas ya montados. */
+const GUARDA = {};
 class Mundo {
   constructor(o) {
     this.o = o;
@@ -28,7 +35,8 @@ class Mundo {
     this.rej = new Map();
     this.sello = 0;
     this.esc = new T.Scene();
-    this.lo = { madera: new Lote(), piedra: new Lote(), metal: new Lote(), tela: new Lote(), liso: new Lote(), luz: new Lote() };
+    this.lo = {};
+    for (const k of ['madera', 'piedra', 'metal', 'tela', 'liso', 'manto', 'luz']) this.lo[k] = GUARDA[k]?.pop()?.vacia() ?? new Lote();
     this.arb = [[], [], []];
     this.luces = [];
     this.ve = []; // las que se ven en este fotograma
@@ -83,6 +91,11 @@ class Mundo {
     this.sol.shadow.radius = l.blanda ?? 1.5;
     G.tc = l.vista ?? [1, 1, 1, 1];
     this.dir.set(...l.dir).normalize();
+    UM.solW.value.copy(this.dir);
+    /* la sombra toma el color del cielo; la luz, el del sol; y el suelo devuelve un poco del suyo */
+    vista(UM.somT.value, l.hc, l.som ?? 0.82);
+    vista(UM.luzT.value, l.sol, l.claro ?? 1.16);
+    vista(UM.rebT.value, l.hs, l.reb ?? 0.16);
     u.a.value.set(l.alto);
     u.b.value.set(l.bajo);
     u.n.value.set(l.niebla);
@@ -182,25 +195,62 @@ class Mundo {
       g = new T.PlaneGeometry(t, t, seg, seg);
     g.rotateX(-Math.PI / 2);
     const P = g.attributes.position,
-      c = [],
       M = new Float32Array(P.count);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i),
         z = P.getZ(i),
-        y = this.h(x, z),
-        e = 1.4;
+        y = this.h(x, z);
       P.setY(i, y);
-      const cu = this.h(x + e, z) + this.h(x - e, z) + this.h(x, z + e) + this.h(x, z - e) - 4 * y,
-        k = clamp(1 - cu * 0.22, 0.74, 1.06);
-      c.push(k, k, k);
       if (mancha) M[i] = mancha(x, z);
     }
     g.setAttribute('man', new T.BufferAttribute(M, 1));
-    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     g.computeVertexNormals();
-    const m = new T.Mesh(g, matNieve(this.ras));
-    m.receiveShadow = true;
-    this.esc.add(m);
+    /* la altura del suelo tal como se dibuja: para posar cosas encima, y mucho más barata que `h` */
+    const A = P.array,
+      W = seg + 1,
+      k = seg / t;
+    this.hs = (x, z) => {
+      const u = clamp((x + t / 2) * k, 0, seg - 0.001),
+        v = clamp((z + t / 2) * k, 0, seg - 0.001),
+        i = u | 0,
+        j = v | 0,
+        q = (j * W + i) * 3 + 1,
+        a = A[q] + (A[q + 3] - A[q]) * (u - i),
+        b = A[q + W * 3] + (A[q + W * 3 + 3] - A[q + W * 3]) * (u - i);
+      return a + (b - a) * (v - j);
+    };
+    /* en baldosas que comparten los vértices: de todo el suelo, la cámara ve una esquina */
+    const ma = matNieve(this.ras, laminaSuelo(this.amb?.dibujo), t),
+      B = 7;
+    this.sue = [];
+    for (let j = 0; j < B; j++)
+      for (let i = 0; i < B; i++) {
+        const [x0, x1, z0, z1] = [i, i + 1, j, j + 1].map((q) => Math.round((q * seg) / B)),
+          ix = new Uint16Array((x1 - x0) * (z1 - z0) * 6),
+          q = new T.BufferGeometry();
+        let a = 1e9,
+          b = -1e9,
+          n = 0;
+        for (let z = z0; z < z1; z++)
+          for (let x = x0; x < x1; x++) {
+            const v = z * W + x;
+            a = Math.min(a, A[v * 3 + 1]);
+            b = Math.max(b, A[v * 3 + 1]);
+            ix.set([v, v + W, v + 1, v + W, v + W + 1, v + 1], n);
+            n += 6;
+          }
+        for (const k of ['position', 'normal', 'man']) q.setAttribute(k, g.attributes[k]);
+        q.setIndex(new T.BufferAttribute(ix, 1));
+        q.boundingSphere = new T.Sphere(
+          v3((x0 + x1) / 2 / k - t / 2, (a + b) / 2, (z0 + z1) / 2 / k - t / 2),
+          hyp((x1 - x0) / k, (z1 - z0) / k, b - a + 1) / 2,
+        );
+        const m = new T.Mesh(q, ma);
+        m.receiveShadow = true;
+        m.renderOrder = 1; // lo último de lo opaco: casi todo lo que tapan las casas ya no se calcula
+        this.esc.add(m);
+        this.sue.push(m);
+      }
   }
   /* ── colisionadores: cilindros ('c') y cajas giradas ('b') en una rejilla de 4 m ── */
   mete(c) {
@@ -327,7 +377,7 @@ class Mundo {
     }
   }
   luzP(x, y, z, c, i, d) {
-    this.luces.push({ p: v3(x, y, z), c: new T.Color(c), i, d, cae: 1.7, f: this.r() * 9 });
+    this.luces.push({ p: v3(x, y, z), c: new T.Color(c), i, d, f: this.r() * 9 });
   }
   /** Pasa al shader las luces puntuales que alcanzan algo a la vista. Si no caben, sobran las más lejanas. */
   alumbra(cam, foco) {
@@ -344,10 +394,11 @@ class Mundo {
     l.forEach((q, i) => {
       /* las fijas no titilan: son fogonazos, y ya cambian solos */
       const k = q.fija ? q.i : q.i * this.kL * (1 + 0.12 * Math.sin(TI.value * 9 + q.f) * Math.sin(TI.value * 5.3 + q.f));
-      UM.lzP.value[i].set(q.p.x, q.p.y, q.p.z, q.d);
-      UM.lzC.value[i].set(q.c.r * k, q.c.g * k, q.c.b * k, q.cae);
+      UM.lzP.value[i].set(q.p.x, q.p.y, q.p.z, 1 / (q.d * q.d));
+      UM.lzC.value[i].set(q.c.r * k, q.c.g * k, q.c.b * k, 1);
     });
     UM.lzN.value = l.length;
+    reparte(l);
   }
   halo(x, y, z, c, s, a = 0.5) {
     if (!hayDOM) return;
@@ -470,20 +521,39 @@ class Mundo {
       });
       this.pinar(I, 11);
     });
+    this.arrima();
+    const mano = pulso(this.hs || this.h, this.tam * 0.66);
     for (const q in this.lo) {
       const l = this.lo[q];
       if (!l.i) continue;
+      mano(l.p, l.i);
       /* en un mapa grande, partido: la cámara y la sombra se ahorran lo que no ven. En uno pequeño se ve casi todo y solo suma llamadas */
       for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
         const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
         e.castShadow = e.receiveShadow = q !== 'luz';
         this.esc.add(e);
       }
+      (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
       this.lo[q] = null;
     }
     this.nieva(2200);
     /* los adornos que se mueven: los tiene todos la escena antes de compilar */
     for (const q of this.vivo) q(TI.value);
+  }
+  /**
+   * Nieve, tierra o arena al pie de todo lo que está clavado en el suelo, que son los colisionadores que se hunden en él. Lo que se rompe o
+   * se mueve, no. `amb.arrimo`: [alto, ancho, y si es del segundo suelo], o `null` si en ese mapa no se amontona nada.
+   */
+  arrima() {
+    const a = this.amb?.arrimo === undefined ? [0.3, 0.75] : this.amb.arrimo;
+    if (!a) return;
+    for (const c of this.cols) {
+      const h = this.h(c.x, c.z);
+      if (c.fant || c.inc || c.y0 > h - 0.7 || c.y1 < h + 0.35) continue;
+      const g = c.t === 'c' ? c.r : Math.min(c.hx, c.hz),
+        k = clamp(0.45 + g * 0.5, 0.45, 1.15);
+      arrimo(this.lo.manto, c, this.hs || this.h, a[0] * k, a[1] * k, a[2] ? '#fff' : '#000');
+    }
   }
   nieva(n) {
     const p = new Float32Array(n * 3),
@@ -527,6 +597,14 @@ class Mundo {
     s.target.position.set(x, y, z);
     s.position.set(x + d.x * 80, y + d.y * 80, z + d.z * 80);
     UM.somb.value = s.shadow.map?.depthTexture;
+    _sv.copy(d).transformDirection(cam.matrixWorldInverse);
+    UM.solV.value.set(_sv.x, _sv.y).normalize();
+    const r = _sv.subVectors(UM.jugP.value, UM.camP.value),
+      l = r.length() || 1;
+    r.divideScalar(l);
+    UM.rayo.value.set(r.x, r.y, r.z, UM.corta.value ? l - 1.1 : -1);
+    UM.medio.value.subVectors(d, r).normalize();
+    UM.somM.value = s.shadow.matrix; // se calcula al dibujar la sombra, justo antes que la escena
     this.alumbra(cam, foco);
     this.poda();
     for (const q of this.vivo) q(TI.value);
@@ -535,6 +613,10 @@ class Mundo {
       this.uN.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
     }
     this.ras.act(render.R);
+    if (this.sue && !this.pla) {
+      this.pla = planta(render.R, this.sue, this.tam * 1.3);
+      this.sue[0].material.uniforms.pla.value = this.pla.texture;
+    }
   }
   /* ── mapa de distancias al jugador: los enemigos lo bajan para rodear paredes ── */
   rejilla() {
@@ -714,6 +796,7 @@ class Mundo {
   }
   fin() {
     this.ras.fin();
+    this.pla?.dispose();
     const c = new Set([...Object.values(MAT), lucM, siluM]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
