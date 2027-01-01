@@ -863,10 +863,23 @@ const FORMA = {
   /** Tótem de tres caras talladas, cada una con su genio. */
   totem() {
     const L = pie(11);
+    const g2 = (x, a) => Math.exp(-((x / a) ** 2));
+    /* la cara sale de la propia madera: arco de las cejas, cuencas, pómulos y boca hundida */
+    const talla = (a, h) => {
+      const b = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      return (
+        1 +
+        0.018 * Math.sin(a * 11 + h * 7) +
+        0.13 * g2(h - 0.61, 0.07) * g2(b - 0.35, 0.5) -
+        0.13 * g2(h - 0.45, 0.09) * g2(b - 0.4, 0.24) +
+        0.1 * g2(h - 0.27, 0.09) * g2(b - 0.72, 0.26) -
+        0.1 * g2(h - 0.15, 0.07) * g2(b, 0.42)
+      );
+    };
     const cara = (y, R, c, o, g, ceja, boca) => {
       const s = Math.sin(g),
         k = Math.cos(g),
-        en = (x, h, z, rz = 0, rx = 0) => M4(x * k + z * s, y + h, -x * s + z * k, g, rx, rz);
+        en = (x = 0, h = 0, z = 0, rz = 0, rx = 0, ...e) => M4(x * k + z * s, y + h, -x * s + z * k, g, rx, rz, ...e);
       L.add(
         masa(
           [
@@ -877,39 +890,115 @@ const FORMA = {
             [0.8, R * 0.86, R * 0.82],
             [0.81, 0.02, 0.02],
           ],
-          { n: 20, sub: 1, e: 3.6, f: (a, h) => 1 + 0.018 * Math.sin(a * 11 + h * 7), col: (a, h) => (h < 0.1 || h > 0.7 ? o : c) },
+          { n: 36, sub: 5, e: 3, f: talla, col: (a, h) => (h < 0.06 || h > 0.73 ? o : c) },
         ),
         M4(0, y, 0, g),
       );
       for (const q of [-1, 1])
-        L.add(CIL(0.13, 0.13, 0.09, 10), en(q * 0.2, 0.47, R * 0.98, 0, LLANO), '#fff6e0')
-          .add(CIL(0.062, 0.062, 0.05, 8), en(q * 0.18, 0.45, R * 0.98 + 0.05, 0, LLANO), '#14101f')
-          .add(CAJA(0.3, 0.09, 0.14, 0.025), en(q * 0.2, 0.62, R * 0.99, q * ceja), o);
-      L.add(CONO(0.11, 0.26, 5), en(0, 0.4, R + 0.05, 0, 0.35), o);
-      if (boca === 'dientes') {
-        L.add(CAJA(0.5, 0.17, 0.08, 0.02), en(0, 0.19, R * 0.98), '#21141c');
-        for (let i = 0; i < 4; i++)
-          L.add(CONO(0.055, 0.12, 4), en(-0.165 + i * 0.11, i % 2 ? 0.15 : 0.23, R + 0.03, i % 2 ? 0 : Math.PI), '#fff6e0');
-      } else if (boca === 'lengua')
-        L.add(CAJA(0.44, 0.14, 0.08, 0.02), en(0, 0.21, R * 0.98), '#21141c').add(
-          CAJA(0.18, 0.24, 0.08, 0.03),
-          en(0.03, 0.1, R + 0.03, 0.06, 0.2),
+        L.add(ESF(0.115, 12, 8), en(q * 0.2, 0.455, R * 0.87, 0, 0, 1.15, 0.95, 0.75), '#fff6e0')
+          .add(ESF(0.05, 9, 6), en(q * 0.175, 0.44, R * 0.87 + 0.075, 0, 0, 1, 1, 0.6), '#14101f')
+          .add(
+            tubo(
+              [
+                [q * 0.05, 0.575 - ceja * 0.16, R + 0.075],
+                [q * 0.2, 0.6 + Math.abs(ceja) * 0.06, R + 0.05],
+                [q * 0.39, 0.57 + ceja * 0.2, R * 0.8],
+              ],
+              [0.05, 0.062, 0.02],
+              0,
+              8,
+              7,
+            ),
+            en(),
+            o,
+          );
+      /* pico */
+      L.add(
+        tubo(
+          [
+            [0, 0.55, R * 0.94],
+            [0, 0.42, R + 0.13],
+            [0, 0.3, R + 0.15],
+            [0, 0.24, R + 0.07],
+          ],
+          [0.035, 0.085, 0.075, 0.015],
+          0,
+          8,
+          8,
+        ),
+        en(),
+        o,
+      );
+      if (boca === 'recta')
+        L.add(
+          tubo(
+            [
+              [-0.24, 0.08, R * 0.85],
+              [-0.1, 0.15, R * 0.96],
+              [0.1, 0.15, R * 0.96],
+              [0.24, 0.08, R * 0.85],
+            ],
+            [0.015, 0.035, 0.035, 0.015],
+            0,
+            9,
+            6,
+          ),
+          en(),
+          '#21141c',
+        );
+      else L.add(ESF(0.22, 14, 8), en(0, 0.14, R * 0.86, 0, 0, 1.1, 0.48, 0.4), '#21141c');
+      if (boca === 'dientes')
+        for (let i = 0; i < 6; i++) {
+          const x = ((i % 3) - 1) * 0.12 + (i > 2 ? 0.03 : 0);
+          L.add(CONO(0.045, 0.11, 6), en(x, i > 2 ? 0.085 : 0.205, R * 0.94 - x * x, 0, i > 2 ? 0 : Math.PI), '#fff6e0');
+        }
+      if (boca === 'lengua')
+        L.add(
+          tubo(
+            [
+              [0.01, 0.14, R * 0.88],
+              [0.03, 0.11, R + 0.1],
+              [0.045, 0, R + 0.13],
+              [0.05, -0.1, R + 0.1],
+            ],
+            [0.06, 0.085, 0.085, 0.02],
+            0,
+            8,
+            8,
+          ),
+          en(),
           '#ff7a8a',
         );
-      else L.add(CAJA(0.4, 0.07, 0.08, 0.02), en(0, 0.2, R * 0.98, 0.08), '#21141c');
     };
-    cara(0.48, 0.54, '#2f8a54', '#1d5a38', 0.05, -0.35, 'dientes');
-    cara(1.29, 0.49, '#c8262f', '#861019', -0.16, 0.3, 'recta');
-    cara(2.1, 0.45, '#2f6fd0', '#1b4388', 0.12, -0.15, 'lengua');
-    /* orejas de madera, alas de la cara de arriba y una estrella de copete */
+    cara(0.48, 0.54, '#2f8a54', '#1d5a38', 0.05, 0.4, 'dientes');
+    cara(1.29, 0.49, '#c8262f', '#861019', -0.16, -0.35, 'recta');
+    cara(2.1, 0.45, '#2f6fd0', '#1b4388', 0.12, 0.25, 'lengua');
+    /* orejas de madera, plumas en la cara de arriba y una estrella de copete */
     for (const q of [-1, 1]) {
-      L.add(CONO(0.16, 0.42, 4), M4(q * 0.58, 1.78, 0, 0, 0, -q * 1.1, 1, 1, 0.5), '#861019');
-      for (let i = 0; i < 3; i++)
+      L.add(
+        tubo(
+          [
+            [q * 0.44, 1.7, 0],
+            [q * 0.68, 1.78, -0.02],
+            [q * 0.8, 2, -0.06],
+          ],
+          [0.14, 0.1, 0.01],
+          0,
+          7,
+          7,
+        ),
+        M4(),
+        '#861019',
+      );
+      for (let i = 0; i < 4; i++) {
+        const a = 0.75 - i * 0.34,
+          l = 0.36 - i * 0.045;
         L.add(
-          CAJA(0.62 - i * 0.12, 0.13, 0.07, 0.03),
-          M4(q * (0.68 - i * 0.05), 2.62 - i * 0.17, -0.08, 0, 0, q * (0.5 - i * 0.16)),
+          ESF(1, 10, 6),
+          M4(q * (0.4 + Math.cos(a) * l), 2.42 + Math.sin(a) * l, -0.1 - i * 0.02, 0, 0, q * a, l, 0.09, 0.045),
           i % 2 ? '#fff6e0' : ORO,
         );
+      }
     }
     return L.add(CIL(0.3, 0.4, 0.16, 8), M4(0, 2.97, 0), ORO).add(estrella(0.38, 0.12), M4(0, 3.4, 0, 0.1), '#ffd21f');
   },

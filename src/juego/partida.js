@@ -422,8 +422,12 @@ class Partida {
     this.flota(s, () => (m.ko ? null : _a.set(m.b.p.x, m.b.p.y + 2.35 * m.c.esc, m.b.p.z)), 0.9, 'sg' + (s === '!' ? ' a' : ''));
   }
   texto(s, p) {
-    const q = p.clone();
-    this.flota(s, () => q, 0.85, 'tx');
+    const q = p.clone(),
+      y = this.flo.find((f) => f.tx === s);
+    /* el mismo aviso dos veces a la vez solo estorba: el que ya está se muda */
+    if (y) return ((y.f = () => q), (y.t = y.m));
+    const f = this.flota(s, () => q, 0.85, 'tx');
+    if (f) f.tx = s;
   }
   flota(s, f, t, cl) {
     if (!hayDOM) return;

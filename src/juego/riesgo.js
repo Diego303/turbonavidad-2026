@@ -576,12 +576,17 @@ class Riesgo {
     const k = (this.hay('prisa') ? REG.prisa.oro : 1) * (this.noche(6) ? REG.noche.oro : 1);
     this.oro += Math.round(oro * k * Math.pow(this.coef, RIE.paga));
     R.xp += xp;
+    const antes = R.nivel;
     for (let q; R.xp >= (q = pideXp(R.nivel));) {
       R.xp -= q;
       R.nivel++;
       this.stats(true);
-      J.ono(`Nivel ${R.nivel}`, J.jug.b.p, 'g');
       S.meta();
+    }
+    if (R.nivel > antes) {
+      /* por encima de la cabeza: encima de él no se le veía */
+      const { x, y, z } = J.jug.b.p;
+      J.texto(`Nivel ${R.nivel}`, v3(x, y + 2.5, z));
     }
   }
   /** `de`: quién cura. Con el Corazón de carbón, solo él. */
@@ -663,7 +668,6 @@ class Riesgo {
     for (const k of this.turno) ve('j.' + k);
     S.boom();
     J.sacude(0.8);
-    J.grande(juntos(this.turno.map((k) => JEFES[k].n)), 1.8);
     /* apunta quién ha venido: hasta que no estén todos no repite */
     const R = this.R;
     for (const k of this.turno) {

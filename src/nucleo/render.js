@@ -209,8 +209,9 @@ const render = (() => {
     `uniform vec2 dir;void main(){vec2 c=texture(tP,u).rg;float s=c.r,w=1.;for(int i=-3;i<4;i++)if(i!=0){vec2 q=texture(tP,u+dir*float(i)).rg;float k=exp(-abs(q.g-c.g)*2.2);s+=q.r*k;w+=k;}sal=vec4(s/w,c.g,0.,1.);}`,
     { dir: { value: new T.Vector2() } },
   );
+  /* brilla lo que tiene color propio, brasas, visores y bombillas; lo blanco, como el humo, no es una lámpara */
   const mB = mat(
-    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){vec3 c=min(texture(tP,u+vec2(i,j)*px*.75).rgb,vec3(24.));if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b)));s+=c;}sal=vec4(s*.25,1.);}`,
+    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){vec3 c=min(texture(tP,u+vec2(i,j)*px*.75).rgb,vec3(24.));if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b))-.75*min(c.r,min(c.g,c.b)));s+=c;}sal=vec4(s*.25,1.);}`,
     { px: { value: new T.Vector2() }, k: { value: 0 } },
   );
   const mU = mat(

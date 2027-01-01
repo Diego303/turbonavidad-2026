@@ -49,8 +49,8 @@ function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {})
   /* las puntas estrechas se cierran; las anchas son bajos y mangas, y van abiertas */
   if (!abre && !gr)
     for (const [i, add] of [
-      [0, 'unshift'],
       [F.length - 1, 'push'],
+      [0, 'unshift'],
     ]) {
       const [y, rx, , x, z] = F[i];
       if (rx > 0.001 && rx < 0.075) F[add]([y, 0, 0, x, z]);
@@ -228,15 +228,17 @@ const sobre = (s, y, a, k = 1.04) => {
   return [q(3) + Math.sin(a) * q(1) * k, y, q(4) + Math.cos(a) * q(2) * k];
 };
 /** Mancha de pelaje pegada a un cuerpo por secciones, con el borde a mano alzada. `a`, `y`: dónde; `R`: cuánto mide; `r`: su azar. */
-function mancha(s, a, y, R, r, k = 1.03) {
-  const n = 11,
+function mancha(s, a, y, R, r, k = 1.055) {
+  const n = 16,
     p = [sobre(s, y, a, k)],
     N = [[Math.sin(a), 0, Math.cos(a)]],
     ix = [],
     o = sobre(s, y, a, 1),
     ancho = Math.max(0.05, Math.sqrt((o[0] - (s[0][3] || 0)) ** 2 + (o[2] - (s[0][4] || 0)) ** 2)),
-    b = Array.from({ length: n }, (_, i) => 0.78 + r() * 0.34 + (i % 3 ? 0 : 0.12));
-  for (const q of [0.5, 1])
+    /* tres lóbulos y poco temblor: redondeada, como pintada de una pincelada */
+    o1 = r() * TAU,
+    b = Array.from({ length: n }, (_, i) => 0.9 + 0.16 * Math.sin((i / n) * TAU * 3 + o1) + r() * 0.07);
+  for (const q of [0.34, 0.67, 1])
     for (let i = 0; i < n; i++) {
       const g = (i / n) * TAU,
         A = a + (Math.cos(g) * R * b[i] * q) / ancho;
@@ -245,7 +247,8 @@ function mancha(s, a, y, R, r, k = 1.03) {
     }
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    ix.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j);
+    ix.push(0, 1 + i, 1 + j);
+    for (const m of [1, 1 + n]) ix.push(m + i, m + n + i, m + n + j, m + i, m + n + j, m + j);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p.flat(), 3));

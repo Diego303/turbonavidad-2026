@@ -150,12 +150,14 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
     /* la cumbrera cede por el medio */
     cede = (x) => -0.13 * (1 - (x / A) ** 2);
   /* hasta dónde baja la nieve en cada lado, en partes del tejado */
-  const sale = (x, k) => 1.05 - clamp(n.fbm(x * 0.42 + k * 9 + de, k * 5, 2) * 1.5 + falta * 0.34, 0, 0.62);
+  const baja = (x, k) => 1.05 - clamp(n.fbm(x * 0.42 + k * 9 + de, k * 5, 2) * 1.5 + falta * 0.34, 0, 0.62),
+    /* entre vecinos, sin saltos: un escalón brusco dejaba la nieve en un triángulo liso */
+    sale = (x, k) => (baja(x - 0.4, k) + baja(x, k) * 2 + baja(x + 0.4, k)) / 4;
   const F = 6,
     alto = L / F;
   for (const k of [-1, 1]) {
-    /* fondo liso, y encima las tejuelas de las filas que la nieve suele dejar ver */
-    w.lo.liso.add(CAJA(A * 2, 0.1, L, 0.02), X.multiplyMatrices(m, M4(0, hi / 2 - 0.12, (k * B) / 2, 0, k * pi)), '#2b1c16');
+    /* fondo liso, por debajo de lo que cede la cumbrera, y encima las tejuelas de las filas que la nieve suele dejar ver */
+    w.lo.liso.add(CAJA(A * 2, 0.1, L, 0.02), X.multiplyMatrices(m, M4(0, hi / 2 - 0.25, (k * B) / 2, 0, k * pi)), '#2b1c16');
     for (let j = 0; j < F; j++) {
       const N = Math.round((A * 2) / 0.62),
         d = (j + 0.5) * alto;
@@ -163,7 +165,7 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
         const x = -A + ((i + 0.5 + (j % 2) * 0.35) / N) * A * 2,
           l = alto * (1.1 + r() * 0.35);
         /* las que tapa la nieve no se ponen */
-        if (x > A || d + alto < sale(x, k) * L) continue;
+        if (x > A || d + alto * 1.9 < sale(x, k) * L) continue;
         w.lo.liso.add(
           CAJA(0.58, 0.07, Math.round(l * 20) / 20),
           X.multiplyMatrices(m, M4(x, hi - d * sn + 0.01 + cede(x), k * d * cs, (r() - 0.5) * 0.05, k * (pi - 0.07), (r() - 0.5) * 0.05)),
@@ -173,7 +175,7 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
     }
   }
   /* la manta: `t` va de un alero al otro pasando por la cumbrera. El borde de abajo se come a mordiscos */
-  const nu = 20,
+  const nu = 30,
     V = [0, 0.02, 0.07, 0.18, 0.32, 0.42, 0.5, 0.58, 0.68, 0.82, 0.93, 0.98, 1],
     G = 0.34;
   w.lo.manto.add(
@@ -299,4 +301,4 @@ function pulso(h, l) {
 const VU = 4096 / TAU,
   SEN = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i / VU));
 
-export { arrimo, manta, matas, pulso, suerte, tejado };
+export { arrimo, lamina, manta, matas, pulso, suerte, tejado };

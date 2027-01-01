@@ -1,7 +1,7 @@
 /** Un nivel: terreno, colisionadores, luces y lotes de geometría. El estilo activo pone la luz con `luz(e)`. */
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
-import { arrimo, matas, pulso } from './acabado.js';
+import { arrimo, matas, pulso, suerte } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
@@ -227,7 +227,10 @@ class Mundo {
       return a + (b - a) * (v - j);
     };
     /* en baldosas que comparten los vértices: de todo el suelo, la cámara ve una esquina */
-    const ma = matNieve(this.ras, laminaSuelo(this.amb?.dibujo), t),
+    /* de qué trozo del dibujo sale este suelo: sin esto, todos los niveles llevaban las mismas manchas en el mismo sitio */
+    const a = suerte(this.o.sem % 9973, (this.o.sem / 9973) | 0, 3);
+    this.mar = new T.Vector2(a() * 80, a() * 80);
+    const ma = matNieve(this.ras, laminaSuelo(this.amb?.dibujo), t, this.mar),
       B = 7;
     this.sue = [];
     for (let j = 0; j < B; j++)
@@ -637,6 +640,7 @@ class Mundo {
     r.divideScalar(l);
     UM.rayo.value.set(r.x, r.y, r.z, UM.corta.value ? l - 1.1 : -1);
     UM.medio.value.subVectors(d, r).normalize();
+    UM.pto.value = 4.6 * Math.max(1, render.alto / 900);
     UM.somM.value = s.shadow.matrix; // se calcula al dibujar la sombra, justo antes que la escena
     this.alumbra(cam, foco);
     this.poda();
@@ -647,7 +651,7 @@ class Mundo {
     }
     this.ras.act(render.R);
     if (this.sue && !this.pla) {
-      this.pla = planta(render.R, this.sue, this.tam * 1.3);
+      this.pla = planta(render.R, this.sue, this.tam * 1.3, this.mar);
       this.sue[0].material.uniforms.pla.value = this.pla.texture;
     }
   }

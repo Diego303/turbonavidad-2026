@@ -1,6 +1,6 @@
 /**
  * Partículas (humo, nieve levantada, chispas) y trozos con rebote. El humo y el polvo son nubes de tebeo: borde de bultos, dos tonos y, al
- * irse, se quedan en media luna. El contorno se lo pone el pase, que las toma por luz.
+ * irse, encogen hasta nada. El contorno se lo pone el pase, que las toma por luz.
  */
 import * as T from 'three';
 import { MAT, brilla } from '../mundo/materiales.js';
@@ -41,10 +41,10 @@ class Motas {
           /* destello de cuatro puntas, sin halo */
           'varying vec4 k;varying float g;void main(){vec2 q=abs(gl_PointCoord-.5)*2.;float d=pow(q.x,.62)+pow(q.y,.62),w=1.6/g;float a=smoothstep(1.+w,1.-w,d);gl_FragColor=vec4(k.rgb*(.55+.45*step(d,.72)),a*min(1.,k.a*1.4));gN=vec4(0.);}'
         : SIN_N +
-          /* se va vaciando por un lado hasta quedar en una media luna: entera o a medias, siempre lleva su tinta */
+          /* siempre entera y con su tinta: para irse, encoge (`act`) */
           `varying vec4 k;varying float g;uniform float esc;
-void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),al=fract(k.a),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
-if(d>b||length(q-vec2(cos(s*1.7),sin(s*1.7)*.6-.35)*.62)<(1.-al)*1.5-.06)discard;
+void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
+if(d>b)discard;
 vec3 c=pow(clamp(k.rgb,0.,1.)*.84+vec3(.13,.115,.16),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s);
 c=l<-.12?c*vec3(.66,.72,.88):l>.46?min(c*1.14+.05,vec3(1.)):c;
 bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5,0.,en?1.:0.);}`,
@@ -114,7 +114,8 @@ bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5
       l[n++] = q.y;
       l[n++] = q.z;
       /* lo tenue es más pequeño, no más transparente */
-      l[n++] = q.s * (1 + q.cr * (1 - e)) * (this.luz ? 1 : k * (0.5 + 0.5 * Math.min(1, q.a * 1.3)));
+      const va = Math.min(1, e * 1.8);
+      l[n++] = q.s * (1 + q.cr * (1 - e)) * (this.luz ? 1 : k * (0.5 + 0.5 * Math.min(1, q.a * 1.3)) * va * (2 - va));
       l[n++] = q.r;
       l[n++] = q.gg;
       l[n++] = q.b;

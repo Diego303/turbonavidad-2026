@@ -2,27 +2,12 @@
 import * as T from 'three';
 import { FORMAS } from './trajes.js';
 import './trajes-especiales.js';
-import { HUESOS, _a, _b, _x, _y, _z } from './rig.js';
-import { G, TAU, TI, amor, clamp, hyp, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+import { HUESOS, _a, _x, _y, _z } from './rig.js';
+import { G, TAU, TI, amor, clamp, hyp, ik, lerp, rnd, suave, v3 } from '../nucleo/util.js';
 import { base, tapa } from '../mundo/fisica.js';
 /** Altura del suelo bajo cada punto de un cuerpo caído, en el paso en curso. */
 const SUELO = new Float64Array(15);
 
-/* rodilla/codo: dos huesos hacia un objetivo */
-function ik(a, t, l1, l2, pista, m) {
-  _a.subVectors(t, a);
-  let d = _a.length();
-  const L = l1 + l2 - 0.005;
-  if (d > L) {
-    t.copy(a).addScaledVector(_a, L / d);
-    d = L;
-  }
-  _a.normalize();
-  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
-    y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-  _b.copy(pista).addScaledVector(_a, -pista.dot(_a)).normalize();
-  m.copy(a).addScaledVector(_a, x).addScaledVector(_b, y);
-}
 /**
  * Gesto de lanzar; `e` va de 0 a 1. Lo lanzado sale de la mano en 0, así que el latigazo va lo primero: si antes cargara el brazo, llegaría
  * tarde. Devuelve cuánto manda el gesto sobre la postura y dónde va la mano: 0, atrás, y 1, delante. `sigue`: hay otro detrás y vuelve a cargar.

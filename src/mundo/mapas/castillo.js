@@ -4,6 +4,7 @@ import { CAJA, CIL, ESF, Lote, M4 } from '../geo.js';
 import { cajones } from '../piezas.js';
 import { lucM } from '../materiales.js';
 import { TAU, clamp, pick2, rng } from '../../nucleo/util.js';
+import { lamina } from '../acabado.js';
 import { SECO } from './flora.js';
 import { Obra, alLargo, cable } from './obra.js';
 
@@ -252,23 +253,31 @@ const fantasma = () => {
   _fa = L.geo();
   return _fa;
 };
+/**
+ * Paño colgado, con sus pliegues y el bajo en pico. `pico`: lo que baja de más el centro; negativo, sube. `z`, `y`, `x`: dónde va cosido sobre
+ * otro paño, para que siga los mismos pliegues.
+ */
+const pendon = (an, al, pico, z = 0, y = 0, x = 0) =>
+  lamina(10, 7, (u, v) => {
+    const X = x + (u - 0.5) * an,
+      Y = y + v * al + (1 - Math.abs(u * 2 - 1)) * pico * (pico < 0 ? 1 - v : v);
+    return [X, -Y, z + Math.sin(X * 11 + 0.6) * 0.045 * Math.min(1, 0.25 + Y * 0.4) + 0.05 * Math.sin(Y * 1.1)];
+  });
 /** El torreón del homenaje: lo más alto que queda en pie, con el trono al pie y nadie sentado. */
 function homenaje(w, r) {
   const o = torreon(w, 0, 0, 0, r, 3.9, 7.4);
   for (const g of [0.79, 0.45, 1.13]) {
-    o.p('tela', CAJA(1, 3.1, 0.05, 0.01), Math.sin(g) * 4.28, 4.1, Math.cos(g) * 4.28, g === 0.79 ? '#b0407c' : '#7d6aa8', g);
-    o.p(
-      'tela',
-      new T.ConeGeometry(0.7, 0.7, 4),
-      Math.sin(g) * 4.28,
-      2.25,
-      Math.cos(g) * 4.28,
-      g === 0.79 ? '#b0407c' : '#7d6aa8',
-      g + PI / 4,
-      PI,
-      0,
-      [1, 1, 0.05],
-    );
+    const centro = g === 0.79,
+      en = (r) => [Math.sin(g) * r, 5.7, Math.cos(g) * r],
+      [a, h, b] = en(4.45);
+    o.p('tela', pendon(1.05, 3.1, 0.75), a, h, b, centro ? '#b0407c' : '#7d6aa8', g);
+    o.p('tela', pendon(0.66, 0.16, 0, 0.03, 2.5), a, h, b, '#d9b45a', g);
+    o.p('tela', pendon(0.66, 0.1, 0, 0.03, 0.4), a, h, b, '#d9b45a', g);
+    /* la cara de la casa: dos cuernos y un pico */
+    o.p('tela', pendon(0.5, 0.05, 0.5, 0.035, 1.2), a, h, b, '#2a1f33', g);
+    for (const s of [-1, 1]) o.p('tela', pendon(0.13, 0.02, -0.42, 0.035, 1.2, s * 0.22), a, h, b, '#2a1f33', g);
+    const [c, d, e] = en(4.5);
+    o.p('madera', CIL(0.05, 0.05, 1.35, 7), c, d + 0.02, e, '#3b2a22', g, 0, PI / 2);
   }
   const t = new Obra(w, 4.1, 4.1, PI / 4);
   t.p('piedra', CAJA(3, 0.24, 2.4, 0.05), 0, 0.12, 0, OSCURA);

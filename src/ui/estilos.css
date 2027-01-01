@@ -1187,6 +1187,15 @@ body:not(.riesgo) #hX,
   width: min(460px, 40vw);
   text-align: center;
 }
+#rJ:not([hidden]) {
+  animation: llega 0.42s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes llega {
+  from {
+    transform: translate(-50%, 60%) scale(2.1) rotate(-4deg);
+    opacity: 0;
+  }
+}
 #rJ > b {
   display: block;
   font: var(--peso) 34px/1 var(--f);
@@ -1476,16 +1485,23 @@ body:not(.riesgo) #hX,
 .sub {
   margin: 4px 0 8px;
 }
+/* cartela de cómic: entra por la izquierda, donde no hay pelea, y se va de golpe */
 #gran {
   position: absolute;
-  left: 50%;
-  top: 15%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(32px, 4.4vw, 60px);
-  line-height: 0.95;
+  left: 0;
+  top: 31%;
+  max-width: min(72vw, 620px);
+  padding: 0.2em 0.7em 0.24em max(20px, env(safe-area-inset-left));
+  font-size: clamp(24px, 2.7vw, 42px);
+  line-height: 1;
+  color: #14101f;
+  background: #ffd21f;
+  border: 4px solid #14101f;
+  border-left: 0;
+  box-shadow: 6px 6px 0 #14101f;
+  transform: rotate(-2deg);
+  transform-origin: 0 50%;
   opacity: 0;
-  text-align: center;
-  width: 92vw;
   text-wrap: balance;
 }
 #gran.va {
@@ -1493,16 +1509,19 @@ body:not(.riesgo) #hX,
 }
 @keyframes gran {
   0% {
-    opacity: 0;
-    letter-spacing: 0.12em;
+    opacity: 1;
+    transform: translateX(-105%) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
   }
   14%,
-  76% {
+  90% {
     opacity: 1;
-    letter-spacing: 0;
+    transform: rotate(-2deg);
+    animation-timing-function: ease-in;
   }
   100% {
-    opacity: 0;
+    opacity: 1;
+    transform: translateX(-105%) rotate(-2deg);
   }
 }
 #gui {
@@ -1929,7 +1948,9 @@ h2 .oca {
   grid-area: 1 / 1;
   justify-self: start;
   align-self: start;
-  padding: 4px 26px 10px 20px;
+  /* arriba, aire para las tildes */
+  margin-top: 0.1em;
+  padding: 0.14em 26px 10px 20px;
   /* un nombre largo, más pequeño: en dos líneas le tapa la cabeza */
   font-size: clamp(30px, min(8vw, 15vh, var(--ancho, 100vw) / var(--n, 5)), 128px);
   line-height: 0.86;
@@ -2266,7 +2287,7 @@ h2 .oca {
   /* con esquinas rectas del todo, Chrome da por tapado el lienzo detrás de la caja y a veces deja un hueco negro en otro sitio */
   --radio: 1px;
 }
-[data-estilo='comic'] :is(#menu h1, #gran, .fl.tx, .fl.re, .fl.sg, .ra, #hT, #hAm b) {
+[data-estilo='comic'] :is(#menu h1, .fl.tx, .fl.re, .fl.sg, .ra, #hT, #hAm b) {
   color: #ffd21f;
   -webkit-text-stroke: 0.075em #14101f;
   paint-order: stroke fill;
@@ -2496,7 +2517,8 @@ h2 .oca {
   #hR {
     transition: none;
   }
-  #cR.va {
+  #cR.va,
+  #rJ:not([hidden]) {
     animation: none;
   }
   #gran.va {

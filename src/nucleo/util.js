@@ -124,4 +124,47 @@ function ruido(sem) {
   return n;
 }
 
-export { $, G, OP, TAU, TI, amor, ang, baraja, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pick2, pon, reloj, rnd, rng, ruido, suave, v3 };
+const _ia = v3(),
+  _ib = v3();
+/** Rodilla o codo: dos huesos de `a` hacia `t`; deja en `m` la articulación, doblada hacia `pista`. Si `t` queda lejos, lo acerca. */
+function ik(a, t, l1, l2, pista, m) {
+  _ia.subVectors(t, a);
+  let d = _ia.length();
+  const L = l1 + l2 - 0.005;
+  if (d > L) {
+    t.copy(a).addScaledVector(_ia, L / d);
+    d = L;
+  }
+  _ia.normalize();
+  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
+    y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  _ib.copy(pista).addScaledVector(_ia, -pista.dot(_ia)).normalize();
+  m.copy(a).addScaledVector(_ia, x).addScaledVector(_ib, y);
+}
+
+export {
+  $,
+  G,
+  OP,
+  TAU,
+  TI,
+  amor,
+  ang,
+  baraja,
+  calmo,
+  clamp,
+  hayDOM,
+  hyp,
+  ik,
+  lerp,
+  mem,
+  pick,
+  pick2,
+  pon,
+  reloj,
+  rnd,
+  rng,
+  ruido,
+  suave,
+  v3,
+};

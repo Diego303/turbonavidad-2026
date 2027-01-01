@@ -214,18 +214,58 @@ const CAJA = molde('caja', (w, h, d, b = 0.03) => {
 const CIL = molde('cil', (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n, 1)),
   ESF = molde('esf', (r, a = 12, b = 8) => new T.SphereGeometry(r, a, b)),
   CAPS = (r, l, n = 8) => new T.CapsuleGeometry(r, l, 3, n);
+/** Roca de pocos planos, grandes y de tamaños distintos: lo que queda de una bola al cortarla por aquí y por allá. */
 function ROCA(s, sem) {
-  const g = new T.IcosahedronGeometry(1, 2),
-    n = ruido(sem),
-    P = g.attributes.position,
-    a = v3();
-  for (let i = 0; i < P.count; i++) {
-    a.fromBufferAttribute(P, i);
-    const k = 1 + n.fbm(a.x * 1.7 + 9, a.y * 1.7 + a.z * 2.1, 3) * 0.62;
-    a.multiplyScalar(k * s);
-    a.y *= 0.74;
-    P.setXYZ(i, a.x, a.y, a.z);
+  const r = rng(sem + 7),
+    /* hacia dónde mira cada plano y a qué distancia del centro: uno arriba, tres coronas y la base */
+    L = [[v3(r() * 0.3 - 0.15, 1, r() * 0.3 - 0.15).normalize(), 0.8 + r() * 0.16]];
+  for (const [n, y] of [
+    [4, 0.85],
+    [6, 0.12],
+    [4, -0.6],
+  ]) {
+    const g = r() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = g + ((i + (r() - 0.5) * 0.7) / n) * TAU;
+      L.push([v3(Math.sin(a), y + (r() - 0.5) * 0.3, Math.cos(a)).normalize(), 0.78 + r() * 0.3]);
+    }
   }
+  L.push([v3(0, -1, 0), 0.7]);
+  const P = [],
+    u = v3(),
+    w = v3();
+  for (const [n, d] of L) {
+    /* un cuadrado enorme en el plano, recortado por todos los demás */
+    u.set(n.y, n.z, n.x).cross(n).normalize();
+    w.crossVectors(n, u);
+    let q = [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1],
+    ].map(([a, b]) =>
+      n
+        .clone()
+        .multiplyScalar(d)
+        .addScaledVector(u, a * 4)
+        .addScaledVector(w, b * 4),
+    );
+    for (const [m, e] of L) {
+      if (m === n) continue;
+      const s = [];
+      q.forEach((p, i) => {
+        const o = q[(i + 1) % q.length],
+          a = p.dot(m) - e,
+          b = o.dot(m) - e;
+        if (a <= 0) s.push(p);
+        if (a * b < 0) s.push(p.clone().lerp(o, a / (a - b)));
+      });
+      q = s;
+    }
+    for (let i = 1; i < q.length - 1; i++) for (const p of [q[0], q[i], q[i + 1]]) P.push(p.x * s, p.y * s * 0.78, p.z * s);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
   g.computeVertexNormals();
   return g;
 }

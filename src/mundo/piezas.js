@@ -1,6 +1,6 @@
 /** Catálogo de construcciones. Las estáticas van a los lotes del mundo; las que se rompen o se mueven llevan su propia malla. */
 import * as T from 'three';
-import { manta, suerte, tejado } from './acabado.js';
+import { lamina, manta, suerte, tejado } from './acabado.js';
 import { CAJA, CAPS, CIL, ESF, Lote, M4 } from './geo.js';
 import { TAU, TI, ang, clamp, hayDOM, hyp, lerp, pick2, rnd, rng, v3 } from '../nucleo/util.js';
 import { MAT, brilla } from './materiales.js';
@@ -275,7 +275,7 @@ function casa(w, x, z, yaw, r) {
     /* cabos de viga bajo el alero */
     for (let i = 0; i < 6; i++) {
       const [c, d] = P(-A + 0.25 + (i / 5) * (A * 2 - 0.5), k * (B + 0.3));
-      w.lo.madera.add(CAJA(0.15, 0.17, 0.95, 0.02), M4(c, y + H - 0.02, d, yaw, k * pi * 0.9), vig);
+      w.lo.madera.add(CAJA(0.15, 0.17, 0.95, 0.02), M4(c, y + H - 0.6, d, yaw, k * pi), vig);
     }
     /* carámbanos por corrillos: solo donde la nieve llega al borde */
     for (let i = 0; i < 15; i++) {
@@ -288,7 +288,7 @@ function casa(w, x, z, yaw, r) {
     /* tablas que rematan el hastial, y una viga al centro */
     for (const s of [-1, 1]) {
       const [c, d] = P(s * (A + 0.52), (k * vu) / 2);
-      w.lo.madera.add(CAJA(0.13, 0.3, vu / Math.cos(pi) + 0.1, 0.02), M4(c, (al + y + H + hi) / 2 - 0.07, d, yaw, k * pi), '#4b2f20');
+      w.lo.madera.add(CAJA(0.13, 0.3, vu / Math.cos(pi) + 0.1, 0.02), M4(c, (al + y + H + hi) / 2 - 0.17, d, yaw, k * pi), '#4b2f20');
     }
   }
   for (const s of [-1, 1]) {
@@ -933,18 +933,58 @@ function formaCajon([tabla, marco, encima, aspa], i) {
     L.add(CAJA(0.17, 0.05, 1 + r() * 0.04, 0.012), M4(-0.4 + j * 0.2, 0.975, (r() - 0.5) * 0.03, (r() - 0.5) * 0.03), col(tabla));
   return L.add(manta(1.06 - i * 0.05, 1.04, 0.13, 11 + i * 5), M4(0, 0.985, 0, i * 1.57), encima).geo();
 }
+/** Barril del mismo tamaño que el cajón: duelas con su tono y tres aros. */
+function formaBarril([tabla, , encima]) {
+  const r = rng(97),
+    L = new Lote().add(CIL(0.4, 0.4, 0.9, 12), M4(0, 0.48, 0), '#1d1420'),
+    tono = new T.Color(),
+    R = (y) => 0.5 - 0.3 * (y - 0.5) ** 2 * 1.5,
+    N = 13;
+  for (let i = 0; i < N; i++) {
+    const y1 = 0.97 + r() * 0.05;
+    L.add(
+      lamina(2, 5, (u, v) => {
+        const a = ((i + 0.04 + u * 0.92) / N) * TAU,
+          y = y1 * (1 - v);
+        return [Math.sin(a) * R(y), y, Math.cos(a) * R(y)];
+      }),
+      M4(),
+      tono
+        .set(tabla)
+        .multiplyScalar(0.84 + r() * 0.34)
+        .clone(),
+    );
+  }
+  for (const y of [0.14, 0.5, 0.86]) L.add(CIL(R(y) + 0.012, R(y) + 0.012, 0.075, 16), M4(0, y, 0), '#3a3646');
+  return L.add(ESF(0.45, 12, 6), M4(0, 0.95, 0, 0, 0, 0, 1, 0.3, 1), encima).geo();
+}
+/** Cajón abierto con nueve botellas de leche. */
+function formaLeche(t) {
+  const L = new Lote();
+  for (let c = 0; c < 4; c++) {
+    const g = (c * Math.PI) / 2,
+      en = (u, h, d) => M4(Math.cos(g) * u + Math.sin(g) * d, h, -Math.sin(g) * u + Math.cos(g) * d, g);
+    for (let j = 0; j < 3; j++) L.add(CAJA(0.96, 0.2, 0.05, 0.012), en(0, 0.14 + j * 0.27, 0.465), t[j === 1 ? 3 : 0]);
+    L.add(CAJA(0.12, 0.8, 0.12, 0.012), en(0.43, 0.4, 0.43), t[1]);
+  }
+  L.add(CAJA(0.88, 0.1, 0.88, 0.01), M4(0, 0.1, 0), '#1d1420');
+  for (let i = 0; i < 9; i++) {
+    const x = ((i % 3) - 1) * 0.28,
+      z = (((i / 3) | 0) - 1) * 0.28;
+    L.add(CIL(0.13, 0.13, 0.66, 9), M4(x, 0.46, z), '#f3f1ea');
+    L.add(CIL(0.06, 0.13, 0.13, 9), M4(x, 0.855, z), '#f3f1ea');
+    L.add(CIL(0.085, 0.085, 0.07, 9), M4(x, 0.95, z), i % 4 ? '#c8352c' : '#2f6fb0');
+  }
+  return L.geo();
+}
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
     y = w.piso(x, z) + y0,
     t = w.amb?.cajon || CAJON;
-  /* tres distintos por mapa: cuál toca lo dice el sitio, sin gastar azar del nivel */
-  const k = (suerte(x, z, 7)() * 3) | 0;
-  if (!_gc.has(t))
-    _gc.set(
-      t,
-      [0, 1, 2].map((i) => formaCajon(t, i)),
-    );
+  /* cuál toca lo dice el sitio, sin gastar azar del nivel: tres cajones, un barril y la leche */
+  const k = [0, 1, 2, 0, 1, 2, 0, 3, 3, 4][(suerte(x, z, 7)() * 10) | 0];
+  if (!_gc.has(t)) _gc.set(t, [...[0, 1, 2].map((i) => formaCajon(t, i)), formaBarril(t), formaLeche(t)]);
   const m = new T.Mesh(_gc.get(t)[k], MAT.madera);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;

@@ -120,7 +120,8 @@ Tres tonos con corte limpio: sombra, medio y luz. **Los pone cada material**, no
 - **El sol viene de delante y de la izquierda.** Lo que se ve tiene que estar iluminado: con el sol detrás, todo queda a la sombra y el mapa se vuelve azul. Las sombras se van hacia el fondo a la derecha, largas y duras.
 - **Los personajes llevan un filo de luz** por el lado del sol y otro azulado por el contrario. Los despega del fondo.
 - **Donde dos cosas se tocan, la sombra se cierra:** primero puntos, luego mancha.
-- **Farolas y fuego** dejan en el suelo un charco de luz crema con borde limpio, rodeado de trama. Aclaran y templan; no pintan la nieve de naranja. Al sol casi no se notan, y lo blanco sigue blanco. En un cuerpo solo lo sacan de la sombra: no le cambian el color.
+- **Farolas y fuego** dejan en el suelo un charco de luz crema que se acaba en puntos de imprenta (`GLSL_PUNTO`), nunca en un corte: con borde duro parecía un cartón. Aclaran y templan; no pintan la nieve de naranja ni borran la sombra de nadie. Al sol casi no se notan, y lo blanco sigue blanco. En un cuerpo solo lo sacan de la sombra: no le cambian el color.
+- **Quien se juega lleva un filo claro** por fuera de la tinta. Es el único: se le encuentra sobre hierba, sangre o un aviso rojo, y a través del humo. Lo pone el pase.
 
 ### Trama
 
@@ -181,15 +182,23 @@ Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la
 
 ### Cuerpos
 
-Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogramas y el cuerpo vuelve pasándose una vez de largo. Con muchos golpes seguidos no parpadea: como mucho, un fogonazo cada 0,16 s, y ninguno con «menos movimiento». Quietos, respiran y cambian el peso de pierna. Al correr, hombros y cadera suben al contrario. En una patada el tronco se echa atrás; al lanzar y al dar un mazazo, adelante. Cardo nunca espera: su golpe sale en el acto y lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
+Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogramas y el cuerpo vuelve pasándose una vez de largo. Con muchos golpes seguidos no parpadea: como mucho, un fogonazo cada 0,16 s, y ninguno con «menos movimiento». Quietos, respiran y cambian el peso de pierna. Al correr, hombros y cadera suben al contrario. Al encajar, además, ceden las rodillas, la cabeza da el latigazo y los brazos se quedan atrás. Al lanzar y al dar un mazazo, el tronco va adelante.
+
+**La patada es de cuerpo entero** (`patea`): encoge tres fotogramas, suelta con la cadera por delante y el tronco atrás, aguanta con la bota un tercio más grande y recoge. Hombros y cadera giran al contrario y los brazos hacen de contrapeso. Una pierna que gira sobre un cuerpo quieto es un muñeco de piezas. El golpe de las reglas sale en el acto: lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
+
+**A quien tapa una pared** se le ve como una figura a rayas rojas y vino, con su contorno. De un solo rojo parecía pintura.
 
 ### Objetos que se usan
 
 Cofres, puestos, altares, ollas, tótems, trineo, chimenea y baliza (`piezas-riesgo.js`) se dibujan con tres cosas: **tablas o piedras sueltas** de tono algo distinto, con rendijas y un fondo oscuro detrás; **una curva** que mande en la silueta, como la tapa del cofre, la panza de la olla o el morro del trineo; y **un detalle que diga para qué sirve**: cerradura, contrato, calavera, galletas pegadas al cristal. Encima, nieve con el borde a mordiscos (`nieve`). Una caja lisa de un solo color no vale. Las juntas de sillar, solo en vertical: lo plano lleva cuatro rayas sueltas.
 
+### Rocas, cajas y paños
+
+Una roca es una bola cortada por quince planos de tamaños distintos (`ROCA`): pocas caras, grandes y con arista de tinta. Muchos triangulitos iguales parecen de paquete gratuito. Los montones de cajas mezclan tres cajones, un barril y una caja de botellas de leche, todos del mismo tamaño porque chocan igual; cuál toca lo dice el sitio. Los paños cuelgan con pliegues y acaban en pico, de una pieza (`pendon`). El dibujo del suelo sale de un trozo distinto en cada nivel (`Mundo.mar`).
+
 ### Humo, polvo y chispas
 
-Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se vacían por un lado hasta quedar en media luna. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
 
 ### Comentarios
 
@@ -209,6 +218,7 @@ Texto pequeño, amarillo y sin exclamaciones, casi siempre: «Por los pelos», �
 | **Bangers**          | Títulos, cartelas, botones, golpes, tiempo y diálogos | Grande. Nunca por debajo de 23 px |
 | **Barlow Condensed** | Objetivos, controles, consejos y descripciones        | 500 o 600, desde 17 px            |
 
+- **Un aviso repetido no sale dos veces:** el que ya está en pantalla se muda.
 - **Títulos y números sobre el juego:** amarillo, borde de tinta y sombra dura desplazada.
 - **Sobre papel:** tinta, sin borde.
 - **Textos sobre la nieve sin caja:** tinta con halo de papel.
@@ -218,14 +228,15 @@ Texto pequeño, amarillo y sin exclamaciones, casi siempre: «Por los pelos», �
 
 Todo parece recortado y pegado sobre la página.
 
-| Pieza                      | Receta                                                                              |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| Panel o bocadillo          | Papel, borde de 3 px, sombra dura de 6 px sin desenfocar, esquinas rectas           |
-| Botón principal            | Igual, en amarillo. Solo uno por pantalla                                           |
-| Cartela de nivel           | Amarilla, borde de 4 px, sombra de 8 px, girada −2°                                 |
-| Título del juego           | Girado −4°                                                                          |
-| Diálogo                    | Banda de papel abajo, borde superior de 4 px, nombre en rojo                        |
-| Ranuras de gancho y objeto | Cuadradas, con la tecla en la esquina. El gancho se rellena de amarillo al recargar |
+| Pieza                      | Receta                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel o bocadillo          | Papel, borde de 3 px, sombra dura de 6 px sin desenfocar, esquinas rectas                                                                    |
+| Botón principal            | Igual, en amarillo. Solo uno por pantalla                                                                                                    |
+| Cartela de nivel           | Amarilla, borde de 4 px, sombra de 8 px, girada −2°                                                                                          |
+| Aviso grande en partida    | Cartela amarilla que entra por la izquierda y se va de golpe. Nunca en el centro: ahí se pelea. El nombre del jefe sale una vez, en su barra |
+| Título del juego           | Girado −4°                                                                                                                                   |
+| Diálogo                    | Banda de papel abajo, borde superior de 4 px, nombre en rojo                                                                                 |
+| Ranuras de gancho y objeto | Cuadradas, con la tecla en la esquina. El gancho se rellena de amarillo al recargar                                                          |
 
 - **Viñeta de quien habla:** cuadrada, borde de 4 px, sombra de 8 px y fondo plano con trama. Cardo a la izquierda, los demás a la derecha. Fondo amarillo; rojo para Krampus. La Voz son dos ojos en negro hasta que dice su nombre.
 - **Nada redondeado**, salvo el reloj del tiempo lento, que es un reloj.

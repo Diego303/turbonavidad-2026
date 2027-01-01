@@ -10,6 +10,8 @@ import { G } from '../src/nucleo/util.js';
 import { LUCES, MAT, UM } from '../src/mundo/materiales.js';
 import { FX, cam } from '../src/nucleo/render.js';
 import { Tanda } from '../src/actores/rig.js';
+import { masa } from '../src/actores/modelo.js';
+import { ROCA } from '../src/mundo/geo.js';
 
 /** Pone la cámara a mirar a un punto, a la distancia de juego. */
 const mira = (x, y, z, d = 26) => {
@@ -138,5 +140,63 @@ test('a cualquier hora la nieve es clara, se lee de sombra a luz y no es del col
       cl = ([r, g, b]) => 0.3 * r + 0.55 * g + 0.15 * b;
     assert.ok(cl(me) > 0.62 && cl(me) - cl(so) > 0.2 && cl(lu) - cl(me) > 0.04, `${k}: los tres tonos no se separan`);
     assert.ok(me[0] - me[2] < 0.13, `${k}: la nieve tira a naranja y se come los conos`);
+  }
+});
+
+/** Cuántas aristas de una malla no comparten dos caras: por ahí se ve a través. */
+const abiertas = (g) => {
+  const p = g.attributes.position,
+    id = (i) => [0, 1, 2].map((k) => Math.round(p.array[(g.index ? g.index.array[i] : i) * 3 + k] * 1e4)).join(),
+    n = g.index ? g.index.count : p.count,
+    l = new Map();
+  for (let i = 0; i < n; i += 3) {
+    const t = [id(i), id(i + 1), id(i + 2)];
+    if (new Set(t).size < 3) continue;
+    for (const [a, b] of [
+      [t[0], t[1]],
+      [t[1], t[2]],
+      [t[2], t[0]],
+    ]) {
+      const k = a < b ? a + '|' + b : b + '|' + a;
+      l.set(k, (l.get(k) || 0) + 1);
+    }
+  }
+  return [...l.values()].filter((v) => v % 2).length;
+};
+
+test('lo que acaba en punta por los dos lados queda cerrado: una bota no tiene agujeros', () => {
+  const bota = [
+    [-0.13, 0.05, 0.03],
+    [0, 0.08, 0.06],
+    [0.2, 0.09, 0.05],
+    [0.27, 0.03, 0.02],
+  ];
+  assert.equal(abiertas(masa(bota, { n: 12, sub: 1 })), 0);
+  /* una manga, en cambio, va abierta por abajo */
+  assert.equal(
+    abiertas(
+      masa(
+        [
+          [0, 0.2, 0.2],
+          [0.3, 0.1, 0.1],
+          [0.35, 0.03, 0.03],
+        ],
+        { n: 12, sub: 1 },
+      ),
+    ),
+    12,
+  );
+});
+
+test('las rocas están enteras, miran hacia fuera y no se salen de donde chocan', () => {
+  for (const sem of [1, 77, 4096, 913377]) {
+    const g = ROCA(1, sem),
+      p = g.attributes.position,
+      n = g.attributes.normal;
+    assert.equal(abiertas(g), 0, `semilla ${sem}`);
+    for (let i = 0; i < p.count; i++) {
+      assert.ok(Math.hypot(p.getX(i), p.getZ(i)) < 1.5, 'no se sale');
+      assert.ok(p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) + p.getZ(i) * n.getZ(i) > 0, 'hacia fuera');
+    }
   }
 });
