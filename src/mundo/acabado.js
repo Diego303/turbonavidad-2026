@@ -87,7 +87,7 @@ function arrimo(L, c, h, alto, ancho, col) {
     for (const d of [0.5, 0, -0.5]) p.push([x, z, Math.cos(c0 + d), Math.sin(c0 + d)]);
   };
   if (R) {
-    const k = clamp(Math.round(c.r * 9), 8, 26);
+    const k = clamp(Math.round(c.r * 9), 12, 26);
     for (let i = 0; i < k; i++) {
       const a = (-i / k) * TAU;
       p.push([Math.cos(a) * c.r, Math.sin(a) * c.r, Math.cos(a), Math.sin(a)]);

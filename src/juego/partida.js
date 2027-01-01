@@ -233,17 +233,18 @@ class Partida {
     );
     this.cn.tu = new Turnos(this.cono, l);
     const disco = new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
+      /* relleno de trama, más cerrada hacia fuera, y un aro limpio con su tinta: lo mismo que los avisos de Riesgo, sin llenarse */
       RADIAL =
-        'varying vec2 u;uniform vec3 c;uniform float k;void main(){float d=length(u-.5)*2.;float a=(smoothstep(1.,.93,d)*(.16+.34*smoothstep(.2,1.,d))+smoothstep(.06,.0,abs(d-.95))*.7)*k;gl_FragColor=vec4(c,a);gN=vec4(0.);}';
+        'varying vec2 u;uniform vec3 c;uniform float k,pto;void main(){float d=length(u-.5)*2.;if(d>1.)discard;float s=step(.93,d),p=step(length(fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/pto)-.5),.1+.38*d*d);vec3 b=c/max(1.,max(c.r,max(c.g,c.b)));gl_FragColor=s>.5?vec4(b*2.1,1.):vec4(b,(.16+.42*p)*min(1.,k));gN=s>.5?vec4(.5,.5,1.,1.):vec4(0.);}';
     this.focos = this.malos
       .filter((m) => m.tipo === 'vigia')
       .map((m) => {
-        const o = capa(disco, { c: { value: new T.Color(1.6, 1.3, 0.55) }, k: { value: 1 } }, VSP, RADIAL);
+        const o = capa(disco, { c: { value: new T.Color(1.6, 1.3, 0.55) }, k: { value: 1 }, pto: UM.pto }, VSP, RADIAL);
         o.scale.setScalar(2.9);
         return { m, o };
       });
     this.avisos = Array.from({ length: 9 }, () => {
-      const o = capa(disco, { c: { value: new T.Color(3, 0.35, 0.12) }, k: { value: 0 } }, VSP, RADIAL);
+      const o = capa(disco, { c: { value: new T.Color(3, 0.35, 0.12) }, k: { value: 0 }, pto: UM.pto }, VSP, RADIAL);
       o.visible = false;
       return o;
     });

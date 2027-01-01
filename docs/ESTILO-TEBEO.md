@@ -186,7 +186,9 @@ Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogram
 
 **La patada es de cuerpo entero** (`patea`): encoge tres fotogramas, suelta con la cadera por delante y el tronco atrás, aguanta con la bota un tercio más grande y recoge. Hombros y cadera giran al contrario y los brazos hacen de contrapeso. Una pierna que gira sobre un cuerpo quieto es un muñeco de piezas. El golpe de las reglas sale en el acto: lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
 
-**A quien tapa una pared** se le ve como una figura a rayas rojas y vino, con su contorno. De un solo rojo parecía pintura.
+**A quien tapa una pared** se le ve como una figura a rayas rojas y vino, con su contorno. De un solo rojo parecía pintura. Solo sale con algo a más de 2 m por delante, y en un jefe a bastante más: si no, se tapa a sí mismo.
+
+**Ningún aviso va difuminado.** El foco de la torre, la marca del mortero y el marco de «fuera de la cúpula» son trama y borde de tinta. Un degradado suave encima del dibujo parece aerógrafo.
 
 ### Objetos que se usan
 

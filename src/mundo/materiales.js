@@ -257,7 +257,7 @@ lucM.onBeforeCompile = (s) => {
 };
 lucM.customProgramCacheKey = () => 'luces';
 conId(lucM, ID.luz);
-/** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 1,5 m por delante. */
+/** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 2 m por delante; más en un jefe grande, que si no se tapa a sí mismo. */
 const siluM = new T.ShaderMaterial({
   transparent: true,
   depthWrite: false,
@@ -265,7 +265,7 @@ const siluM = new T.ShaderMaterial({
   uniforms: { c: { value: new T.Color('#ff5a3c') }, k: { value: 0.75 } },
   vertexShader:
     GLSL_TELA +
-    'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));gl_Position=projectionMatrix*v;v.z+=1.5;vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
+    'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));gl_Position=projectionMatrix*v;v.z+=max(2.,5.*length(m[0].xyz)-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
   /* figura entera, a rayas de dos tonos y marcada como luz para que el pase la perfile: se ve que es alguien, no una mancha */
   fragmentShader:
     SIN_N +
