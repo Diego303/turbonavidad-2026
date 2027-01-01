@@ -53,10 +53,10 @@ const E_COMIC = {
       if(borr>.02){vec2 dv=vec2(sin(ti*1.1),cos(ti*.8)*.6)*.022*borr;c=mix(c,plano(p+dv,I(p+dv)),.42*min(1.,borr*2.));c=mix(c,c*vec3(1.08,1.,.72)+vec3(.05,.03,0.),borr*.5);}
 #endif
       /* donde dos cosas se tocan, la sombra se cierra: primero puntos, luego mancha */
-      float pt=n.b;if(sol){float o=1.-ao(p);c*=mix(vec3(1.),id<.3?vec3(.66,.74,.94):vec3(.58,.54,.74),smoothstep(.42,.50,o));pt=max(pt*.8,smoothstep(.16,.42,o)*.9*(1.-smoothstep(.42,.5,o)));
-      /* trama a 45 grados */if(pt>.02){vec2 q=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(4.6*g);float d=length(fract(q)-.5),t=pt*.62*(.35+.65*cer);c=mix(c,c*(id<.3?sue[6]:vec3(.56,.52,.72)),smoothstep(t+.10,t-.10,d)*.8);}}
+      float pt=n.b,o=1.-ao(p);if(sol)pt*=.8;if(sol&&o>.16){c*=mix(vec3(1.),id<.3?vec3(.66,.74,.94):vec3(.58,.54,.74),smoothstep(.42,.50,o));pt=max(pt,smoothstep(.16,.42,o)*.9*(1.-smoothstep(.42,.5,o)));}
+      /* trama a 45 grados */if(sol&&pt>.02){vec2 q=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(4.6*g);float d=length(fract(q)-.5),t=pt*.62*(.35+.65*cer);c=mix(c,c*(id<.3?sue[6]:vec3(.56,.52,.72)),smoothstep(t+.10,t-.10,d)*.8);}
       /* tinta: la línea engorda y afina sola, como la de un pincel. Fuera, negra; dentro, del color de lo que pisa */
-      vec4 r4=v4(gl_FragCoord.xy/(34.*g));vec2 b=borde(p+(r4.ra-.5)*1.1*g/re,n,(fig?1.25+.35*(1.-cer):1.15)*g*(.62+.76*r4.g));
+      vec4 r4=textureLod(rui,gl_FragCoord.xy/(8704.*g),0.);vec2 b=borde(p+(r4.ra-.5)*1.1*g/re,n,(fig?1.25+.35*(1.-cer):1.15)*g*(.62+.76*r4.g));
       c=mix(c,c*c*vec3(.34,.26,.42)+vec3(.02,.012,.04),b.y*(1.-b.x)*(fig?.28+.57*cer:.72));c=mix(c,vec3(.040,.028,.075),b.x*(fig?1.:.95));
       vec3 bl=texture(tB,p).rgb;c+=bl*.12*vec3(1.,.8,.5);
 #ifdef EFECTOS
@@ -64,7 +64,7 @@ const E_COMIC = {
       /* fuera de la cúpula: gris por todas partes, menos lo rojo, que son avisos, y un marco rojo de tinta que late */if(fuera>.01){float r=length((u-.5)*vec2(1.,.92)),k=smoothstep(.40,.66,r+.018*sin(ti*5.)+.05*(vn(gl_FragCoord.xy/(26.*g))-.5))*fuera;c=mix(c,vec3(lum(c))*vec3(1.,.93,.95),.72*fuera*(1.-smoothstep(.18,.42,c.r-max(c.g,c.b))));c=mix(c,vec3(.80,.06,.09)*(.45+.55*lum(c)),k*.8);}
       /* golpe: estrella de tinta alrededor del impacto */if(gol.z>.01){vec2 r=(u-gol.xy)*vec2(re.x/re.y,1.);float l=length(r),a=atan(r.y,r.x),n=vn(vec2(a*9.+gol.x*50.,3.)),d=.05+.09*gol.z*(.5+n),k=step(.56,vn(vec2(a*17.+gol.y*90.,8.)))*step(d*.75,l)*step(l,d*1.9)*step(id,.5);c=mix(c,mix(vec3(1.,.96,.7),vec3(.06,.04,.12),step(.5,fract(a*7.))),k*step(.12,gol.z));}
 #endif
-      /* el ambiente tiñe el escenario; a los personajes, solo un poco */c*=(.98+.04*texelFetch(rui,ivec2(gl_FragCoord.xy*.6)&255,0).r)*(id>.5?mix(vec3(1.),tono,.35):tono);
+      /* el ambiente tiñe el escenario; a los personajes, solo un poco */c*=id>.5?mix(vec3(1.),tono,.35):tono;
 #ifdef EFECTOS
       c=fin(c,vec3(1.3,.08,.1));
 #else

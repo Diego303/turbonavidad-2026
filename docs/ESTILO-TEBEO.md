@@ -179,6 +179,10 @@ Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la
 
 Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogramas y el cuerpo vuelve pasándose una vez de largo. Con muchos golpes seguidos no parpadea: como mucho, un fogonazo cada 0,16 s, y ninguno con «menos movimiento». Quietos, respiran y cambian el peso de pierna. Al correr, hombros y cadera suben al contrario. En una patada el tronco se echa atrás; al lanzar y al dar un mazazo, adelante. Cardo nunca espera: su golpe sale en el acto y lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
 
+### Objetos que se usan
+
+Cofres, puestos, altares, ollas, tótems, trineo, chimenea y baliza (`piezas-riesgo.js`) se dibujan con tres cosas: **tablas o piedras sueltas** de tono algo distinto, con rendijas y un fondo oscuro detrás; **una curva** que mande en la silueta, como la tapa del cofre, la panza de la olla o el morro del trineo; y **un detalle que diga para qué sirve**: cerradura, contrato, calavera, galletas pegadas al cristal. Encima, nieve con el borde a mordiscos (`nieve`). Una caja lisa de un solo color no vale. Las juntas de sillar, solo en vertical: lo plano lleva cuatro rayas sueltas.
+
 ### Humo, polvo y chispas
 
 Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: se vacían por un lado hasta quedar en media luna. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.

@@ -120,7 +120,9 @@ float ao(vec2 p){return texture(tA,p).r;}
 float vin(float a,float b){vec2 d=(u-.5)*vec2(re.x/re.y,1.);return 1.-smoothstep(a,b,length(d));}
 /* contorno: x, el que separa una cosa de otra; y, las aristas de dentro. n: lo que hay en p; w: el grueso en píxeles */
 vec2 borde(vec2 p,vec4 n,float w){vec2 e=w/re,x=vec2(e.x,0.),y=vec2(0.,e.y);vec4 a=texture(tN,p+x),b=texture(tN,p-x),c=texture(tN,p+y),d=texture(tN,p-y);
-  float li=dot(step(.1,abs(n.a-vec4(a.a,b.a,c.a,d.a))),vec4(1.)),z=Z(p),lz=n.a>.9?0.:(abs(Z(p+x)+Z(p-x)-2.*z)+abs(Z(p+y)+Z(p-y)-2.*z))/z;
+  vec4 di=abs(n.a-vec4(a.a,b.a,c.a,d.a));float li=dot(step(.1,di),vec4(1.)),lz=0.;
+  /* en medio del suelo no hay nada que separar: ahí se ahorra leer la profundidad, que es media pantalla */
+  if(n.a<.9&&(n.a>.24||max(max(di.x,di.y),max(di.z,di.w))>.03)){float z=Z(p);lz=(abs(Z(p+x)+Z(p-x)-2.*z)+abs(Z(p+y)+Z(p-y)-2.*z))/z;}
   vec2 m=abs(a.xy-b.xy)+abs(c.xy-d.xy);
   return vec2(min(1.,li+smoothstep(.016,.034,lz)),smoothstep(.22,.42,m.x+m.y));}
 /* onda del tiempo lento: anillo que nace en el jugador. Con unas cervezas, además, todo se mece */

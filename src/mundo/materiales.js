@@ -144,7 +144,7 @@ ${GLSL_CORTA}
 #endif
 vec3 n=normalize(gl_FrontFacing?vN:-vN),d=vC;float tz=0.;
 #ifdef OBRA
-if(pa.y>-.5){vec4 z=texture(tra,vT);tz=smoothstep(.3,.62,pa.y<.5?z.r:pa.y<1.5?z.g:z.b)*pa.z;d*=.93+.14*z.a;
+if(pa.y>-.5){vec4 z=texture(tra,vT);/* las juntas de sillar, solo en las paredes: un suelo o un tejado llano lleva cuatro rayas sueltas */tz=smoothstep(.3,.62,pa.y<.5?z.r:pa.y>1.5?z.b:n.y>.8?z.b*smoothstep(.44,.56,z.a):z.g)*pa.z;d*=.93+.14*z.a;
 if(pa.w>0.){float k=smoothstep(.56,.60,n.y+(z.a-.5)*.7)*pa.w*nieK;d=mix(d,nie,k);tz*=1.-k;}}
 #endif
 float nl=dot(n,solW),so=nl>-.02?sombra(vW+n*.05):0.,lit=smoothstep(-.01,.05,nl)*so,trama=smoothstep(.36,.02,nl)*lit*(1.-tz);
