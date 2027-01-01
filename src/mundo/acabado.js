@@ -162,10 +162,10 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
       const N = Math.round((A * 2) / 0.62),
         d = (j + 0.5) * alto;
       for (let i = 0; i < N; i++) {
-        const x = -A + ((i + 0.5 + (j % 2) * 0.35) / N) * A * 2,
+        const x = Math.min(A - 0.2, -A + ((i + 0.5 + (j % 2) * 0.35) / N) * A * 2),
           l = alto * (1.1 + r() * 0.35);
         /* las que tapa la nieve no se ponen */
-        if (x > A || d + alto * 1.9 < sale(x, k) * L) continue;
+        if (d + alto * 1.9 < sale(x, k) * L) continue;
         w.lo.liso.add(
           CAJA(0.58, 0.07, Math.round(l * 20) / 20),
           X.multiplyMatrices(m, M4(x, hi - d * sn + 0.01 + cede(x), k * d * cs, (r() - 0.5) * 0.05, k * (pi - 0.07), (r() - 0.5) * 0.05)),
@@ -191,7 +191,7 @@ function tejado(w, m, { A, B, hi, teja = '#704436', teja2 = '#8a5742', falta = 0
         bo = Math.min((1 - q) * fin, (1 - Math.abs(u * 2 - 1)) * A * 1.2) / 0.34,
         g = G * Math.sqrt(1 - (1 - clamp(bo, 0, 1)) ** 2) * (1 + n.fbm(x * 0.5 + de, d * 0.6 + k * 20, 2) * 0.7),
         lomo = suave(0.5, 0, q * L) * 0.05;
-      return [x, hi - d * sn + cede(x) + 0.05 + g * cs - lomo, k * (d * cs + g * sn * (q > 0.05 ? 1 : 0))];
+      return [x, hi - d * sn + cede(x) + 0.12 + g * cs - lomo, k * (d * cs + g * sn * (q > 0.05 ? 1 : 0))];
     }),
     m,
     '#000',

@@ -15,7 +15,7 @@ const _mi = v3(),
 class Motas {
   constructor(w, n, luz) {
     this.N = n;
-    this.i = 0;
+    this.i = this.vivas = 0;
     this.luz = luz;
     this.d = Array.from({ length: n }, (_, i) => ({ l: 0, k: luz ? 0 : i % 8 }));
     /* sitio, tamaño y color seguidos en una sola lista, con las vivas al principio: un envío por fotograma, y ninguno si no hay */
@@ -57,6 +57,8 @@ bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5
   }
   pon(x, y, z, vx, vy, vz, l, s, c, a = 1, g = 0, cr = 0, fr = 0.4) {
     const q = this.d[(this.i = (this.i + 1) % this.N)];
+    /* con la pantalla ya llena de humo, el que se añade es menor y dura menos: el golpe grande se ve, los demás acompañan */
+    if (!this.luz && this.vivas > 60) ((l *= 0.6), (s *= 0.78));
     q.x = x;
     q.y = y;
     q.z = z;
@@ -76,7 +78,7 @@ bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5
   /** `yo`: dónde está Cardo. El humo que quedaría entre él y la cámara se encoge: a él se le ve siempre. */
   act(dt, w, yo) {
     this.u.px.value = render.alto / (2 * Math.tan((cam.fov * Math.PI) / 360));
-    this.u.esc.value = Math.max(1, render.alto / 900);
+    this.u.esc.value = render.trazo;
     const l = this.b,
       t = this.tu;
     let n = 0;
@@ -122,6 +124,7 @@ bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5
       /* la parte entera dice qué forma tiene la nube */
       l[n++] = Math.min(0.999, (this.luz ? q.a : 1) * Math.min(1, e * 2)) + q.k;
     }
+    this.vivas = n / 8;
     this.o.visible = n > 0;
     if (!n) return;
     t.pasa();

@@ -8,10 +8,13 @@ const Q = Array.from({ length: 15 }, () => v3()),
   /** Cuánto acompaña cada articulación al tronco: los pies, nada; la cabeza, más que nadie. */
   VA = [0.3, 0.92, 1.25, 0.95, 0.85, 0.8, 0.95, 0.85, 0.8, 0.3, 0.12, 0, 0.3, 0.12, 0],
   /** Encajar un golpe: muelle rápido que se pasa de largo una vez. `tope`, en metros; `blanco`, lo que dura el fogonazo, y `cada`, lo que tarda en poder repetirse. */
-  GOLPE = { w: 17, z: 0.36, k: 9.5, tope: 0.42, blanco: 0.055, cada: 0.16 };
+  GOLPE = { w: 14, z: 0.34, k: 9, tope: 0.42, blanco: 0.055, cada: 0.16 };
 
-/** La patada, en partes de lo que dura: encoge, suelta, aguanta y recoge. El golpe de las reglas entra al principio: encoger son tres fotogramas. */
-const PATADA = { carga: 0.1, suelta: 0.2, aguanta: 0.52, recoge: 0.8 };
+/**
+ * La patada, en partes de lo que dura: encoge, suelta, aguanta y recoge. El golpe de las reglas entra en el primer paso, así que la bota sale
+ * ya: con anticipación, el fogonazo llegaba antes que el pie. Lo que se ve es el latigazo de después.
+ */
+const PATADA = { carga: 0.001, suelta: 0.045, aguanta: 0.5, recoge: 0.8 };
 const _p = v3(),
   _t = v3();
 
@@ -28,9 +31,9 @@ function patea(c, sy, cy) {
     P = PATADA,
     ca = suave(0, P.carga, t) * (1 - suave(P.carga, P.suelta, t)),
     ex = suave(P.carga, P.suelta, t) * (1 - suave(P.aguanta, P.recoge, t)),
-    W = Math.min(1, t * 14, (1 - t) * 5),
+    W = Math.min(1, t * 24, (1 - t) * 5),
     /* da un poco de más y vuelve: es lo que hace que pegue */
-    de = 1 + 0.13 * Math.exp(-(((t - P.suelta) * 11) ** 2)),
+    de = 1 + 0.16 * Math.exp(-(((t - 0.1) * 10) ** 2)),
     en = (x, y, z, o) => o.set(c.p.x + (x * cy + z * sy) * s, c.p.y + y * s, c.p.z + (z * cy - x * sy) * s),
     /* mueve a un lado, arriba y adelante */
     va = (i, x, y, z) => ((Q[i].x += (x * cy + z * sy) * s), (Q[i].y += y * s), (Q[i].z += (z * cy - x * sy) * s));

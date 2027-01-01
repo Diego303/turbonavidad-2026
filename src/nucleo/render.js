@@ -147,6 +147,7 @@ const render = (() => {
     us = [],
     ancho = 1,
     alto = 1,
+    trazo = 1,
     escR = 1,
     lig = false, // sin sombra de contacto
     W = 1,
@@ -260,6 +261,10 @@ const render = (() => {
     get escala() {
       return escR;
     },
+    /** Cuánto se agrandan la tinta y los puntos. En vertical todo se ve más pequeño: con la altura a secas, el contorno se comía las caras. */
+    get trazo() {
+      return Math.max(1, trazo);
+    },
     get alto() {
       return alto;
     },
@@ -331,7 +336,7 @@ const render = (() => {
         us.push(new T.WebGLRenderTarget(x, y, o));
       }
       U.re.value.set(ancho, alto);
-      U.esc.value = alto / 900;
+      U.esc.value = trazo = Math.min(alto, ancho * 1.35) / 900;
       cam.aspect = W / Hh;
       cam.updateProjectionMatrix();
     },

@@ -79,7 +79,7 @@ function mapaRiesgo(J, d) {
       if (hoyo) y += hoyo(x, z);
       return y;
     },
-    w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 27, trozo: 30 }));
+    w = (J.w = new Mundo({ tam: 130, sem: d.sem, alto: h, rs: 31, trozo: 30 }));
   w.margen = 12.5;
   w.lim = BORDE - 2; // hasta dónde huye un guardia
   w.humos = [];

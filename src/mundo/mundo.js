@@ -4,7 +4,7 @@ import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.j
 import { arrimo, matas, pulso, suerte } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, LUCES, MAT, Rastro, UM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { laminaSuelo } from '../estilos/trazos.js';
 
@@ -43,7 +43,8 @@ class Mundo {
     this.sello = 0;
     this.esc = new T.Scene();
     this.lo = {};
-    for (const k of ['madera', 'piedra', 'metal', 'tela', 'liso', 'manto', 'luz']) this.lo[k] = GUARDA[k]?.pop()?.vacia() ?? new Lote();
+    for (const k of ['madera', 'piedra', 'metal', 'tela', 'liso', 'manto', 'luz', 'poste', 'farol'])
+      this.lo[k] = GUARDA[k]?.pop()?.vacia() ?? new Lote();
     this.arb = [[], [], []];
     this.luces = [];
     this.ve = []; // las que se ven en este fotograma
@@ -563,8 +564,8 @@ class Mundo {
       mano(l.p, l.i);
       /* en un mapa grande, partido: la cámara y la sombra se ahorran lo que no ven. En uno pequeño se ve casi todo y solo suma llamadas */
       for (const g of this.o.trozo ? l.trozos(this.o.trozo) : [l.geo()]) {
-        const e = new T.Mesh(g, q === 'luz' ? lucM : MAT[q]);
-        e.castShadow = e.receiveShadow = q !== 'luz';
+        const e = new T.Mesh(g, { luz: lucM, farol: farolM }[q] || MAT[q]);
+        e.castShadow = e.receiveShadow = !!MAT[q];
         this.esc.add(quieta(e));
       }
       (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
@@ -640,7 +641,7 @@ class Mundo {
     r.divideScalar(l);
     UM.rayo.value.set(r.x, r.y, r.z, UM.corta.value ? l - 1.1 : -1);
     UM.medio.value.subVectors(d, r).normalize();
-    UM.pto.value = 4.6 * Math.max(1, render.alto / 900);
+    UM.pto.value = 4.6 * render.trazo;
     UM.somM.value = s.shadow.matrix; // se calcula al dibujar la sombra, justo antes que la escena
     this.alumbra(cam, foco);
     this.poda();
@@ -834,7 +835,7 @@ class Mundo {
   fin() {
     this.ras.fin();
     this.pla?.dispose();
-    const c = new Set([...Object.values(MAT), lucM, siluM]);
+    const c = new Set([...Object.values(MAT), lucM, farolM, siluM]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
       else if (o.geometry && !o.userData.comun) o.geometry.dispose();

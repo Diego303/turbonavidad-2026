@@ -42,8 +42,8 @@ const UM = {
   pto: { value: 4.6 },
   lzC: { value: new Float32Array(LUCES * 4) },
 };
-/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. */
-const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz);if(t>0.&&t<rayo.w&&dot(v,v)-t*t<4.6)discard;}`;
+/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. Lo que tiene pegado delante, solo a su medida. */
+const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
 /**
  * Qué luces llegan a cada casilla de 3 m del mapa, hasta cuatro: recorrerlas todas en cada píxel costaba milisegundo y medio. El tablero da la
  * vuelta al llegar al borde, y así vale para un mapa de cualquier tamaño: dos casillas que caen en el mismo sitio nunca salen juntas en pantalla.
@@ -227,6 +227,8 @@ const MAT = {
   madera: matG({ tz: VETA, k: 0.8, nieve: 1 }),
   piedra: matG({ tz: SILLAR, k: 0.75, nieve: 1 }),
   metal: matG({ tz: CHAPA, k: 0.6, me: 0.35, nieve: 0.8 }),
+  /* lo fino, que no tapa a nadie: recortado se quedaba en un palo sin cabeza */
+  poste: matG({ tz: CHAPA, k: 0.6, me: 0.35, nieve: 0.8, corta: false }),
   /* armas: con la identidad de quien las lleva no se distinguirían del cuerpo */
   arma: matG({ me: 0.35, corta: false }),
   tela: matG(),
@@ -243,20 +245,25 @@ const MAT = {
   jug: matG({ id: ID.jugador, corta: false }),
   jugL: matG({ id: ID.jugador, corta: false }),
 };
-/** Material de los lotes de luz: brilla y también se recorta delante del jugador. */
-const lucM = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-lucM.onBeforeCompile = (s) => {
-  for (const k of ['rayo', 'camP', 'bomb']) s.uniforms[k] = UM[k];
-  s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 camP;uniform vec4 rayo;uniform float bomb;')
-    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
-    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
+/** Material de los lotes de luz: brilla y también se recorta delante del jugador, menos la de las farolas (`farol`). */
+const deLuz = (rayo) => {
+  const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  m.onBeforeCompile = (s) => {
+    for (const k of ['camP', 'bomb']) s.uniforms[k] = UM[k];
+    s.uniforms.rayo = rayo;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 camP;uniform vec4 rayo;uniform float bomb;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
+  };
+  m.customProgramCacheKey = () => 'luces';
+  return conId(m, ID.luz);
 };
-lucM.customProgramCacheKey = () => 'luces';
-conId(lucM, ID.luz);
+const lucM = deLuz(UM.rayo),
+  farolM = deLuz({ value: new T.Vector4(0, 0, 1, -1) });
 /** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 2 m por delante; más en un jefe grande, que si no se tapa a sí mismo. */
 const siluM = new T.ShaderMaterial({
   transparent: true,
@@ -485,4 +492,4 @@ const HALO = () => {
   return _h;
 };
 
-export { HALO, LUCES, MAT, Rastro, UM, brilla, lucM, matDibujo, matNieve, muestras, planta, reparte, siluM };
+export { HALO, LUCES, MAT, Rastro, UM, brilla, farolM, lucM, matDibujo, matNieve, muestras, planta, reparte, siluM };

@@ -28,21 +28,21 @@ function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   /* poste con su basa, sus anillas y un farol de cuatro caras con sombrerete */
   const F = '#2b2c35',
     t = alto + 0.16;
-  pieza(w, 'metal', CIL(0.045, 0.085, alto, 8), x, y + alto / 2, z, 0, F);
-  pieza(w, 'metal', CIL(0.12, 0.23, 0.42, 8), x, y + 0.2, z, 0, F);
-  for (const h of [0.46, alto * 0.5, alto - 0.18]) pieza(w, 'metal', CIL(0.1, 0.1, 0.07, 8), x, y + h, z, 0, F);
-  pieza(w, 'metal', CIL(0.15, 0.05, 0.14, 4), x, y + alto - 0.05, z, 0.5 + Math.PI / 4, F);
-  pieza(w, 'metal', CIL(0.05, 0.35, 0.24, 4), x, y + t + 0.3, z, 0.5 + Math.PI / 4, F);
+  pieza(w, 'poste', CIL(0.045, 0.085, alto, 8), x, y + alto / 2, z, 0, F);
+  pieza(w, 'poste', CIL(0.12, 0.23, 0.42, 8), x, y + 0.2, z, 0, F);
+  for (const h of [0.46, alto * 0.5, alto - 0.18]) pieza(w, 'poste', CIL(0.1, 0.1, 0.07, 8), x, y + h, z, 0, F);
+  pieza(w, 'poste', CIL(0.15, 0.05, 0.14, 4), x, y + alto - 0.05, z, 0.5 + Math.PI / 4, F);
+  pieza(w, 'poste', CIL(0.05, 0.35, 0.24, 4), x, y + t + 0.3, z, 0.5 + Math.PI / 4, F);
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
       const [c, d] = L2(x, z, 0.5, a * 0.14, b * 0.14);
-      pieza(w, 'metal', CAJA(0.035, 0.36, 0.035), c, y + t, d, 0.5, F);
+      pieza(w, 'poste', CAJA(0.035, 0.36, 0.035), c, y + t, d, 0.5, F);
     }
-  w.lo.manto.add(ESF(0.25, 10, 6), M4(x, y + t + 0.34, z, 0, 0, 0, 1, 0.62, 1), '#000');
-  pieza(w, 'luz', CIL(0.17, 0.12, 0.32, 4), x, y + t, z, 0.5 + Math.PI / 4, encendida(w, new T.Color(c).multiplyScalar(6)));
+  w.lo.poste.add(ESF(0.25, 12, 7), M4(x, y + t + 0.34, z, 0, 0, 0, 1, 0.62, 1), '#eef4ff');
+  pieza(w, 'farol', CIL(0.17, 0.12, 0.32, 4), x, y + t, z, 0.5 + Math.PI / 4, encendida(w, new T.Color(c).multiplyScalar(6)));
   if (!w.sobria) {
-    pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
-    pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+    pieza(w, 'poste', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
+    pieza(w, 'poste', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
   }
   if (!w.apagado) {
     if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
@@ -247,19 +247,20 @@ function casa(w, x, z, yaw, r) {
     [A, B],
   ]) {
     const [p, q] = P(a, b);
-    pieza(w, 'madera', CAJA(0.24, H, 0.24), p, y + H / 2, q, yaw, vig);
+    pieza(w, 'madera', CAJA(0.24, H - 0.2, 0.24), p, y + H / 2 - 0.1, q, yaw, vig);
   }
   for (const k of [-1, 1]) {
     const [p, q] = P(0, k * (B + 0.03));
-    pieza(w, 'madera', CAJA(A * 2, 0.18, 0.12), p, y + H - 0.1, q, yaw, vig);
+    pieza(w, 'madera', CAJA(A * 2, 0.18, 0.12), p, y + H - 0.36, q, yaw, vig);
   }
   /* hastiales y tejado con nieve gruesa que asoma por el alero */
   const hi = B * Math.tan(pi);
   {
     const s = new T.Shape();
-    s.moveTo(-B, 0);
-    s.lineTo(B, 0);
-    s.lineTo(0, hi);
+    /* por debajo del tejado aunque la cumbrera ceda: al ras, asomaba entre las tejas con su propia nieve */
+    s.moveTo(-B, -0.3);
+    s.lineTo(B, -0.3);
+    s.lineTo(0, hi - 0.3);
     s.closePath();
     const g = new T.ExtrudeGeometry(s, { depth: A * 2 - 0.1, bevelEnabled: false });
     g.translate(0, 0, -A + 0.05);
@@ -267,7 +268,7 @@ function casa(w, x, z, yaw, r) {
     w.lo.madera.add(g, M4(x, y + H, z, yaw), col);
   }
   const vu = B + 0.78, // hasta dónde vuela el alero
-    al = y + H + hi - vu * Math.tan(pi), // a qué altura queda
+    al = y + H + hi - vu * Math.tan(pi) + 0.14, // a qué altura queda: algo por encima de los muros, que la cumbrera cede
     q0 = suerte(x, z),
     M = M4(x, al, z, yaw),
     { sale } = tejado(w, M, { A: A + 0.6, B: vu, hi: vu * Math.tan(pi), sem: (q0() * 1e6) | 0, falta: 0.25 + q0() * 0.9 });
@@ -288,7 +289,7 @@ function casa(w, x, z, yaw, r) {
     /* tablas que rematan el hastial, y una viga al centro */
     for (const s of [-1, 1]) {
       const [c, d] = P(s * (A + 0.52), (k * vu) / 2);
-      w.lo.madera.add(CAJA(0.13, 0.3, vu / Math.cos(pi) + 0.1, 0.02), M4(c, (al + y + H + hi) / 2 - 0.17, d, yaw, k * pi), '#4b2f20');
+      w.lo.madera.add(CAJA(0.13, 0.3, vu / Math.cos(pi) + 0.1, 0.02), M4(c, (al + y + H + hi) / 2 - 0.23, d, yaw, k * pi), '#4b2f20');
     }
   }
   for (const s of [-1, 1]) {
@@ -296,7 +297,7 @@ function casa(w, x, z, yaw, r) {
       [e, f] = P(s * (A + 0.02), 0);
     pieza(w, 'madera', CAJA(0.7, 0.22, 0.2, 0.03), c, y + H + hi - 0.28, d, yaw, vig);
     pieza(w, 'madera', CAJA(0.1, hi - 0.3, 0.16, 0.02), e, y + H + hi / 2 - 0.1, f, yaw, vig);
-    pieza(w, 'madera', CAJA(0.12, 0.2, B * 2, 0.02), e, y + H + 0.02, f, yaw, vig);
+    pieza(w, 'madera', CAJA(0.12, 0.2, B * 2 - 0.5, 0.02), e, y + H - 0.08, f, yaw, vig);
     /* ojo de buey en el desván */
     w.lo.luz.add(
       CIL(0.3, 0.3, 0.1, 12),
@@ -513,6 +514,7 @@ function arbolon(w, x, z) {
   const q0 = suerte(x, z),
     gira = q0() * TAU,
     sn = new T.Color(0.8, 0.87, 0.98),
+    canto = new T.Color('#7f9fe0'),
     hoja = tr.length;
   for (let i = 1; i < 16; i += 2) {
     const f = i / 15,
@@ -520,10 +522,11 @@ function arbolon(w, x, z) {
       Y = y + 1.1 + f * (alto - 1.6) + 0.07,
       n = Math.round(lerp(46, 16, f)),
       va = (k) => Math.sin((k / n) * TAU * 2 + gira + i * 1.9) + 0.6 * Math.sin((k / n) * TAU * 5 + i * 2.7 + gira) - 0.25,
-      P = (k, t) => {
+      /* pegada a la rama: nace debajo del piso de arriba, se dobla en el alero y cuelga. `b`: el canto, por debajo y más adentro */
+      P = (k, t, b = 0) => {
         const a = (k / n) * TAU + i,
-          q = R0 * (0.8 + 0.28 * t);
-        return [x + Math.cos(a) * q, Y + 0.84 - 1.26 * t, z + Math.sin(a) * q];
+          q = R0 * (t < 0.5 ? 0.62 + 0.52 * t : 0.88 + 0.4 * (t - 0.5)) + 0.1 - b * 0.07;
+        return [x + Math.cos(a) * q, Y + 0.92 - (t < 0.5 ? 1.16 * t : 0.58 + 1.5 * (t - 0.5)) - b * 0.13, z + Math.sin(a) * q];
       };
     for (let k = 0; k < n; k++) {
       const u = va(k + 0.5);
@@ -531,13 +534,18 @@ function arbolon(w, x, z) {
       const l = Math.min(0.96, 0.44 + u * 0.38),
         a = clamp(va(k) * 3, 0, 1) * l * 0.74,
         b = clamp(va(k + 1) * 3, 0, 1) * l * 0.74;
-      for (const t of [
-        [P(k, 0), P(k + 1, 0), P(k, a)],
-        [P(k, a), P(k + 1, 0), P(k + 1, b)],
-        [P(k, a), P(k + 1, b), P(k + 0.5, l + q0() * 0.1)],
+      const c = l + q0() * 0.1;
+      for (const [o, t] of [
+        [sn, [P(k, 0), P(k + 1, 0), P(k, a)]],
+        [sn, [P(k, a), P(k + 1, 0), P(k + 1, b)]],
+        [sn, [P(k, a), P(k + 1, b), P(k + 0.5, c)]],
+        [canto, [P(k, a), P(k + 0.5, c), P(k, a, 1)]],
+        [canto, [P(k, a, 1), P(k + 0.5, c), P(k + 0.5, c, 1)]],
+        [canto, [P(k + 0.5, c), P(k + 1, b), P(k + 1, b, 1)]],
+        [canto, [P(k + 0.5, c), P(k + 1, b, 1), P(k + 0.5, c, 1)]],
       ]) {
         for (const p of t) tr.push(...p);
-        for (let m = 0; m < 3; m++) cl.push(sn.r, sn.g, sn.b);
+        for (let m = 0; m < 3; m++) cl.push(o.r, o.g, o.b);
       }
     }
   }

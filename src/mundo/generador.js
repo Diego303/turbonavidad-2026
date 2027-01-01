@@ -94,7 +94,7 @@ function pueblo(J, d, M) {
       if (b) y += b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1);
       return y;
     };
-  const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
+  const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 31 }));
   w.margen = 4;
   w.humos = [];
   w.apagado = !!M.apagado;

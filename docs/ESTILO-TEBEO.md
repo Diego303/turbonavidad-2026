@@ -135,6 +135,7 @@ Puntos a 45° en la media sombra, con celdas de unos 4,6 píxeles. Los puntos cr
 - **Siluetas simples.** Desde la cámara un personaje mide pocos centímetros. Se reconoce por gorro, casco, arma y tamaño.
 - **Lo blando llega tarde:** faldones, barba y gorro van con un muelle detrás del cuerpo (`MUELLE` en `rig.js`), y el cuerpo se estira al saltar y se aplasta al caer. Un casco no se dobla.
 - **Construcción artesana:** madera torcida, nieve gruesa en los tejados con el borde comido, tejuelas que asoman. Nada a escuadra: `pulso` (`acabado.js`) tuerce unos centímetros todo lo construido.
+- **Nieve con canto.** La de las ramas del árbol grande nace debajo del piso de arriba, se dobla en el alero y tiene el borde azulado. Pegada encima parecía papel.
 - **Objetos que se usan:** entre un 15 y un 25 % más grandes de lo lógico.
 
 ## 6. Golpes
@@ -184,9 +185,11 @@ Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la
 
 Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogramas y el cuerpo vuelve pasándose una vez de largo. Con muchos golpes seguidos no parpadea: como mucho, un fogonazo cada 0,16 s, y ninguno con «menos movimiento». Quietos, respiran y cambian el peso de pierna. Al correr, hombros y cadera suben al contrario. Al encajar, además, ceden las rodillas, la cabeza da el latigazo y los brazos se quedan atrás. Al lanzar y al dar un mazazo, el tronco va adelante.
 
-**La patada es de cuerpo entero** (`patea`): encoge tres fotogramas, suelta con la cadera por delante y el tronco atrás, aguanta con la bota un tercio más grande y recoge. Hombros y cadera giran al contrario y los brazos hacen de contrapeso. Una pierna que gira sobre un cuerpo quieto es un muñeco de piezas. El golpe de las reglas sale en el acto: lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
+**La patada es de cuerpo entero** (`patea`): sale a la vez que el golpe, con la cadera por delante y el tronco atrás, aguanta con la bota un tercio más grande y recoge. Hombros y cadera giran al contrario y los brazos hacen de contrapeso. Una pierna que gira sobre un cuerpo quieto es un muñeco de piezas. El golpe de las reglas sale en el acto: lo que se anima es lo de después. Todo en `peso.js`, que solo dibuja.
 
 **A quien tapa una pared** se le ve como una figura a rayas rojas y vino, con su contorno. De un solo rojo parecía pintura. Solo sale con algo a más de 2 m por delante, y en un jefe a bastante más: si no, se tapa a sí mismo.
+
+**A quien se juega se le ve entero.** Lo que lo tapa se abre a su alrededor (`GLSL_CORTA`) y lo que tiene pegado delante, a su medida: metido en las ramas de un pino solo se le veía el gorro. Lo fino, como una farola, no se abre: iba por ahí un palo sin cabeza (`MAT.poste`).
 
 **Ningún aviso va difuminado.** El foco de la torre, la marca del mortero y el marco de «fuera de la cúpula» son trama y borde de tinta. Un degradado suave encima del dibujo parece aerógrafo.
 
@@ -200,7 +203,7 @@ Una roca es una bola cortada por quince planos de tamaños distintos (`ROCA`): p
 
 ### Humo, polvo y chispas
 
-Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`.
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
 
 ### Comentarios
 
