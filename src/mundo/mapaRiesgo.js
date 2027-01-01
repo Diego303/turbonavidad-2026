@@ -20,23 +20,23 @@ import { crea } from '../actores/especiales.js';
 /** Cuánto mide el mapa desde el centro hasta la empalizada. */
 const BORDE = 53;
 /**
- * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `tono`: tinte de la página.
+ * Ambientes de nieve. `mez`: qué hay en las celdas, repetido según lo frecuente que es. `hora`: su luz (`estilos/horas.js`).
  * Un mapa de otro sitio puede traer, además: `celdas` (cómo se levanta cada una), `hito(w, r)`, `amb` (luz, suelo y partículas, `ponEstilo`),
  * `alto(n, x, z, k, b)` (el relieve: `k` sube del centro hacia fuera y `b`, pasado el borde), `mancha(n, x, z, hoyo)` (dónde hay segundo suelo; `hoyo.l`, los cráteres), `crater`, `flora(sem)` (sus tres árboles), `farola`, `lumbre` (en vez de bidones), `cerca`, `cuerda` (lo que cuelga
  * entre postes; `null`, nada), `peso` (cuánto tira el suelo de los caídos y los trozos: 1, lo normal), `remata(J, r, cel)` (lo último que se pone), `sobria` (sin adornos de Navidad), `tinRoca`, `nevado` (si hay muñecos)
  * y `fuera` (cuántos árboles pasado el borde).
  */
 const NEVADOS = [
-  { n: 'El pueblo', mez: ['casa', 'casa', 'casa', 'puestos', 'cajas', 'tiendas', 'bosque'], hito: 'arbol', tono: [1, 1, 1] },
-  { n: 'El bosque', mez: ['bosque', 'bosque', 'bosque', 'rocas', 'tiendas', 'cajas', 'casa'], hito: 'fuente', tono: [0.8, 0.92, 1.02] },
+  { n: 'El pueblo', mez: ['casa', 'casa', 'casa', 'puestos', 'cajas', 'tiendas', 'bosque'], hito: 'arbol', hora: 'manana' },
+  { n: 'El bosque', mez: ['bosque', 'bosque', 'bosque', 'rocas', 'tiendas', 'cajas', 'casa'], hito: 'fuente', hora: 'helada' },
   {
     n: 'El muelle de carga',
     mez: ['conte', 'conte', 'cajas', 'conte', 'tiendas', 'cajas', 'torre'],
     hito: 'reloj',
-    tono: [1.05, 0.92, 0.8],
+    hora: 'oro',
   },
-  { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', tono: [0.76, 0.82, 1.02] },
-  { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', tono: [1.06, 0.8, 0.76] },
+  { n: 'La feria', mez: ['puestos', 'puestos', 'casa', 'puestos', 'bosque', 'cajas'], hito: 'arbol', hora: 'violeta' },
+  { n: 'El cuartel', mez: ['conte', 'tiendas', 'torre', 'cajas', 'casa', 'tiendas'], hito: 'reloj', hora: 'ocaso' },
 ];
 const OTROS = [TANQUES, CASTILLO, LUNA, CIUDAD, VAQUERIA, PLAYA];
 const TEMAS = [...NEVADOS, ...OTROS];
@@ -83,7 +83,7 @@ function mapaRiesgo(J, d) {
   w.margen = 12.5;
   w.lim = BORDE - 2; // hasta dónde huye un guardia
   w.humos = [];
-  w.tono = tema.tono;
+  w.hora = tema.hora;
   w.amb = tema.amb;
   w.sobria = !!tema.sobria;
   w.tinRoca = tema.tinRoca;

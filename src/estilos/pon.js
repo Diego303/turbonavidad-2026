@@ -1,6 +1,7 @@
 /** Aplica el aspecto de tebeo al render, a la luz del nivel y a los personajes. Las mecánicas no lo miran. */
 import { Color } from 'three';
 import { E_COMIC } from './comic.js';
+import { DE, HORAS } from './horas.js';
 import { UM, siluM } from '../mundo/materiales.js';
 import { G } from '../nucleo/util.js';
 import { FX, render } from '../nucleo/render.js';
@@ -21,11 +22,12 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255),
 const _k = new Color();
 /**
  * Todo se pone entero cada vez: lo que cambia un mapa no pasa al siguiente. Lo propio de un mapa va en `w.amb`:
+ * `mision`: la del nivel de historia, que tiene su hora (`horas.js`); un mapa de nieve de Riesgo la dice en `w.hora`.
  * `luz` (encima de la del estilo), `um` (números de material), `suelo` (tres colores, o seis si hay un segundo suelo), `dibujo` (sus trazos, de `SUELOS`), `polvo` y `humo`.
  */
-function ponEstilo(w) {
+function ponEstilo(w, mision) {
   const e = E_COMIC,
-    m = w.amb || {},
+    m = w.amb || HORAS[w.hora || DE[mision]] || {},
     u = { ...UM0, ...e.um, ...m.um },
     s = m.suelo || e.suelo;
   for (const k in u) typeof u[k] === 'string' ? UM[k].value.set(...rgb(u[k])) : (UM[k].value = u[k]);

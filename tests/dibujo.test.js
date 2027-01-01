@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { monta, montaRiesgo } from './ayuda.js';
 import { ponEstilo } from '../src/estilos/pon.js';
+import { DE, HORAS } from '../src/estilos/horas.js';
+import { NIVELES } from '../src/juego/niveles.js';
 import { NEVADOS, OTROS } from '../src/mundo/mapaRiesgo.js';
 import { G } from '../src/nucleo/util.js';
 import { LUCES, MAT, UM } from '../src/mundo/materiales.js';
@@ -124,5 +126,17 @@ test('lo que trae un mapa, suelo, luz y partículas, no pasa al siguiente', () =
   for (const { n } of OTROS) {
     assert.notEqual(foto(montaRiesgo(1, 12, 'media', { mapa: n }).w), casa, n);
     assert.equal(foto(montaRiesgo(1, 12, 'media', { mapa: NEVADOS[0].n }).w), casa, `después de ${n}`);
+  }
+});
+
+test('a cualquier hora la nieve es clara, se lee de sombra a luz y no es del color de los conos', () => {
+  for (const { mision, nom } of NIVELES) assert.ok(HORAS[DE[mision]], `«${nom}» no tiene hora`);
+  for (const { n, hora } of NEVADOS) assert.ok(HORAS[hora], `«${n}» no tiene hora`);
+  for (const [k, { suelo }] of Object.entries(HORAS)) {
+    if (!suelo) continue;
+    const [so, me, lu] = suelo.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)),
+      cl = ([r, g, b]) => 0.3 * r + 0.55 * g + 0.15 * b;
+    assert.ok(cl(me) > 0.62 && cl(me) - cl(so) > 0.2 && cl(lu) - cl(me) > 0.04, `${k}: los tres tonos no se separan`);
+    assert.ok(me[0] - me[2] < 0.13, `${k}: la nieve tira a naranja y se come los conos`);
   }
 });

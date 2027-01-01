@@ -54,6 +54,10 @@ Los colores del suelo se escriben tal como se ven (`suelo` en `comic.js`). La ni
 
 En los mapas que no son de nieve, el suelo trae sus tres tonos (`amb.suelo`) y cumple lo mismo: claro y con poco color.
 
+### Cada sitio, a su hora
+
+El pueblo nevado es siempre el mismo; la luz, no. Cada nivel de la historia y cada mapa de nieve de Riesgo tiene su hora en `estilos/horas.js`: mañana, helada, oro, ocaso, violeta, noche, aurora, alba o plomo. Cambia el color de la nieve, de la sombra y del sol, de dónde viene la luz y cuánto pesan las farolas. La historia va de la mañana del corral a la Nochebuena. Dos reglas, con su prueba: la nieve es lo más claro de la viñeta también de noche, y nunca es amarilla ni naranja, que es el color de lo que ven los guardias.
+
 ### El suelo se dibuja
 
 Un suelo liso parece una maqueta. Cada uno lleva tres cosas, todas flojas:

@@ -134,7 +134,7 @@ function arranca(intro) {
     G.J = j;
     j.monta();
     if (j.rie) j.rie.marc = new Marcador(j.rie);
-    ponEstilo(j.w);
+    ponEstilo(j.w, def.mision);
     if (ritmo.sube()) escala();
     render.calienta(j.w.esc, muestras(), () => {
       /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
