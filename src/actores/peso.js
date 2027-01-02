@@ -61,6 +61,52 @@ function patea(c, sy, cy) {
   for (const [i, k] of BRA)
     ik(Q[i], Q[i + 2], 0.29 * c.f.bra * s, 0.28 * c.f.bra * s, _p.set(cy * k * 0.9 - sy * 0.6, -0.55, -sy * k * 0.9 - cy * 0.6), Q[i + 1]);
 }
+/**
+ * Las piernas de todos, y encima el tronco que trae él: sube y baja con la cadera, se echa adelante y gira los hombros al andar. `k`: cuánto.
+ */
+function monta(c, an, sy, cy, k) {
+  const { j, f } = c,
+    s = c.esc,
+    mv = clamp(Math.hypot(c.vel.x, c.vel.z) / 2.5, 0, 1) * (1 - c.aire),
+    /* la cadera de las reglas, sin lo que él le añada al atacar */
+    al = (0.915 * f.alto - 0.42 * c.agacha) * s + Math.abs(Math.sin(c.fase)) * 0.05 * mv * s,
+    ex = j[0].x - c.p.x,
+    ey = j[0].y - c.p.y - al,
+    ez = j[0].z - c.p.z,
+    dx = Q[0].x - c.p.x,
+    dy = Q[0].y - c.p.y - al,
+    dz = Q[0].z - c.p.z,
+    li = 1 - Math.max(c.kS, c.desl ? 1 : 0),
+    lx = (an.lx * cy + an.lz * sy) * 0.49 * s * k * li,
+    lz = (an.lz * cy - an.lx * sy) * 0.49 * s * k * li,
+    w = an.tu * k * li,
+    ct = Math.cos(w),
+    st = Math.sin(w);
+  for (const i of [0, 9, 12]) {
+    Q[i].x += ex;
+    Q[i].y += ey;
+    Q[i].z += ez;
+  }
+  for (let i = 1; i < 9; i++) {
+    let x = j[i].x,
+      z = j[i].z;
+    if (i > 2) {
+      const a = x - j[1].x,
+        b = z - j[1].z;
+      x = j[1].x + a * ct + b * st;
+      z = j[1].z - a * st + b * ct;
+    }
+    const e = i === 2 ? 1.12 : 1;
+    Q[i].set(x + dx + lx * e, j[i].y + dy, z + dz + lz * e);
+  }
+  if (f.patas) f.patas(c, Q, an);
+  else if (ex * ex + ey * ey + ez * ez > 1e-5)
+    for (const [i, l] of [
+      [9, -1],
+      [12, 1],
+    ])
+      pierna(c, i, sy, cy, l);
+}
 /** Hombro de cada brazo y a qué lado cae. */
 const BRA = [
   [3, -1],
@@ -93,13 +139,17 @@ function pesa(c) {
   c.blanco = TI.value < q.b;
   const sy = Math.sin(c.yaw),
     cy = Math.cos(c.yaw),
-    suyo = !Object.hasOwn(c, 'posa'); // los que no andan como una persona traen su postura: solo encajan
+    /* los que no andan como una persona traen su postura y solo encajan; los de `medio`, solo de cintura para arriba */
+    suyo = c.gente || !Object.hasOwn(c, 'posa'),
+    medio = !suyo && c.f.medio;
   /* va con el reloj del cuerpo: con el tiempo lento, también se posa despacio */
-  if (suyo) coloca(c, Q, q, Math.min(0.05, c.pasa));
+  if (suyo || medio) coloca(c, Q, q, Math.min(0.05, c.pasa));
+  if (medio) monta(c, q.an, sy, cy, medio);
   c.pasa = 0;
   for (let i = 0; i < 15; i++) {
-    const k = VA[i],
-      p = suyo ? Q[i] : Q[i].copy(j[i]);
+    const p = suyo || medio ? Q[i] : Q[i].copy(j[i]),
+      /* a cuatro patas, las manos también pisan */
+      k = !suyo && (i === 5 || i === 8) && p.y - c.p.y < 0.3 * s ? 0 : VA[i];
     p.x += q.x * s * k;
     p.z += q.z * s * k;
   }

@@ -15,6 +15,7 @@ import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
 import { TAU, TI, amor, ang, clamp, hyp, lerp, suave, v3 } from '../nucleo/util.js';
 import { cam } from '../nucleo/render.js';
 import { bolsa, cinta, junta, masa, par, sobre, tubo } from './modelo.js';
+import { frac } from './poses.js';
 
 const PI = Math.PI,
   K = {
@@ -751,9 +752,20 @@ function posa(c, dt, w, ik) {
   c.inc.z = amor(c.inc.z, clamp(az * 0.01, -0.35, 0.35) + c.vel.z * 0.02, 8, dt);
   S.g = amor(S.g, corre ? clamp((sp - 1.4) / 3, 0, 1) : 0, 11, dt);
   const g = S.g,
-    mv = clamp(sp / 2.2, 0, 1) * (vu ? 0 : 1);
-  c.fase += sp * dt * lerp(2.5, 1.95, g);
+    mv = clamp(sp / 2.2, 0, 1) * (vu ? 0 : 1),
+    /* metros por zancada, qué parte de ella está cada mano en el suelo y cuánto recorre pisando: así no patina */
+    D = lerp(0.75 + Math.min(2.5, sp) * 0.36, 3.1, g) * s,
+    pi = lerp(0.58, 0.3, g),
+    lar = (pi * D) / s;
+  c.fase += ((sp * dt) / D) * TAU;
   const f = c.fase,
+    /* dónde va una pata en su momento `q` del paso: adelantada y levantada */
+    pata = (q, al) => {
+      const v = frac((q - PI / 2) / TAU);
+      if (v < pi) return [lar * (0.5 - v / pi), 0];
+      const t = (v - pi) / (1 - pi);
+      return [lar * (suave(0.04, 0.94, t) - 0.5), Math.sin(t * PI) ** 1.3 * al];
+    },
     resp = Math.sin(TI.value * 2.1),
     e = c.at > 0 ? 1 - c.at : 1,
     esc = c.at > 0 ? 1 - suave(0.3, 1, e) : 0, // escupiendo: cabeza arriba y boca abierta
@@ -812,11 +824,11 @@ function posa(c, dt, w, ik) {
     [9, 10, 11, -1],
     [12, 13, 14, 1],
   ]) {
-    const q = f + (k > 0 ? 0 : paso),
-      an = lerp(0.3, 0.46, g) * mv;
+    const [pz, py2] = pata(f + (k > 0 ? 0 : paso), lerp(0.1, 0.24, g)),
+      an = clamp(sp / 0.5, 0, 1);
     let x = k * lerp(0.35, 0.3, g),
-      y = 0.09 + Math.max(0, Math.cos(q)) * lerp(0.1, 0.2, g) * mv,
-      z = lerp(-0.06, -0.3, g) + Math.sin(q) * an + (1 - mv) * k * 0.03;
+      y = 0.09 + py2 * mv,
+      z = lerp(-0.06, -0.3, g) + pz * an + (1 - mv) * k * 0.03;
     if (vu) {
       const v = S.vuelo,
         re = suave(0.6, 0.95, v);
@@ -840,13 +852,13 @@ function posa(c, dt, w, ik) {
     [3, 4, 5, -1],
     [6, 7, 8, 1],
   ]) {
-    const q = f + PI * 0.92 + (k > 0 ? 0 : paso),
-      an = lerp(0.26, 0.42, g) * mv,
+    const [pz, py2] = pata(f + PI * 0.92 + (k > 0 ? 0 : paso), lerp(0.1, 0.26, g)),
+      an = clamp(sp / 0.5, 0, 1),
       /* quieto, apoya la izquierda y deja la derecha lista */
       al = k > 0 ? (1 - mv) * (1 - ag) : 0;
     let x = k * lerp(0.47, 0.34, g),
-      y = 0.07 + Math.max(0, Math.cos(q)) * lerp(0.1, 0.22, g) * mv + al * (0.3 + 0.02 * resp),
-      z = lerp(0.36, 0.52, g) + Math.sin(q) * an + al * 0.06;
+      y = 0.07 + py2 * mv + al * (0.3 + 0.02 * resp),
+      z = lerp(0.36, 0.52, g) + pz * an + al * 0.06;
     if (hin > 0) {
       x = lerp(x, k * 0.44, hin);
       y = lerp(y, 0.07, hin);

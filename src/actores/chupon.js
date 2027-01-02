@@ -10,8 +10,9 @@
  */
 import * as T from 'three';
 import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
-import { G, TAU, TI, amor, clamp, lerp, suave, v3 } from '../nucleo/util.js';
+import { G, TAU, TI, amor, clamp, ik, lerp, suave, v3 } from '../nucleo/util.js';
 import { cinta, junta, masa, par, sobre, tubo } from './modelo.js';
+import { frac, pisada } from './poses.js';
 
 const PI = Math.PI,
   K = {
@@ -678,7 +679,7 @@ function caña(z, up, sy, cy, o) {
   return o.set(-sy * a, Math.sqrt(CAÑA * CAÑA - a * a), -cy * a);
 }
 /** La pata de atrás. Da el paso entre los de las otras dos, y parada se planta como un trípode. */
-function trasera(c, S, w, ik) {
+function trasera(c, S, w, ik, cad = c.j[0], an = null) {
   const q = S.tri,
     s = c.esc,
     sy = Math.sin(c.yaw),
@@ -690,11 +691,13 @@ function trasera(c, S, w, ik) {
     /* hacia dónde anda, visto desde él */
     dx = sp > 0.3 ? (c.vel.x * cy - c.vel.z * sy) / sp : 0,
     dz = sp > 0.3 ? (c.vel.x * sy + c.vel.z * cy) / sp : 1,
-    av = Math.sin(f) * zan * mv,
+    /* al dibujarla pisa como las otras dos, a medio paso entre ellas */
+    o = an && pisada(frac(an.uL + 0.25), an.S, an.lar / s, an.r, 0.6),
+    av = (o ? o.z : Math.sin(f) * zan) * mv,
     x = lerp(dx * av, 0.02, c.aire),
-    y = lerp(0.09 + Math.max(0, Math.cos(f)) * (0.1 + zan * 0.42) * mv, 0.3, c.aire),
+    y = lerp(0.09 + (o ? o.y - 0.09 : Math.max(0, Math.cos(f)) * (0.1 + zan * 0.42)) * mv, 0.3, c.aire),
     z = c.desl ? -0.62 : lerp(lerp(-0.5, -0.3, mv) + dz * av, -0.52, c.aire);
-  q.h.copy(c.j[0]).addScaledVector(_d.set(sy, 0, cy), -0.1 * s);
+  q.h.copy(cad).addScaledVector(_d.set(sy, 0, cy), -0.1 * s);
   q.h.y -= 0.05 * s;
   q.pie.set(c.p.x + (x * cy + z * sy) * s, c.p.y + y * s, c.p.z + (-x * sy + z * cy) * s);
   if (w && !c.aire && mv < 0.5) {
@@ -708,6 +711,29 @@ function trasera(c, S, w, ik) {
   q.pie.copy(q.t).addScaledVector(_e, -s);
   q.d.copy(_e).normalize();
   q.pd = up * 0.95;
+}
+/** Las tres patas al dibujarse: con los pies donde los pone el andar de todos, corva atrás y garra plana. */
+function patas(c, Q, an) {
+  const S = c.chu,
+    s = c.esc,
+    sy = Math.sin(c.yaw),
+    cy = Math.cos(c.yaw);
+  for (const [h, r, t, k] of [
+    [9, 10, 11, -1],
+    [12, 13, 14, 1],
+  ]) {
+    const i = k > 0 ? 1 : 0,
+      F = S.pie[i].copy(Q[t]),
+      z = clamp(((F.x - c.p.x) * sy + (F.z - c.p.z) * cy) / s, -0.6, 0.6),
+      up = clamp((F.y - c.p.y - 0.09 * s) / (0.3 * s), 0, 1);
+    caña(z, up, sy, cy, _e);
+    Q[t].copy(F).addScaledVector(_e, s);
+    ik(Q[h], Q[t], L.mus * s, L.esp * s, _q.set(sy + cy * k * 0.22, 0.12, cy - sy * k * 0.22), Q[r]);
+    F.copy(Q[t]).addScaledVector(_e, -s);
+    c.dp[i].copy(_e).normalize();
+    S.pd[i] = up * 0.95;
+  }
+  trasera(c, S, c.mu, ik, Q[0], an);
 }
 /** Caído, la de atrás cuelga de la cadera entre las otras dos, sin hundirse más que ellas. */
 function arrastra(c, S, j) {
@@ -885,12 +911,12 @@ function pon(t, c, tor, cab, rx, entre) {
     [6, 1],
   ]) {
     /* siguen al hombro y se abren con el brazo */
-    _d.subVectors(c.j[i + 1], c.j[i])
+    _d.subVectors(c.jd[i + 1], c.jd[i])
       .normalize()
       .negate();
     _p.copy(rx).multiplyScalar(k * 0.55);
     _d.add(_p).normalize();
-    _p.copy(c.j[i]).addScaledVector(rx, k * 0.02 * s);
+    _p.copy(c.jd[i]).addScaledVector(rx, k * 0.02 * s);
     _q.copy(_p).addScaledVector(_d, s);
     _n.copy(entre(_p, _q, rx, s, s));
     P('hombro', _n, _k);
@@ -900,14 +926,14 @@ function pon(t, c, tor, cab, rx, entre) {
   P('mandi', en(cab, 0, -0.075, -0.005, 0, S.m * 0.75));
   if (!c.tinte) P('raya', en(cab, 0, 0, 0), _k.copy(VIVO).multiplyScalar(2.2 + S.m * 1.5 + b));
   /* cañón */
-  _n.copy(entre(c.j[7], c.j[8], rx, s, s));
+  _n.copy(entre(c.jd[7], c.jd[8], rx, s, s));
   P('canon', _n);
   if (!c.tinte) P('piloto', _n, _k.copy(VIVO).multiplyScalar(1.6 + 3 * S.ret));
   /* pata de atrás, con las piezas de las otras dos */
   const q3 = S.tri,
     co = c.f.col,
     gk = s * (G.estilo?.gordo || 1);
-  if (c.rag) arrastra(c, S, c.jv || c.j);
+  if (c.rag) arrastra(c, S, c.jd);
   t['muslo-chupon'].put(entre(q3.h, q3.r, rx, gk, gk), co[2]);
   t['espi-chupon'].put(entre(q3.r, q3.t, rx, gk, gk), co[3]);
   _q.copy(q3.t).addScaledVector(q3.d, s);
@@ -923,8 +949,8 @@ function pon(t, c, tor, cab, rx, entre) {
   for (const i of [0, 1]) {
     const k = i ? 1 : -1;
     if (c.rag) {
-      _d.subVectors(c.j[i ? 13 : 10], c.j[i ? 14 : 11]).normalize();
-      S.pie[i].copy(c.j[i ? 14 : 11]).addScaledVector(_d, -CAÑA * s);
+      _d.subVectors(c.jd[i ? 13 : 10], c.jd[i ? 14 : 11]).normalize();
+      S.pie[i].copy(c.jd[i ? 14 : 11]).addScaledVector(_d, -CAÑA * s);
       _q.copy(S.pie[i]).addScaledVector(_d, s);
       P('garra', entre(S.pie[i], _q, rx, s, s));
       continue;
@@ -982,6 +1008,8 @@ const CHUPON = {
     col: ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff'],
   },
   posa,
+  medio: 0.7,
+  patas,
   extra: {
     piezas,
     n: { sangre: 2, hombro: 2, aro: 2, garra: 3, tramo: 4, sierra: 2, aguja: 12, colmillo: 2 },

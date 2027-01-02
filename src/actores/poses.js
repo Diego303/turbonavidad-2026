@@ -35,9 +35,9 @@ const BASE = {
 const e = (o) => ({ ...BASE, ...o });
 const ANDAR = {
   cardo: e({ alto: 0.925, corre: 0.865, bote: 0.055, cont: 0.055, incl: 0.36, encorva: 0.1, giro: 0.5, abre: 0.4, pies: 1.15, codo: 1.25 }),
-  tira: e({ alto: 0.955, bote: 0.04, incl: 0.2, giro: 0.24 }),
-  vigia: e({ alto: 0.955, bote: 0.04, incl: 0.2, giro: 0.24 }),
-  pala: e({ alto: 0.9, corre: 0.86, encorva: 0.24, bote: 0.065, cont: 0.05, alza: 1.25, abre: 0.28 }),
+  tira: e({ alto: 0.955, bote: 0.04, incl: 0.24, giro: 0.24, alza: 0.78 }),
+  vigia: e({ alto: 0.955, bote: 0.04, incl: 0.24, giro: 0.24, alza: 0.78 }),
+  pala: e({ alto: 0.9, corre: 0.87, encorva: 0.16, incl: 0.2, bote: 0.065, cont: 0.05, alza: 1.1, abre: 0.28 }),
   bruto: e({ alto: 0.94, corre: 0.91, bote: 0.03, cae: 0.055, cont: 0.085, encorva: 0.14, giro: 0.55, abre: 0.46, pies: 1.35, alza: 0.85 }),
   mortero: e({ bote: 0.03, cae: 0.03, cont: 0.085, incl: 0.14, abre: 0.42, pies: 1.2, alza: 0.75 }),
   escudo: e({ alto: 0.93, cont: 0.04, encorva: 0.12 }),
@@ -49,6 +49,9 @@ const ANDAR = {
   gato: e({ alto: 0.9, encorva: 0.26, cont: 0.02, incl: 0.4 }),
   petardero: e({ bote: 0.07, cont: 0.05, alza: 1.2 }),
   tambor: e({ cont: 0.06, abre: 0.36, alza: 1.3, incl: 0.1 }),
+  chupon: e({ alto: 0.9, corre: 0.86, incl: 0.3, bote: 0.06, cont: 0.04, giro: 0.4 }),
+  tragaperras: e({ alto: 0.935, corre: 0.875, incl: 0.34, bote: 0.055, cont: 0.045, giro: 0.3 }),
+  ocas: e({ incl: 0.04, encorva: 0, bote: 0.032, cae: 0.02, cont: 0.07, giro: 0.22, pies: 1.15, alza: 0.8 }),
 };
 
 /**
@@ -58,7 +61,7 @@ const ANDAR = {
 const PORTE = {
   lanza: { d: [0.21, 0.96, 0.15], v: [-0.58, 0.14, 0.8], a: 0.42 },
   tubo: { d: [0.24, 0.98, 0.08], v: [-0.5, 0.3, 0.81], a: 0.44 },
-  pala: { d: [0.25, 1.06, 0.2], v: [-0.02, 0.72, -0.69], a: 0, c: { d: [0.26, 0.98, 0.2], v: [-0.72, 0.58, 0.36], a: 0.34 }, pega: 1 },
+  pala: { d: [0.25, 1.06, 0.2], v: [-0.02, 0.72, -0.69], a: 0, c: { d: [0.3, 1.06, 0.22], v: [0.4, 0.72, -0.56], a: -0.26 }, pega: 1 },
   tenedor: { d: [0.25, 1.06, 0.2], v: [-0.02, 0.72, -0.69], a: 0, c: { d: [0.24, 0.98, 0.2], v: [-0.2, 0.5, 0.84], a: 0.3 }, pega: 1 },
   maza: { d: [0.36, 0.76, 0.04], v: [0.1, -0.16, -0.98], a: 0, c: { d: [0.3, 0.92, 0.1], v: [0.05, 0.7, -0.7], a: -0.26 }, pega: 1 },
 };
@@ -83,6 +86,30 @@ const pasa = (l, t) => {
 };
 const frac = (x) => x - Math.floor(x);
 
+/**
+ * Dónde va un pie en el momento `u` del paso (0, pisa): lo adelantado que está, a qué altura y cuánto cae la punta. `S`: qué parte del paso
+ * está en el suelo; `lar`: lo que recorre pisando; `r`: de andar (0) a correr (1).
+ */
+const PIE = { z: 0, y: 0, p: 0 };
+function pisada(u, S, lar, r, he = 1, alza = 1) {
+  const A = lar * 0.43;
+  if (u < S) {
+    const t = u / S,
+      ta = suave(0.6, 1, t);
+    PIE.z = lerp(A, A - lar, t);
+    PIE.y = 0.09 + ta * lerp(0.06, 0.11, r);
+    PIE.p = ta * lerp(0.55, 0.7, r) - 0.24 * (1 - suave(0, 0.16, t));
+  } else {
+    const t = (u - S) / (1 - S),
+      a = VUELA.anda,
+      b = VUELA.corre;
+    PIE.z = lerp(A - lar, A, lerp(pasa(a.z, t), pasa(b.z, t), r));
+    PIE.y = 0.09 + (lerp(pasa(a.y, t), pasa(b.y, t) * he + 0.09 * (1 - he), r) - 0.09) * alza;
+    PIE.p = lerp(pasa(a.p, t), pasa(b.p, t) * he, r);
+  }
+  return PIE;
+}
+
 const _p = v3(),
   _a = v3(),
   _h = [v3(), v3()],
@@ -106,6 +133,12 @@ const nuevo = (c) => ({
   vy: 0,
   va: 0,
   cu: 0, // culatazo
+  sp: 0,
+  fr: 0, // cuánto está frenando
+  ix: 0, // la inclinación, con un muelle que se pasa de largo
+  iz: 0,
+  ux: 0,
+  uz: 0,
   caza: 0,
   fp: [
     { x: 0, z: 0, x0: 0, z0: 0, t: 1, hay: false },
@@ -147,6 +180,20 @@ function coloca(c, Q, q, dt) {
     atras = Math.abs(rum) > 1.85;
   n.gp = amor(n.gp, clamp((atras ? rum - Math.sign(rum) * Math.PI : rum) * 0.62, -0.85, 0.85) * clamp(sp / 2.4, 0, 1), 11, dt);
 
+  /* frenar en seco: se clava un talón, el cuerpo se queda atrás y luego se pasa */
+  if (dt > 0) {
+    const de = (n.sp - sp) / dt;
+    n.sp = sp;
+    n.fr = de > 14 && ai < 0.5 ? Math.max(n.fr, clamp(de / 45, 0, 1)) : amor(n.fr, 0, 7, dt);
+    const a = 150 * dt,
+      q = Math.exp(-11 * dt);
+    n.ux = (n.ux + (c.inc.x * cy - c.inc.z * sy - n.ix) * a) * q;
+    n.uz = (n.uz + (c.inc.x * sy + c.inc.z * cy - n.iz) * a) * q;
+    n.ix += n.ux * dt;
+    n.iz += n.uz * dt;
+  }
+  const fr = n.fr * (1 - ai);
+
   /* ── en qué punto del paso va ── */
   const zan = clamp(sp * 0.105, 0, 0.62) * s,
     D = 2.174 * (2 * zan + 0.22), // metros que anda en un ciclo: sale de cómo avanza `c.fase`
@@ -164,6 +211,7 @@ function coloca(c, Q, q, dt) {
     lE = c.at > 0 ? 1 - c.at : -1,
     lA = lE >= 0 ? (c.sigue ? 1 : 1 - suave(0.5, 1, lE)) : 0,
     lV = lE >= 0 ? suave(0, 0.2, lE) * (c.sigue ? 1 - suave(0.45, 0.95, lE) : 1) : 0,
+    lS = lE >= 0 ? suave(0.12, 0.5, lE) * lV * lA : 0, // ya ha soltado: el cuerpo sigue el giro
     ap = c.apunta;
   n.cu *= Math.exp(-11 * dt);
   n.caza = amor(n.caza, sp > 3.4 || gE >= 0 ? 1 : 0, 9, dt);
@@ -191,12 +239,14 @@ function coloca(c, Q, q, dt) {
         coj +
         n.y -
         0.05 * gC -
-        0.09 * gD -
-        0.02 * lA +
+        0.17 * gD -
+        0.02 * lA -
+        0.04 * lS -
+        0.07 * fr +
         0.06 * ai) *
       s,
     hx = (-E.cont * apo * mv + 0.034 * pes) * s,
-    hz = (0.13 * gD - 0.06 * gC + 0.05 * lA * lV - 0.02 * n.cu) * s,
+    hz = (0.1 * gD - 0.06 * gC + 0.05 * lA * lV + 0.05 * lS - 0.02 * n.cu) * s,
     ca = n.gp + E.cad * on * mv * lerp(0.6, 1, r) - 0.28 * gC + 0.3 * gD + 0.2 * lA * (lV - 0.5),
     cc = Math.cos(ca),
     cs = Math.sin(ca),
@@ -209,23 +259,28 @@ function coloca(c, Q, q, dt) {
   }
 
   /* ── pecho y cabeza ── */
-  const ix = c.inc.x * cy - c.inc.z * sy,
-    iz = c.inc.x * sy + c.inc.z * cy,
+  const ix = n.ix,
+    iz = n.iz,
     ech = E.incl * r * (1 - ai) + 0.5 * ai * clamp(sp / 8, 0, 1);
-  let lx = n.dx * ech * 0.75 + ix * 0.55 - hx * 0.9 + 0.1 * (gC - gD),
+  let lx = n.dx * (ech * 0.75 - 0.16 * fr) + ix * 0.55 - hx * 0.9 + 0.1 * (gC - gD),
     lz =
-      n.dz * ech * (atras ? 0.3 : 1) +
+      n.dz * (ech * (atras ? 0.3 : 1) - 0.16 * fr) +
       iz * 0.55 +
       E.encorva +
       0.36 * ag * (c.desl ? -1 : 1) -
       0.2 * gC +
-      0.5 * gD +
-      0.34 * lA * (lV - 0.4) -
+      0.42 * gD +
+      0.34 * lA * (lV - 0.4) +
+      0.1 * lS -
       0.1 * n.cu +
       0.06 * ap +
       0.03 * on * on * mv;
-  const ll = Math.hypot(lx, lz);
-  if (ll > 0.82) ((lx *= 0.82 / ll), (lz *= 0.82 / ll));
+  n.lx = n.dx * ech * 0.75;
+  n.lz = n.dz * ech * (atras ? 0.3 : 1);
+  /* más tumbado que esto parece que vuela */
+  const ll = Math.hypot(lx, lz),
+    lm = 0.56 + 0.08 * gD + 0.2 * ag;
+  if (ll > lm) ((lx *= lm / ll), (lz *= lm / ll));
   const re = Math.sin(T * 2.1) * 0.012 * (1 - 0.6 * n.mv), // respira
     lt = (0.49 - 0.03 * ag + re * 0.5) * s,
     ly = Math.sqrt(1 - lx * lx - lz * lz),
@@ -245,7 +300,7 @@ function coloca(c, Q, q, dt) {
       E.giro * on * lerp(0.45, 0.75, r) * mv -
       (ar && !ar.pega ? 0.22 * (1 - ap) : 0) -
       0.5 * ap +
-      lerp(-0.85, 0.62, lV) * lA -
+      (lerp(-0.85, 0.62, lV) + 0.24 * lS) * lA -
       0.75 * gC +
       0.62 * gD,
     tc = Math.cos(tu),
@@ -262,30 +317,17 @@ function coloca(c, Q, q, dt) {
   for (let i = 0; i < 2; i++) {
     const [h, k] = MUS[i],
       o = n.fp[i],
-      u = frac(uL + (k > 0 ? 0.5 : 0)),
-      A = lar * 0.43;
-    let z, y, p;
-    if (u < S) {
-      const t = u / S,
-        ta = suave(0.6, 1, t);
-      z = lerp(A, A - lar, t);
-      y = 0.09 + ta * lerp(0.06, 0.11, r);
-      p = ta * lerp(0.55, 0.7, r) - 0.24 * (1 - suave(0, 0.16, t));
-    } else {
-      const t = (u - S) / (1 - S),
-        a = VUELA.anda,
-        b = VUELA.corre;
-      z = lerp(A - lar, A, lerp(pasa(a.z, t), pasa(b.z, t), r));
-      y = 0.09 + (lerp(pasa(a.y, t), pasa(b.y, t) * he + 0.09 * (1 - he), r) - 0.09) * E.alza;
-      p = lerp(pasa(a.p, t), pasa(b.p, t) * he, r);
-    }
+      u = frac(uL + (k > 0 ? 0.5 : 0));
+    let { z, y, p } = pisada(u, S, lar, r, he, E.alza);
     /* corriendo, las pisadas van casi en línea */
     const jun = k * (lerp(0.1, 0.075, r) * F.cad + F.pie * 0.35) * E.pies * s,
       ax = jun * cc + n.dx * z,
       az = -jun * cs + n.dz * z;
     /* quieto: clavado en el suelo hasta que queda lejos de su sitio, y entonces da un pasito */
-    const qx = k * (0.112 * F.cad + F.pie + 0.05 * ag) * E.pies * s,
-      qz = (k > 0 ? -0.07 : 0.085) * s + (k > 0 ? -0.1 * gC - 0.16 * gD : 0.05 * gC + 0.24 * gD) * s + (k > 0 ? -0.05 : 0.16) * lA * s,
+    const ta = k > 0 ? -0.05 * fr : 0.22 * fr, // el talón que frena
+      qx = k * (0.112 * F.cad + F.pie + 0.05 * ag) * E.pies * s + n.dx * ta * s,
+      qz =
+        ((k > 0 ? -0.07 : 0.085) + (k > 0 ? -0.1 * gC - 0.16 * gD : 0.05 * gC + 0.32 * gD) + (k > 0 ? -0.05 : 0.16) * lA + n.dz * ta) * s,
       wx = X(qx, qz),
       wz = Z(qx, qz),
       m = suave(0.2, 0.75, n.mv);
@@ -309,7 +351,7 @@ function coloca(c, Q, q, dt) {
       fx = lerp(o.x, fx, m);
       fz = lerp(o.z, fz, m);
       y = lerp(0.09 + al + (k > 0 ? 0.05 * gD : 0), y, m);
-      p = lerp(al * 3 + (k > 0 ? 0.5 * gD : 0), p, m);
+      p = lerp(al * 3 + (k > 0 ? 0.5 * gD + 0.35 * lS : -0.5 * fr), p, m);
     } else o.hay = false;
     /* en cuestas y escalones, lo que diga el suelo: entero al pisar y a medias en el aire */
     let fy = c.p.y + y * s;
@@ -348,7 +390,8 @@ function coloca(c, Q, q, dt) {
       w = 0.5 + 0.5 * an * k,
       /* hombro adelante, codo y brazo hacia fuera, según ande o corra */
       te = lerp(lerp(0.06 + 0.02 * pes * k, lerp(-0.42, 0.4, w), n.mv), lerp(-1.02, 0.52, w), r) * (n.mv > 0.1 ? E.braz : 1),
-      ho = lerp(te, -0.75 - 0.2 * k, ai * 0.9),
+      /* al lanzar, el otro brazo apunta y luego se recoge atrás: es el que tira del giro */
+      ho = lerp(lerp(te, -0.75 - 0.2 * k, ai * 0.9), lerp(0.85, -0.7, lV), k < 0 ? lA * 0.85 : 0),
       co = lerp(lerp(lerp(0.42, lerp(0.2, 0.55, w), n.mv), E.codo + 0.45 * w, r), 0.7, ai),
       ab = E.abre + 0.13 * (F.hom - 1) + 0.1 * ag + 0.45 * ai + 0.05 * Math.abs(pes),
       den = lerp(0.1, 0.42, w) * r, // la mano que va delante cruza hacia el medio
@@ -378,6 +421,7 @@ function coloca(c, Q, q, dt) {
       const J = j[h + 2],
         su = ap > 0.5 || lA > 0 ? 0.35 : 1;
       M.lerp(_a.set(J.x + ix0 * su, J.y + iy0 * su, J.z + iz0 * su), man);
+      if (lS > 0) ((M.x -= cy * 0.2 * lS * s), (M.z += sy * 0.2 * lS * s), (M.y -= 0.2 * lS * s));
       /* el culatazo */
       M.x -= sy * 0.1 * n.cu * s;
       M.y += 0.035 * n.cu * s;
@@ -403,14 +447,14 @@ function coloca(c, Q, q, dt) {
       const v = suave(0.46, 0.63, gE),
         su = suave(0, 0.32, gE) * (1 - suave(0.82, 1, gE)),
         pi = lerp(2.25, -0.42 - 0.2 * Math.exp(-(((gE - 0.66) / 0.05) ** 2)), v),
-        gx = lerp(0.24, -0.04, v),
+        gx = lerp(0.34, -0.02, v),
         gy = lerp(1.6, 0.86, v) + 0.93 * (F.alto - 1),
         gz = lerp(-0.1, 0.56, v);
       dx = lerp(dx, gx, su);
       dy = lerp(dy, gy, su);
       dz = lerp(dz, gz, su);
       ag2 = lerp(ag2, -0.26, su);
-      _a.set(lerp(0.12, -0.1, v), Math.sin(pi), Math.cos(pi)).normalize();
+      _a.set(lerp(0.4, -0.1, v), Math.sin(pi), Math.cos(pi)).normalize();
       W.lerp(_a, su);
     }
     W.normalize();
@@ -450,6 +494,7 @@ function coloca(c, Q, q, dt) {
   const ma = Math.max(c.kS, c.desl ? 1 : 0);
   if (ma > 0.001) for (let i = 0; i < 15; i++) Q[i].lerp(j[i], ma);
   n.pies = ma < 0.5;
+  ((n.uL = uL), (n.S = S), (n.lar = lar), (n.tu = -E.giro * on * lerp(0.45, 0.75, r) * mv));
   return n;
 }
 
@@ -515,4 +560,4 @@ function posaPerro(c, dt) {
   }
 }
 
-export { ANDAR, PORTE, coloca, pasa, posaPerro };
+export { ANDAR, PORTE, coloca, frac, pasa, pisada, posaPerro };

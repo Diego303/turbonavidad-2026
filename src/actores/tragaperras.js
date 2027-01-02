@@ -742,7 +742,7 @@ function pon(t, c, tor, cab, rx, entre) {
     dt = clamp(TI.value - S.t0, 0, 1 / 30),
     cy = Math.cos(c.yaw),
     sy = Math.sin(c.yaw),
-    j = c.jv || c.j,
+    j = c.jd,
     eje = j[0];
   S.t0 = TI.value;
   S.ti ??= TIRAS.map(() => Array.from({ length: TRAMOS + 1 }, () => [v3(0, -999, 0), v3()]));
@@ -846,6 +846,7 @@ const TRAGAPERRAS = {
     col: Array(6).fill('#fff'),
   },
   posa,
+  medio: 1,
   extra: { piezas, n: { tela: TIRAS.length * (TRAMOS - 1), jiron: TIRAS.length, asa: 2, moneda: 6 }, pon },
 };
 

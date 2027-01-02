@@ -1137,7 +1137,7 @@ function pintaOca(t, q, A, i, dt, entre) {
 function pon(t, c, tor, cab, rx, entre) {
   const S = (c.oca ??= nuevo()),
     s = c.esc,
-    j = c.jv || c.j,
+    j = c.jd,
     dt = clamp(TI.value - S.t0, 0, 1 / 30),
     cy = Math.cos(c.yaw),
     sy = Math.sin(c.yaw),
@@ -1189,6 +1189,7 @@ const OCAS = {
     col: Array(6).fill('#fff'),
   },
   posa,
+  medio: 0.5,
   extra: { piezas, n: { cuerpo: 8, cuello: 16, ala: 16, pata: 16, pico: 8, huevo: 10, c1: 2, c2: 2, c3: 2, c4: 2 }, pon },
 };
 

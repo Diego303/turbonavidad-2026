@@ -142,6 +142,33 @@ test('quien trae su propia postura la conserva: el perro va a cuatro patas', () 
     });
 });
 
+test('los protagonistas con postura propia pisan firme, y su tronco va con sus piernas', () => {
+  for (const tipo of ['tragaperras', 'ocas', 'chupon', 'skup']) {
+    const c = new Cuerpo({ tipo, jug: true }),
+      pies = tipo === 'skup' ? [5, 8, 11, 14] : [11, 14],
+      /* a Lord Chupón el tobillo le queda en alto: lo que pisa es la garra */
+      pie = (q, i) => (tipo === 'chupon' ? c.chu.pie[i === 14 ? 1 : 0] : q[i]),
+      v = 6.6,
+      ant = [];
+    let pat = 0,
+      n = 0;
+    anda(c, 2, v);
+    anda(c, 3, v, 0, (q) => {
+      pies.forEach((i, k) => {
+        const p = pie(q, i),
+          pisa = p.y - c.p.y < 0.1 * c.esc;
+        if (pisa && ant[k]) ((pat += Math.abs(p.z - ant[k].z)), n++);
+        ant[k] = pisa ? p.clone() : null;
+      });
+      const tor = q[0].distanceTo(q[1]);
+      assert.ok(tor > 0.35 * c.esc && tor < 0.75 * c.esc, `${tipo}: tronco de ${tor.toFixed(2)}`);
+      assert.ok(q[1].distanceTo(q[2]) < 0.5 * c.esc, `${tipo}: la cabeza, en su sitio`);
+    });
+    assert.ok(n > 15, `${tipo} pisa`);
+    assert.ok(pat / n < v * H * 0.14, `${tipo} patina ${((pat / n) * 1000).toFixed(1)} mm por fotograma`);
+  }
+});
+
 test('las maneras de andar y de llevar el arma son de gente y armas que existen', () => {
   for (const k in ANDAR) assert.ok(TRAJE[k], k);
   for (const k in PORTE) assert.ok(ARMAS[k], k);

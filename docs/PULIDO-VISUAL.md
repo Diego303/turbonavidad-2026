@@ -36,24 +36,25 @@ Con eso cada prenda conserva su color y además cuesta menos: se quitó el mater
 
 La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo de lo que se puede por código: fluidez, cuerpos, animación, mapas y efectos.
 
-| Bloque                                                                              | Commit                              |
-| ----------------------------------------------------------------------------------- | ----------------------------------- |
-| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                           |
-| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                           |
-| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                           |
-| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                           |
-| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                           |
-| 6. Tres niveles de calidad                                                          | `8e0a289`                           |
-| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                           |
-| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8`     |
-| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                           |
-| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                           |
-| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                           |
-| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | «andar y golpes con posturas clave» |
+| Bloque                                                                              | Commit                                |
+| ----------------------------------------------------------------------------------- | ------------------------------------- |
+| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                             |
+| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                             |
+| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                             |
+| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                             |
+| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                             |
+| 6. Tres niveles de calidad                                                          | `8e0a289`                             |
+| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                             |
+| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8`       |
+| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                             |
+| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                             |
+| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                             |
+| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                             |
+| 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | «la zancada nueva, también para Skup» |
 
 ## Cómo se mide
 
-Las fotos y los datos están en `TMP/pulido/`, que git ignora: `antes/` es la referencia y no se borra. Semilla, cámara y reloj fijos; 1920×1080 con la gráfica de verdad, sin ventana, y la resolución clavada al 100 %. Los mapas se comparan con una huella de 78 mapas (colisionadores, enemigos, objetivos y alturas): tiene que salir la misma.
+Las fotos y los datos están en `TMP/pulido/`, que git ignora: `antes/` es la referencia y no se borra. Semilla, cámara y reloj fijos; 1920×1080 con la gráfica de verdad, sin ventana, y la resolución clavada al 100 %. Los guiones están en `TMP/pulido/banco/`: `navegador/` se lanza con el Node de Windows (`escenas.mjs` hace las fotos; `real.mjs`, la medida en ventana) y `wsl/` tiene lo demás (`segura.sh` lo pasa todo en una copia aparte). Los mapas se comparan con una huella de 78 mapas (colisionadores, enemigos, objetivos y alturas): tiene que salir la misma.
 
 ## Rendimiento, antes y ahora
 
@@ -108,37 +109,80 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **Las llamadas de dibujo bajan de unas 325 a unas 245** y los triángulos, de 1,4 a 1 millón: la sombra y la silueta usan una malla basta.
 - **Quitar triángulos ahorra poco:** 430.000 menos son 0,4 ms. La Intel baja de marcha si va desahogada, así que los tiempos sueltos engañan; hay que mirar los fotogramas que llegan tarde.
 
+**Con los bloques 12 y 13,** misma forma de medir, pero con el portátil a batería, así que solo vale la comparación entre las dos columnas. Una tanda de 7 s de cada con la Intel:
+
+| Escena                       | Por segundo | Percentil 95, ms | Imagen       |
+| ---------------------------- | ----------- | ---------------- | ------------ |
+| Combate en el pueblo         | 59,6 → 71,0 | 21,1 → 17,1      | 100 % → 72 % |
+| Pueblo, 28 vivos y 24 caídos | 55,7 → 69,9 | 22,1 → 19,6      | 100 % → 50 % |
+| Ciudad, 28 vivos y 24 caídos | 57,9 → 68,1 | 22,6 → 21,3      | 87 % → 50 %  |
+
+- **Con la RTX hay un fallo por arreglar.** En el pueblo lleno, antes: 132, 132 y 134 por segundo. Ahora: 98, 131 y 71. Cuando falla, el regulador (`ritmo.js`) se pasa a dibujar uno de cada dos refrescos, incluso con la imagen clavada al 100 %. La gráfica tardaba ahí entre 4,3 y 6,2 ms por fotograma, cerca del límite de 6,9; un rato antes, en la misma escena, 2,4. La sospecha es la batería, que le recorta la potencia, pero no está comprobado: falta repetirlo enchufado.
+- **En la Intel, en pleno caos, la imagen baja a la mitad de resolución** para mantener el ritmo.
+
 ## Lista del encargo
 
-| Qué había que revisar                           | Cómo queda                                                                                                                                                       |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personajes: jugables, enemigos, élites, jefes   | Vistos todos, de cerca y a distancia de juego. Cabeza, manos y pies mandan en la silueta; cada prenda conserva su color; ropa y pelo llegan tarde                |
-| Animación                                       | Respiran, cargan el peso, encajan golpes y patean con todo el cuerpo. Andar, correr y las habilidades de cada uno siguen siendo las de antes, con la ropa suelta |
-| Tinta, tonos y trama                            | Línea que engorda y afina, suavizada. Tonos en el material. La trama vive en la escena y marca dónde acaba una luz o una sombra                                  |
-| Suelo, edificios, vegetación, objetos y límites | Suelo con relieve, trazo y nieve arrimada. Casas, pinos, rocas, cajas, farolas y todo lo que se usa, rehecho                                                     |
-| Luz, sombras, niebla y color de cada ambiente   | Nueve horas del día. El sol entra de lado y lo que se ve está a la luz                                                                                           |
-| Efectos                                         | Humo y chispas dibujados; ningún aviso difuminado, ni el límite de la oscuridad; fuera de la cúpula, marco de trama                                              |
-| Cámara, encuadre, sacudidas y transiciones      | Revisado y sin tocar: el encuadre es parte de cómo se juega. Solo cambian la portada y la elección de personaje                                                  |
-| Interfaz                                        | Aviso grande a un lado, nombres sin repetir, tildes enteras, pausa y finales revisados                                                                           |
+| Qué había que revisar                           | Cómo queda                                                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personajes: jugables, enemigos, élites, jefes   | Vistos todos, de cerca y a distancia de juego. Cabeza, manos y pies mandan en la silueta; cada prenda conserva su color; ropa y pelo llegan tarde                                     |
+| Animación                                       | Segunda vuelta: andar, correr, frenar, lanzar, patear y pegar, rehechos con posturas clave y una manera propia para cada tipo. Las habilidades de cada uno siguen siendo las de antes |
+| Tinta, tonos y trama                            | Línea que engorda y afina, suavizada. Tonos en el material. La trama vive en la escena y marca dónde acaba una luz o una sombra                                                       |
+| Suelo, edificios, vegetación, objetos y límites | Suelo con relieve, trazo y nieve arrimada. Casas, pinos, rocas, cajas, farolas y todo lo que se usa, rehecho                                                                          |
+| Luz, sombras, niebla y color de cada ambiente   | Nueve horas del día. El sol entra de lado y lo que se ve está a la luz                                                                                                                |
+| Efectos                                         | Humo y chispas dibujados; ningún aviso difuminado, ni el límite de la oscuridad; fuera de la cúpula, marco de trama                                                                   |
+| Cámara, encuadre, sacudidas y transiciones      | Revisado y sin tocar: el encuadre es parte de cómo se juega. Solo cambian la portada y la elección de personaje                                                                       |
+| Interfaz                                        | Aviso grande a un lado, nombres sin repetir, tildes enteras, pausa y finales revisados                                                                                                |
 
 ## Lo que dijo el crítico
 
 Tres rondas, cada una con un crítico nuevo que veía parejas sin saber cuál era la nueva. No fue del todo a ciegas: los títulos de los commits le llegaban en el contexto, y las dos versiones se distinguen por estilo.
 
-| Aspecto    | Ronda 1 | Ronda 2 | Ronda 3 | Por qué no llega a 8                                                                                                               |
-| ---------- | ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Silueta    | 6       | 6,5     | 7       | Cuando se amontonan seis, los cuerpos se funden. Separarlos de verdad es cambiar cómo atacan                                       |
-| Personajes | 6       | 6,5     | 7       | Siguen siendo piezas sobre 15 articulaciones: cuellos y hombros se notan de cerca. Lo siguiente es una malla por cuerpo con huesos |
-| Tinta      | 7       | 7       | 7       | Sale de la pantalla. Una línea con intención pide líneas dibujadas en cada modelo                                                  |
-| Luz        | 5,5     | 6       | 7       | Pide focos que dirijan la mirada, y cada luz encarece toda la pantalla                                                             |
-| Escenario  | 6,5     | 6,5     | 7       | Faltan sitios únicos. El reparto lo manda la semilla y no se podía tocar                                                           |
-| Suelo      | 6,5     | 5,5     | 6       | La lámina se repite y hay explanadas: son sitio para pelear                                                                        |
-| Efectos    | 4,5     | 6       | 6       | Muchos golpes a la vez compiten. Después de la nota se ha bajado el humo que se acumula                                            |
-| Animación  | —       | 4       | 5       | No hay anticipación en los golpes: tienen que responder al instante. Después de la nota, la bota sale a la vez que el golpe        |
-| Interfaz   | 7       | 7       | 7       | En el móvil ocupa mucho                                                                                                            |
-| Coherencia | 6       | 6,5     | 8       |                                                                                                                                    |
+| Aspecto    | Ronda 1 | Ronda 2 | Ronda 3 | Por qué no llega a 8                                                                                                        |
+| ---------- | ------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Silueta    | 6       | 6,5     | 7       | Cuando se amontonan seis, los cuerpos se funden. Separarlos de verdad es cambiar cómo atacan                                |
+| Personajes | 6       | 6,5     | 7       | Eran piezas sobre 15 articulaciones: cuellos y hombros se notaban de cerca. Resuelto en el bloque 11                        |
+| Tinta      | 7       | 7       | 7       | Sale de la pantalla. Una línea con intención pide líneas dibujadas en cada modelo                                           |
+| Luz        | 5,5     | 6       | 7       | Pide focos que dirijan la mirada, y cada luz encarece toda la pantalla                                                      |
+| Escenario  | 6,5     | 6,5     | 7       | Faltan sitios únicos. El reparto lo manda la semilla y no se podía tocar                                                    |
+| Suelo      | 6,5     | 5,5     | 6       | La lámina se repite y hay explanadas: son sitio para pelear                                                                 |
+| Efectos    | 4,5     | 6       | 6       | Muchos golpes a la vez compiten. Después de la nota se ha bajado el humo que se acumula                                     |
+| Animación  | —       | 4       | 5       | No hay anticipación en los golpes: tienen que responder al instante. Después de la nota, la bota sale a la vez que el golpe |
+| Interfaz   | 7       | 7       | 7       | En el móvil ocupa mucho                                                                                                     |
+| Coherencia | 6       | 6,5     | 8       |                                                                                                                             |
 
 Entre la nueva y la de antes, eligió la nueva en 11 de 12 parejas, 16 de 16 y 15 de 15. La que perdió, Skup al elegirlo, se rehízo. Los errores que señaló en la tercera están arreglados después de esa nota: Cardo tapado por el árbol, farola cortada, golpe antes que la bota, sombra que se acababa, tejados con parches, alas de tabla y nieve de papel en el árbol.
+
+### Segunda vuelta, ronda 4
+
+Un crítico nuevo y a ciegas, sin acceso al repo ni a los commits, comparó el bloque 12 con la versión anterior a él. Eligió la nueva con un 75 % de seguridad.
+
+| Aspecto                 | Antes | Con el bloque 12 |
+| ----------------------- | ----- | ---------------- |
+| Silueta                 | 6     | 6                |
+| Construcción del cuerpo | 5     | 6                |
+| Animación               | 4     | 6                |
+| Ropa                    | 3     | 6                |
+| Tinta                   | 7     | 7                |
+| Luz                     | 7     | 7                |
+| Coherencia              | 5     | 6                |
+
+Arreglado después de la nota, en el bloque 13, y **sin volver a pasar por un crítico**: el de la pala corría tumbado y con la hoja en la cara, los talonazos subían hasta el cinturón, la frenada no derrapaba, el lanzamiento se congelaba, los brazos de Cardo eran tubos, el pulgar era un huevo, y la suela sobresalía y era lisa.
+
+Señalado y **sin hacer**: el abrigo de los soldados es una campana rígida; la maza del bruto se pierde tras la hombrera y su faldón sale como una tabla al patear; en el combate lleno Cardo queda oscuro y tapado, los caídos brillan demasiado y los números se pierden en el humo.
+
+## Por dónde seguir
+
+La segunda vuelta está parada aquí, con todo lo hecho en `develop` y probado. En este orden:
+
+1. **El regulador con la RTX.** Que baje la escala antes de pasar a uno de cada dos refrescos, y medirlo enchufado y a batería (tabla de arriba).
+2. **Ronda 5 del crítico** sobre los bloques 12 y 13, y lo que quedó sin hacer de la 4.
+3. **Lo que se atraviesa:** repasar cuerpo por cuerpo y dejar una prueba que lo mida, como la de la lengua de Skup.
+4. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
+5. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
+6. **Espalda de Cardo:** el chaleco es liso, y es lo que más se ve jugando.
+7. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
+8. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
+9. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 
@@ -189,25 +233,25 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 
 ### Cuerpos
 
-| Archivo                                                                                                                   | Qué pinta                                    | Qué le fallaba                                             | Qué se ha hecho                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `actores/peso.js`                                                                                                         | Golpes que encaja y patada                   | No existía: todo salía de la velocidad                     | Nuevo. Encima de la postura, el golpe recibido y la patada de cuerpo entero                                                              |
-| `actores/poses.js`                                                                                                        | Andar, parar, saltar, llevar el arma y pegar | Vaivén simétrico: los pies patinaban y todos andaban igual | Nuevo. Pies clavados, vuelo entre zancadas, caderas a donde se corre, una manera de andar por tipo, armas a dos manos y galope del perro |
-| `actores/rig.js`                                                                                                          | Junta las piezas del cuerpo                  | Cortes en las articulaciones                               | Dibuja una malla por personaje; por piezas, solo tres                                                                                    |
-| `actores/piel.js`                                                                                                         | Cose y dobla los cuerpos                     | No existía: codos, rodillas y cintura cortados             | Nuevo. Una malla por personaje, normales repartidas en cada unión y faldones que empuja la pierna                                        |
-| `actores/cuerpo.js`                                                                                                       | Postura y muñeco de trapo                    | —                                                          | Dice cuándo encaja y cuándo patea. Las articulaciones que leen las reglas no cambian                                                     |
-| `actores/modelo.js`                                                                                                       | Cómo se modela                               | Extremos sin cerrar: se veía por dentro de botas y hocicos | Cierre arreglado y manchas suaves                                                                                                        |
-| `actores/miembros.js`                                                                                                     | Brazos, manos y botas                        | Las manos ya tenían dedos                                  | No se toca: bastó con agrandarlas al dibujar                                                                                             |
-| `actores/trajes.js`                                                                                                       | Guardias y Cardo                             | Caras poco expresivas de cerca                             | Cejas, ojos y barba de Cardo a trazos; ropa con pliegues                                                                                 |
-| `actores/trajes-riesgo.js`, `trajes-jefes.js`                                                                             | Enemigos de Riesgo y jefes                   | Algún hueco y piezas finas                                 | Retoques de forma                                                                                                                        |
-| `actores/trajes-especiales.js`, `trajes-heroes.js`                                                                        | Escudo, cencerro, perro…                     | —                                                          | No se tocan: la silueta ya era distinta; mejoran con el material                                                                         |
-| `actores/skup.js`, `ocas.js`                                                                                              | Skup; el de las ocas                         | Skup, oscuro al elegirlo; las alas eran tablas             | Color repartido y plumas de verdad                                                                                                       |
-| `actores/chupon.js`, `tragaperras.js`                                                                                     | Esos dos                                     | —                                                          | No se tocan: son los mejor modelados. Ganan con el material                                                                              |
-| `actores/turnos.js`                                                                                                       | Copias para la gráfica                       | —                                                          | No se toca: rendimiento                                                                                                                  |
-| `actores/gestos.js`                                                                                                       | El gesto al elegir                           | —                                                          | No se toca                                                                                                                               |
-| `actores/particulas.js`                                                                                                   | Humo, chispas y trozos                       | Manchas borrosas, lo menos tebeo de la pantalla            | Nubes con tinta que encogen y destellos de cuatro puntas                                                                                 |
-| `actores/enemigo.js`                                                                                                      | Guardias                                     | —                                                          | Solo el culatazo al disparar                                                                                                             |
-| `actores/especiales.js`, `krampus.js`, `jefes.js`, `jefazos.js`, `bultos.js`, `revoltosos.js`, `aliados.js`, `jugador.js` | Reglas de cada uno                           | —                                                          | No se tocan: lo que pintan va por `ono`, `polvo` y `avisa`, que ya están al día                                                          |
+| Archivo                                                                                                                   | Qué pinta                                    | Qué le fallaba                                                  | Qué se ha hecho                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `actores/peso.js`                                                                                                         | Golpes que encaja y patada                   | No existía: todo salía de la velocidad                          | Nuevo. Encima de la postura, el golpe recibido y la patada de cuerpo entero                                                              |
+| `actores/poses.js`                                                                                                        | Andar, parar, saltar, llevar el arma y pegar | Vaivén simétrico: los pies patinaban y todos andaban igual      | Nuevo. Pies clavados, vuelo entre zancadas, caderas a donde se corre, una manera de andar por tipo, armas a dos manos y galope del perro |
+| `actores/rig.js`                                                                                                          | Junta las piezas del cuerpo                  | Cortes en las articulaciones                                    | Dibuja una malla por personaje; por piezas, solo tres                                                                                    |
+| `actores/piel.js`                                                                                                         | Cose y dobla los cuerpos                     | No existía: codos, rodillas y cintura cortados                  | Nuevo. Una malla por personaje, normales repartidas en cada unión y faldones que empuja la pierna                                        |
+| `actores/cuerpo.js`                                                                                                       | Postura y muñeco de trapo                    | —                                                               | Dice cuándo encaja y cuándo patea. Las articulaciones que leen las reglas no cambian                                                     |
+| `actores/modelo.js`                                                                                                       | Cómo se modela                               | Extremos sin cerrar: se veía por dentro de botas y hocicos      | Cierre arreglado y manchas suaves                                                                                                        |
+| `actores/miembros.js`                                                                                                     | Brazos, manos y botas                        | Los brazos eran tubos, el pulgar un huevo y la suela sobresalía | Hombro, bíceps y tríceps que la tinta separa; puño cerrado; bota con tacón y dibujo en la suela                                          |
+| `actores/trajes.js`                                                                                                       | Guardias y Cardo                             | Caras poco expresivas de cerca                                  | Cejas, ojos y barba de Cardo a trazos; ropa con pliegues                                                                                 |
+| `actores/trajes-riesgo.js`, `trajes-jefes.js`                                                                             | Enemigos de Riesgo y jefes                   | Algún hueco y piezas finas                                      | Retoques de forma                                                                                                                        |
+| `actores/trajes-especiales.js`, `trajes-heroes.js`                                                                        | Escudo, cencerro, perro…                     | —                                                               | No se tocan: la silueta ya era distinta; mejoran con el material                                                                         |
+| `actores/skup.js`, `ocas.js`                                                                                              | Skup; el de las ocas                         | Skup, oscuro al elegirlo; las alas eran tablas                  | Color repartido y plumas de verdad. Zancada nueva: las manos y los pies no patinan                                                       |
+| `actores/chupon.js`, `tragaperras.js`                                                                                     | Esos dos                                     | Las piernas iban en tijera y no acusaban los golpes             | El modelo no se toca: son los mejor hechos. Andan y encajan como los demás                                                               |
+| `actores/turnos.js`                                                                                                       | Copias para la gráfica                       | —                                                               | No se toca: rendimiento                                                                                                                  |
+| `actores/gestos.js`                                                                                                       | El gesto al elegir                           | —                                                               | No se toca                                                                                                                               |
+| `actores/particulas.js`                                                                                                   | Humo, chispas y trozos                       | Manchas borrosas, lo menos tebeo de la pantalla                 | Nubes con tinta que encogen y destellos de cuatro puntas                                                                                 |
+| `actores/enemigo.js`                                                                                                      | Guardias                                     | —                                                               | Solo el culatazo al disparar                                                                                                             |
+| `actores/especiales.js`, `krampus.js`, `jefes.js`, `jefazos.js`, `bultos.js`, `revoltosos.js`, `aliados.js`, `jugador.js` | Reglas de cada uno                           | —                                                               | No se tocan: lo que pintan va por `ono`, `polvo` y `avisa`, que ya están al día                                                          |
 
 ### Juego
 
