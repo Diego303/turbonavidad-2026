@@ -81,13 +81,20 @@ test('los pinos que se ven se dibujan; los que no, no', () => {
     f.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let hay = 0;
     for (const { I, m, ve } of w.pinos) {
-      const n = ve.reduce((s, v) => s + v, 0);
-      hay += n;
-      assert.equal(I.visible ? I.count : 0, n);
+      /* 2, se ve; 1, solo entra su sombra: va detrás y la escena no lo dibuja */
+      const n = ve.filter((v) => v > 1).length,
+        som = ve.filter((v) => v > 0).length;
+      hay += som;
+      assert.equal(I.count, n);
+      assert.equal(I.visible, som > 0);
+      I.onBeforeShadow();
+      assert.equal(I.count, som);
+      I.onAfterShadow();
+      assert.equal(I.count, n);
       for (let i = 0; i < ve.length; i++)
         for (const y of [1, 4, 8])
           if (f.containsPoint(new T.Vector3(m[i * 16 + 12], m[i * 16 + 13] + y * m[i * 16 + 5], m[i * 16 + 14])))
-            assert.equal(ve[i], 1, 'falta un pino a la vista');
+            assert.equal(ve[i], 2, 'falta un pino a la vista');
     }
     assert.ok(hay < total * 0.6, `${hay} de ${total}`);
   }

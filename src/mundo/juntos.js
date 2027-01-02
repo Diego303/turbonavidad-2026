@@ -10,7 +10,25 @@ import { brilla, gemelo } from './materiales.js';
 /** Con cuántos iguales merece la pena, y cuántos más caben de los que lleguen luego. */
 const MINIMO = 2,
   HUECO = 12;
-const _es = new T.Sphere();
+const _es = new T.Sphere(),
+  _v = new T.Vector3();
+/**
+ * En la escena se dibujan las `v` primeras copias y en la sombra, las `n`: detrás van las que no se ven pero echan la suya a la vista.
+ */
+const copias = (m, v, n) => {
+  m.userData.ve = v;
+  m.userData.som = n;
+  m.count = v;
+  m.visible = n > 0;
+  m.onBeforeShadow = alDar;
+  m.onAfterShadow = alQuitar;
+};
+function alDar() {
+  this.count = this.userData.som;
+}
+function alQuitar() {
+  this.count = this.userData.ve;
+}
 
 class Juntos {
   constructor(w) {
@@ -50,12 +68,15 @@ class Juntos {
     o.userData.junto = true;
     o.matrixAutoUpdate = false; // la suya se calcula aquí
   }
-  /** Coloca a todos los que se ven, o que echan su sombra a la vista. */
+  /** Coloca a los que se ven y, detrás, a los que solo echan su sombra a la vista. */
   act(ve) {
+    const { w } = this,
+      fuera = (this.fuera ??= []);
     for (const [geo, q] of this.g) {
       q.tu.pasa();
       const a = q.tu.t.m;
       let n = 0;
+      fuera.length = 0;
       for (let i = q.l.length - 1; i >= 0; i--) {
         const o = q.l[i];
         /* se ha ido, o ha cambiado de forma o de color: vuelve a dibujarse él */
@@ -70,11 +91,12 @@ class Juntos {
         if (!o.visible) continue;
         o.updateMatrix();
         _es.copy(q.e).applyMatrix4(o.matrix);
-        _es.radius = _es.radius * 2.5 + 2;
         if (ve.intersectsSphere(_es)) o.matrix.toArray(a.array, n++ * 16);
+        else if (w.sombraVe(ve, _v.copy(_es.center), _es.radius)) fuera.push(o);
       }
-      q.m.count = n;
-      q.m.visible = n > 0;
+      const v = n;
+      for (const o of fuera) o.matrix.toArray(a.array, n++ * 16);
+      copias(q.m, v, n);
       if (n) sube(a, n * 16);
     }
   }
@@ -130,4 +152,4 @@ const sombraJunta = (l) => {
   return r;
 };
 
-export { Juntos, SOMBRAS, soloSombra, sombraJunta };
+export { Juntos, SOMBRAS, copias, soloSombra, sombraJunta };

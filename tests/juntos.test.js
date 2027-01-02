@@ -83,6 +83,49 @@ test('la sombra junta tiene los mismos triángulos que lo que sustituye, y nadie
   assert.ok(solo.every((o) => o.material.visible));
 });
 
+test('no se deja de dibujar nada que se vea, ni la sombra de nada que caiga a la vista', () => {
+  const w = montaRiesgo(1, 5).w,
+    f = new T.Frustum(),
+    p = new T.Vector3(),
+    q = new T.Vector3(),
+    dentro = (o, i, baja) => {
+      p.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld);
+      return f.containsPoint(baja ? q.copy(p).addScaledVector(w.dir, -Math.max(0, p.y - w.h(p.x, p.z)) / w.dir.y) : p);
+    };
+  let tapadas = 0,
+    calladas = 0;
+  for (const [x, z] of [
+    [0, 0],
+    [24, -18],
+    [-30, 26],
+  ]) {
+    cam.position.set(x + 14, 20, z + 14);
+    cam.lookAt(x, 0, z);
+    cam.far = 200;
+    cam.updateProjectionMatrix();
+    w.alumbra(cam, new T.Vector3(x, 0, z));
+    w.poda();
+    f.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const o of w.fijas)
+      if (!o.visible) {
+        tapadas++;
+        for (let i = 0; i < o.geometry.attributes.position.count; i += 7) assert.ok(!dentro(o, i), 'falta un trozo del mapa');
+      }
+    for (const o of w.esc.children)
+      if (o.userData.lejos && !o.isInstancedMesh && !o.userData.junto) {
+        calladas++;
+        for (let i = 0; i < o.geometry.attributes.position.count; i += 7) assert.ok(!dentro(o, i, true), 'falta una sombra');
+      }
+    /* los de las tandas: delante los que se ven; detrás, los que solo echan sombra */
+    for (const g of w.jun.g.values()) {
+      const { ve, som } = g.m.userData;
+      assert.ok(ve <= som && g.m.count === ve);
+      for (const o of g.l) if (f.containsPoint(o.position)) assert.ok(donde(g, o) >= 0, 'falta un objeto a la vista');
+    }
+  }
+  assert.ok(tapadas > 20 && calladas > 10, `${tapadas} y ${calladas}`);
+});
+
 test('el gemelo de un material lleva lo mismo y comparte lo que cambia en la partida', () => {
   const a = MAT.madera,
     b = gemelo(a);
