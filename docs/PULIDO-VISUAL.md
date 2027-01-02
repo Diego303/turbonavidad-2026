@@ -58,7 +58,7 @@ La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo 
 | 18. Proyectiles con llama y línea de tinta; chispas de color plano                          | `e615953`                       |
 | 19. Objetos iguales y sombra del mapa, dibujados juntos                                     | `c8951c1`                       |
 | 20. Ni lo que no se ve ni las sombras que caen fuera                                        | `491bdcc`                       |
-| 21. El regulador no regala nitidez ni espera de más                                         | «nitidez»                       |
+| 21. El regulador no regala nitidez ni espera de más                                         | `0cfa67e`                       |
 
 ## Cómo se mide
 
@@ -319,9 +319,14 @@ Señalado y **sin hacer:** un bruto pegado delante de Cardo aún tapa medio cuer
 
 ## Por dónde seguir
 
-Lo que falta de la segunda vuelta, en este orden:
+La segunda vuelta está acabada. La pasada final ha recorrido los 11 mapas, los 10 jefes, los 15 niveles, los cinco personajes con sus poderes, los menús, la pausa, los finales, el tiempo lento y el móvil simulado. De ahí salieron tres arreglos: elegir a Lord Chupón rompía el juego (`a2f66a1`), la Intel iba peor con la imagen clavada al 100 % (bloques 20 y 21) y el recorte alrededor de Cardo partía en dos el hielo de la fuente.
 
-1. Pasada final por todas las escenas, tablas al día e informe.
+Lo que queda flojo:
+
+- Un bruto pegado por delante tapa medio cuerpo a Cardo; se le ve por el rayado, no entero.
+- Las habilidades y los gestos de los jefes siguen siendo los de antes de esta vuelta.
+- Con la Intel y la imagen al 100 %, el caos en la ciudad se queda en 57 o 58 por segundo.
+- Falta que lo juegue gente, con mando y en un móvil de verdad.
 
 ## Archivo por archivo
 

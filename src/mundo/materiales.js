@@ -46,7 +46,7 @@ const UM = {
  * Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. Lo que tiene pegado delante, solo a su medida. Lo que no le llega
  * al tobillo no le tapa: se queda.
  */
-const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&vW.y>jugP.y-.4&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
+const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&vW.y>jugP.y-.12&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
 /**
  * Qué luces llegan a cada casilla de 3 m del mapa, hasta cuatro: recorrerlas todas en cada píxel costaba milisegundo y medio. El tablero da la
  * vuelta al llegar al borde, y así vale para un mapa de cualquier tamaño: dos casillas que caen en el mismo sitio nunca salen juntas en pantalla.
