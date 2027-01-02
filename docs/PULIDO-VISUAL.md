@@ -36,21 +36,22 @@ Con eso cada prenda conserva su color y además cuesta menos: se quitó el mater
 
 La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo de lo que se puede por código: fluidez, cuerpos, animación, mapas y efectos.
 
-| Bloque                                                                              | Commit                                |
-| ----------------------------------------------------------------------------------- | ------------------------------------- |
-| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                             |
-| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                             |
-| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                             |
-| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                             |
-| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                             |
-| 6. Tres niveles de calidad                                                          | `8e0a289`                             |
-| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                             |
-| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8`       |
-| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                             |
-| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                             |
-| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                             |
-| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                             |
-| 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | «la zancada nueva, también para Skup» |
+| Bloque                                                                              | Commit                                 |
+| ----------------------------------------------------------------------------------- | -------------------------------------- |
+| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                              |
+| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                              |
+| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                              |
+| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                              |
+| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                              |
+| 6. Tres niveles de calidad                                                          | `8e0a289`                              |
+| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                              |
+| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8`        |
+| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                              |
+| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                              |
+| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                              |
+| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                              |
+| 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | `a9bf72e`                              |
+| 14. El regulador no abandona los 144 por el procesador                              | «no quedarse a la mitad de fotogramas» |
 
 ## Cómo se mide
 
@@ -109,16 +110,19 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **Las llamadas de dibujo bajan de unas 325 a unas 245** y los triángulos, de 1,4 a 1 millón: la sombra y la silueta usan una malla basta.
 - **Quitar triángulos ahorra poco:** 430.000 menos son 0,4 ms. La Intel baja de marcha si va desahogada, así que los tiempos sueltos engañan; hay que mirar los fotogramas que llegan tarde.
 
-**Con los bloques 12 y 13,** misma forma de medir, pero con el portátil a batería, así que solo vale la comparación entre las dos columnas. Una tanda de 7 s de cada con la Intel:
+**Con los bloques 12 a 14,** con el portátil enchufado. RTX, tres tandas de 4 s de cada, por turnos; Intel, una de 6 s:
 
-| Escena                       | Por segundo | Percentil 95, ms | Imagen       |
-| ---------------------------- | ----------- | ---------------- | ------------ |
-| Combate en el pueblo         | 59,6 → 71,0 | 21,1 → 17,1      | 100 % → 72 % |
-| Pueblo, 28 vivos y 24 caídos | 55,7 → 69,9 | 22,1 → 19,6      | 100 % → 50 % |
-| Ciudad, 28 vivos y 24 caídos | 57,9 → 68,1 | 22,6 → 21,3      | 87 % → 50 %  |
+| Escena                       | Gráfica   | Por segundo       | Percentil 95, ms   | Percentil 99, ms  | Imagen        |
+| ---------------------------- | --------- | ----------------- | ------------------ | ----------------- | ------------- |
+| Pueblo, 28 vivos y 24 caídos | RTX 3060  | 117-123 → 118-126 | 11-12 → 10-11,2    | 12,5-17,7 → 13-15 | 100 % → 150 % |
+| Ciudad, 28 vivos y 24 caídos | RTX 3060  | 125-126 → 122-128 | 10-10,5 → 9,6-11,1 | 11,8-13,9 → 12-16 | 100 % → 150 % |
+| Combate en el pueblo         | Intel UHD | 70,9 → 64,1       | 17,4 → 17,6        | 35,9 → 18,9       | 100 %         |
+| Pueblo, 28 vivos y 24 caídos | Intel UHD | 67,5 → 64,0       | 18,4 → 18,1        | 23,9 → 20,4       | 100 % → 94 %  |
+| Ciudad, 28 vivos y 24 caídos | Intel UHD | 65,2 → 64,2       | 19,9 → 18,1        | 25,1 → 19,8       | 100 % → 94 %  |
 
-- **Con la RTX hay un fallo por arreglar.** En el pueblo lleno, antes: 132, 132 y 134 por segundo. Ahora: 98, 131 y 71. Cuando falla, el regulador (`ritmo.js`) se pasa a dibujar uno de cada dos refrescos, incluso con la imagen clavada al 100 %. La gráfica tardaba ahí entre 4,3 y 6,2 ms por fotograma, cerca del límite de 6,9; un rato antes, en la misma escena, 2,4. La sospecha es la batería, que le recorta la potencia, pero no está comprobado: falta repetirlo enchufado.
-- **En la Intel, en pleno caos, la imagen baja a la mitad de resolución** para mantener el ritmo.
+- **En la Intel hay algo menos de media y muchos menos tropiezos:** se dibuja siempre uno de cada dos refrescos, a compás. Antes llegaban más, pero a destiempo.
+- **Enchufado o a batería no es lo mismo.** A batería la Intel bajaba la imagen al 50 % para llegar.
+- **El procesador justo no es motivo para ir a la mitad.** El regulador miraba la media: con 6,6 ms de 6,9 abandonaba los 144 y no volvía hasta bajar de 4,9, que en un combate lleno no pasa. Así la RTX se quedaba en 71 por segundo a ratos. Ahora manda cuántos fotogramas llegan tarde de verdad (`RITMO.pierde`).
 
 ## Lista del encargo
 
@@ -172,17 +176,16 @@ Señalado y **sin hacer**: el abrigo de los soldados es una campana rígida; la 
 
 ## Por dónde seguir
 
-La segunda vuelta está parada aquí, con todo lo hecho en `develop` y probado. En este orden:
+Lo que falta de la segunda vuelta, en este orden:
 
-1. **El regulador con la RTX.** Que baje la escala antes de pasar a uno de cada dos refrescos, y medirlo enchufado y a batería (tabla de arriba).
-2. **Ronda 5 del crítico** sobre los bloques 12 y 13, y lo que quedó sin hacer de la 4.
-3. **Lo que se atraviesa:** repasar cuerpo por cuerpo y dejar una prueba que lo mida, como la de la lengua de Skup.
-4. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
-5. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
-6. **Espalda de Cardo:** el chaleco es liso, y es lo que más se ve jugando.
-7. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
-8. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
-9. Pasada final por todas las escenas, tablas al día e informe.
+1. **Ronda 5 del crítico** sobre los bloques 12 y 13, y lo que quedó sin hacer de la 4.
+2. **Lo que se atraviesa:** repasar cuerpo por cuerpo y dejar una prueba que lo mida, como la de la lengua de Skup.
+3. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
+4. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
+5. **Espalda de Cardo:** el chaleco es liso, y es lo que más se ve jugando.
+6. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
+7. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
+8. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 

@@ -7,24 +7,27 @@ import { clasifica, pasos } from '../src/nucleo/grafica.js';
  * Juega `s` segundos en un equipo cuya gráfica tarda `fijo + pixel × escala²` y cuyo procesador tarda `cpu`, en una pantalla de `hz`.
  * `ve`: el navegador deja cronometrar la gráfica. `otros`: lo que se lleva de ella el escritorio, que no sale en el cronómetro. Devuelve cuántas veces ha cambiado la escala y cuántos fotogramas han llegado tarde al final.
  */
-const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros = 0 } = {}) => {
+const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros = 0, pico = 0 } = {}) => {
   const T = 1000 / hz;
   let cambios = 0,
     tarde = 0,
     n = 0;
-  for (let i = 0; i < 24; i++) r.refresco(T);
+  let i = 0;
+  for (; i < 24; i++) r.refresco(T);
   for (let t = 0; t < s * 1000;) {
     const g = fijo + pixel * r.escala ** 2;
     let ms = 0;
+    /* `pico`: uno de cada tantos fotogramas le cuesta el doble al procesador */
+    const cp = pico && i++ % pico === 0 ? cpu * 2 : cpu;
     /* el refresco siguiente a que acabe lo más lento de los dos, y que toque */
     do ms += T;
-    while (ms < Math.max(g + otros, cpu) - 1e-6 || !r.toca(ms));
+    while (ms < Math.max(g + otros, cp) - 1e-6 || !r.toca(ms));
     t += ms;
     if (t > s * 500) {
       n++;
       if (ms > T * r.cada + 1) tarde++;
     }
-    if (r.mira(ms, ve ? g : 0, cpu)) cambios++;
+    if (r.mira(ms, ve ? g : 0, cp)) cambios++;
   }
   return { cambios, tarde: tarde / n };
 };
@@ -70,6 +73,21 @@ test('en una pantalla rápida, una gráfica justa va a un compás fijo y una bue
   juega(b, 30, { fijo: 0.6, pixel: 2, hz: 144 });
   assert.equal(b.cada, 1, 'a 144');
   assert.ok(b.escala > 1.1, 'y con lo que sobra, la línea más fina');
+});
+
+test('con una gráfica de sobra y el procesador justo, no se queda a la mitad de fotogramas', () => {
+  const r = new Ritmo(1, 'auto', 1.5),
+    q = { fijo: 0.8, pixel: 1.6, hz: 144 };
+  juega(r, 10, { ...q, cpu: 3 });
+  /* combate lleno: seis milisegundos y pico de media, y uno de cada diez no llega */
+  const a = juega(r, 40, { ...q, cpu: 6.4, pico: 10 });
+  assert.equal(r.cada, 1, 'sigue a 144');
+  assert.ok(a.tarde < 0.15, `tarde el ${(a.tarde * 100) | 0} %`);
+  /* si de verdad no llega, al compás fijo; y cuando afloja, vuelve */
+  juega(r, 20, { ...q, cpu: 9 });
+  assert.equal(r.cada, 2, 'a 72');
+  juega(r, 60, { ...q, cpu: 5.5 });
+  assert.equal(r.cada, 1, 'otra vez a 144');
 });
 
 test('lo que tarda la pantalla se mide solo, y se nota si se cambia de pantalla', () => {

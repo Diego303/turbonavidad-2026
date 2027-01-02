@@ -28,6 +28,8 @@ const RITMO = {
   largo: 17.4,
   /** Escala mínima con la que merece la pena ir al doble de fotogramas. */
   digna: 0.85,
+  /** A todo lo que da la pantalla: qué parte de fotogramas tarde se aguanta. Uno de cada diez no se nota; ir a la mitad para siempre, sí. */
+  pierde: 0.3,
   /** Un fotograma tan largo es una carga o una pestaña oculta. */
   corte: 250,
   /** Segundos que espera antes de volver a probar algo que no salió bien, y el máximo. */
@@ -156,17 +158,17 @@ class Ritmo {
   conGPU(g, c, tarde, T, B) {
     const Q = this.techo;
     /* con una pantalla rápida y equipo de sobra, a todo lo que dé. Si luego no llega, se vuelve y se tarda más en probar otra vez */
-    if (!this.rapido && this.cada > 1 && this.t > this.noR && c < T * 0.7 && this.para(T * Q, g) > Math.max(this.a, RITMO.digna)) {
+    if (!this.rapido && this.cada > 1 && this.t > this.noR && c < T * 0.95 && this.para(T * Q, g) > Math.max(this.a, RITMO.digna)) {
       this.rapido = true;
       this.espR = Math.min(RITMO.tope, this.espR * 2);
       this.escala = Math.min(this.escala, this.para(T * Q, g));
       return;
     }
     if (this.rapido && Math.floor(RITMO.largo / T) > 1) {
-      const falta = this.para(T * Q, g) < Math.max(this.a, RITMO.digna * 0.92);
-      if (falta || c > T * 0.95 || tarde > 0.4) this.mal = (this.mal || 0) + 1;
-      else this.mal = 0;
-      if (this.mal > 3) {
+      /* manda si se llega o no: el procesador puede gastar de media casi un refresco entero y llegar, porque la gráfica trabaja a la vez */
+      const falta = this.para(T * Math.max(Q, RITMO.cima), g) < Math.max(this.a * 0.96, RITMO.digna * 0.92);
+      this.mal = (this.mal || 0) * 0.8 + (falta ? 0.25 : 0) + (tarde > RITMO.pierde ? 0.25 : 0);
+      if (this.mal > 0.9) {
         this.rapido = false;
         this.noR = this.t + this.espR;
         this.mal = 0;
