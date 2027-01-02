@@ -108,7 +108,7 @@ class Lote {
       o.t += nt;
       o.l.push(i, ni, t, nt);
     }
-    return [...m.values()].map((o) => {
+    return [...m].map(([b, o]) => {
       const L = new Lote(0);
       L.p = new Float32Array(o.i);
       L.n = new Float32Array(o.i);
@@ -122,7 +122,9 @@ class Lote {
         L.i += ni;
         L.t += nt;
       }
-      return L.geo(true);
+      const g = L.geo(true);
+      g.userData.b = b; // en qué baldosa está
+      return g;
     });
   }
 }

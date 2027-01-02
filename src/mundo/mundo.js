@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
 import { arrimo, matas, pulso, suerte } from './acabado.js';
+import { Juntos, SOMBRAS, soloSombra, sombraJunta } from './juntos.js';
 import { menudo } from './menudo.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
@@ -397,6 +398,7 @@ class Mundo {
     cam.updateMatrixWorld();
     _fr.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     this.sombrea();
+    this.jun?.act(_fr);
     const l = this.ve;
     l.length = 0;
     for (const q of this.luces) {
@@ -420,7 +422,8 @@ class Mundo {
     for (let i = (this.tS = (this.tS + 1) & 3); i < C.length; i += 4) {
       const o = C[i];
       /* los cuerpos ya se descartan de uno en uno (`Tropa.seVe`) */
-      if (!o.isMesh || o.isInstancedMesh || !o.frustumCulled || !(o.castShadow || o.userData.lejos)) continue;
+      if (!o.isMesh || o.isInstancedMesh || o.userData.junto || !o.frustumCulled || !(o.castShadow || o.userData.lejos)) continue;
+      if (o.userData.comun && this.jun?.vale(o)) this.jun.mete(o);
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       _es.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
       _es.radius = _es.radius * 2.5 + 2; // y lo que alarga la sombra
@@ -569,6 +572,7 @@ class Mundo {
    */
   funde() {
     this.menudo = menudo(this);
+    const fijas = [];
     const mano = pulso(this.hs || this.h, this.tam * 0.66);
     for (const q in this.lo) {
       const l = this.lo[q];
@@ -579,10 +583,14 @@ class Mundo {
         const e = new T.Mesh(g, { luz: lucM, farol: farolM }[q] || MAT[q]);
         e.castShadow = e.receiveShadow = !!MAT[q];
         this.esc.add(quieta(e));
+        if (e.castShadow) fijas.push(e);
       }
       (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
       this.lo[q] = null;
     }
+    soloSombra(this.esc, this.sol);
+    for (const m of sombraJunta(fijas)) this.esc.add(quieta(m));
+    this.jun = new Juntos(this);
     /* los adornos que se mueven: los tiene todos la escena antes de compilar */
     for (const q of this.vivo) q(TI.value);
   }
@@ -848,12 +856,12 @@ class Mundo {
     this.ras.fin();
     for (const q of this.sueltan || []) q.fin();
     this.pla?.dispose();
-    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluMia, siluMiaM, siluPiel]);
+    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluMia, siluMiaM, siluPiel, ...SOMBRAS]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
       else if (o.geometry && !o.userData.comun) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
-      if (!o.material || c.has(o.material)) return;
+      if (!o.material || c.has(o.material) || o.material.userData.o) return;
       o.material.map?.dispose(); // la letra de los carteles
       render.suelta(o.material);
     });

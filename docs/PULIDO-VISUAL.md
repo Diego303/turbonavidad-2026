@@ -55,7 +55,8 @@ La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo 
 | 15. Ropa con aberturas, nadie se atraviesa, caídos apagados y jugador a la vista            | `ecb1410`                       |
 | 16. Mapas con vida: escenas, huellas viejas y suelo que no se repite                        | `9d4a743`                       |
 | 17. Efectos de viñeta: estallidos, golpes con cuñas, humo claro y textos que se hacen sitio | `d7a3a36`                       |
-| 18. Proyectiles con llama y línea de tinta; chispas de color plano                          | «proyectiles con tinta»         |
+| 18. Proyectiles con llama y línea de tinta; chispas de color plano                          | `e615953`                       |
+| 19. Objetos iguales y sombra del mapa, dibujados juntos                                     | «menos llamadas»                |
 
 ## Cómo se mide
 
@@ -171,6 +172,19 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 | Playa, 28 vivos y 24 caídos  | Intel UHD | 66,8 → 66,8   | 21,8 → 21,8      | 10,1 → 10,4 |
 | Pueblo, 28 vivos y 24 caídos | RTX 3060  | 127,9 → 124   | 10,8 → 11,1      | 2,2 → 2,2   |
 | Ciudad, 28 vivos y 24 caídos | RTX 3060  | 130,3 → 130,8 | 10,8 → 10,7      | 2,2 → 2,2   |
+
+**Con el bloque 19,** contra el 18 y enchufado. Jugando sale igual (RTX, 132,7 → 134,6 en el pueblo y 139,7 → 138,8 en la ciudad; Intel, 67,8 → 67 y 67,9 → 66,7), porque a ese ritmo ya no manda el procesador. Lo que cambia es el margen. Con el perfilador, pueblo con 28 vivos y 24 caídos, tres tandas de 6 s de cada:
+
+| Por fotograma         | Antes | Ahora |
+| --------------------- | ----- | ----- |
+| Llamadas de dibujo    | 248   | 182   |
+| Todo el código, ms    | 5,84  | 5,36  |
+| Dibujar la escena, ms | 2,83  | 2,45  |
+| De eso, la sombra, ms | 0,79  | 0,45  |
+
+- **La imagen es la misma.** Comparado el mismo fotograma con y sin juntar, en ocho escenarios y seis sitios de cada uno: como mucho cambian unos puntos sueltos donde dos caras coinciden (`iguales.mjs`).
+- **Dos tandas de fotos no se pueden comparar punto por punto:** la misma versión contra sí misma ya daba un 60 % de puntos distintos en cuanto la cámara se mueve.
+- **Los picos sueltos de 80 a 100 ms solo se han visto a batería.** Enchufado, el peor fotograma del caos en la RTX ha quedado entre 13 y 37 ms.
 
 ## Lista del encargo
 
@@ -289,8 +303,7 @@ Señalado y **sin hacer:** un bruto pegado delante de Cardo aún tapa medio cuer
 
 Lo que falta de la segunda vuelta, en este orden:
 
-1. **Procesador en el caos:** unos 6 ms por fotograma enchufado y 9 a batería; es lo que limita a la RTX, y lo que a ratos la deja a la mitad de fotogramas.
-2. Pasada final por todas las escenas, tablas al día e informe.
+1. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 
@@ -319,26 +332,27 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 
 ### Mundo
 
-| Archivo                                            | Qué pinta                               | Qué le fallaba                                                  | Qué se ha hecho                                                                                          |
-| -------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `mundo/materiales.js`                              | Todos los materiales                    | El de Three hacía cuentas que el tebeo tira; sombras azul plano | Material propio en tres programas: tres tonos, trazo, nieve posada y luz que acaba en puntos             |
-| `mundo/mundo.js`                                   | Monta la escena                         | Suelo entero aunque se viera una esquina; sombra corta          | Suelo en baldosas, luces por casillas y sombra hasta el borde de la pantalla                             |
-| `mundo/acabado.js`                                 | Lo que remata                           | No existía: las cosas apoyadas sin más                          | Nuevo. Nieve arrimada, tejados con tejuelas, matojos y pulso                                             |
-| `mundo/menudo.js`                                  | Lo que hay por el suelo                 | No existía: explanadas vacías                                   | Nuevo. Escenas que cuentan algo, cosas de cada sitio y huellas viejas. No choca ni se coge               |
-| `mundo/geo.js`                                     | Formas básicas                          | Cajas de canto vivo, rocas de bola, pinos de cono               | Cantos comidos, rocas talladas por planos y pinos con ramas y nieve                                      |
-| `mundo/piezas.js`                                  | Casas, farolas, cajas, árbol, torre     | Cubos lisos y repetidos; piezas que se atravesaban              | Rehecho casi todo el pueblo: vigas, contraventanas, carámbanos, barriles, cajas de leche                 |
-| `mundo/piezas-riesgo.js`                           | Cofres, puestos, altares, trineo, tótem | Primitivas pintadas                                             | Rehecho entero, tabla a tabla                                                                            |
-| `mundo/mapas/castillo`                             | El castillo                             | Cubos grises y suelo plano                                      | Losas, sillares, hierba y estandartes que siguen la pared                                                |
-| `mundo/mapas/ciudad`                               | La ciudad                               | Fachadas lisas                                                  | Ladrillo visto, grietas, aceras y nieve arrimada                                                         |
-| `mundo/mapas/luna`, `playa`, `tanques`, `vaqueria` | Esos cuatro mapas                       | Suelo de un color                                               | Suelo con relieve y trazo propios; luz repasada. Las formas ya eran buenas                               |
-| `mundo/mapas/flora.js`                             | Árboles que comparten                   | Copas de bola                                                   | Copas recortadas, con hojas al borde                                                                     |
-| `mundo/mapas/vaca.js`                              | La vaca                                 | Cuerpo de cápsulas y manchas de cartón                          | Modelada por secciones; manchas pegadas a la piel                                                        |
-| `mundo/mapas/obra.js`                              | Ayudantes para construir                | —                                                               | No se toca: solo coloca piezas                                                                           |
-| `mundo/senales.js`                                 | Avisos del suelo, cúpula, barras        | Ya eran lo más claro del juego                                  | Solo el rojo de relleno, algo más claro para que se vea quién está dentro                                |
-| `mundo/cromos.js`                                  | Iconos en 3D                            | —                                                               | No se toca: se ven bien y son tres líneas                                                                |
-| `mundo/generador.js`, `mapaRiesgo.js`, `planos.js` | Qué va en cada sitio                    | —                                                               | Solo la hora, el suelo y el alcance de la sombra. Ni una tirada de azar de más: los mapas son los mismos |
-| `mundo/mapaTienda.js`                              | La tienda                               | —                                                               | No se toca: cambia sola con los puestos nuevos                                                           |
-| `mundo/celdas.js`, `fisica.js`                     | Huecos y choques                        | —                                                               | No se tocan: son reglas                                                                                  |
+| Archivo                                            | Qué pinta                                                      | Qué le fallaba                                                  | Qué se ha hecho                                                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mundo/materiales.js`                              | Todos los materiales                                           | El de Three hacía cuentas que el tebeo tira; sombras azul plano | Material propio en tres programas: tres tonos, trazo, nieve posada y luz que acaba en puntos             |
+| `mundo/mundo.js`                                   | Monta la escena                                                | Suelo entero aunque se viera una esquina; sombra corta          | Suelo en baldosas, luces por casillas y sombra hasta el borde de la pantalla                             |
+| `mundo/acabado.js`                                 | Lo que remata                                                  | No existía: las cosas apoyadas sin más                          | Nuevo. Nieve arrimada, tejados con tejuelas, matojos y pulso                                             |
+| `mundo/menudo.js`                                  | Lo que hay por el suelo                                        | No existía: explanadas vacías                                   | Nuevo. Escenas que cuentan algo, cosas de cada sitio y huellas viejas. No choca ni se coge               |
+| `mundo/juntos.js`                                  | Nada: cómo se dibujan los objetos iguales y la sombra del mapa | Cada cajón y cada material, dos llamadas                        | Nuevo. Un tercio de llamadas menos con la misma imagen                                                   |
+| `mundo/geo.js`                                     | Formas básicas                                                 | Cajas de canto vivo, rocas de bola, pinos de cono               | Cantos comidos, rocas talladas por planos y pinos con ramas y nieve                                      |
+| `mundo/piezas.js`                                  | Casas, farolas, cajas, árbol, torre                            | Cubos lisos y repetidos; piezas que se atravesaban              | Rehecho casi todo el pueblo: vigas, contraventanas, carámbanos, barriles, cajas de leche                 |
+| `mundo/piezas-riesgo.js`                           | Cofres, puestos, altares, trineo, tótem                        | Primitivas pintadas                                             | Rehecho entero, tabla a tabla                                                                            |
+| `mundo/mapas/castillo`                             | El castillo                                                    | Cubos grises y suelo plano                                      | Losas, sillares, hierba y estandartes que siguen la pared                                                |
+| `mundo/mapas/ciudad`                               | La ciudad                                                      | Fachadas lisas                                                  | Ladrillo visto, grietas, aceras y nieve arrimada                                                         |
+| `mundo/mapas/luna`, `playa`, `tanques`, `vaqueria` | Esos cuatro mapas                                              | Suelo de un color                                               | Suelo con relieve y trazo propios; luz repasada. Las formas ya eran buenas                               |
+| `mundo/mapas/flora.js`                             | Árboles que comparten                                          | Copas de bola                                                   | Copas recortadas, con hojas al borde                                                                     |
+| `mundo/mapas/vaca.js`                              | La vaca                                                        | Cuerpo de cápsulas y manchas de cartón                          | Modelada por secciones; manchas pegadas a la piel                                                        |
+| `mundo/mapas/obra.js`                              | Ayudantes para construir                                       | —                                                               | No se toca: solo coloca piezas                                                                           |
+| `mundo/senales.js`                                 | Avisos del suelo, cúpula, barras                               | Ya eran lo más claro del juego                                  | Solo el rojo de relleno, algo más claro para que se vea quién está dentro                                |
+| `mundo/cromos.js`                                  | Iconos en 3D                                                   | —                                                               | No se toca: se ven bien y son tres líneas                                                                |
+| `mundo/generador.js`, `mapaRiesgo.js`, `planos.js` | Qué va en cada sitio                                           | —                                                               | Solo la hora, el suelo y el alcance de la sombra. Ni una tirada de azar de más: los mapas son los mismos |
+| `mundo/mapaTienda.js`                              | La tienda                                                      | —                                                               | No se toca: cambia sola con los puestos nuevos                                                           |
+| `mundo/celdas.js`, `fisica.js`                     | Huecos y choques                                               | —                                                               | No se tocan: son reglas                                                                                  |
 
 ### Cuerpos
 

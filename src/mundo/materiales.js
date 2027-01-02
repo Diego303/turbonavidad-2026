@@ -255,8 +255,18 @@ function matG(o = {}) {
     },
     vertexShader: VS_COSA,
     fragmentShader: FS_COSA,
+    userData: { o },
   });
 }
+/**
+ * El mismo material, para mallas repetidas: compartir uno entre ellas y las sueltas las dejaba en negro. De los que no son de `matG`, nada.
+ */
+const GEMELOS = new Map();
+const gemelo = (m) => {
+  if (!m.userData.o) return null;
+  if (!GEMELOS.has(m)) GEMELOS.set(m, matG(m.userData.o));
+  return GEMELOS.get(m);
+};
 const MAT = {
   madera: matG({ tz: VETA, k: 0.8, nieve: 1 }),
   piedra: matG({ tz: SILLAR, k: 0.75, nieve: 1 }),
@@ -566,6 +576,7 @@ export {
   HUESOS_T,
   LUCES,
   MAT,
+  gemelo,
   Rastro,
   SOMBRA_PIEL,
   UM,
