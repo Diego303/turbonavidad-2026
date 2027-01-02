@@ -66,6 +66,18 @@ Un suelo liso parece una maqueta. Cada uno lleva tres cosas, todas flojas:
 - **Trazos** de tinta propios de su material (`amb.dibujo`): rizos en la nieve y la arena, briznas en la hierba, grietas en el asfalto, cráteres en la Luna, losas en el castillo. En la nieve, solo en las lomas en sombra.
 - **Lo que se arrima** al pie de las cosas (`amb.arrimo`): nieve, arena o tierra. Nada sale del suelo en ángulo recto.
 
+La lámina de trazos se lee de dos trozos distintos, a manchas: con uno solo se veía que se repite cada diez metros.
+
+### Lo que hay por el suelo
+
+Por cada sitio ha pasado alguien (`menudo.js`): huellas viejas que se van borrando y, cada veinte metros o más, **una escena que se entiende de un vistazo**: un muñeco derretido, un agujero de pescar con su caña, un plan de ataque con tanques de juguete, una tumba abierta. Reglas:
+
+- **Propio del sitio o nada.** Tablas, montones y ramas sueltas valen para cualquier mapa, no cuentan nada y parecen cosas que se cogen. Se probaron y perdían contra el suelo vacío.
+- **Bajo, apagado y quieto.** Nada pasa de la cintura ni brilla. Rojo, dorado y cian son de lo que se usa.
+- **Más grande que en la realidad:** a su tamaño, desde la cámara solo se ve su tinta.
+- **Lo pintado en el suelo no lleva tinta:** va con el material del suelo (`manto`, color `#fff`). Con línea, una rayuela parecía una reja.
+- **No choca ni gasta azar del nivel,** y nada de la etapa le cae encima.
+
 ### Un color por bando
 
 Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el código y la lámina no se parecen, manda la lámina.
@@ -78,6 +90,8 @@ Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el 
 | Mortero            | Ocre `#b9782a`                       | Bajo y ancho, casco crema sin cuernos, bombas a la espalda   |
 | Bruto              | Granate `#7c2433`                    | El más grande: hombreras con pinchos, cuernos enormes y maza |
 | Quien queda tapado | Silueta `#ff5a3c`                    | Mancha roja sobre la pared                                   |
+| Tú, tapado         | Rayas claras                         | Encima de quien te tapa, sin borrarlo                        |
+| Quien ha caído     | Gris, sin filo de luz                | Pasa a ser escenario: no compite con los que siguen en pie   |
 
 Los visores de los guardias brillan: ámbar de ronda, rojo vivo cuando te persiguen.
 
@@ -171,7 +185,7 @@ Letra roja con borde de tinta sobre una estrella amarilla. Entran creciendo de g
 
 **Para inventar otra:** en español, corta, que suene a lo que es y que no exista ya. En mayúsculas y con los dos signos. La única en minúsculas es «tilín», porque el cascabel no pega.
 
-**Límite:** si caen cinco a la vez, sale una. Nunca hay más de una grande y tres de las demás, y ni ellas ni los números se escriben encima de Cardo: lo que caería ahí se aparta (`ap`). El código ya deja un hueco entre onomatopeyas normales.
+**Límite:** si caen cinco a la vez, sale una, y la misma no se repite seguida. Nunca hay más de una grande y tres de las demás, y ni ellas ni los números se escriben encima de Cardo: lo que caería ahí se aparta (`ap`). El código ya deja un hueco entre onomatopeyas normales.
 
 ### Líneas de impacto
 
@@ -179,7 +193,7 @@ Radios de tinta y crema alrededor del golpe, con el centro libre para que se vea
 
 ### Donde choca un proyectil
 
-Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
+Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Si es una patada o un puño, salen además siete cuñas hacia fuera: el contacto se ve aunque el enemigo no caiga. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
 
 ### Cuerpos
 
@@ -203,7 +217,27 @@ Una roca es una bola cortada por quince planos de tamaños distintos (`ROCA`): p
 
 ### Humo, polvo y chispas
 
-Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. La sombra del humo es azulada y la del fuego, naranja: en azul salía caqui. Las nubes grandes llevan dentro un rizo de tinta a medio cerrar. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
+
+### Proyectiles
+
+Una brasa es una bola de fuego dibujada (`ascua`, en `rig.js`): núcleo amarillo, llama naranja plana que se va hacia atrás, dos gotas que se quedan por el camino y **línea de tinta alrededor**. Así se ve de dónde viene y a dónde va. Naranja, la de un enemigo; azul, la que has devuelto; rosa, la del muñeco de nieve. Quieta, arde hacia arriba. Un disparo de arma recogida es la misma, casi todo cola.
+
+La llama y la tinta son cáscaras vueltas del revés, todo en una malla: no cuesta ni una llamada más. Detrás deja nubecillas de su color.
+
+**Nada se suma a lo que hay debajo.** Las chispas van encima, de un color plano: sumadas a la nieve se quemaban en blanco y no se veían.
+
+### Explosiones
+
+Tres tiempos, como en una viñeta (`Golpes.bum`): **una estrella** de tinta, naranja, amarillo y crema que se llena de golpe; a la décima **se rompe en picos sueltos**, y entonces salen el fuego y el humo. Hueca por dentro parecía un relámpago. La onomatopeya va encima, nunca delante, y las líneas de impacto no pasan de un tercio de la pantalla. Con menos movimiento pedido al sistema, la estrella es un tercio más pequeña.
+
+### Trozos
+
+Lo que se rompe suelta esquirlas de cinco esquinas desiguales (`ESQUIRLA`). Con cajitas, todo lo roto era el mismo ladrillo.
+
+### Cifras y rótulos
+
+Cada texto se hace sitio al salir (`acomoda`, en `ui/rotulos.js`): si pisa a otro, sube; si arriba no cabe, baja. Entran grandes, se asientan en una décima y se van encogiendo. **Nunca transparentes:** el blanco a medias se ve gris y ensucia.
 
 ### Comentarios
 
@@ -270,10 +304,13 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 | Los tres tonos, la nieve posada, el filo de luz         | `FS_COSA` y `matNieve`, en `src/mundo/materiales.js`                 |
 | Trazos de la madera, la piedra y cada suelo             | `src/estilos/trazos.js`                                              |
 | Nieve arrimada, tejados, mantas de nieve, pulso         | `src/mundo/acabado.js`                                               |
+| Lo que hay por el suelo: escenas, conchas, huellas      | `src/mundo/menudo.js`                                                |
 | Proporciones de los personajes                          | `gordo`, `cabeza`, `mano` y `pie`, en `comic.js`                     |
 | Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']`                 |
 | Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`, `trajes-especiales.js` y `trajes-riesgo.js` |
 | Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                                            |
+| Cómo anda, para, lleva el arma y pega cada uno          | `ANDAR` y `PORTE`, en `src/actores/poses.js`                         |
+| Cómo se cosen las piezas y cómo se doblan y cuelgan     | `src/actores/piel.js`                                                |
 | Cómo se modela: secciones, tubos, correas, pelo         | `src/actores/modelo.js`                                              |
 | Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`                            |
 | Iconos de objetos                                       | `ICONOS`, en `src/juego/objetos.js`                                  |

@@ -15,6 +15,7 @@ import { CAJA, CIL, ESF, M4 } from '../mundo/geo.js';
 import { TAU, TI, amor, ang, clamp, hyp, lerp, suave, v3 } from '../nucleo/util.js';
 import { cam } from '../nucleo/render.js';
 import { bolsa, cinta, junta, masa, par, sobre, tubo } from './modelo.js';
+import { frac } from './poses.js';
 
 const PI = Math.PI,
   K = {
@@ -751,9 +752,20 @@ function posa(c, dt, w, ik) {
   c.inc.z = amor(c.inc.z, clamp(az * 0.01, -0.35, 0.35) + c.vel.z * 0.02, 8, dt);
   S.g = amor(S.g, corre ? clamp((sp - 1.4) / 3, 0, 1) : 0, 11, dt);
   const g = S.g,
-    mv = clamp(sp / 2.2, 0, 1) * (vu ? 0 : 1);
-  c.fase += sp * dt * lerp(2.5, 1.95, g);
+    mv = clamp(sp / 2.2, 0, 1) * (vu ? 0 : 1),
+    /* metros por zancada, qué parte de ella está cada mano en el suelo y cuánto recorre pisando: así no patina */
+    D = lerp(0.75 + Math.min(2.5, sp) * 0.36, 3.1, g) * s,
+    pi = lerp(0.58, 0.3, g),
+    lar = (pi * D) / s;
+  c.fase += ((sp * dt) / D) * TAU;
   const f = c.fase,
+    /* dónde va una pata en su momento `q` del paso: adelantada y levantada */
+    pata = (q, al) => {
+      const v = frac((q - PI / 2) / TAU);
+      if (v < pi) return [lar * (0.5 - v / pi), 0];
+      const t = (v - pi) / (1 - pi);
+      return [lar * (suave(0.04, 0.94, t) - 0.5), Math.sin(t * PI) ** 1.3 * al];
+    },
     resp = Math.sin(TI.value * 2.1),
     e = c.at > 0 ? 1 - c.at : 1,
     esc = c.at > 0 ? 1 - suave(0.3, 1, e) : 0, // escupiendo: cabeza arriba y boca abierta
@@ -812,11 +824,11 @@ function posa(c, dt, w, ik) {
     [9, 10, 11, -1],
     [12, 13, 14, 1],
   ]) {
-    const q = f + (k > 0 ? 0 : paso),
-      an = lerp(0.3, 0.46, g) * mv;
+    const [pz, py2] = pata(f + (k > 0 ? 0 : paso), lerp(0.1, 0.24, g)),
+      an = clamp(sp / 0.5, 0, 1);
     let x = k * lerp(0.35, 0.3, g),
-      y = 0.09 + Math.max(0, Math.cos(q)) * lerp(0.1, 0.2, g) * mv,
-      z = lerp(-0.06, -0.3, g) + Math.sin(q) * an + (1 - mv) * k * 0.03;
+      y = 0.09 + py2 * mv,
+      z = lerp(-0.06, -0.3, g) + pz * an + (1 - mv) * k * 0.03;
     if (vu) {
       const v = S.vuelo,
         re = suave(0.6, 0.95, v);
@@ -840,13 +852,13 @@ function posa(c, dt, w, ik) {
     [3, 4, 5, -1],
     [6, 7, 8, 1],
   ]) {
-    const q = f + PI * 0.92 + (k > 0 ? 0 : paso),
-      an = lerp(0.26, 0.42, g) * mv,
+    const [pz, py2] = pata(f + PI * 0.92 + (k > 0 ? 0 : paso), lerp(0.1, 0.26, g)),
+      an = clamp(sp / 0.5, 0, 1),
       /* quieto, apoya la izquierda y deja la derecha lista */
       al = k > 0 ? (1 - mv) * (1 - ag) : 0;
     let x = k * lerp(0.47, 0.34, g),
-      y = 0.07 + Math.max(0, Math.cos(q)) * lerp(0.1, 0.22, g) * mv + al * (0.3 + 0.02 * resp),
-      z = lerp(0.36, 0.52, g) + Math.sin(q) * an + al * 0.06;
+      y = 0.07 + py2 * mv + al * (0.3 + 0.02 * resp),
+      z = lerp(0.36, 0.52, g) + pz * an + al * 0.06;
     if (hin > 0) {
       x = lerp(x, k * 0.44, hin);
       y = lerp(y, 0.07, hin);
@@ -918,7 +930,10 @@ const _m = new T.Matrix4(),
   _n = new T.Matrix4(),
   _s = new T.Vector3(),
   _E = new T.Euler(),
-  NT = 8,
+  _qui = new T.Matrix4(),
+  NT = 9,
+  /** Tramos de lengua que van tumbados en la quijada, antes de asomar. */
+  ND = 3,
   _l = Array.from({ length: NT + 1 }, () => v3());
 /** Sitio, giro y tamaño desde la cabeza. */
 const en = (cab, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => {
@@ -933,7 +948,7 @@ function pon(t, c, tor, cab, rx, entre) {
     s = c.esc,
     P = (k, m) => t['skup-' + k].put(m, col),
     bu = S.bu || 0;
-  P('quijada', en(cab, 0, -0.048, -0.075, 0, 0.06 + S.ab * 0.62));
+  P('quijada', _qui.copy(en(cab, 0, -0.048, -0.075, 0, 0.06 + S.ab * 0.62)));
   P(
     'buche',
     en(
@@ -960,19 +975,24 @@ function pon(t, c, tor, cab, rx, entre) {
     P('parpado', en(cab, k * OJO[0], OJO[1], OJO[2], k * 0.4, lerp(-0.62, 1.05, S.pa[i]), 0, gr));
     P(i ? 'cejaD' : 'cejaI', en(cab, k * 0.158, 0.186 + 0.075 * Math.max(-0.3, S.ce[i]), 0.172, k * 0.3, 0, -k * S.ce[i] * 0.95));
   }
-  /* lengua: sale recta, cae por su peso, la mueve la carrera y se riza al final */
+  /* lengua: tumbada en la quijada, que es la que se abre, pasa por encima de los dientes, cae por su peso y se riza al final */
   if (S.le > 0.04) {
-    const l = (0.56 * S.le * s * c.f.cab * (1 - S.cerca * 0.3)) / NT,
+    const k = s * c.f.cab,
+      l = (Math.max(0.03, 0.56 * S.le - 0.13) * k * (1 - S.cerca * 0.3)) / (NT - ND),
+      fu = suave(0, 0.45, S.le),
       ti = TI.value;
-    _l[0].set(0.03, -0.066 - 0.02 * S.ab, 0.2).applyMatrix4(cab);
-    _d.setFromMatrixColumn(cab, 2).normalize();
+    for (let i = 0; i <= ND; i++) {
+      const u = i / ND;
+      _l[i].set(0.03 + 0.03 * S.lado * u, lerp(0.012, 0.064, u), lerp(0.16, lerp(0.24, 0.41, fu), u)).applyMatrix4(_qui);
+    }
+    _d.setFromMatrixColumn(_qui, 2).normalize();
     _e.setFromMatrixColumn(cab, 1).normalize().negate();
     _f.setFromMatrixColumn(cab, 0).normalize();
-    _p.copy(_d).addScaledVector(_e, 0.25 + S.ab * 0.35);
-    for (let i = 0; i < NT; i++) {
-      const u = i / NT;
-      _p.addScaledVector(_e, u < 0.6 ? 0.36 : -0.85)
-        .addScaledVector(_d, u < 0.6 ? -0.05 : 0.5)
+    _p.copy(_d).addScaledVector(_e, 0.5);
+    for (let i = ND; i < NT; i++) {
+      const u = (i - ND) / (NT - ND);
+      _p.addScaledVector(_e, u < 0.6 ? 1 : -0.6)
+        .addScaledVector(_d, u < 0.6 ? 0 : 0.5)
         .addScaledVector(_f, S.lado * 0.3 + Math.sin(ti * 5 - i * 0.8) * 0.09)
         .addScaledVector(c.inc, -0.55 * u)
         .normalize();
@@ -1003,6 +1023,7 @@ const SKUP = {
     cue: 1.1,
     g: [1, 1, 1, 1, 1.12, 1.12],
     col: ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff'],
+    reposo: { tor: L.tor, bra: L.bra, ant: L.ant, mus: L.mus, esp: L.esp },
   },
   posa,
   /** `gota` sirve también para los escupitajos. */

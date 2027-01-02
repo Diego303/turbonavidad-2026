@@ -4,6 +4,7 @@ import './ui/estilos.css';
 import * as T from 'three';
 import { $, G, OP, TI, calmo, clamp, mem, rng } from './nucleo/util.js';
 import { FX, cam, render } from './nucleo/render.js';
+import { clasifica } from './nucleo/grafica.js';
 import { Ritmo } from './nucleo/ritmo.js';
 import { adelanta, piezas } from './actores/rig.js';
 import { A, MUS, S, afina, ahoga, audio, volumen } from './nucleo/audio.js';
@@ -53,16 +54,29 @@ import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
 const lien = $('c'),
-  ritmo = new Ritmo(mem.get('res', 0), OP.cal);
+  ritmo = new Ritmo(mem.get('res2', {}).e, OP.cal);
 let RUN = null,
   cargando = false,
-  ta = performance.now(),
+  GPU = { n: '', clase: '' }, // con qué gráfica dibuja el navegador
+  ta = performance.now(), // el último fotograma dibujado
+  tr = ta, // el último refresco de la pantalla
+  pinto = true,
   giro = 0, // intentos: la ruleta no reparte siempre en el mismo orden
   mide = null;
 /** Enciende la gráfica y moldea las piezas. Una sola vez, y nunca antes de que se haya pintado el menú. */
 function enciende() {
   if (render.R) return;
-  render.monta(lien, ritmo.escala, ritmo.ligera);
+  render.monta(lien, 1, ritmo.ligera, 1, OP.gpu === 'ahorro');
+  GPU = clasifica(render.nombre);
+  /* con una dedicada hay sitio para dibujar más grande que la pantalla: la línea sale más fina */
+  const { e, T, r } = mem.get('res2', {});
+  ritmo.max = GPU.clase === 'dedicada' ? 1.5 : 1;
+  ritmo.T = T || 0;
+  ritmo.rapido = !!r;
+  ritmo.escala = e || 1;
+  ritmo.limita(OP.cal);
+  if (ritmo.max > 1) render.escalaA(ritmo.max, ritmo.ligera);
+  render.escalaA(ritmo.escala, ritmo.ligera);
   piezas();
 }
 /** Hace `f` después del siguiente pintado: lo que haya en pantalla se ve antes de ponerse a trabajar. */
@@ -72,11 +86,11 @@ const trasPintar = (f) => {
   requestAnimationFrame(() => setTimeout(v));
   setTimeout(v, 250); // con la pestaña oculta no hay pintado que esperar
 };
-/** Dibuja a la resolución que aguanta el equipo. La próxima vez se empieza con esta. */
-function escala() {
-  render.escalaA(ritmo.escala, ritmo.ligera);
-  mem.set('res', ritmo.i);
-}
+/** Dibuja a la resolución que aguanta el equipo. */
+const escala = () => render.escalaA(ritmo.escala, ritmo.ligera);
+/** La próxima vez se empieza como se ha acabado esta. */
+const apuntaRitmo = () => mem.set('res2', { e: ritmo.escala, T: ritmo.T, r: ritmo.rapido });
+addEventListener('pagehide', apuntaRitmo);
 /** Lo que se elija en Ajustes se ve en el acto, detrás de la ventana. */
 function calidad() {
   if (!ritmo.limita(OP.cal)) return;
@@ -142,7 +156,7 @@ function arranca(intro) {
     j.monta();
     if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w, def.mision);
-    if (ritmo.sube()) escala();
+    apuntaRitmo();
     render.calienta(
       j.w.esc,
       muestras(),
@@ -373,7 +387,7 @@ function pausar() {
   const abre = () =>
     pausa(
       {
-        ajustes: () => pintaAjustes(abre, !!j.rie, calidad),
+        ajustes: () => pintaAjustes(abre, !!j.rie, calidad, GPU),
         sigue: () => sigue(j),
         repite() {
           arranca(false);
@@ -516,15 +530,26 @@ function cuadro(dt) {
 }
 function bucle(t) {
   requestAnimationFrame(bucle);
-  const dr = (t - ta) / 1e3;
-  ta = t;
+  const d = t - tr,
+    j = G.J;
+  tr = t;
   mando(ENT);
-  const j = G.J;
-  if (!j || j.pausa || j.prep || cargando || document.hidden) return;
-  cuadro(clamp(dr, 0.0005, 0.05));
+  if (!j || j.pausa || j.prep || cargando || document.hidden) {
+    if (j?.pausa && !cargando) ritmo.refresco(d, true);
+    ta = t;
+    return;
+  }
+  /* entre este refresco y el de antes no se ha dibujado nada: es lo que tarda la pantalla */
+  if (!pinto) ritmo.refresco(d);
+  pinto = ritmo.toca(t - ta) && !(pinto && !ritmo.T);
+  if (!pinto) return;
+  const dr = (t - ta) / 1e3,
+    a = performance.now();
+  ta = t;
+  render.mideGPU(() => cuadro(clamp(dr, 0.0005, 0.05)));
   if (!j.titulo) pulso();
   if (mide) mide(dr);
-  if (ritmo.mira(dr * 1e3)) escala();
+  if (ritmo.mira(dr * 1e3, render.gpu, performance.now() - a)) escala();
 }
 /** Pausa, sigue o, en cualquier otra ventana, vuelve a la de antes: Esc, P y el botón Start del mando. */
 function conmuta() {
@@ -612,7 +637,7 @@ montaMenu({
   reto,
   baul: () => abreBaul(),
   otraLab: () => otraLab(),
-  ajustes: () => pintaAjustes(titulo, false, calidad),
+  ajustes: () => pintaAjustes(titulo, false, calidad, GPU, () => location.reload()),
 });
 titulo();
 requestAnimationFrame(bucle);
@@ -630,12 +655,13 @@ if (location.search.includes('prueba')) {
     n++;
     peor = Math.max(peor, dr);
     if (s < 0.5) return;
-    e.textContent = `${Math.round(n / s)} fps   ${((s / n) * 1e3).toFixed(1)} ms   peor ${(peor * 1e3).toFixed(0)} ms\n${Math.round(render.escala * 100)} % de resolución   ${render.R.info.render.calls} llamadas`;
+    e.textContent = `${Math.round(n / s)} fps   ${((s / n) * 1e3).toFixed(1)} ms   peor ${(peor * 1e3).toFixed(0)} ms\n${Math.round(render.escala * 100)} % de resolución   1 de cada ${ritmo.cada} refrescos de ${ritmo.T.toFixed(1)} ms   gráfica ${render.gpu.toFixed(1)} ms   ${render.R.info.render.calls} llamadas`;
     s = n = peor = 0;
   };
   window.__t = {
     G,
     E,
+    ritmo,
     cuadro,
     pulsa,
     suelta,

@@ -181,7 +181,7 @@ class Jugador {
   /** Imagen residual para la finta y el tiempo lento. */
   sombra() {
     if (this.som.length > 6) this.som.shift();
-    this.som.push({ t: 1, j: this.c.j.map((p) => p.clone()), yaw: this.c.yaw });
+    this.som.push({ t: 1, j: (this.c.visto || this.c.j).map((p) => p.clone()), yaw: this.c.yaw });
   }
   /** Tiempo real (no el del mundo): gasta o recarga el reloj. */
   reloj(dt) {

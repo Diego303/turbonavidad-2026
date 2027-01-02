@@ -5,6 +5,7 @@ import { PERSONAJES } from '../src/juego/personajes.js';
 import { HISTORIAS } from '../src/juego/historias.js';
 import { RETRATOS } from '../src/ui/retratos.js';
 import { GESTOS } from '../src/actores/gestos.js';
+import { Escaparate } from '../src/ui/escaparate.js';
 import { Cuerpo } from '../src/actores/cuerpo.js';
 import { RIE, nuevaRiesgo } from '../src/juego/riesgo.js';
 import { EFE } from '../src/juego/efectos.js';
@@ -100,6 +101,21 @@ test('historias: la de Cardo se juega; las demás esperan', () => {
     ['cardo'],
   );
   for (const h of Object.values(HISTORIAS)) assert.ok(h.n && h.per);
+});
+
+test('elegir a cada personaje: se puede dibujar desde el primer fotograma, antes de que se mueva', () => {
+  const J = calma(),
+    e = new Escaparate(J);
+  for (const k of [...TODOS, ...TODOS.toReversed()]) {
+    e.pon(k);
+    const [c] = J.extras;
+    assert.ok(c.j[2].distanceTo(e.p) < 12, `${k} no está en la peana`);
+    J.tropa.z();
+    J.tropa.dibuja(c);
+    for (const p of c.visto || []) assert.ok(Number.isFinite(p.x + p.y + p.z), k);
+  }
+  /* y cualquiera recién creado, sin postura ninguna */
+  for (const k of TODOS) J.tropa.dibuja(new Cuerpo({ jug: 1, tipo: k, esc: 1 }));
 });
 
 test('cada personaje tiene retrato y gesto en el escaparate', () => {

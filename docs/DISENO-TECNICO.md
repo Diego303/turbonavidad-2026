@@ -320,7 +320,9 @@ Son 24 y algunas se acumulan.
 - **Proporciones:** cabeza, manos y pies de caricatura, para que las siluetas se lean desde lejos.
 - **Personajes:** según las láminas de [`personajes.jpg`](personajes.jpg). Cardo, piel verde, chaqueta negra y gorro rojo; los guardias, azul pizarra; los morteros, ocre; los brutos, granate. Cada tipo tiene cuerpo y arma propios.
 - **Tiempo lento:** líneas de velocidad desde los bordes y color de papel viejo.
-- **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
+- **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta. Si lo tapa un enemigo, se le ve a rayas claras por encima.
+- **Quien ha caído** se apaga en un segundo y medio: gris, sin filo de luz y con la línea de las cosas.
+- **Nadie se atraviesa:** manos, codos y armas se apartan del propio cuerpo al dibujarse (`roce.js`). Las reglas no se enteran.
 - **Letra:** Bangers para títulos y golpes, Barlow Condensed para leer.
 
 ## 10. Sonido
@@ -404,9 +406,9 @@ src/
 ├─ main.js        arranque, bucle, paso entre pantallas
 ├─ nucleo/        util · entrada · audio · render
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
-├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo · acabado (nieve, tejados)
+├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo · acabado (nieve, tejados) · menudo (lo que hay por el suelo)
 │                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos · mapas/ (los que no son de nieve)
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · piel (una malla por personaje) · modelo · miembros · trajes · particulas
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 │                 personajes: trajes-heroes · skup · chupon · tragaperras · ocas · gestos
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
@@ -493,23 +495,31 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 3. **Tebeo:** un pase propio. Añade trama y sombra de contacto, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 4. **Suavizado:** quita los dientes de la tinta. Donde no hay tinta, copia.
 
-Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
+Los modelos, texturas y pinos se generan por código al cargar. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
+
+**Cada personaje es una sola malla que se dobla sobre sus huesos** (`piel.js`). Sus piezas se modelan sueltas y se cosen una vez, de pie y con los brazos colgando: cada vértice dice a qué huesos sigue y cuánto, hasta cuatro. El codo va a medias entre brazo y antebrazo; los faldones llevan cuatro huesos propios que la pierna empuja y que vuelven con un muelle. Los huesos de todos viajan en una textura, una fila por cuerpo, y todos los de un tipo son **una** llamada de dibujo, más la de su sombra y la de su silueta tras las paredes. Antes eran ocho. La misma malla lleva otras dos más sencillas: la de jugar cuando la imagen va reducida y una basta para la sombra y la silueta (`DETALLE`). Quedan por piezas Lord Chupón, el Tragaperras y el de las ocas, que no tienen forma de persona.
+
+**Cómo se mueven** (`poses.js`). La postura que se ve no es la que leen las reglas (`c.j`): se calcula aparte a partir de posturas clave. El pie que pisa no patina, entre zancadas hay un momento en el aire, las caderas miran hacia donde se corre aunque el pecho apunte a otro lado, y al parar los pies se recolocan de uno en uno. Cada tipo tiene su manera de andar. Los golpes de dos manos cargan, caen y recogen, y llegan abajo cuando la regla hace daño. Lo que hace quien se juega sale en el primer fotograma: sin anticipación, que se notaría en los controles. Al frenar en seco se clava un talón y el cuerpo se pasa y vuelve. Lord Chupón, el Tragaperras y el de las ocas ponen de suyo el tronco y los brazos, y de cintura para abajo andan como todos (`medio`); Skup y los perros van a cuatro patas con su propia zancada. Todos acusan los golpes.
+
+A quien queda fuera de la vista, contando su sombra, no se le dibuja.
 
 ## 17. Rendimiento
 
-| Tema       | Valor                                                                                                                                                                                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                                                                                                                                                                                                 |
-| Resolución | Hasta 1,5 píxeles por píxel CSS. Si el equipo no llega, primero se quita la sombra de contacto y luego baja sola hasta la mitad. Vuelve a subir en la siguiente carga, porque cambiarla da un tirón, y se recuerda para la próxima vez                                                                                         |
-| Calidad    | En Ajustes: Automática, que es lo de arriba; Máxima, que no baja nunca; y Ligera, que empieza al 75 % y sin sombra de contacto, para móviles y gráficas flojas. En una Intel UHD, de 15 ms por fotograma a 9. La tinta, la trama y el resplandor no se quitan en ninguna: sin resplandor se apagan los visores de los guardias |
-| Carga      | El menú sale al instante y la plaza se monta detrás. Los programas de la gráfica se compilan en segundo plano                                                                                                                                                                                                                  |
-| Luces      | Las 16 más importantes de las que se ven, contando el fogonazo. Cada casilla de 3 m sabe cuáles le llegan, cuatro como mucho                                                                                                                                                                                                   |
-| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                                                                                                                                                                       |
-| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista                                                                                                                                                              |
-| Caídos     | En Riesgo, 24 en el suelo como mucho: cada uno cuesta lo mismo que uno en pie                                                                                                                                                                                                                                                  |
-| Sonido     | A partir de unas 200 voces nuevas por segundo se callan las flojas. Los golpes fuertes y los avisos pasan siempre                                                                                                                                                                                                              |
-| Partículas | 1800 como máximo, más 160 trozos                                                                                                                                                                                                                                                                                               |
-| Descarga   | Unos 0,4 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo                                                                                                                                                                              |
+| Tema       | Valor                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Objetivo   | 60 fotogramas por segundo en un portátil con gráfica integrada                                                                                                                                                                                                                                                                                  |
+| Resolución | Hasta 1,5 píxeles por píxel CSS. Las imágenes se reservan una vez y se dibuja en la parte que haga falta, así que cambiar de tamaño no da tirón: se ajusta sola y de forma continua con lo que tarda de verdad la gráfica (`ritmo.js`). Con una dedicada se dibuja hasta un 50 % más grande que la pantalla y se encoge: la línea sale más fina |
+| Calidad    | En Ajustes: Automática, que es lo de arriba; Máxima, que no baja nunca; y Ligera, al 75 % como mucho y sin sombra de contacto, para móviles y gráficas flojas. La tinta, la trama y el resplandor no se quitan en ninguna: sin resplandor se apagan los visores de los guardias                                                                 |
+| Compás     | Se mide cada cuánto se refresca la pantalla y se dibuja uno de cada tantos refrescos, siempre los mismos. En una de 144 Hz, 72 por segundo con la integrada y 144 si sobra equipo. Mejor 72 clavados que 80 a trompicones                                                                                                                       |
+| Gráfica    | En Ajustes se pide la potente o la de ahorro y se ve cuál está en uso. En Windows la página no puede elegirla: manda el sistema, que suele dar la integrada. Por eso la ventana «Cómo activarla» explica los pasos (`grafica.js`)                                                                                                               |
+| Carga      | El menú sale al instante y la plaza se monta detrás. Los programas de la gráfica se compilan en segundo plano                                                                                                                                                                                                                                   |
+| Luces      | Las 16 más importantes de las que se ven, contando el fogonazo. Cada casilla de 3 m sabe cuáles le llegan, cuatro como mucho                                                                                                                                                                                                                    |
+| Sombras    | Un mapa de 2048 px que sigue a la cámara                                                                                                                                                                                                                                                                                                        |
+| Escenario  | De una pieza en la historia; en Riesgo, en trozos de 30 m para no dibujar lo que queda fuera de cuadro. De los pinos, solo los que se ven o dan sombra a la vista                                                                                                                                                                               |
+| Caídos     | En Riesgo, 24 en el suelo como mucho: cada uno cuesta lo mismo que uno en pie                                                                                                                                                                                                                                                                   |
+| Sonido     | A partir de unas 200 voces nuevas por segundo se callan las flojas. Los golpes fuertes y los avisos pasan siempre                                                                                                                                                                                                                               |
+| Partículas | 1800 como máximo, más 160 trozos                                                                                                                                                                                                                                                                                                                |
+| Descarga   | Unos 0,4 MB comprimidos de código y 0,3 MB de tipografías, que se bajan según hacen falta. Los retratos, unos 0,15 MB, solo con el primer diálogo                                                                                                                                                                                               |
 
 Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, pantalla de 1920×1080 al 125 %:
 
@@ -524,6 +534,15 @@ Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, 
 | Al entrar en un nivel                                    | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
 
 Esas cifras son de antes del pulido visual. Después, con la resolución fija al 100 % y sin ventana, la gráfica tarda una cuarta parte menos: de 12 a 15 ms por fotograma en casi todos los mapas y de 17 a 20 en los combates. Escena por escena, en `docs/PULIDO-VISUAL.md`.
+
+Jugando de verdad, en ventana, con 28 enemigos atacando a la vez y 24 caídos en el suelo, pantalla de 144 Hz:
+
+| Escena               | Intel UHD, antes         | Intel UHD, ahora         | RTX 3060, ahora   |
+| -------------------- | ------------------------ | ------------------------ | ----------------- |
+| Plaza del título     | 72 fps, variación 1,9 ms | 72 fps, variación 0,3 ms | 144 fps, al 150 % |
+| Combate en el pueblo | 69 fps, p95 17,3 ms      | 72 fps, p95 15,8 ms      | 144 fps, al 150 % |
+| Caos en el pueblo    | 66 fps, el peor de 40 ms | 67 fps, el peor de 27 ms | 134 fps, al 150 % |
+| Caos en la ciudad    | 61 fps, el peor de 39 ms | 67 fps, el peor de 27 ms | 141 fps, al 150 % |
 
 Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 

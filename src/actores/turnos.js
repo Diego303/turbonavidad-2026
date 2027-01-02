@@ -40,11 +40,13 @@ class Turnos {
   fin() {
     const { comun } = this.o.userData;
     for (const { g, m, c } of this.l) {
+      const { fil } = g.attributes;
       if (comun) {
         g.index = null;
         g.attributes = {};
       }
       if (m) Object.assign(g.attributes, { m, c });
+      if (fil) g.attributes.fil = fil;
       g.dispose();
     }
   }

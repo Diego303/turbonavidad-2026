@@ -61,18 +61,18 @@ test('a quien no se ve no se le dibuja; a quien se ve, siempre', () => {
   cam.updateMatrixWorld();
   t.z();
   t.dibuja(c);
-  assert.equal(t.t.torsoJ.n, 1);
+  assert.equal(t.piel.b.cardo.n, 1);
   cam.position.x += 200;
   t.z();
   t.dibuja(c);
-  assert.equal(t.t.torsoJ.n, 0);
+  assert.equal(t.piel.b.cardo.n, 0);
 });
 
 test('cada nivel moldea solo a quien sale; quien aparece después se trae al dibujarlo', () => {
   const j = monta(1, 41),
     t = j.tropa;
   for (const m of j.malos) assert.ok(t.mi[m.tipo], m.tipo);
-  assert.ok(!t.mi.krampus && !t.t['torso-krampus']);
+  assert.ok(!t.mi.krampus && !t.piel.b.krampus);
   const c = new j.jug.c.constructor({ tipo: 'krampus' });
   c.p.copy(j.jug.b.p);
   c.posa(0.016, j.w);
@@ -81,5 +81,5 @@ test('cada nivel moldea solo a quien sale; quien aparece después se trae al dib
   t.z();
   t.dibuja(c);
   t.f();
-  assert.equal(t.t['torso-krampus'].n, 1);
+  assert.equal(t.piel.b.krampus.n, 1);
 });

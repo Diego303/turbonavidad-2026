@@ -2,9 +2,11 @@
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
 import { arrimo, matas, pulso, suerte } from './acabado.js';
+import { Juntos, SOMBRAS, copias, soloSombra, sombraJunta } from './juntos.js';
+import { menudo } from './menudo.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM, siluMia, siluMiaM, siluPiel } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { laminaSuelo } from '../estilos/trazos.js';
 
@@ -13,6 +15,8 @@ const vista = (v, h, k) => v.set(...[1, 3, 5].map((i) => (parseInt(h.slice(i, i 
 const _fr = new T.Frustum(),
   _pv = new T.Matrix4(),
   _es = new T.Sphere(),
+  _so = new T.Vector3(),
+  _so2 = new T.Sphere(),
   _sv = v3();
 /** Altura del suelo de la plataforma o rampa `c` en (x, z), o `null` si ese punto le queda fuera. */
 const sobre = (c, x, z) => {
@@ -52,9 +56,11 @@ class Mundo {
     this.halos = [];
     this.cor = []; // los que no cambian: sitio, tamaño y color, seguidos
     this.kH = 1;
-    this.tS = 0;
     this.fuegos = [];
     this.claros = [];
+    this.bajo = 0; // lo más hondo del suelo: hasta ahí puede llegar una sombra
+    this.cajas = new WeakMap(); // hasta dónde llega cada cosa con su sombra
+    this.fijas = []; // trozos del mapa que no echan sombra: la suya va en otra malla
     this.ver = 0;
     this.plats = [];
     this.vivo = []; // adornos que se mueven solos: se llama a cada uno en cada fotograma, con la hora
@@ -102,6 +108,7 @@ class Mundo {
     this.sol.shadow.radius = l.blanda ?? 1.5;
     G.tc = l.vista ?? [1, 1, 1, 1];
     this.dir.set(...l.dir).normalize();
+    this.cajas = new WeakMap(); // las sombras caen hacia otro lado
     UM.solW.value.copy(this.dir);
     /* la sombra toma el color del cielo; la luz, el del sol; y el suelo devuelve un poco del suyo */
     vista(UM.somT.value, l.hc, l.som ?? 0.82);
@@ -396,6 +403,9 @@ class Mundo {
     cam.updateMatrixWorld();
     _fr.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     this.sombrea();
+    /* por su caja, que es más justa que la esfera con que descarta Three: una baldosa es ancha y baja */
+    for (const o of this.fijas) o.visible = _fr.intersectsBox(o.geometry.boundingBox);
+    this.jun?.act(_fr);
     const l = this.ve;
     l.length = 0;
     for (const q of this.luces) {
@@ -413,18 +423,38 @@ class Mundo {
     UM.lzN.value = l.length;
     reparte(l);
   }
-  /** Solo echa sombra lo que se ve o está al borde: el resto eran más de cien dibujos para nada. Una cuarta parte en cada fotograma. */
+  /** Solo echa sombra lo que se ve o está al borde: el resto eran más de cien dibujos para nada. Todo en cada fotograma: por turnos, una sombra entraría tarde. */
   sombrea() {
-    const C = this.esc.children;
-    for (let i = (this.tS = (this.tS + 1) & 3); i < C.length; i += 4) {
-      const o = C[i];
-      if (!o.isMesh || o.isInstancedMesh || !(o.castShadow || o.userData.lejos)) continue;
+    for (const o of this.esc.children) {
+      /* los cuerpos ya se descartan de uno en uno (`Tropa.seVe`) */
+      if (!o.isMesh || o.isInstancedMesh || o.userData.junto || !o.frustumCulled || !(o.castShadow || o.userData.lejos)) continue;
+      if (o.userData.comun && this.jun?.vale(o)) this.jun.mete(o);
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-      _es.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-      _es.radius = _es.radius * 2.5 + 2; // y lo que alarga la sombra
-      const v = _fr.intersectsSphere(_es);
+      let v;
+      if (o.matrixAutoUpdate) {
+        _es.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+        v = _fr.intersectsSphere(_es) || this.sombraVe(_fr, _es.center, _es.radius);
+      } else v = _fr.intersectsBox(this.alcance(o));
       if (v !== o.castShadow) ((o.castShadow = v), (o.userData.lejos = !v));
     }
+  }
+  /** La caja de algo que no se mueve, estirada hasta donde cae su sombra. */
+  alcance(o) {
+    let b = this.cajas.get(o);
+    if (b) return b;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    const k = Math.max(0, b.max.y - this.bajo) / Math.max(0.15, this.dir.y),
+      q = b.clone().translate(_so.copy(this.dir).multiplyScalar(-k));
+    b.union(q).expandByScalar(1.5);
+    this.cajas.set(o, b);
+    return b;
+  }
+  /** ¿Cae a la vista la sombra de algo redondo de radio `r`? Cambia `p`. */
+  sombraVe(ve, p, r) {
+    const k = Math.max(0, p.y + r - this.bajo) / Math.max(0.15, this.dir.y) / 2;
+    p.addScaledVector(this.dir, -k);
+    return ve.intersectsSphere(_so2.set(p, r + k + 1));
   }
   halo(x, y, z, c, s, a = 0.5) {
     if (!hayDOM) return;
@@ -502,38 +532,39 @@ class Mundo {
     const d = this.dir;
     for (const { I, alto, m, c, ve } of this.pinos) {
       let n = 0,
+        nv = 0,
         cambia = false;
       for (let i = 0; i < ve.length; i++) {
         const k = i * 16,
           h = alto * m[k + 5] * 0.5,
           y = m[k + 13] + h;
         let v = 0;
-        /* del árbol al final de su sombra */
+        /* del árbol al final de su sombra. 2, se ve él; 1, solo su sombra */
         for (let j = 0; j < 3 && !v; j++) {
           const q = ((h * 1.2) / d.y) * j * 0.6;
           _es.center.set(m[k + 12] - d.x * q, y - d.y * q, m[k + 14] - d.z * q);
           _es.radius = h + 2;
-          v = _fr.intersectsSphere(_es) ? 1 : 0;
+          v = _fr.intersectsSphere(_es) ? (j ? 1 : 2) : 0;
         }
         if (v !== ve[i]) cambia = true;
         ve[i] = v;
-        n += v;
+        if (v) n++;
+        if (v > 1) nv++;
       }
       if (!cambia) continue;
       const M = I.instanceMatrix.array,
         C = I.instanceColor.array;
-      for (let i = 0, j = 0; i < ve.length; i++)
+      for (let i = 0, a = 0, b = nv; i < ve.length; i++)
         if (ve[i]) {
+          const j = ve[i] > 1 ? a++ : b++;
           for (let k = 0; k < 16; k++) M[j * 16 + k] = m[i * 16 + k];
           for (let k = 0; k < 3; k++) C[j * 3 + k] = c[i * 3 + k];
-          j++;
         }
-      I.count = n;
-      I.visible = n > 0;
+      copias(I, nv, n);
       I.instanceMatrix.needsUpdate = I.instanceColor.needsUpdate = true;
     }
   }
-  /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
+  /** Planta los árboles y arrima el suelo a lo que tiene encima. Lo llama cada mapa al acabar. */
   cierra() {
     const g = this.flora?.(this.o.sem) || [
         PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1),
@@ -558,6 +589,16 @@ class Mundo {
       this.pinar(I, 11);
     });
     this.arrima();
+    this.coronas();
+    this.nieva(2200);
+  }
+  /**
+   * Reparte lo menudo y convierte los lotes en mallas: después ya no se puede añadir nada estático. Va aparte de `cierra` porque los cofres, los
+   * altares y lo demás de la etapa se colocan con el mapa ya cerrado, y nada puede caerles debajo.
+   */
+  funde() {
+    this.menudo = menudo(this);
+    const fijas = [];
     const mano = pulso(this.hs || this.h, this.tam * 0.66);
     for (const q in this.lo) {
       const l = this.lo[q];
@@ -568,12 +609,22 @@ class Mundo {
         const e = new T.Mesh(g, { luz: lucM, farol: farolM }[q] || MAT[q]);
         e.castShadow = e.receiveShadow = !!MAT[q];
         this.esc.add(quieta(e));
+        if (e.castShadow) fijas.push(e);
       }
       (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
       this.lo[q] = null;
     }
-    this.coronas();
-    this.nieva(2200);
+    for (let x = -4; x < 5; x++)
+      for (let z = -4; z < 5; z++) this.bajo = Math.min(this.bajo, this.h((x * this.tam) / 9, (z * this.tam) / 9));
+    soloSombra(this.esc, this.sol);
+    for (const m of sombraJunta(fijas)) this.esc.add(quieta(m));
+    /* las que ya no echan sombra se esconden enteras cuando no se ven */
+    this.fijas = fijas.filter((o) => !o.castShadow);
+    for (const o of this.fijas) {
+      o.geometry.computeBoundingBox();
+      o.frustumCulled = false;
+    }
+    this.jun = new Juntos(this);
     /* los adornos que se mueven: los tiene todos la escena antes de compilar */
     for (const q of this.vivo) q(TI.value);
   }
@@ -654,6 +705,8 @@ class Mundo {
     this.ras.act(render.R);
     if (this.sue && !this.pla) {
       this.pla = planta(render.R, this.sue, this.tam * 1.3, this.mar);
+      /* las huellas viejas, todas antes de empezar: a 48 por fotograma se las veía aparecer */
+      while (this.ras.ms && this.ras.cola.length) this.ras.act(render.R);
       this.sue[0].material.uniforms.pla.value = this.pla.texture;
     }
   }
@@ -835,13 +888,14 @@ class Mundo {
   }
   fin() {
     this.ras.fin();
+    for (const q of this.sueltan || []) q.fin();
     this.pla?.dispose();
-    const c = new Set([...Object.values(MAT), lucM, farolM, siluM]);
+    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluMia, siluMiaM, siluPiel, ...SOMBRAS]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
       else if (o.geometry && !o.userData.comun) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
-      if (!o.material || c.has(o.material)) return;
+      if (!o.material || c.has(o.material) || o.material.userData.o) return;
       o.material.map?.dispose(); // la letra de los carteles
       render.suelta(o.material);
     });

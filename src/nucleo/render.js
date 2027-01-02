@@ -15,6 +15,7 @@ const FX = {
   onda: 9,
   borr: 0, // lo que ha bebido Cardo: la página baila
   fuera: 0, // cúpula abierta y Cardo fuera: la página pierde color y se enrojece por los bordes
+  alto: 1080, // filas que se dibujan de verdad, con la escala puesta
   foco: new T.Vector3(0.5, 0.5, 20),
   gol: new T.Vector3(0.5, 0.5, 0),
   tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
@@ -103,23 +104,26 @@ const GLSL_RUIDO =
 const GLSL_COMUN = `
 precision highp float;in vec2 u;out vec4 sal;
 uniform sampler2D tC,tN,tD,tB,tA,tP,tF;uniform vec2 re;uniform float ti,dano,lento,neg,vel,onda,borr,fuera,cn,cf,esc;uniform vec3 foco,gol,tono;uniform mat4 iVP,VP,iP;uniform vec3 sue[7];
+/* las imágenes se reservan enteras y se dibuja en la parte que toca: qué parte es y hasta dónde se puede leer */
+uniform vec4 kC,kA,kB,kP,kQ,kF;
+#define lee(t,p,k) textureLod(t,min((p)*k.xy,k.zw),0.)
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 ${GLSL_RUIDO}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.1)*.27+vn(p*4.3)*.23;}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-float Z(vec2 p){float d=texture(tD,p).r*2.-1.;return 2.*cn*cf/(cf+cn-d*(cf-cn));}
+float Z(vec2 p){float d=lee(tD,p,kC).r*2.-1.;return 2.*cn*cf/(cf+cn-d*(cf-cn));}
 vec3 Nd(vec4 t){vec2 q=t.xy*2.-1.;return vec3(q,sqrt(max(0.,1.-dot(q,q))));}
-vec3 N(vec2 p){return Nd(texture(tN,p));}
-float I(vec2 p){return texture(tN,p).a;}
+vec3 N(vec2 p){return Nd(lee(tN,p,kC));}
+float I(vec2 p){return lee(tN,p,kC).a;}
 bool es(float a,float b){return abs(a-b)<.08;}
-vec3 W(vec2 p){vec4 q=iVP*vec4(p*2.-1.,texture(tD,p).r*2.-1.,1.);return q.xyz/q.w;}
+vec3 W(vec2 p){vec4 q=iVP*vec4(p*2.-1.,lee(tD,p,kC).r*2.-1.,1.);return q.xyz/q.w;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 sat(vec3 c,float k){return max(vec3(0.),mix(vec3(lum(c)),c,k));}
-vec3 C(vec2 p){return texture(tC,p).rgb;}
-float ao(vec2 p){return texture(tA,p).r;}
+vec3 C(vec2 p){return lee(tC,p,kC).rgb;}
+float ao(vec2 p){return lee(tA,p,kA).r;}
 float vin(float a,float b){vec2 d=(u-.5)*vec2(re.x/re.y,1.);return 1.-smoothstep(a,b,length(d));}
 /* contorno: x, el que separa una cosa de otra; y, las aristas de dentro. n: lo que hay en p; w: el grueso en píxeles */
-vec2 borde(vec2 p,vec4 n,float w){vec2 e=w/re,x=vec2(e.x,0.),y=vec2(0.,e.y);vec4 a=texture(tN,p+x),b=texture(tN,p-x),c=texture(tN,p+y),d=texture(tN,p-y);
+vec2 borde(vec2 p,vec4 n,float w){vec2 e=w/re,x=vec2(e.x,0.),y=vec2(0.,e.y);vec4 a=lee(tN,p+x,kC),b=lee(tN,p-x,kC),c=lee(tN,p+y,kC),d=lee(tN,p-y,kC);
   vec4 di=abs(n.a-vec4(a.a,b.a,c.a,d.a));float li=dot(step(.1,di),vec4(1.)),lz=0.;
   /* en medio del suelo no hay nada que separar: ahí se ahorra leer la profundidad, que es media pantalla */
   if(n.a<.9&&(n.a>.24||max(max(di.x,di.y),max(di.z,di.w))>.03)){float z=Z(p);lz=(abs(Z(p+x)+Z(p-x)-2.*z)+abs(Z(p+y)+Z(p-y)-2.*z))/z;}
@@ -133,6 +137,29 @@ vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(v
 vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
+/** Lo que tarda la gráfica en cada fotograma. El dato llega tarde, así que hay varias preguntas en el aire. Nada, si el navegador no lo permite. */
+function cronometro(gl) {
+  const X = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  if (!X) return null;
+  const libres = [],
+    van = [];
+  return {
+    ms: 0,
+    mide(f) {
+      while (van.length && gl.getQueryParameter(van[0], gl.QUERY_RESULT_AVAILABLE)) {
+        const q = van.shift();
+        if (!gl.getParameter(X.GPU_DISJOINT_EXT)) this.ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+        libres.push(q);
+      }
+      if (van.length > 5) return f();
+      const q = libres.pop() || gl.createQuery();
+      gl.beginQuery(X.TIME_ELAPSED_EXT, q);
+      f();
+      gl.endQuery(X.TIME_ELAPSED_EXT);
+      van.push(q);
+    },
+  };
+}
 /** Un punto blanco: lo que lee el pase cuando no hay sombra de contacto. */
 const BLANCA = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 BLANCA.needsUpdate = true;
@@ -149,7 +176,9 @@ const render = (() => {
     alto = 1,
     trazo = 1,
     escR = 1,
+    tope = 1, // hasta qué escala hay sitio reservado
     lig = false, // sin sombra de contacto
+    crono = null,
     W = 1,
     Hh = 1;
   const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
@@ -189,6 +218,7 @@ const render = (() => {
     VP: { value: new T.Matrix4() },
     iP: { value: new T.Matrix4() },
   };
+  for (const k of ['kC', 'kA', 'kB', 'kP', 'kQ', 'kF']) U[k] = { value: new T.Vector4(1, 1, 1, 1) };
   const VS = 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const mat = (fs, un = {}) =>
     new T.RawShaderMaterial({
@@ -207,16 +237,16 @@ const render = (() => {
   const mA = mat(`vec3 P(vec2 p){float z=Z(p);return vec3((p*2.-1.)*vec2(iP[0][0],iP[1][1])*z,-z);}
     void main(){vec3 p=P(u),n=N(u);float s=0.;if(p.z>-300.){float g=h1(gl_FragCoord.xy)*6.283;vec2 o=vec2(cos(g),sin(g)),k=re.y*.2719/-p.z/re;for(int i=0;i<8;i++){o=mat2(-.2225,.9749,-.9749,-.2225)*o;vec3 d=P(u+o*(float(i)+.5)*k)-p;float dd=dot(d,d);s+=max(0.,dot(n,d)-.02+.0009*p.z)/(dd+.08)*step(dd,4.95);}}sal=vec4(clamp(1.-s*.3,0.,1.),-p.z,0.,1.);}`);
   const mAb = mat(
-    `uniform vec2 dir;void main(){vec2 c=texture(tP,u).rg;float s=c.r,w=1.;for(int i=-3;i<4;i++)if(i!=0){vec2 q=texture(tP,u+dir*float(i)).rg;float k=exp(-abs(q.g-c.g)*2.2);s+=q.r*k;w+=k;}sal=vec4(s/w,c.g,0.,1.);}`,
+    `uniform vec2 dir;void main(){vec2 c=lee(tP,u,kP).rg;float s=c.r,w=1.;for(int i=-3;i<4;i++)if(i!=0){vec2 q=lee(tP,u+dir*float(i),kP).rg;float k=exp(-abs(q.g-c.g)*2.2);s+=q.r*k;w+=k;}sal=vec4(s/w,c.g,0.,1.);}`,
     { dir: { value: new T.Vector2() } },
   );
   /* brilla lo que tiene color propio, brasas, visores y bombillas; lo blanco, como el humo, no es una lámpara */
   const mB = mat(
-    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){vec3 c=min(texture(tP,u+vec2(i,j)*px*.75).rgb,vec3(24.));if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b))-.75*min(c.r,min(c.g,c.b)));s+=c;}sal=vec4(s*.25,1.);}`,
+    `uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){vec3 c=min(lee(tP,u+vec2(i,j)*px*.75,kP).rgb,vec3(24.));if(k>.5)c*=smoothstep(.9,2.4,max(c.r,max(c.g,c.b))-.75*min(c.r,min(c.g,c.b)));s+=c;}sal=vec4(s*.25,1.);}`,
     { px: { value: new T.Vector2() }, k: { value: 0 } },
   );
   const mU = mat(
-    `uniform vec2 px;uniform sampler2D tQ;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)s+=texture(tQ,u+vec2(i,j)*px*.7071).rgb;sal=vec4(texture(tP,u).rgb+s*.2375,1.);}`,
+    `uniform vec2 px;uniform sampler2D tQ;void main(){vec3 s=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)s+=lee(tQ,u+vec2(i,j)*px*.7071,kQ).rgb;sal=vec4(lee(tP,u,kP).rgb+s*.2375,1.);}`,
     { px: { value: new T.Vector2() }, tQ: { value: null } },
   );
   /**
@@ -225,8 +255,8 @@ const render = (() => {
    * El pase deja en el alfa dónde hay tinta: lo demás, trama incluida, se copia tal cual.
    */
   const mF = mat(`
-    float L(vec2 p){vec3 c=textureLod(tF,p,0.).rgb;return c.g*.65+c.r*.25+c.b*.1;}
-    void main(){vec2 e=1./re;vec4 c4=textureLod(tF,u,0.);vec3 c=c4.rgb;if(c4.a+textureLod(tF,u+e*.5,0.).a+textureLod(tF,u-e*.5,0.).a<.01){sal=vec4(c,1.);return;}float m=c.g*.65+c.r*.25+c.b*.1,n=L(u+vec2(0.,e.y)),s=L(u-vec2(0.,e.y)),o=L(u+vec2(e.x,0.)),w=L(u-vec2(e.x,0.));
+    float L(vec2 p){vec3 c=lee(tF,p,kF).rgb;return c.g*.65+c.r*.25+c.b*.1;}
+    void main(){vec2 e=1./re;vec4 c4=lee(tF,u,kF);vec3 c=c4.rgb;if(c4.a+lee(tF,u+e*.5,kF).a+lee(tF,u-e*.5,kF).a<.01){sal=vec4(c,1.);return;}float m=c.g*.65+c.r*.25+c.b*.1,n=L(u+vec2(0.,e.y)),s=L(u-vec2(0.,e.y)),o=L(u+vec2(e.x,0.)),w=L(u-vec2(e.x,0.));
       float a=max(m,max(max(n,s),max(o,w))),b=min(m,min(min(n,s),min(o,w))),r=a-b;if(r<max(.04,a*.11)){sal=vec4(c,1.);return;}
       float ne=L(u+e),sw=L(u-e),nw=L(u+vec2(-e.x,e.y)),se=L(u+vec2(e.x,-e.y));
       float h=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*o),v=abs(nw+ne-2.*n)+2.*abs(w+o-2.*m)+abs(sw+se-2.*s);bool hz=h>=v;
@@ -235,7 +265,7 @@ const render = (() => {
       for(int i=0;i<7;i++){float k=i<3?1.:i<5?2.:4.;if(!f1){p1-=t*k;x1=L(p1)-lm;f1=abs(x1)>=g;}if(!f2){p2+=t*k;x2=L(p2)-lm;f2=abs(x2)>=g;}if(f1&&f2)break;}
       float d1=hz?u.x-p1.x:u.y-p1.y,d2=hz?p2.x-u.x:p2.y-u.y,x=d1<d2?x1:x2,k=(x<0.)!=(m<lm)?.5-min(d1,d2)/(d1+d2):0.;
       float f=clamp(abs((2.*(n+s+o+w)+ne+nw+se+sw)/12.-m)/r,0.,1.);f=f*f*(3.-2.*f);k=max(k,f*f*.6);
-      sal=vec4(textureLod(tF,u+px*d*k,0.).rgb,1.);}`);
+      sal=vec4(lee(tF,u+px*d*k,kF).rgb,1.);}`);
   const pasa = (m, rt) => {
     q.material = m;
     R.setRenderTarget(rt);
@@ -279,6 +309,7 @@ const render = (() => {
       l.push(o);
       pon(o, 'frustumCulled', false);
       if (o.isInstancedMesh && !o.count) pon(o, 'count', 1);
+      if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) pon(o.geometry, 'instanceCount', 1);
       for (let q = o; q; q = q.parent) if (!q.visible) pon(q, 'visible', true);
     });
     const hay = antes.length > 0;
@@ -299,13 +330,34 @@ const render = (() => {
   };
   const hayEfectos = () =>
     FX.lento > 0.01 || FX.fuera > 0.01 || FX.borr > 0.001 || FX.dano > 0.001 || FX.gol.z > 0.01 || FX.onda < 2.5 || FX.velo.k > 0.01;
+  const todas = () => [main, lamina, ...(U._ao || []), ...ds, ...us];
   const libera = () => {
-    [main, lamina, ...(U._ao || []), ...ds, ...us].forEach((r) => {
+    todas().forEach((r) => {
       if (r) {
         r.depthTexture && r.depthTexture.dispose();
         r.dispose();
       }
     });
+  };
+  /** Se dibujará en una esquina de `w` × `h`. `k`: qué parte es, y hasta dónde se puede leer sin coger lo de fuera. */
+  const recorta = (r, w, h) => {
+    r.viewport.set(0, 0, w, h);
+    (r.k ??= new T.Vector4()).set(w / r.width, h / r.height, (w - 0.5) / r.width, (h - 0.5) / r.height);
+  };
+  /** Reparte la escala que toca entre todas las imágenes, sin reservar nada: se puede hacer en cualquier fotograma. */
+  const ajusta = () => {
+    const q = escR / tope,
+      talla = (n) => Math.max(2, Math.min(n, 4 * Math.round((n * q) / 4)));
+    ancho = talla(main.width);
+    alto = talla(main.height);
+    for (const r of todas())
+      recorta(r, Math.max(2, Math.ceil((ancho * r.width) / main.width)), Math.max(2, Math.ceil((alto * r.height) / main.height)));
+    U.re.value.set(ancho, (FX.alto = alto));
+    U.esc.value = trazo = Math.min(alto, ancho * 1.35) / 900;
+    U.kC.value = main.k;
+    U.kA.value = U._ao[0].k;
+    U.kB.value = us[0].k;
+    U.kF.value = lamina.k;
   };
   return {
     get R() {
@@ -323,11 +375,19 @@ const render = (() => {
     },
     W: () => W,
     H: () => Hh,
-    monta(c, esc = 1, ligera = false) {
+    /** `max`: hasta qué escala se podrá subir. Por encima de 1 se dibuja más grande que la pantalla y se encoge. `ahorro`: la gráfica que gaste menos. */
+    monta(c, esc = 1, ligera = false, max = 1, ahorro = false) {
       lien = c;
       lig = ligera;
-      escR = esc;
-      R = new T.WebGLRenderer({ canvas: lien, antialias: false, powerPreference: 'high-performance', stencil: false });
+      tope = Math.max(1, max);
+      escR = Math.min(esc, tope);
+      R = new T.WebGLRenderer({
+        canvas: lien,
+        antialias: false,
+        powerPreference: ahorro ? 'low-power' : 'high-performance',
+        stencil: false,
+      });
+      crono = cronometro(R.getContext());
       R.shadowMap.enabled = true;
       R.shadowMap.type = T.BasicShadowMap;
       R.toneMapping = T.NoToneMapping;
@@ -342,22 +402,43 @@ const render = (() => {
       R.debug.checkShaderErrors = !!import.meta.env?.DEV;
       this.mide();
     },
-    /** Cambia la calidad. Solo se rehace la imagen si cambia la resolución. */
+    /** Cambia la calidad. Hasta `tope` no se reserva nada, y por eso no da tirón. */
     escalaA(v, ligera = false) {
       lig = ligera;
       if (v === escR) return;
       escR = v;
-      this.mide();
+      if (!R) return;
+      if (v > tope) {
+        tope = v;
+        this.mide();
+      } else ajusta();
+    },
+    /** Hace `f` midiendo lo que tarda la gráfica. Lo medido llega unos fotogramas después, en `gpu`. */
+    mideGPU(f) {
+      if (crono) crono.mide(f);
+      else f();
+    },
+    /** Milisegundos de gráfica del último fotograma medido, o 0 si el navegador no lo dice. */
+    get gpu() {
+      return crono?.ms || 0;
+    },
+    /** Nombre de la gráfica, tal como lo cuenta el navegador. */
+    get nombre() {
+      const gl = R?.getContext(),
+        e = gl?.getExtension('WEBGL_debug_renderer_info');
+      return (gl && (gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '')) || '';
     },
     mide() {
       if (!R) return;
       W = innerWidth;
       Hh = innerHeight;
-      const d = Math.min(devicePixelRatio || 1, 1.5) * escR;
-      ancho = Math.max(2, Math.round(W * d));
-      alto = Math.max(2, Math.round(Hh * d));
+      const d = Math.min(devicePixelRatio || 1, 1.5),
+        pw = Math.max(2, Math.round(W * d)),
+        ph = Math.max(2, Math.round(Hh * d));
+      ancho = Math.max(2, Math.round(pw * tope));
+      alto = Math.max(2, Math.round(ph * tope));
       R.setPixelRatio(1);
-      R.setSize(ancho, alto, false);
+      R.setSize(pw, ph, false);
       libera();
       const dt = new T.DepthTexture(ancho, alto, T.UnsignedIntType);
       main = new T.WebGLRenderTarget(ancho, alto, {
@@ -388,8 +469,7 @@ const render = (() => {
         ds.push(new T.WebGLRenderTarget(x, y, o));
         us.push(new T.WebGLRenderTarget(x, y, o));
       }
-      U.re.value.set(ancho, alto);
-      U.esc.value = trazo = Math.min(alto, ancho * 1.35) / 900;
+      ajusta();
       cam.aspect = W / Hh;
       cam.updateProjectionMatrix();
     },
@@ -464,32 +544,35 @@ const render = (() => {
       else {
         U.tA.value = null;
         pasa(mA, a);
+        U.kP.value = a.k;
         U.tP.value = a.texture;
-        mAb.uniforms.dir.value.set(1 / a.width, 0);
+        mAb.uniforms.dir.value.set(1 / a.viewport.z, 0);
         pasa(mAb, b);
         U.tP.value = b.texture;
-        mAb.uniforms.dir.value.set(0, 1 / a.height);
+        mAb.uniforms.dir.value.set(0, 1 / a.viewport.w);
         pasa(mAb, a);
         U.tA.value = a.texture;
       }
-      let s = main.textures[0];
+      let s = main;
       U.tB.value = null;
       for (let i = 0; i < 5; i++) {
-        U.tP.value = s;
-        mB.uniforms.px.value.set(0.5 / ds[i].width, 0.5 / ds[i].height);
+        U.tP.value = s.texture;
+        U.kP.value = s.k;
+        s = ds[i];
+        mB.uniforms.px.value.set(0.5 / s.viewport.z, 0.5 / s.viewport.w);
         mB.uniforms.k.value = i ? 0 : 1;
-        pasa(mB, ds[i]);
-        s = ds[i].texture;
+        pasa(mB, s);
       }
-      let t = ds[4].texture;
       for (let i = 3; i >= 0; i--) {
         U.tP.value = ds[i].texture;
-        mU.uniforms.tQ.value = t;
-        mU.uniforms.px.value.set(1 / ds[i + 1].width, 1 / ds[i + 1].height);
-        pasa(mU, us[i]);
-        t = us[i].texture;
+        U.kP.value = ds[i].k;
+        mU.uniforms.tQ.value = s.texture;
+        U.kQ.value = s.k;
+        mU.uniforms.px.value.set(1 / s.viewport.z, 1 / s.viewport.w);
+        s = us[i];
+        pasa(mU, s);
       }
-      U.tB.value = t;
+      U.tB.value = s.texture;
       U.tP.value = null;
       U.tF.value = null;
       pasa(hayEfectos() ? finalE : final, lamina);

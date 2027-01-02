@@ -1,7 +1,8 @@
 /** Menú, pausa, resultados y mejoras. Solo pinta HTML; las decisiones las toma main.js. */
 import { CREDITOS } from '../juego/guion.js';
 import { $, G, OP, mem, reloj } from '../nucleo/util.js';
-import { asigna, clic, conTeclas, guardaTeclas, mano, tecla } from '../nucleo/entrada.js';
+import { pasos as pasosGPU } from '../nucleo/grafica.js';
+import { E, asigna, clic, conTeclas, guardaTeclas, mano, tecla } from '../nucleo/entrada.js';
 import { MUS, S, volumen } from '../nucleo/audio.js';
 import { MEJORAS, completa } from '../juego/mejoras.js';
 import { DESPENSA, despensa, toca } from '../juego/despensa.js';
@@ -213,7 +214,44 @@ function pausa(on, rie) {
   };
 }
 /** Ajustes. `sale` vuelve a donde se abrieron: la pausa o el título. El golpe de más no vale en Riesgo. `cal`: avisa de que cambia la calidad. */
-function pintaAjustes(sale, rie, cal) {
+/** Qué gráfica se pide, cuál ha tocado y, si no es la buena, cómo cambiarla. En un móvil solo hay una. */
+const GRAFICA = (g, recarga) => {
+  if (E.tac || !g?.n) return '';
+  const b = (k, n, d) =>
+      `<button class="op" data-a="gpu" data-k="${k}" aria-pressed="${OP.gpu === k}"><b>${n}</b><span>${d}</span></button>`,
+    t =
+      g.clase === 'ninguna'
+        ? 'El navegador está dibujando sin tarjeta gráfica, y así irá a trompicones.'
+        : g.clase === 'integrada' && OP.gpu === 'potente'
+          ? 'Es la integrada. Si tu equipo tiene otra dedicada, con ella irá mucho más fluido.'
+          : '',
+    otra = OP.gpu !== (GRAFICA.ini ??= OP.gpu);
+  return `<p class="sub">Tarjeta gráfica</p><div class="ops dos ma">${b('potente', 'Potente', 'La dedicada, si la hay')}${b('ahorro', 'Ahorro', 'Gasta menos batería')}</div><p class="gpu"><span>En uso: <b>${g.n}</b>${t ? `<br>${t}` : ''}${otra ? '<br>El cambio se aplica al volver a abrir el juego.' : ''}</span>${otra && recarga ? '<button class="bo s" data-a="recarga">Aplicar ahora</button>' : t ? '<button class="bo s" data-a="activa">Cómo activarla</button>' : ''}</p>`;
+};
+/** Una página no puede elegir la gráfica en Windows: se cuenta cómo hacerlo. */
+function pintaGrafica(sale, g, ya) {
+  const ua = navigator.userAgent,
+    f = /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : '',
+    dir = `${f}://flags/#force-high-performance-gpu`,
+    sin = g.clase === 'ninguna';
+  acciones(
+    capa(
+      hoja(
+        sin ? 'Activa la tarjeta gráfica' : 'Usa la gráfica dedicada',
+        `<p class="de">${sin ? 'El navegador tiene apagada la aceleración por hardware.' : 'Tu sistema decide qué gráfica usa cada programa, y el navegador suele llevarse la que menos gasta. Se cambia una vez y vale para siempre.'}</p><ol class="pasos">${(sin ? ['Abre los ajustes del navegador y busca «aceleración».', 'Activa «Usar aceleración por hardware cuando esté disponible».', 'Reinicia el navegador y vuelve a abrir el juego.'] : pasosGPU(ua)).map((p) => `<li>${p}</li>`).join('')}</ol>${f && !sin ? `<p class="gpu"><span>Otra forma: pega esta dirección en el navegador, elige «Enabled» y reinícialo.<br><b>${dir}</b></span><button class="bo s" data-a="copia">${ya ? 'Copiada' : 'Copiar'}</button></p>` : ''}`,
+        '<button class="bo" data-esc data-a="sale">Volver</button>',
+      ),
+    ),
+    {
+      sale,
+      copia() {
+        navigator.clipboard?.writeText(dir).catch(() => {});
+        pintaGrafica(sale, g, true);
+      },
+    },
+  );
+}
+function pintaAjustes(sale, rie, cal, g, recarga) {
   const mano1 = (z, n, d) =>
       `<button class="op" data-a="mano" data-z="${z}" aria-pressed="${!!OP.zurdo === !!z}"><b>${n}</b><span>${d}</span></button>`,
     cal1 = (k, n, d) =>
@@ -221,12 +259,12 @@ function pintaAjustes(sale, rie, cal) {
     c = capa(
       hoja(
         'Ajustes',
-        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><p class="sub">Calidad de la imagen</p><div class="ops tres ma">${cal1('auto', 'Automática', 'Baja sola si va lento')}${cal1('alta', 'Máxima', 'Siempre entera')}${cal1('baja', 'Ligera', 'Móviles y equipos flojos')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${casilla('oP', 'Skup se acerca a la cámara en algún salto', OP.pirueta)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
+        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><p class="sub">Calidad de la imagen</p><div class="ops tres ma">${cal1('auto', 'Automática', 'Se ajusta para ir fluida')}${cal1('alta', 'Máxima', 'Nítida, aunque vaya justa')}${cal1('baja', 'Ligera', 'Móviles y equipos flojos')}</div>${GRAFICA(g, recarga)}<div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${casilla('oP', 'Skup se acerca a la cámara en algún salto', OP.pirueta)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
         '<button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button>',
       ),
     );
   c.oninput = apunta;
-  const otra = () => pintaAjustes(sale, rie, cal);
+  const otra = () => pintaAjustes(sale, rie, cal, g, recarga);
   acciones(c, {
     sale() {
       c.oninput = null;
@@ -241,11 +279,22 @@ function pintaAjustes(sale, rie, cal) {
       mem.set('op2', OP);
       repinta(otra, `[data-z='${b.dataset.z}']`);
     },
+    gpu(b) {
+      GRAFICA.ini ??= OP.gpu;
+      OP.gpu = b.dataset.k;
+      mem.set('op2', OP);
+      repinta(otra, `[data-a=gpu][data-k='${b.dataset.k}']`);
+    },
+    recarga,
+    activa() {
+      c.oninput = null;
+      pintaGrafica(otra, g);
+    },
     cal(b) {
       OP.cal = b.dataset.k;
       mem.set('op2', OP);
       cal?.();
-      repinta(otra, `[data-k='${b.dataset.k}']`);
+      repinta(otra, `[data-a=cal][data-k='${b.dataset.k}']`);
     },
   });
 }

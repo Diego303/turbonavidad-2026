@@ -220,21 +220,18 @@ test('a través de las paredes solo se marca a los que siguen en pie', () => {
   t.t && t.dibuja(j.malos[0].c);
   t.dibuja(j.malos[1].c);
   t.corta();
-  const n = t.silu.map((q) => q[3]);
-  t.dibuja(j.malos[2].c);
+  const l = Object.values(t.piel.b).filter((b) => b.s),
+    suma = (f) => l.reduce((s, b) => s + f(b), 0),
+    n = suma((b) => b.n);
+  assert.ok(n > 0);
+  for (const m of j.malos.slice(2)) t.dibuja(m.c);
   t.f();
-  assert.ok(
-    n.some((x) => x > 0),
-    'los dos primeros sí',
+  assert.equal(
+    suma((b) => b.s.geometry.instanceCount),
+    n,
+    'los primeros sí',
   );
-  t.silu.forEach(([s, o], i) => {
-    assert.equal(s.count, n[i]);
-    assert.ok(o.count >= s.count);
-  });
-  assert.ok(
-    t.silu.some(([s, o]) => o.count > s.count),
-    'el tercero se dibuja, pero sin silueta',
-  );
+  assert.ok(suma((b) => b.m.geometry.instanceCount) > n, 'los demás se dibujan, pero sin silueta');
 });
 
 test('El Tren: una patada le da una vez, los vagones no se atraviesan y a ellos no les hace nada', () => {

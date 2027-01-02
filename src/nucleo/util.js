@@ -68,6 +68,7 @@ const OP = Object.assign(
     vol: 0.8,
     mus: 0.7,
     cal: 'auto', // calidad: auto, alta o baja (`CALIDAD`, en ritmo.js)
+    gpu: 'potente', // qué gráfica se pide: potente o ahorro (`grafica.js`)
     tiembla: !calmo,
     ayuda: 1,
     trama: false,

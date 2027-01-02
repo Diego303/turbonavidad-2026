@@ -19,7 +19,7 @@ for (const [k, H] of Object.entries({ skup: SKUP, chupon: CHUPON, tragaperras: T
   JUEGOS[k] = H.juego;
   TORSOS[k] = H.torso;
   CABEZAS[k] = H.cabeza;
-  FORMAS[k] = { ...forma(H.forma), posa: H.posa };
+  FORMAS[k] = { ...forma(H.forma), posa: H.posa, medio: H.medio, patas: H.patas };
   EXTRA[k] = H.extra;
 }
 

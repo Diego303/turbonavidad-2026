@@ -7,7 +7,6 @@ import { MAT, brilla } from '../mundo/materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { Tanda, _m, _q, _x, pinta } from './rig.js';
 import { TURNOS, Turnos, sube } from './turnos.js';
-import { CAJA } from '../mundo/geo.js';
 import { TAU, clamp, hyp, rnd, v3 } from '../nucleo/util.js';
 
 const _mi = v3(),
@@ -32,7 +31,8 @@ class Motas {
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: luz ? T.AdditiveBlending : T.NormalBlending,
+      /* ni las chispas se suman: sobre la nieve se quemaban en blanco. Van encima, de un color plano */
+      blending: T.NormalBlending,
       uniforms: this.u,
       vertexShader:
         'attribute vec4 co;attribute float s;uniform float px;varying vec4 k;varying float g;void main(){vec4 e=modelViewMatrix*vec4(position,1.);g=gl_PointSize=min(px*s/max(-e.z,.15),260.);k=co;gl_Position=projectionMatrix*e;}',
@@ -45,8 +45,10 @@ class Motas {
           `varying vec4 k;varying float g;uniform float esc;
 void main(){vec2 q=(gl_PointCoord-.5)*2.;float s=floor(k.a),d=length(q),an=atan(q.y,q.x)+s*.9,b=.72+.26*abs(sin(an*(2.+mod(s,2.)*.5)+s));
 if(d>b)discard;
-vec3 c=pow(clamp(k.rgb,0.,1.)*.84+vec3(.13,.115,.16),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s);
-c=l<-.12?c*vec3(.66,.72,.88):l>.46?min(c*1.14+.05,vec3(1.)):c;
+vec3 c=pow(clamp(k.rgb,0.,1.)*.84+vec3(.13,.115,.16),vec3(.62));float l=dot(q,vec2(-.5,-.86))+.16*sin(an*3.+s),fu=smoothstep(.25,.45,c.r-c.b);
+/* la sombra del humo es azul; la del fuego, naranja: en azul salía caqui. Y por dentro, un rizo de tinta que no llega a cerrarse */
+vec3 c0=c;c=l<-.12?c*mix(vec3(.66,.72,.88),vec3(1.,.56,.34),fu):l>.46?min(c*1.14+vec3(.05,.05+.1*fu,.05+.14*fu),vec3(1.)):c;
+if(g>34.*esc&&abs(l+.12)<2.2*esc/g&&sin(an*2.+s*1.7)>.1)c=c0*mix(vec3(.45,.47,.62),vec3(.78,.28,.16),fu);
 bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5,0.,en?1.:0.);}`,
     });
     this.o = new T.Points(l[0].g, m);
@@ -133,14 +135,35 @@ bool en=g>9.*esc;gl_FragColor=vec4(en?pow(c,vec3(1.25))*2.38:c,1.);gN=vec4(.5,.5
   }
 }
 
-/** Astillas y tablones: cajas pequeñas que saltan, giran y rebotan. */
+/** Una esquirla de un metro: cinco esquinas desiguales y la cara de arriba más pequeña. Con cajas, todo lo que se rompía era el mismo ladrillito. */
+const ESQUIRLA = () => {
+  const B = [
+      [-0.5, -0.3],
+      [0.08, -0.5],
+      [0.5, 0.02],
+      [0.16, 0.5],
+      [-0.42, 0.24],
+    ],
+    p = [],
+    n = B.length,
+    a = (i, y) => [B[i % n][0] * (y > 0 ? 0.82 : 1), y, B[i % n][1] * (y > 0 ? 0.82 : 1)];
+  for (let i = 0; i < n; i++) {
+    p.push(...a(i, -0.5), ...a(i, 0.5), ...a(i + 1, 0.5), ...a(i, -0.5), ...a(i + 1, 0.5), ...a(i + 1, -0.5));
+    if (i > 0 && i < n - 1) p.push(...a(0, 0.5), ...a(i + 1, 0.5), ...a(i, 0.5), ...a(0, -0.5), ...a(i, -0.5), ...a(i + 1, -0.5));
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.computeVertexNormals();
+  return g;
+};
+/** Astillas y tablones: trozos pequeños que saltan, giran y rebotan. */
 class Trozos {
   constructor(w, n = 150) {
     this.d = Array.from({ length: n }, () => ({ l: 0 }));
     this.i = 0;
     this.t = new Tanda(
       w,
-      pinta(CAJA(1, 1, 1, 0.04), () => '#fff'),
+      pinta(ESQUIRLA(), () => '#fff'),
       MAT.liso,
       n,
     );
@@ -188,8 +211,8 @@ class Trozos {
   }
 }
 
-/** Capas planas una sobre otra: [radio exterior, radio interior o 0, color]. `pu`: puntas de estrella; sin él, un aro. */
-const pegatina = (capas, pu) => {
+/** Capas planas una sobre otra: [radio exterior, radio interior o 0, color]. `pu`: puntas de estrella; sin él, un aro. `va`: hasta dónde entran los valles. */
+const pegatina = (capas, pu, va = 0.46) => {
   const p = [],
     c = [];
   capas.forEach(([a, b, k], i) => {
@@ -197,7 +220,7 @@ const pegatina = (capas, pu) => {
       z = i * 0.03,
       en = (r, j) => {
         const g = ((j % n) / n) * TAU,
-          q = pu && j % 2 ? 0.46 : pu ? [1, 0.78, 0.92][((j % n) / 2) % 3] : 1;
+          q = pu && j % 2 ? va : pu ? [1, 0.78, 0.92][((j % n) / 2) % 3] : 1;
         return [Math.sin(g) * r * q, Math.cos(g) * r * q, z];
       };
     for (let j = 0; j < n; j++) {
@@ -220,12 +243,55 @@ const pegatina = (capas, pu) => {
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   return g;
 };
-const Z = v3(0, 0, 1);
-/** Donde choca algo: una estrella de tinta que mira a la cámara y un aro pegado a la superficie. Dura 0,2 s y no pasa de `n` a la vez. */
+const Z = v3(0, 0, 1),
+  BLANCO = new T.Color('#fff'),
+  AMBAR = new T.Color(1, 0.74, 0.1),
+  BRASA = new T.Color(1, 0.32, 0.05);
+/** Cuña de tinta con el corazón claro, de un metro y con la punta hacia fuera: lo que sale disparado de un golpe. */
+const cuna = (tinta, clara) => {
+  const p = [],
+    c = [];
+  for (const [a, b0, b1, z, k] of [
+    [0.085, 0, 1, 0, tinta],
+    [0.045, 0.14, 0.82, 0.02, clara],
+  ])
+    for (const v of [
+      [-a, b0 + 0.28, z],
+      [0, b0, z],
+      [a, b0 + 0.28, z],
+      [-a, b0 + 0.28, z],
+      [a, b0 + 0.28, z],
+      [0, b1, z],
+    ]) {
+      p.push(...v);
+      c.push(...k);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute(
+    'normal',
+    new T.Float32BufferAttribute(
+      p.map((_, i) => (i % 3 === 2 ? 1 : 0)),
+      3,
+    ),
+  );
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  return g;
+};
+/** Cuántas cuñas salen de un golpe y cuántos estallidos caben a la vez. */
+const CUNAS = 7,
+  BUMS = 6,
+  PICOS = 11;
+/**
+ * Donde choca algo: una estrella de tinta que mira a la cámara, un aro pegado a la superficie y cuñas que salen hacia fuera. Dura 0,2 s y no
+ * pasa de `n` a la vez. Un estallido (`bum`) es lo mismo en grande: se llena, se rompe en picos sueltos y se va. El humo llega después.
+ */
 class Golpes {
   constructor(w, n = 24) {
     const tinta = [0.02, 0.015, 0.05],
-      crema = [2.6, 2.45, 2];
+      crema = [2.6, 2.45, 2],
+      ambar = [2.5, 1.75, 0.2],
+      brasa = [2.3, 0.72, 0.1];
     this.d = Array.from({ length: n }, () => ({ l: 0, p: v3(), n: v3(), q: new T.Quaternion(), c: new T.Color() }));
     this.i = 0;
     this.e = new Tanda(
@@ -233,7 +299,7 @@ class Golpes {
       pegatina(
         [
           [1, 0, tinta],
-          [0.8, 0, [2.5, 1.75, 0.2]],
+          [0.8, 0, ambar],
           [0.42, 0, crema],
         ],
         9,
@@ -252,10 +318,37 @@ class Golpes {
       n,
       false,
     );
-    this.e.m.userData.comun = this.a.m.userData.comun = false;
+    this.l = new Tanda(w, cuna(tinta, crema), this.e.m.material, n * CUNAS + BUMS * PICOS, false);
+    this.b = new Tanda(
+      w,
+      pegatina(
+        [
+          [1, 0, tinta],
+          [0.94, 0, brasa],
+          [0.76, 0, ambar],
+          [0.5, 0, crema],
+        ],
+        13,
+        0.64,
+      ),
+      this.e.m.material,
+      BUMS,
+      false,
+    );
+    this.bu = Array.from({ length: BUMS }, () => ({ l: 0, p: v3() }));
+    this.ib = 0;
+    for (const t of [this.e, this.a, this.l, this.b]) t.m.userData.comun = false;
   }
-  /** `p`: dónde; `n`: hacia dónde mira lo golpeado; `s`: radio de la estrella; `c`: tinte. */
-  pon(p, n, s, c = '#fff') {
+  /** Estallido de radio `s`. */
+  bum(p, s) {
+    const q = this.bu[(this.ib = (this.ib + 1) % BUMS)];
+    q.p.copy(p);
+    q.s = s;
+    q.r = rnd(TAU);
+    q.l = 1;
+  }
+  /** `p`: dónde; `n`: hacia dónde mira lo golpeado; `s`: radio de la estrella; `c`: tinte; `lin`: si salen cuñas. */
+  pon(p, n, s, c = '#fff', lin = false) {
     const q = this.d[(this.i = (this.i + 1) % this.d.length)];
     q.p.copy(p);
     q.n.copy(n).normalize();
@@ -263,11 +356,11 @@ class Golpes {
     q.c.set(c);
     q.s = s;
     q.r = rnd(TAU);
+    q.lin = lin;
     q.l = 1;
   }
   act(dt) {
-    this.e.z();
-    this.a.z();
+    for (const t of [this.e, this.a, this.l, this.b]) t.z();
     for (const q of this.d) {
       if (q.l <= 0) continue;
       const t = 1 - q.l,
@@ -276,12 +369,43 @@ class Golpes {
       _x.copy(cam.position).sub(q.p).normalize().multiplyScalar(0.35).add(q.p).addScaledVector(q.n, 0.12);
       _m.compose(_x, _q.setFromAxisAngle(Z, q.r).premultiply(cam.quaternion), _v.set(k, k, k));
       this.e.put(_m, q.c);
-      const a = q.s * (0.5 + 1.5 * Math.sqrt(t));
+      const a = q.s * (0.5 + (q.lin ? 1.1 : 1.5) * Math.sqrt(t));
       if (t < 0.8) this.a.put(_m.compose(_x.copy(q.p).addScaledVector(q.n, 0.05), q.q, _v.set(a, a, 1)), q.c);
+      if (q.lin) {
+        /* cada cuña arranca en el borde de la estrella, se estira y se acaba por detrás */
+        _mi.copy(cam.position).sub(q.p).normalize().multiplyScalar(0.3).add(q.p);
+        for (let i = 0; i < CUNAS; i++) {
+          const g = q.r + (i / CUNAS) * TAU + ((i * 37) % 5) * 0.09,
+            d = q.s * (0.75 + 1.5 * Math.sqrt(t)),
+            L = q.s * (i % 2 ? 1.05 : 1.6) * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.8));
+          _q.setFromAxisAngle(Z, g).premultiply(cam.quaternion);
+          _x.set(0, 1, 0).applyQuaternion(_q);
+          this.l.put(_m.compose(_x.multiplyScalar(d).add(_mi), _q, _v.set(q.s * 1.5 * (1 - 0.6 * t), L, 1)), q.c);
+        }
+      }
       q.l -= dt / 0.2;
     }
-    this.e.f();
-    this.a.f();
+    for (const q of this.bu) {
+      if (q.l <= 0) continue;
+      const t = (1 - q.l) * 0.3;
+      _q.setFromAxisAngle(Z, q.r + t * 0.9).premultiply(cam.quaternion);
+      if (t < 0.13) {
+        const k = q.s * (t < 0.04 ? 0.45 + 16 * t : 1.09 - (t - 0.04) * 0.9);
+        this.b.put(_m.compose(q.p, _q, _v.set(k, k, k)), BLANCO);
+      } else {
+        /* se rompe: cada pico sale por su lado y se acaba. Ahuecada, la estrella parecía un relámpago */
+        const u = (t - 0.13) / 0.17;
+        for (let i = 0; i < PICOS; i++) {
+          const d = q.s * (0.72 + 0.75 * Math.sqrt(u)),
+            L = q.s * (i % 2 ? 0.5 : 0.78) * (1 - u * u);
+          _q.setFromAxisAngle(Z, q.r + ((i + ((i * 7) % 5) * 0.1) / PICOS) * TAU).premultiply(cam.quaternion);
+          _x.set(0, 1, 0).applyQuaternion(_q);
+          this.l.put(_m.compose(_x.multiplyScalar(d).add(q.p), _q, _v.set(q.s * 1.5 * (1 - 0.7 * u), L, 1)), i % 3 ? AMBAR : BRASA);
+        }
+      }
+      q.l -= dt / 0.3;
+    }
+    for (const t of [this.e, this.a, this.l, this.b]) t.f();
   }
 }
 

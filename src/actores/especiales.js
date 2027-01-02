@@ -10,8 +10,9 @@ import { Krampus } from './krampus.js';
 import { Falso, Petardero, Tamborilero } from './revoltosos.js';
 import { Malo, huye } from './enemigo.js';
 import { S, ton } from '../nucleo/audio.js';
-import { TAU, amor, ang, hyp, rnd, v3 } from '../nucleo/util.js';
+import { amor, ang, hyp, rnd, v3 } from '../nucleo/util.js';
 import { mueve } from '../mundo/fisica.js';
+import { posaPerro } from './poses.js';
 import { _c } from './rig.js';
 
 /** Golpes que no miran por dónde vienen. */
@@ -119,36 +120,6 @@ class Perro extends Malo {
       }
     }
     super.piensa(dt);
-  }
-}
-/** Cuatro patas con las mismas 15 articulaciones: los brazos son las patas de delante. */
-function posaPerro(c, dt) {
-  const s = c.esc,
-    sy = Math.sin(c.yaw),
-    cy = Math.cos(c.yaw),
-    j = c.j,
-    sp = hyp(c.vel.x, c.vel.z),
-    mv = Math.min(1, sp / 2.5);
-  c.fase += sp * dt * 2.1;
-  const f = c.fase,
-    bote = Math.abs(Math.sin(f)) * 0.12 * mv,
-    muerde = c.golpeA > 0 ? Math.sin(c.golpeA * Math.PI) : 0,
-    L = (x, y, z, o) => o.set(c.p.x + (x * cy + z * sy) * s, c.p.y + y * s, c.p.z + (-x * sy + z * cy) * s);
-  L(0, 0.6 + bote - muerde * 0.1, -0.36, j[0]);
-  L(0, 0.64 + bote * 0.6 + muerde * 0.2, 0.2 + muerde * 0.15, j[1]);
-  L(0, 0.86 + bote * 0.4 + muerde * 0.12, 0.5 + muerde * 0.4, j[2]);
-  for (const [h, r, t, k, z, o] of [
-    [3, 4, 5, -1, 0.2, 0],
-    [6, 7, 8, 1, 0.2, 0.5],
-    [9, 10, 11, -1, -0.36, Math.PI],
-    [12, 13, 14, 1, -0.36, Math.PI + 0.5],
-  ]) {
-    const a = Math.sin(f + o) * 0.36 * mv,
-      le = Math.max(0, Math.cos(f + o)) * 0.2 * mv,
-      del = z > 0 ? muerde : 0;
-    L(k * 0.13, 0.55 + bote * 0.6 + del * 0.15, z, j[h]);
-    L(k * 0.14, 0.07 + le + del * 0.45, z + a + del * 0.35, j[t]);
-    L(k * 0.14, 0.32 + le * 0.5 + bote * 0.4 + del * 0.3, z + a * 0.45 + (z > 0 ? 0.05 : -0.1), j[r]);
   }
 }
 class Afinador extends Malo {

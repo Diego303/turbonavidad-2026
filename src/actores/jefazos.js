@@ -344,6 +344,7 @@ class Befana extends Jefe {
         [-0.13 * s, 0.5 * s, 0.42 * s],
         [0.13 * s, 0.42 * s, 0.36 * s],
       ];
+    c.gente = true; // cuando baja de la escoba anda como todos
     c.posa = (dt, w) => {
       const v = this.vuela && !this.ko;
       c.sentado = v ? monta : null;
