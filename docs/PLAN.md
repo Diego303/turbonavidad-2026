@@ -11,7 +11,7 @@ Qué está hecho, qué falta y en qué orden. El qué y el porqué de cada cosa 
 - [x] 8 tipos de enemigo y 15 misiones
 - [x] Campaña de 15 niveles en 4 actos, con historia y dificultad creciente
 - [x] Aspecto de tebeo
-- [ ] Segunda vuelta del pulido visual, a medias: hechos la fluidez, los cuerpos y la animación; faltan mapas y efectos. Por dónde seguir, en [`PULIDO-VISUAL.md`](PULIDO-VISUAL.md)
+- [x] Segunda vuelta del pulido visual: fluidez, cuerpos, animación, mapas y efectos. Qué queda flojo, en [`PULIDO-VISUAL.md`](PULIDO-VISUAL.md)
 - [x] Teclado y ratón, mando y táctil
 - [x] Pruebas automáticas y despliegue a GitHub Pages
 - [ ] Probado por personas y medido en equipos reales
