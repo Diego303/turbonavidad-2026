@@ -523,6 +523,8 @@ Medido en un portátil con Intel UHD (i7-11800H), Chrome en ventana maximizada, 
 | Plaza del título                                         | 55, al 75 %                                                                         |
 | Al entrar en un nivel                                    | Uno o dos fotogramas sueltos de 80 a 300 ms. Repetir en Riesgo, hasta medio segundo |
 
+Esas cifras son de antes del pulido visual. Después, con la resolución fija al 100 % y sin ventana, la gráfica tarda una cuarta parte menos: de 12 a 15 ms por fotograma en casi todos los mapas y de 17 a 20 en los combates. Escena por escena, en `docs/PULIDO-VISUAL.md`.
+
 Falta medirlo en un móvil, en un sobremesa y en una partida larga de Riesgo. Con `?prueba` en la dirección sale un contador con fotogramas por segundo, peor fotograma, resolución y llamadas de dibujo.
 
 ## 18. Datos guardados
