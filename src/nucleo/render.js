@@ -244,6 +244,59 @@ const render = (() => {
   /* El pase de tebeo, dos veces: con los efectos y sin ellos, que es como va casi siempre */
   let final = null,
     finalE = null;
+  const usados = new WeakMap();
+  /** El tipo de cada dato de sus vértices: con otros, para la gráfica es otro programa. */
+  const firma = (o) => {
+    const g = o.geometry?.attributes || {},
+      t = (k, a) => (a ? k + (a.array || a.data.array).constructor.name + a.itemSize + a.normalized : '');
+    return (
+      Object.keys(g)
+        .sort()
+        .map((k) => t(k, g[k]))
+        .join() + t('tinte', o.instanceColor)
+    );
+  };
+  /**
+   * Compilar no basta: la gráfica acaba cada programa la primera vez que lo dibuja, y ahí se paraba hasta medio segundo (las flechas del
+   * gancho, el primer golpe). Dibuja una vez, a escondidas, una cosa de cada programa y tipo de vértices sin estrenar. Devuelve si había alguno.
+   */
+  const estrena = (escena, mas) => {
+    const l = [],
+      antes = [],
+      pon = (o, k, v) => {
+        antes.push([o, k, o[k]]);
+        o[k] = v;
+      };
+    escena.add(mas);
+    escena.traverse((o) => {
+      const P = o.material && R.properties.get(o.material).currentProgram;
+      if (o.isLight) l.push(o);
+      if (!P || o.userData.otro) return;
+      const u = usados.get(P) || usados.set(P, new Set()).get(P),
+        f = firma(o);
+      if (u.has(f)) return;
+      u.add(f);
+      l.push(o);
+      pon(o, 'frustumCulled', false);
+      if (o.isInstancedMesh && !o.count) pon(o, 'count', 1);
+      for (let q = o; q; q = q.parent) if (!q.visible) pon(q, 'visible', true);
+    });
+    const hay = antes.length > 0;
+    if (hay) {
+      /* en una capa aparte: lo demás de la escena no se dibuja */
+      for (const o of l) o.layers.enable(31);
+      cam.layers.set(31);
+      R.setRenderTarget(main);
+      R.render(escena, cam);
+      cam.layers.set(0);
+      for (const o of l) o.layers.disable(31);
+      for (const [o, k, v] of antes.reverse()) o[k] = v;
+      U.tF.value = null;
+      for (const m of [finalE, final, mF]) pasa(m, lamina);
+    }
+    escena.remove(mas);
+    return hay;
+  };
   const hayEfectos = () =>
     FX.lento > 0.01 || FX.fuera > 0.01 || FX.borr > 0.001 || FX.dano > 0.001 || FX.gol.z > 0.01 || FX.onda < 2.5 || FX.velo.k > 0.01;
   const libera = () => {
@@ -344,7 +397,7 @@ const render = (() => {
      * Compila lo que hay en la escena, se vea o no, y `mas`, lo que saldrá luego: si no, hay un tirón la primera vez de cada cosa.
      * La gráfica compila en segundo plano y avisa con `listo`. Si ya estaba todo, `listo` se llama en el acto: repetir es inmediato.
      */
-    calienta(escena, mas, listo) {
+    calienta(escena, mas, listo, juega) {
       R.setRenderTarget(main);
       R.compile(escena, cam);
       R.compile(mas, cam, escena);
@@ -360,7 +413,19 @@ const render = (() => {
           p.getUniforms();
           p.getAttributes();
         }
-        listo();
+        /* el menú no los necesita y le costaba más de un segundo: se hace al entrar a jugar, con la cartela delante */
+        if (!juega || !estrena(escena, mas)) return listo();
+        /* hasta que la gráfica no acabe, no se empieza */
+        const gl = R.getContext(),
+          f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
+          fin = performance.now() + 4000,
+          ya = () => {
+            if (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < fin) return setTimeout(ya, 12);
+            gl.deleteSync(f);
+            listo();
+          };
+        gl.flush();
+        ya();
       };
       mira();
     },

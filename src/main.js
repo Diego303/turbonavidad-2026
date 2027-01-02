@@ -143,11 +143,16 @@ function arranca(intro) {
     if (j.rie) j.rie.marc = new Marcador(j.rie);
     ponEstilo(j.w, def.mision);
     if (ritmo.sube()) escala();
-    render.calienta(j.w.esc, muestras(), () => {
-      /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
-      cuadro(1e-4);
-      intro ? trasPintar(() => empieza(j)) : empieza(j);
-    });
+    render.calienta(
+      j.w.esc,
+      muestras(),
+      () => {
+        /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
+        cuadro(1e-4);
+        intro ? trasPintar(() => empieza(j)) : empieza(j);
+      },
+      true,
+    );
   };
   const empieza = (j) => {
     quita();

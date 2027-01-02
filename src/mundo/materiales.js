@@ -306,6 +306,8 @@ const muestras = () => {
     i.instanceColor = c;
     _mu.add(i);
   }
+  /* las de sombra y la planta no escriben `gN`: se compilan, pero no se estrenan en la escena */
+  for (const o of _mu.children.slice(2)) o.userData.otro = true;
   return _mu;
 };
 /**

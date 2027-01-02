@@ -80,6 +80,7 @@ class Mundo {
       p.compareFunction = T.LessEqualCompare;
       p.minFilter = p.magFilter = T.LinearFilter;
       s.shadow.map = new T.WebGLRenderTarget(2048, 2048, { format: T.RedFormat, depthTexture: p });
+      UM.somb.value = p; // desde ya: el estreno de los programas lo lee antes del primer fotograma
       k.updateProjectionMatrix();
     }
     this.esc.add(s, s.target);
