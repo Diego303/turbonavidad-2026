@@ -15,6 +15,7 @@ const FX = {
   onda: 9,
   borr: 0, // lo que ha bebido Cardo: la página baila
   fuera: 0, // cúpula abierta y Cardo fuera: la página pierde color y se enrojece por los bordes
+  alto: 1080, // filas que se dibujan de verdad, con la escala puesta
   foco: new T.Vector3(0.5, 0.5, 20),
   gol: new T.Vector3(0.5, 0.5, 0),
   tono: new T.Vector3(1, 1, 1), // tinte de la página: cada ambiente de Riesgo tiene el suyo
@@ -308,6 +309,7 @@ const render = (() => {
       l.push(o);
       pon(o, 'frustumCulled', false);
       if (o.isInstancedMesh && !o.count) pon(o, 'count', 1);
+      if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) pon(o.geometry, 'instanceCount', 1);
       for (let q = o; q; q = q.parent) if (!q.visible) pon(q, 'visible', true);
     });
     const hay = antes.length > 0;
@@ -350,7 +352,7 @@ const render = (() => {
     alto = talla(main.height);
     for (const r of todas())
       recorta(r, Math.max(2, Math.ceil((ancho * r.width) / main.width)), Math.max(2, Math.ceil((alto * r.height) / main.height)));
-    U.re.value.set(ancho, alto);
+    U.re.value.set(ancho, (FX.alto = alto));
     U.esc.value = trazo = Math.min(alto, ancho * 1.35) / 900;
     U.kC.value = main.k;
     U.kA.value = U._ao[0].k;

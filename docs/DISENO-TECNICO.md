@@ -406,7 +406,7 @@ src/
 ├─ musica/        canciones · sinte (instrumentos) · estudio (las graba) · cabina (las mezcla) · musica (cuál toca)
 ├─ mundo/         mundo (terreno, colisionadores, rutas) · fisica · piezas · celdas · generador · planos (mapas a mano) · materiales · geo · acabado (nieve, tejados)
 │                 Riesgo: mapaRiesgo · mapaTienda · piezas-riesgo · senales · cromos · mapas/ (los que no son de nieve)
-├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · modelo · miembros · trajes · particulas
+├─ actores/       jugador · enemigo · cuerpo (animación y caídas) · rig (dibujo) · piel (una malla por personaje) · modelo · miembros · trajes · particulas
 │                 Riesgo: jefes · jefazos · bultos · revoltosos · aliados · trajes-riesgo · trajes-jefes
 │                 personajes: trajes-heroes · skup · chupon · tragaperras · ocas · gestos
 ├─ juego/         partida (reglas) · misiones · gancho · objetos · niveles · mejoras · cine · guion
@@ -493,7 +493,11 @@ La escena se dibuja una vez en tres imágenes: color, orientación de la superfi
 3. **Tebeo:** un pase propio. Añade trama y sombra de contacto, busca contornos con profundidad, orientación e identidad, y encima dibuja líneas de impacto y de velocidad.
 4. **Suavizado:** quita los dientes de la tinta. Donde no hay tinta, copia.
 
-Los modelos, texturas y pinos se generan por código al cargar. Los personajes son piezas instanciadas: cientos de miembros en unas pocas llamadas de dibujo. A quien queda fuera de la vista, contando su sombra, no se le dibuja. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
+Los modelos, texturas y pinos se generan por código al cargar. Al abrir solo se moldea a quien sale; los demás, en ratos libres (`adelanta` en `rig.js`).
+
+**Cada personaje es una sola malla que se dobla sobre sus huesos** (`piel.js`). Sus piezas se modelan sueltas y se cosen una vez, de pie y con los brazos colgando: cada vértice dice a qué huesos sigue y cuánto, hasta cuatro. El codo va a medias entre brazo y antebrazo; los faldones llevan cuatro huesos propios que la pierna empuja y que vuelven con un muelle. Los huesos de todos viajan en una textura, una fila por cuerpo, y todos los de un tipo son **una** llamada de dibujo, más la de su sombra y la de su silueta tras las paredes. Antes eran ocho. La misma malla lleva otras dos más sencillas: la de jugar cuando la imagen va reducida y una basta para la sombra y la silueta (`DETALLE`). Quedan por piezas Lord Chupón, el Tragaperras y el de las ocas, que no tienen forma de persona.
+
+A quien queda fuera de la vista, contando su sombra, no se le dibuja.
 
 ## 17. Rendimiento
 

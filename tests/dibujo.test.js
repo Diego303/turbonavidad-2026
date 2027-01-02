@@ -20,8 +20,8 @@ const mira = (x, y, z, d = 26) => {
   cam.updateMatrixWorld();
 };
 
-test('todos los materiales salen de tres programas: compilar es lo que hacía esperar medio minuto', () => {
-  assert.equal(new Set(Object.values(MAT).map((m) => m.vertexShader + m.fragmentShader + JSON.stringify(m.defines ?? 0))).size, 3);
+test('todos los materiales salen de cuatro programas: compilar es lo que hacía esperar medio minuto', () => {
+  assert.equal(new Set(Object.values(MAT).map((m) => m.vertexShader + m.fragmentShader + JSON.stringify(m.defines ?? 0))).size, 4);
   const w = monta(1).w;
   w.esc.traverse((o) => assert.ok(!o.isPointLight, 'las luces puntuales van en la tabla: una de Three obliga a compilar todo otra vez'));
 });

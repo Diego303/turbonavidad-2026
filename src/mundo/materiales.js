@@ -116,9 +116,22 @@ const LISO = -1,
   VETA = 0,
   SILLAR = 1,
   CHAPA = 2;
+/** Los huesos de los cuerpos que se dibujan en este fotograma (`piel.js`). */
+const HUESOS_T = { value: null };
+/** Lleva un vértice de la postura de reposo a donde está el cuerpo: media de los huesos a los que sigue. Deja en `hA`, `hB` y `hC` las filas de la matriz. */
+const GLSL_PIEL = `
+uniform highp sampler2D huT;attribute vec4 hue,pes,ext;attribute float fil;vec4 hA,hB,hC;
+void unHueso(float h,float w,int f){if(w<.002)return;int x=int(h+.5)*4;hA+=w*texelFetch(huT,ivec2(x,f),0);hB+=w*texelFetch(huT,ivec2(x+1,f),0);hC+=w*texelFetch(huT,ivec2(x+2,f),0);}
+vec3 enPiel(){int f=int(fil+.5);hA=hB=hC=vec4(0.);unHueso(hue.x,pes.x,f);unHueso(hue.y,pes.y,f);unHueso(hue.z,pes.z,f);unHueso(hue.w,pes.w,f);
+vec4 q=vec4(position,1.);vec3 p=vec3(dot(hA,q),dot(hB,q),dot(hC,q));
+if(ext.x>0.)p+=vec3(texelFetch(huT,ivec2(3,f),0).a,texelFetch(huT,ivec2(7,f),0).a,texelFetch(huT,ivec2(11,f),0).a)*ext.x*.0047;return p;}
+`;
 const VS_COSA = `
 uniform vec4 pa;uniform float ti,alb,satu,viento;varying vec3 vW,vN,vC;varying vec2 vT;
 ${GLSL_TELA}
+#ifdef PIEL
+${GLSL_PIEL}
+#endif
 void main(){vec3 l=vec3(0.),q=position,a=abs(normal),c=vec3(1.);
 vT=(a.y>.6?q.xz:a.x>a.z?q.zy:q.xy)*pa.x;
 #ifdef USE_COLOR
@@ -127,14 +140,22 @@ c*=color;
 #ifdef USE_INSTANCING_COLOR
 c*=instanceColor;
 #endif
+#ifdef PIEL
+{int f=int(fil+.5);c=mix(c,vec3(1.),texelFetch(huT,ivec2(15,f),0).a)*texelFetch(huT,ivec2(int(ext.y+.5)*4+3,f),0).rgb;}
+#endif
 /* el color pasa aquí, y no en cada píxel, a como se ve en pantalla */
 c=sqrt(max(c,vec3(0.)));c=(c*.85+sqrt(c)*.15)*alb;c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,satu);vC=clamp(c*(1.3-.3*c),vec3(0.),vec3(1.));
+#ifdef PIEL
+vW=enPiel();vN=vec3(dot(hA.xyz,normal),dot(hB.xyz,normal),dot(hC.xyz,normal));gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
+#else
 mat4 m=modelMatrix;
 #ifdef USE_INSTANCING
 m=m*suya(q,l);
 #endif
 if(viento>.5){float k=max(0.,q.y-1.)*.012;q.x+=sin(ti*1.3+m[3].x*.35+q.y*.4)*k;q.z+=cos(ti*1.1+m[3].z*.31+q.y*.5)*k*.7;}
-vec4 w=m*vec4(q,1.)+vec4(l,0.);vW=w.xyz;vN=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+vec4 w=m*vec4(q,1.)+vec4(l,0.);vW=w.xyz;vN=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;
+#endif
+}`;
 /**
  * La luz de tebeo: cada color tiene su sombra (azulada), su tono y su luz, con corte limpio. `d` es el color tal como se ve en pantalla.
  * Las figuras llevan además un filo de luz que las despega del fondo. `trama`: cuántos puntos de imprenta pondrá el pase.
@@ -206,7 +227,7 @@ gN.a-=.08+.08*q; /* la misma identidad que el suelo del que está hecho: entre m
 function matG(o = {}) {
   return new T.ShaderMaterial({
     vertexColors: true,
-    defines: { [o.me < 0 ? 'MANTO' : o.corta === false ? 'FIGURA' : 'OBRA']: 1 },
+    defines: { [o.me < 0 ? 'MANTO' : o.corta === false ? 'FIGURA' : 'OBRA']: 1, ...(o.piel ? { PIEL: 1 } : {}) },
     side: o.dos ? T.DoubleSide : T.FrontSide,
     uniforms: {
       ...UM,
@@ -218,6 +239,7 @@ function matG(o = {}) {
       viento: { value: o.viento || 0 },
       pa: { value: new T.Vector4(1 / (o.m || 4), o.tz ?? LISO, o.k ?? 1, o.nieve || 0) },
       me: { value: (o.me || 0) * 2 },
+      ...(o.piel ? { huT: HUESOS_T } : {}),
     },
     vertexShader: VS_COSA,
     fragmentShader: FS_COSA,
@@ -244,6 +266,9 @@ const MAT = {
   maloL: matG({ id: ID.malo, corta: false }),
   jug: matG({ id: ID.jugador, corta: false }),
   jugL: matG({ id: ID.jugador, corta: false }),
+  /* los cuerpos de una sola malla: los suyos y el de quien se juega */
+  piel: matG({ id: ID.malo, corta: false, piel: true }),
+  pielJ: matG({ id: ID.jugador, corta: false, piel: true }),
 };
 /** Material de los lotes de luz: brilla y también se recorta delante del jugador, menos la de las farolas (`farol`). */
 const deLuz = (rayo) => {
@@ -277,6 +302,23 @@ const siluM = new T.ShaderMaterial({
   fragmentShader:
     SIN_N +
     'uniform vec3 c;uniform float k;void main(){vec2 p=gl_FragCoord.xy;vec3 t=mix(vec3(.3,.07,.15),c*.8,step(.52,fract((p.x+p.y)/9.)));gl_FragColor=vec4(pow(t,vec3(1.25))*2.38,1.);gN=vec4(.5,.5,0.,1.);}',
+});
+/** Lo mismo para los cuerpos de una sola malla, y con qué se dibuja su sombra. */
+const siluPiel = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  depthFunc: T.GreaterDepth,
+  uniforms: { ...siluM.uniforms, huT: HUESOS_T },
+  fragmentShader: siluM.fragmentShader,
+  vertexShader:
+    GLSL_PIEL +
+    'void main(){vec4 v=viewMatrix*vec4(enPiel(),1.);gl_Position=projectionMatrix*v;v.z+=max(2.,5.*length(vec3(hA.x,hB.x,hC.x))-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
+});
+const SOMBRA_PIEL = new T.ShaderMaterial({
+  colorWrite: false,
+  uniforms: { huT: HUESOS_T },
+  vertexShader: GLSL_PIEL + 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(enPiel(),1.);}',
+  fragmentShader: 'void main(){}',
 });
 /** Material básico que brilla (ojos, brasas, bombillas). */
 const brilla = (c, e = {}) => conId(new T.MeshBasicMaterial({ color: c, toneMapped: false, ...e }), ID.luz);
@@ -494,4 +536,22 @@ const HALO = () => {
   return _h;
 };
 
-export { HALO, LUCES, MAT, Rastro, UM, brilla, farolM, lucM, matDibujo, matNieve, muestras, planta, reparte, siluM };
+export {
+  HALO,
+  HUESOS_T,
+  LUCES,
+  MAT,
+  Rastro,
+  SOMBRA_PIEL,
+  UM,
+  brilla,
+  farolM,
+  lucM,
+  matDibujo,
+  matNieve,
+  muestras,
+  planta,
+  reparte,
+  siluM,
+  siluPiel,
+};

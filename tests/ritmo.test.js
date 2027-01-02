@@ -5,9 +5,9 @@ import { clasifica, pasos } from '../src/nucleo/grafica.js';
 
 /**
  * Juega `s` segundos en un equipo cuya gráfica tarda `fijo + pixel × escala²` y cuyo procesador tarda `cpu`, en una pantalla de `hz`.
- * `ve`: el navegador deja cronometrar la gráfica. Devuelve cuántas veces ha cambiado la escala y cuántos fotogramas han llegado tarde al final.
+ * `ve`: el navegador deja cronometrar la gráfica. `otros`: lo que se lleva de ella el escritorio, que no sale en el cronómetro. Devuelve cuántas veces ha cambiado la escala y cuántos fotogramas han llegado tarde al final.
  */
-const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true } = {}) => {
+const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros = 0 } = {}) => {
   const T = 1000 / hz;
   let cambios = 0,
     tarde = 0,
@@ -18,7 +18,7 @@ const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true } = {}) 
     let ms = 0;
     /* el refresco siguiente a que acabe lo más lento de los dos, y que toque */
     do ms += T;
-    while (ms < Math.max(g, cpu) - 1e-6 || !r.toca(ms));
+    while (ms < Math.max(g + otros, cpu) - 1e-6 || !r.toca(ms));
     t += ms;
     if (t > s * 500) {
       n++;
@@ -36,6 +36,15 @@ test('un equipo justo baja la imagen lo que hace falta y llega siempre a tiempo'
     assert.ok(q.tarde < 0.12, `tarde el ${(q.tarde * 100) | 0} %, a ${r.escala}`);
     assert.ok(r.escala > 0.6 && r.escala < 0.85, `se queda en ${r.escala}`);
   }
+});
+
+test('si el escritorio se lleva parte de la gráfica, aprende a dejarle sitio y no vuelve a tropezar cada rato', () => {
+  const r = new Ritmo(1, 'auto', 1),
+    q = { fijo: 3, pixel: 12, hz: 144, otros: 4.2 };
+  juega(r, 20, q);
+  const fin = juega(r, 120, q);
+  assert.ok(fin.tarde < 0.03, `tarde el ${(fin.tarde * 100).toFixed(1)} %`);
+  assert.ok(r.techo < RITMO.quiere && r.escala > 0.6, `techo ${r.techo}, escala ${r.escala}`);
 });
 
 test('si sobra equipo, la imagen vuelve a estar entera', () => {
@@ -98,7 +107,7 @@ test('cada ajuste de calidad se queda en lo suyo', () => {
   juega(baja, 60, { fijo: 1, pixel: 2 });
   assert.equal(baja.escala, CALIDAD.baja[1], 'la ligera no sube por mucho que sobre');
   assert.ok(baja.limita('alta') && baja.escala === 1);
-  assert.ok(RITMO.sube < RITMO.quiere && RITMO.quiere < RITMO.baja);
+  assert.ok(RITMO.suelo < RITMO.quiere && RITMO.quiere < RITMO.cima);
 });
 
 test('se reconoce la gráfica por lo que dice el navegador', () => {

@@ -34,7 +34,7 @@ Con eso cada prenda conserva su color y además cuesta menos: se quitó el mater
 
 ## Estado
 
-Todo hecho. Lo que queda abierto está en «Propuestas».
+La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo de lo que se puede por código: fluidez, cuerpos, animación, mapas y efectos.
 
 | Bloque                                                                              | Commit                          |
 | ----------------------------------------------------------------------------------- | ------------------------------- |
@@ -47,6 +47,8 @@ Todo hecho. Lo que queda abierto está en «Propuestas».
 | 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                       |
 | 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8` |
 | 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                       |
+| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                       |
+| 11. Cada personaje, una sola malla con huesos                                       | «una sola malla por personaje»       |
 
 ## Cómo se mide
 
@@ -88,6 +90,22 @@ Intel UHD (i7-11800H), Chrome sin ventana a 1920×1080, resolución fija al 100 
 - **La memoria no crece** al pasar de mapa: 378 mallas, 30 texturas, 53 programas y 120 MB en las tres vueltas por cuatro mapas y dos niveles.
 - **Calidad.** En el combate del pueblo, sobre 15 ms: Ligera sin bajar la resolución ahorra 1,2; al 75 %, 6,2, y al 50 %, 9,4.
 - **Se probó y no sirvió:** ordenar los pinos de cerca a lejos.
+
+### La segunda vuelta
+
+En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la calidad automática. Antes es la versión de la que parte la segunda vuelta. Con la Intel, dos tandas de 6 s antes y una de 14 s ahora; con la RTX, una de 4 s de cada.
+
+| Escena                            | Gráfica   | Por segundo   | Percentil 95, ms | Imagen        |
+| --------------------------------- | --------- | ------------- | ---------------- | ------------- |
+| Combate en el pueblo              | Intel UHD | 68,6 → 71,6   | 18,1 → 15,9      | 100 % → 88 %  |
+| Pueblo, 28 vivos y 24 caídos      | Intel UHD | 65,1 → 70,9   | 18,9 → 16,9      | 100 % → 59 %  |
+| Ciudad, 28 vivos y 24 caídos      | Intel UHD | 61,5 → 71,9   | 20,5 → 16,1      | 100 % → 66 %  |
+| Pueblo, 21 a 27 vivos y 24 caídos | RTX 3060  | 133,3 → 137,0 | 10,3 → 9,6       | 100 % → 150 % |
+
+- **En la Intel, en pleno caos, la fluidez se paga con nitidez.** Quien prefiera lo contrario tiene la calidad Alta.
+- **Cuánto puede ocupar la gráfica depende del equipo.** Al 79 % del compás se escapaba uno de cada diez fotogramas y al 65 %, ninguno: el resto se lo lleva el escritorio. Ahora el juego lo aprende solo, sin culpar a la gráfica de lo que es del procesador (`Ritmo.aprende`).
+- **Las llamadas de dibujo bajan de unas 325 a unas 245** y los triángulos, de 1,4 a 1 millón: la sombra y la silueta usan una malla basta.
+- **Quitar triángulos ahorra poco:** 430.000 menos son 0,4 ms. La Intel baja de marcha si va desahogada, así que los tiempos sueltos engañan; hay que mirar los fotogramas que llegan tarde.
 
 ## Lista del encargo
 
@@ -170,23 +188,24 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 
 ### Cuerpos
 
-| Archivo                                                                                                                   | Qué pinta                   | Qué le fallaba                                             | Qué se ha hecho                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `actores/peso.js`                                                                                                         | Lo que se mueve de más      | No existía: todo salía de la velocidad                     | Nuevo. Respirar, cargar el peso, encajar golpes y patada de cuerpo entero            |
-| `actores/rig.js`                                                                                                          | Junta las piezas del cuerpo | Cortes en las articulaciones                               | Las piezas se solapan, la tela llega tarde y la bota crece al golpear                |
-| `actores/cuerpo.js`                                                                                                       | Postura y muñeco de trapo   | —                                                          | Dice cuándo encaja y cuándo patea. Las articulaciones que leen las reglas no cambian |
-| `actores/modelo.js`                                                                                                       | Cómo se modela              | Extremos sin cerrar: se veía por dentro de botas y hocicos | Cierre arreglado y manchas suaves                                                    |
-| `actores/miembros.js`                                                                                                     | Brazos, manos y botas       | Las manos ya tenían dedos                                  | No se toca: bastó con agrandarlas al dibujar                                         |
-| `actores/trajes.js`                                                                                                       | Guardias y Cardo            | Caras poco expresivas de cerca                             | Cejas, ojos y barba de Cardo a trazos; ropa con pliegues                             |
-| `actores/trajes-riesgo.js`, `trajes-jefes.js`                                                                             | Enemigos de Riesgo y jefes  | Algún hueco y piezas finas                                 | Retoques de forma                                                                    |
-| `actores/trajes-especiales.js`, `trajes-heroes.js`                                                                        | Escudo, cencerro, perro…    | —                                                          | No se tocan: la silueta ya era distinta; mejoran con el material                     |
-| `actores/skup.js`, `ocas.js`                                                                                              | Skup; el de las ocas        | Skup, oscuro al elegirlo; las alas eran tablas             | Color repartido y plumas de verdad                                                   |
-| `actores/chupon.js`, `tragaperras.js`                                                                                     | Esos dos                    | —                                                          | No se tocan: son los mejor modelados. Ganan con el material                          |
-| `actores/turnos.js`                                                                                                       | Copias para la gráfica      | —                                                          | No se toca: rendimiento                                                              |
-| `actores/gestos.js`                                                                                                       | El gesto al elegir          | —                                                          | No se toca                                                                           |
-| `actores/particulas.js`                                                                                                   | Humo, chispas y trozos      | Manchas borrosas, lo menos tebeo de la pantalla            | Nubes con tinta que encogen y destellos de cuatro puntas                             |
-| `actores/enemigo.js`                                                                                                      | Guardias                    | —                                                          | Solo el culatazo al disparar                                                         |
-| `actores/especiales.js`, `krampus.js`, `jefes.js`, `jefazos.js`, `bultos.js`, `revoltosos.js`, `aliados.js`, `jugador.js` | Reglas de cada uno          | —                                                          | No se tocan: lo que pintan va por `ono`, `polvo` y `avisa`, que ya están al día      |
+| Archivo                                                                                                                   | Qué pinta                   | Qué le fallaba                                             | Qué se ha hecho                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `actores/peso.js`                                                                                                         | Lo que se mueve de más      | No existía: todo salía de la velocidad                     | Nuevo. Respirar, cargar el peso, encajar golpes y patada de cuerpo entero                         |
+| `actores/rig.js`                                                                                                          | Junta las piezas del cuerpo | Cortes en las articulaciones                               | Dibuja una malla por personaje; por piezas, solo tres                                             |
+| `actores/piel.js`                                                                                                         | Cose y dobla los cuerpos    | No existía: codos, rodillas y cintura cortados             | Nuevo. Una malla por personaje, normales repartidas en cada unión y faldones que empuja la pierna |
+| `actores/cuerpo.js`                                                                                                       | Postura y muñeco de trapo   | —                                                          | Dice cuándo encaja y cuándo patea. Las articulaciones que leen las reglas no cambian              |
+| `actores/modelo.js`                                                                                                       | Cómo se modela              | Extremos sin cerrar: se veía por dentro de botas y hocicos | Cierre arreglado y manchas suaves                                                                 |
+| `actores/miembros.js`                                                                                                     | Brazos, manos y botas       | Las manos ya tenían dedos                                  | No se toca: bastó con agrandarlas al dibujar                                                      |
+| `actores/trajes.js`                                                                                                       | Guardias y Cardo            | Caras poco expresivas de cerca                             | Cejas, ojos y barba de Cardo a trazos; ropa con pliegues                                          |
+| `actores/trajes-riesgo.js`, `trajes-jefes.js`                                                                             | Enemigos de Riesgo y jefes  | Algún hueco y piezas finas                                 | Retoques de forma                                                                                 |
+| `actores/trajes-especiales.js`, `trajes-heroes.js`                                                                        | Escudo, cencerro, perro…    | —                                                          | No se tocan: la silueta ya era distinta; mejoran con el material                                  |
+| `actores/skup.js`, `ocas.js`                                                                                              | Skup; el de las ocas        | Skup, oscuro al elegirlo; las alas eran tablas             | Color repartido y plumas de verdad                                                                |
+| `actores/chupon.js`, `tragaperras.js`                                                                                     | Esos dos                    | —                                                          | No se tocan: son los mejor modelados. Ganan con el material                                       |
+| `actores/turnos.js`                                                                                                       | Copias para la gráfica      | —                                                          | No se toca: rendimiento                                                                           |
+| `actores/gestos.js`                                                                                                       | El gesto al elegir          | —                                                          | No se toca                                                                                        |
+| `actores/particulas.js`                                                                                                   | Humo, chispas y trozos      | Manchas borrosas, lo menos tebeo de la pantalla            | Nubes con tinta que encogen y destellos de cuatro puntas                                          |
+| `actores/enemigo.js`                                                                                                      | Guardias                    | —                                                          | Solo el culatazo al disparar                                                                      |
+| `actores/especiales.js`, `krampus.js`, `jefes.js`, `jefazos.js`, `bultos.js`, `revoltosos.js`, `aliados.js`, `jugador.js` | Reglas de cada uno          | —                                                          | No se tocan: lo que pintan va por `ono`, `polvo` y `avisa`, que ya están al día                   |
 
 ### Juego
 
@@ -213,7 +232,6 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 ## Propuestas, sin hacer
 
 - **Retratos del selector en tinta y color.** Los que no están elegidos salen en gris y al lado del 3D parecen de otro juego. Son imágenes: o se redibujan o se sacan del modelo.
-- **Una malla por personaje con huesos.** Es lo que quitaría del todo los cortes de cuello y hombros. Se puede generar por código, pero es rehacer `rig.js` y los trajes.
 - **Animación con poses clave** para andar, correr y cada habilidad. Hoy salen de fórmulas.
 - **Más resolución en móviles buenos.** Se dibuja a 1,5 píxeles por punto y las pantallas tienen 3. Hace falta un móvil de verdad para saber cuánto cuesta.
 - **WebGPU** para tener más luces y más figuras por el mismo precio. Es cambiar de motor de dibujo.

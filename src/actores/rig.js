@@ -1,12 +1,16 @@
-/** Personajes hechos de piezas instanciadas sobre 15 articulaciones. Aquí solo se dibuja; el movimiento está en cuerpo.js. */
+/**
+ * Personajes sobre 15 articulaciones. Cada uno es una sola malla que se dobla (`piel.js`); los que no tienen forma de persona siguen hechos de
+ * piezas sueltas. Aquí solo se dibuja; el movimiento está en cuerpo.js.
+ */
 import * as T from 'three';
 import { TURNOS, Turnos, gemela, sube } from './turnos.js';
 import { OP, G, TAU, TI, clamp, v3 } from '../nucleo/util.js';
 import { CIL, M4 } from '../mundo/geo.js';
 import { JUEGO, JUEGOS, PARTES } from './miembros.js';
-import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
+import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
 import { pesa } from './peso.js';
+import { Piel, cose } from './piel.js';
 import './trajes-riesgo.js';
 import './trajes-jefes.js';
 import { EXTRA, HEROES } from './trajes-heroes.js';
@@ -81,6 +85,7 @@ function piezas() {
   PZ.gorro = {};
   PZ.mi = {};
   PZ.extra = {};
+  PZ.piel = {};
   moldea('cardo');
   PZ.ojos = junta([
     [CIL(0.047, 0.047, 0.02, 10), M4(-0.066, 0.02, 0.153, 0, Math.PI / 2)],
@@ -133,6 +138,23 @@ const bulto = (tipo) => {
   moldea(tipo);
   const m = PZ.mi[JUEGO[tipo]];
   return (PZ.estela[tipo] ??= [m.brazo, m.ante, m.muslo, m.espi, PZ.torso[TRAJE[tipo]]].map(blanca));
+};
+/** Quién lleva en la cabeza algo que cuelga. Un casco no se dobla. */
+const CUELGA = new Set(['cardo', 'noel', 'befana', 'falso', 'afin', 'paje', 'krampus', 'skup']);
+/** Quién no es de una sola malla: no tienen cuerpo de persona y se dibujan por piezas. */
+const SUELTOS = new Set(['chupon', 'tragaperras', 'ocas']);
+/** La malla entera de un personaje, cosida una vez para toda la visita. `gorro`: el de Cardo cambia en Ajustes. */
+const entera = (tipo) => {
+  moldea(tipo);
+  const tr = TRAJE[tipo],
+    gorro = OP.gorro || 'rojo',
+    jg = JUEGO[tipo] || 'guardia',
+    cab = tipo === 'cardo' ? (PZ.gorro[gorro] ??= CABEZAS.cardo(OP.gorro)) : PZ.cab[tr];
+  return (PZ.piel[tipo === 'cardo' ? 'cardo-' + gorro : tipo] ??= cose(
+    { torso: PZ.torso[tr], cab, mi: PARTES.map((p) => PZ.mi[jg][p] || PZ.mi.guardia[p]) },
+    FORMAS[tipo] || FORMAS.tira,
+    CUELGA.has(tipo),
+  ));
 };
 /** Colores ya leídos: descifrar un '#fff' por pieza y fotograma sale caro. */
 const TINTES = {};
@@ -206,8 +228,6 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   _z.crossVectors(_x, _y);
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
-/** Quién lleva en la cabeza algo que cuelga. Un casco no se dobla. */
-const CUELGA = new Set(['cardo', 'noel', 'befana', 'falso', 'afin', 'paje', 'krampus', 'skup']);
 /**
  * Lo blando va con un muelle detrás del pecho: se queda atrás al arrancar y sigue un poco al parar. De paso dice cuánto se estira o se aplasta
  * el cuerpo al saltar y al caer. Solo dibujo, y por eso va con el tiempo de pantalla.
@@ -236,6 +256,9 @@ const lleva = (m, l, k, cab) => {
   e[15] = cab ? 2 : 1;
   return m;
 };
+const color = (c) => (c.isColor ? c : (TINTES[c] ??= new T.Color(c)));
+/** Lo que necesita la piel de cada cuerpo. Se reutiliza: no se crea nada en cada fotograma. */
+const PI = { cab: [_x, _y, _z, v3()], col: Array(6), estilo: { mano: 1, pie: 1 } };
 /** El blanco de un golpe: dura dos o tres fotogramas. */
 const BLANCO = new T.Color(5, 5, 5),
   CLARO = Array(6).fill(BLANCO);
@@ -251,13 +274,10 @@ class Tropa {
     this.nj = nj;
     const M = MAT.malo,
       B = (g, k, m = M, s) => new Tanda(w, g, m, k, s);
-    this.t = {
-      torsoJ: B(PZ.torso.cardo, nj, MAT.jug),
-      cabJ: B((PZ.gorro[OP.gorro || 'rojo'] ??= CABEZAS.cardo(OP.gorro)), nj, MAT.jugL),
-      baston: B(PZ.baston, 60, MAT.jugL),
-    };
-    /* el rastro de la finta: el cuerpo de un solo color */
-    this.es = bulto(heroe).map((g, i) => (this.t['estela' + i] = B(g, i < 4 ? nj * 2 : nj, MAT.jug, false)));
+    this.t = { baston: B(PZ.baston, 60, MAT.jugL) };
+    this.piel = new Piel(w, n + nj * 2);
+    /* el rastro de la finta: el cuerpo de un solo color. Los de una sola malla se dibujan otra vez, sin más */
+    if (SUELTOS.has(heroe)) this.es = bulto(heroe).map((g, i) => (this.t['estela' + i] = B(g, i < 4 ? nj * 2 : nj, MAT.jug, false)));
     for (const k in PZ.arma) this.t[k] = B(PZ.arma[k], k === 'lanza' ? n + 10 : n, MAT.arma);
     /** Las seis piezas de brazos y piernas de cada personaje. */
     this.mi = {};
@@ -275,6 +295,12 @@ class Tropa {
   trae(tipo) {
     if (this.mi[tipo] || !TRAJE[tipo]) return;
     moldea(tipo);
+    if (!SUELTOS.has(tipo)) {
+      const J = HEROES.has(tipo);
+      this.mi[tipo] = [];
+      this.piel.trae(tipo, entera(tipo), J, J ? this.nj * 2 : this.n);
+      return this.suelto(tipo);
+    }
     const J = HEROES.has(tipo),
       tr = TRAJE[tipo],
       pon = (k, g, n, m, tapado) => {
@@ -295,25 +321,29 @@ class Tropa {
       pon(p + '-' + j, PZ.mi[j][p], (J ? this.nj : this.n) * 2, J ? MAT.jug : MAT.malo, !J && p !== 'mano' && p !== 'bota');
       return this.t[p + '-' + j];
     });
-    if (tipo === 'cardo') return; // los suyos son `torsoJ` y `cabJ`
     pon('torso-' + tr, PZ.torso[tr], J ? this.nj : this.n, J ? MAT.jug : MAT.malo, !J);
     pon('cab-' + tr, PZ.cab[tr], J ? this.nj : this.n, J ? MAT.jugL : MAT.maloL, !J);
+    this.suelto(tipo);
+  }
+  /** Lo que lleva aparte del cuerpo: ojos, párpados, lengua. */
+  suelto(tipo) {
     const X = EXTRA[tipo];
-    if (X) {
-      PZ.extra[tipo] ??= X.piezas();
-      const luz = X.luz && brilla('#fff', { vertexColors: true });
-      for (const k in PZ.extra[tipo])
-        pon(`${tipo}-${k}`, PZ.extra[tipo][k], this.nj * (X.n?.[k] || 1), X.luz?.includes(k) ? luz : MAT.jugL, false);
-    }
+    if (!X) return;
+    PZ.extra[tipo] ??= X.piezas();
+    const luz = X.luz && brilla('#fff', { vertexColors: true });
+    for (const k in PZ.extra[tipo])
+      this.t[`${tipo}-${k}`] ??= new Tanda(this.w, PZ.extra[tipo][k], X.luz?.includes(k) ? luz : MAT.jugL, this.nj * (X.n?.[k] || 1));
   }
   z() {
     for (const k in this.t) this.t[k].z();
+    this.piel.z();
     cam.updateMatrixWorld();
     VISTA.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   }
   /** Los que se dibujen a partir de aquí no se ven a través de las paredes. */
   corta() {
     for (const q of this.silu) q[3] = q[2].n;
+    this.piel.corta();
   }
   /** ¿Se ve, él o su sombra? A quien queda fuera no se le dibuja: en un mapa grande son casi todos. */
   seVe(c) {
@@ -323,6 +353,7 @@ class Tropa {
   }
   f() {
     for (const k in this.t) this.t[k].f();
+    this.piel.f();
     for (const [s, o, , n] of this.silu) {
       s.geometry = o.geometry;
       s.instanceMatrix = o.instanceMatrix;
@@ -332,6 +363,7 @@ class Tropa {
   }
   /** El rastro de quien se juega: solo el bulto del cuerpo, teñido. */
   estela(c, col = RASTRO) {
+    if (!this.es) return this.dibuja(c, col);
     const { j, esc: s } = c,
       g = s * 0.95 * c.f.g[0],
       l = s * 0.95 * c.f.g[2],
@@ -347,51 +379,12 @@ class Tropa {
     }
     e[4].put(entre(j[0], j[1], rx, s * 0.95, s * 0.95), col);
   }
-  /* dibuja un cuerpo a partir de sus 15 puntos */
-  dibuja(c) {
-    /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
-    if (c.mallas || c.oculto || !this.seVe(c)) return;
-    if (!this.mi[c.tipo]) this.trae(c.tipo);
-    /* caído manda el muñeco de trapo; y quien lleva piezas propias las cuelga de sus articulaciones tal cual */
-    const j = c.rag ? c.jv || c.j : EXTRA[c.tipo] ? c.j : pesa(c),
-      J = c.jug,
-      t = this.t,
-      s = c.esc,
-      rx = _c.subVectors(j[6], j[3]).clone(),
-      gk = s * (G.estilo?.gordo || 1),
-      F = c.f,
-      bl = c.blanco && !c.rag,
-      P = bl ? CLARO : F.col,
-      tin = bl ? BLANCO : c.tinte || '#fff',
+  /** Brazos, piernas, manos y botas de quien va por piezas. */
+  miembros(c, j, rx, gk, P) {
+    const F = c.f,
       G2 = F.g,
-      mi = this.mi[c.tipo],
-      tr = TRAJE[c.tipo];
-    if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
-    rx.normalize();
-    const la = retrasa(c, j[1]),
-      es = clamp(1 + la.y * 0.9, 0.86, 1.16), // se estira o se aplasta
-      gt = gk / Math.sqrt(es);
-    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(lleva(_m2.copy(_tor.copy(entre(j[0], j[1], rx, gt, gt))), la, s, 0), tin);
-    /* cabeza orientada por la mirada */
-    if (c.rag) {
-      _y.subVectors(j[2], j[1]).normalize();
-      _x.copy(rx).addScaledVector(_y, -rx.dot(_y)).normalize();
-      _z.crossVectors(_x, _y);
-      if (F.cue) for (const e of [_y, _z]) e.applyAxisAngle(_x, -F.cue);
-    } else {
-      const a = c.yaw + c.giraC,
-        p = c.pitch * 0.7 + (c.alza || 0);
-      _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
-      _x.set(Math.cos(a), 0, -Math.sin(a));
-      _y.crossVectors(_z, _x);
-      if (c.rueda) for (const e of [_x, _y, _z]) e.applyAxisAngle(c.eje, c.rueda);
-    }
-    const ce = s * F.cab * (G.estilo?.cabeza || 1);
-    _m.makeBasis(_x.multiplyScalar(ce / Math.sqrt(es)), _y.multiplyScalar(ce * es), _z.multiplyScalar(ce / Math.sqrt(es))).setPosition(
-      j[2],
-    );
-    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(lleva(_m2.copy(_cab.copy(_m)), la, CUELGA.has(c.tipo) ? s : 0, 1), tin);
-    if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
+      s = c.esc,
+      mi = this.mi[c.tipo];
     for (const [a, b, d] of [
       [3, 4, 5],
       [6, 7, 8],
@@ -425,6 +418,69 @@ class Tropa {
       _b.copy(j[d]).addScaledVector(_y, 0.094 * sb - 0.072 * s);
       mi[5].put(base(_a, sb, _b), P[5]);
     }
+  }
+  /** Dibuja un cuerpo a partir de sus 15 puntos. `plano`: entero de ese color, sin lo que lleva suelto. */
+  dibuja(c, plano) {
+    /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
+    if (c.mallas || ((c.oculto || !this.seVe(c)) && !plano)) return;
+    if (!this.mi[c.tipo]) this.trae(c.tipo);
+    /* caído manda el muñeco de trapo; y quien lleva piezas propias las cuelga de sus articulaciones tal cual */
+    const j = c.rag ? c.jv || c.j : EXTRA[c.tipo] ? c.j : pesa(c),
+      J = c.jug,
+      t = this.t,
+      s = c.esc,
+      rx = _c.subVectors(j[6], j[3]).clone(),
+      gk = s * (G.estilo?.gordo || 1),
+      F = c.f,
+      bl = c.blanco && !c.rag,
+      P = bl ? CLARO : F.col,
+      tin = bl ? BLANCO : c.tinte || '#fff',
+      tr = TRAJE[c.tipo];
+    if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
+    rx.normalize();
+    const la = retrasa(c, j[1]),
+      es = clamp(1 + la.y * 0.9, 0.86, 1.16), // se estira o se aplasta
+      gt = gk / Math.sqrt(es),
+      piel = !SUELTOS.has(c.tipo);
+    _tor.copy(entre(j[0], j[1], rx, gt, gt));
+    if (!piel) t['torso-' + tr].put(lleva(_m2.copy(_tor), la, s, 0), tin);
+    /* cabeza orientada por la mirada */
+    if (c.rag) {
+      _y.subVectors(j[2], j[1]).normalize();
+      _x.copy(rx).addScaledVector(_y, -rx.dot(_y)).normalize();
+      _z.crossVectors(_x, _y);
+      if (F.cue) for (const e of [_y, _z]) e.applyAxisAngle(_x, -F.cue);
+    } else {
+      const a = c.yaw + c.giraC,
+        p = c.pitch * 0.7 + (c.alza || 0);
+      _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
+      _x.set(Math.cos(a), 0, -Math.sin(a));
+      _y.crossVectors(_z, _x);
+      if (c.rueda) for (const e of [_x, _y, _z]) e.applyAxisAngle(c.eje, c.rueda);
+    }
+    const ce = s * F.cab * (G.estilo?.cabeza || 1);
+    if (piel) {
+      const U = plano ? (this.pla ??= Array(6)).fill(plano) : P;
+      PI.cab[3].set(ce / Math.sqrt(es), ce * es, ce / Math.sqrt(es));
+      PI.s = s;
+      PI.gk = gk;
+      PI.gt = gt;
+      PI.la = la;
+      PI.rag = !!c.rag;
+      PI.plano = !!plano;
+      PI.tin = plano || color(tin);
+      for (let i = 0; i < 6; i++) PI.col[i] = color(U[i]);
+      PI.estilo = G.estilo || PI.estilo;
+      this.piel.pon(c, j, PI);
+      if (plano) return;
+    }
+    _m.makeBasis(_x.multiplyScalar(ce / Math.sqrt(es)), _y.multiplyScalar(ce * es), _z.multiplyScalar(ce / Math.sqrt(es))).setPosition(
+      j[2],
+    );
+    _cab.copy(_m);
+    if (!piel) t['cab-' + tr].put(lleva(_m2.copy(_m), la, CUELGA.has(c.tipo) ? s : 0, 1), tin);
+    if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
+    if (!piel) this.miembros(c, j, rx, gk, P);
     EXTRA[c.tipo]?.pon(t, c, _tor, _cab, rx, entre);
     if (c.escudo && !c.rag) {
       _z.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));

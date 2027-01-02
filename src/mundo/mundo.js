@@ -4,7 +4,7 @@ import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.j
 import { arrimo, matas, pulso, suerte } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM, siluPiel } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { laminaSuelo } from '../estilos/trazos.js';
 
@@ -418,7 +418,8 @@ class Mundo {
     const C = this.esc.children;
     for (let i = (this.tS = (this.tS + 1) & 3); i < C.length; i += 4) {
       const o = C[i];
-      if (!o.isMesh || o.isInstancedMesh || !(o.castShadow || o.userData.lejos)) continue;
+      /* los cuerpos ya se descartan de uno en uno (`Tropa.seVe`) */
+      if (!o.isMesh || o.isInstancedMesh || !o.frustumCulled || !(o.castShadow || o.userData.lejos)) continue;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       _es.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
       _es.radius = _es.radius * 2.5 + 2; // y lo que alarga la sombra
@@ -835,8 +836,9 @@ class Mundo {
   }
   fin() {
     this.ras.fin();
+    for (const q of this.sueltan || []) q.fin();
     this.pla?.dispose();
-    const c = new Set([...Object.values(MAT), lucM, farolM, siluM]);
+    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluPiel]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
       else if (o.geometry && !o.userData.comun) o.geometry.dispose();

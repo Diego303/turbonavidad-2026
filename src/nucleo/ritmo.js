@@ -12,10 +12,16 @@ const CALIDAD = { auto: [0.5, 1.5], alta: [1, 1.5], baja: [0.5, 0.75] };
 const RITMO = {
   /** Fotogramas por decisión. */
   n: 14,
-  /** Qué parte del compás puede ocupar la gráfica: la que se busca, y de dónde a dónde no se toca nada. */
-  quiere: 0.82,
-  sube: 0.72,
-  baja: 0.9,
+  /**
+   * Qué parte del compás puede ocupar la gráfica. El escritorio y el resto del navegador se llevan lo demás, y cuánto depende del equipo: con una
+   * Intel, al 79 % se escapaba uno de cada diez fotogramas y al 65 %, ninguno. Se empieza en `quiere`, y va de `suelo` a `cima` según se llegue.
+   */
+  quiere: 0.74,
+  suelo: 0.5,
+  cima: 0.84,
+  /** Cuánto hay que pasarse o quedarse corto para tocar la escala. */
+  sobra: 0.08,
+  falta: 0.06,
   /** Parte del tiempo de la gráfica que no depende de la escala. */
   fijo: 0.22,
   /** El compás más largo que se busca, en milisegundos: 60 por segundo. */
@@ -42,6 +48,9 @@ class Ritmo {
     this.rapido = false; // a tantos fotogramas como dé la pantalla
     this.t = this.no = this.noR = 0;
     this.esp = this.espR = RITMO.espera;
+    this.espT = RITMO.espera / 2;
+    this.techo = RITMO.quiere;
+    this.noT = 0;
     this.limita(cal);
     this.limpia();
   }
@@ -70,6 +79,8 @@ class Ritmo {
     this.l = [];
     this.g = [];
     this.c = [];
+    this.cu = [];
+    this.cA = 0;
   }
   /**
    * Apunta lo que ha pasado entre dos refrescos sin dibujar nada entre medias: es lo que tarda la pantalla. `quieto`: está en pausa.
@@ -99,17 +110,24 @@ class Ritmo {
     this.l.push(ms);
     this.g.push(gpu);
     this.c.push(cpu);
+    /* el retraso de un fotograma lo causa el anterior, o él mismo. Si el procesador iba cargado, la gráfica no tiene la culpa */
+    this.cu.push(Math.max(cpu, this.cA));
+    this.cA = cpu;
     if (this.l.length < RITMO.n) return false;
     const T = this.T || 1000 / 60,
       B = T * this.cada,
       tarde = this.l.filter((v) => v > B + T * 0.5 + 1).length / this.l.length,
+      /* por poco: lo que se retrasa mucho es una carga, no la gráfica */
+      poco = this.l.filter((v, i) => v > B + T * 0.5 + 1 && v < B + T * 2.6 && this.cu[i] < B * 0.62).length / this.l.length,
       med = (l) => l.sort((a, b) => a - b)[l.length >> 1],
       g = med(this.g),
       c = med(this.c),
       e = this.escala;
     this.limpia();
-    if (g) this.conGPU(g, c, tarde, T, B);
-    else this.sinGPU(tarde);
+    if (g) {
+      this.aprende(g, poco, B);
+      this.conGPU(g, c, tarde, T, B);
+    } else this.sinGPU(tarde);
     this.escala = Math.min(this.b, Math.max(this.a, cuantos(this.escala)));
     return this.escala !== e;
   }
@@ -118,22 +136,34 @@ class Ritmo {
     const f = RITMO.fijo * g;
     return this.escala * Math.sqrt(Math.max(0.1, (q - f) / (g - f)));
   }
+  /** Aprende cuánto puede ocupar la gráfica en este equipo: si se llega tarde, menos; si pasa un rato bien, un poco más. */
+  aprende(g, tarde, B) {
+    /* un tropiezo suelto no cuenta: tiene que repetirse un segundo entero */
+    this.tar = (this.tar || 0) * 0.78 + tarde * 0.22;
+    if (this.tar > 0.05 && g > B * RITMO.suelo) {
+      this.tar = 0;
+      /* si ya se había subido y no ha salido bien, se tarda más en volver a probar */
+      if (this.subio) this.espT = Math.min(RITMO.tope, this.espT * 2);
+      this.subio = false;
+      this.techo = Math.max(RITMO.suelo, Math.min(this.techo, g / B) - 0.025);
+      this.noT = this.t + this.espT;
+    } else if (this.t > this.noT && this.techo < RITMO.cima) {
+      this.techo += 0.01;
+      this.subio = true;
+      this.noT = this.t + 0.5;
+    }
+  }
   conGPU(g, c, tarde, T, B) {
+    const Q = this.techo;
     /* con una pantalla rápida y equipo de sobra, a todo lo que dé. Si luego no llega, se vuelve y se tarda más en probar otra vez */
-    if (
-      !this.rapido &&
-      this.cada > 1 &&
-      this.t > this.noR &&
-      c < T * 0.7 &&
-      this.para(T * RITMO.quiere, g) > Math.max(this.a, RITMO.digna)
-    ) {
+    if (!this.rapido && this.cada > 1 && this.t > this.noR && c < T * 0.7 && this.para(T * Q, g) > Math.max(this.a, RITMO.digna)) {
       this.rapido = true;
       this.espR = Math.min(RITMO.tope, this.espR * 2);
-      this.escala = Math.min(this.escala, this.para(T * RITMO.quiere, g));
+      this.escala = Math.min(this.escala, this.para(T * Q, g));
       return;
     }
     if (this.rapido && Math.floor(RITMO.largo / T) > 1) {
-      const falta = this.para(T * RITMO.quiere, g) < Math.max(this.a, RITMO.digna * 0.92);
+      const falta = this.para(T * Q, g) < Math.max(this.a, RITMO.digna * 0.92);
       if (falta || c > T * 0.95 || tarde > 0.4) this.mal = (this.mal || 0) + 1;
       else this.mal = 0;
       if (this.mal > 3) {
@@ -143,9 +173,8 @@ class Ritmo {
         return;
       }
     }
-    if (g > B * RITMO.baja || (tarde > 0.35 && g > B * RITMO.sube))
-      this.escala = Math.max(this.escala * 0.75, this.para(B * RITMO.quiere, g));
-    else if (g < B * RITMO.sube) this.escala = Math.min(this.escala + 2 * RITMO.paso, this.para(B * RITMO.quiere, g));
+    if (g > B * (Q + RITMO.falta) || (tarde > 0.1 && g > B * Q)) this.escala = Math.max(this.escala * 0.75, this.para(B * Q, g));
+    else if (g < B * (Q - RITMO.sobra)) this.escala = Math.min(this.escala + 2 * RITMO.paso, this.para(B * Q, g));
   }
   /** Sin cronómetro solo se sabe si se llega o no: baja si no se llega y prueba a subir de vez en cuando. Por encima de 1, ni probarlo. */
   sinGPU(tarde) {

@@ -1011,6 +1011,7 @@ const SKUP = {
     cue: 1.1,
     g: [1, 1, 1, 1, 1.12, 1.12],
     col: ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff'],
+    reposo: { tor: L.tor, bra: L.bra, ant: L.ant, mus: L.mus, esp: L.esp },
   },
   posa,
   /** `gota` sirve también para los escupitajos. */
