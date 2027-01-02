@@ -8,7 +8,7 @@
  */
 import * as T from 'three';
 import { Cuerpo } from './cuerpo.js';
-import { TAU, amor, ang, clamp, hyp, pick, rnd, v3 } from '../nucleo/util.js';
+import { G, TAU, amor, ang, clamp, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { S, rui } from '../nucleo/audio.js';
 import { mueve, seVen } from '../mundo/fisica.js';
 import { _a, _b, _c } from './rig.js';
@@ -523,7 +523,8 @@ class Malo {
     S.golpe();
     S.baja();
     const p = this.ojo(v3());
-    for (let i = 0; i < 16; i++)
+    /* humo claro: oscuro se confundía con ellos */
+    for (let i = 0; i < 9; i++)
       J.hu.pon(
         p.x,
         p.y - 0.4,
@@ -533,7 +534,7 @@ class Malo {
         dir.z * rnd(5) + rnd(-2, 2),
         rnd(0.4, 0.9),
         rnd(0.25, 0.6),
-        [0.24, 0.21, 0.3],
+        G.polvo || [0.6, 0.6, 0.74],
         0.75,
         1,
         1.6,

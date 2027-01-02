@@ -185,7 +185,7 @@ Letra roja con borde de tinta sobre una estrella amarilla. Entran creciendo de g
 
 **Para inventar otra:** en español, corta, que suene a lo que es y que no exista ya. En mayúsculas y con los dos signos. La única en minúsculas es «tilín», porque el cascabel no pega.
 
-**Límite:** si caen cinco a la vez, sale una. Nunca hay más de una grande y tres de las demás, y ni ellas ni los números se escriben encima de Cardo: lo que caería ahí se aparta (`ap`). El código ya deja un hueco entre onomatopeyas normales.
+**Límite:** si caen cinco a la vez, sale una, y la misma no se repite seguida. Nunca hay más de una grande y tres de las demás, y ni ellas ni los números se escriben encima de Cardo: lo que caería ahí se aparta (`ap`). El código ya deja un hueco entre onomatopeyas normales.
 
 ### Líneas de impacto
 
@@ -193,7 +193,7 @@ Radios de tinta y crema alrededor del golpe, con el centro libre para que se vea
 
 ### Donde choca un proyectil
 
-Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
+Estrella de tinta, amarilla y crema, que mira a la cámara, y un aro pegado a la superficie. Si es una patada o un puño, salen además siete cuñas hacia fuera: el contacto se ve aunque el enemigo no caiga. Con bastón, amarilla; con fuego, naranja. Salen esquirlas del color de lo golpeado y, en el suelo, queda la marca en la nieve. Dura 0,2 s y no hay más de 24 a la vez: `Golpes` en `particulas.js`, `choque` en `partida.js`.
 
 ### Cuerpos
 
@@ -217,7 +217,19 @@ Una roca es una bola cortada por quince planos de tamaños distintos (`ROCA`): p
 
 ### Humo, polvo y chispas
 
-Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. Una explosión son nubes naranjas que duran poco y humo detrás. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
+Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. La sombra del humo es azulada y la del fuego, naranja: en azul salía caqui. Las nubes grandes llevan dentro un rizo de tinta a medio cerrar. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
+
+### Explosiones
+
+Tres tiempos, como en una viñeta (`Golpes.bum`): **una estrella** de tinta, naranja, amarillo y crema que se llena de golpe; a la décima **se rompe en picos sueltos**, y entonces salen el fuego y el humo. Hueca por dentro parecía un relámpago. La onomatopeya va encima, nunca delante, y las líneas de impacto no pasan de un tercio de la pantalla. Con menos movimiento pedido al sistema, la estrella es un tercio más pequeña.
+
+### Trozos
+
+Lo que se rompe suelta esquirlas de cinco esquinas desiguales (`ESQUIRLA`). Con cajitas, todo lo roto era el mismo ladrillo.
+
+### Cifras y rótulos
+
+Cada texto se hace sitio al salir (`acomoda`, en `ui/rotulos.js`): si pisa a otro, sube; si arriba no cabe, baja. Entran grandes, se asientan en una décima y se van encogiendo. **Nunca transparentes:** el blanco a medias se ve gris y ensucia.
 
 ### Comentarios
 

@@ -1,6 +1,6 @@
 /** Una partida de un nivel. Simula a paso fijo (H) y dibuja interpolando. */
 import * as T from 'three';
-import { $, G, OP, TAU, TI, amor, ang, clamp, hayDOM, hyp, lerp, mem, pick, pon, reloj, rnd, v3 } from '../nucleo/util.js';
+import { $, G, OP, TAU, TI, amor, ang, calmo, clamp, hayDOM, hyp, lerp, mem, pick, pon, reloj, rnd, v3 } from '../nucleo/util.js';
 import { FX, SIN_N, cam } from '../nucleo/render.js';
 import { MISION, lucesVelo } from './misiones.js';
 import { genera } from '../mundo/generador.js';
@@ -24,8 +24,10 @@ import { TONO, VOCES, lecciones } from './guion.js';
 import { cartel } from '../mundo/piezas.js';
 import { IA } from '../actores/enemigo.js';
 import { crea } from '../actores/especiales.js';
+import { LETRA, acomoda, mide } from '../ui/rotulos.js';
 
 const H = 1 / 120;
+
 /** Reglas de combate. Cambia aquí el tacto, no en medio del código. */
 const COMBATE = { baston: 46, bola: 52, alcancePata: 2.6, ventanaPata: 0.09, recoge: 2.1, vuelve: 9, alVuelo: 2.5, cono: 0.13 };
 const YAW_CAM = Math.PI * 1.25;
@@ -431,6 +433,7 @@ class Partida {
     const f = this.flota(s, () => q, 0.85, 'tx');
     if (f) f.tx = s;
   }
+  /** Texto que flota sobre la partida. El sitio se lo busca al dibujarse por primera vez (`acomoda`). */
   flota(s, f, t, cl) {
     if (!hayDOM) return;
     if (this.flo.length > this.floM) this.flo.shift().e.remove();
@@ -438,16 +441,18 @@ class Partida {
     e.className = 'fl ' + cl;
     e.textContent = s;
     $('flo').append(e);
-    const q = { e, f, t, m: t };
+    const q = { e, f, t, m: t, cl, ...mide(s, LETRA[cl.trim()] || 30) };
     this.flo.push(q);
     return q;
   }
   /** Onomatopeya. La pinta el CSS. */
   ono(s, p, cl = '') {
     if (!hayDOM || (this.tono > 0 && !cl)) return;
+    /* la misma dos veces seguidas no dice nada nuevo y tapa el doble */
+    if (cl !== 'g' && this.flo.some((f) => f.s === s && !f.x && f.m - f.t < 0.35)) return;
     if (!cl) this.tono = 0.13;
     const q = p.clone();
-    q.y += cl ? 1.2 : 2;
+    q.y += cl ? 1.2 : 2.6;
     /* como mucho una grande y dos más: en mitad de una pelea tapaban a quien pega */
     const l = this.flo.filter((f) => f.ono && !f.x),
       so = cl === 'g' ? l.filter((f) => f.ono === 'g') : l.slice(0, -2);
@@ -455,6 +460,8 @@ class Partida {
     const f = this.flota('', () => q, cl ? 0.4 : 0.55, 'ono ' + cl),
       e = f.e;
     f.ono = cl || 'm';
+    f.s = s;
+    Object.assign(f, mide(s, { g: 78, p: 26 }[cl] || 38, 1));
     f.ap = { g: 215, p: 105 }[cl] || 140;
     e.innerHTML = `<b style="--r:${rnd(-14, 14).toFixed(0)}deg"><span>${s}</span></b>`;
   }
@@ -670,7 +677,7 @@ class Partida {
       e.cae(d.clone(), 7, 2.6, 'puño', 2);
       this.sacude(0.24);
       this.tumbo(d, 0.7);
-      this.go.pon(v3(e.b.p.x - d.x * 0.35, e.b.p.y + 1.25, e.b.p.z - d.z * 0.35), v3(-d.x, 0.2, -d.z), 0.6);
+      this.go.pon(v3(e.b.p.x - d.x * 0.35, e.b.p.y + 1.25, e.b.p.z - d.z * 0.35), v3(-d.x, 0.2, -d.z), 0.6, '#fff', true);
     }
     return true;
   }
@@ -741,6 +748,13 @@ class Partida {
           4,
           'patada',
           0,
+        );
+        this.go.pon(
+          v3(e.b.p.x - d.x * 0.4, e.b.p.y + (e.jefe ? 1.5 : 1.1), e.b.p.z - d.z * 0.4),
+          v3(-d.x, 0.25, -d.z),
+          e.ko ? 0.95 : 0.7,
+          '#fff',
+          true,
         );
         n++;
       }
@@ -863,7 +877,9 @@ class Partida {
     if (o.m) o.m.visible = false;
     S.boom(r / 5.2);
     this.tono = 0;
-    this.ono('¡BUUUM!', p, 'g');
+    /* encima del estallido, no delante */
+    this.ono('¡BUUUM!', _a.set(p.x, p.y + 1 + r * 0.3, p.z), 'g');
+    this.go.bum(_a.set(p.x, p.y + r * 0.2, p.z), r * (calmo ? 0.34 : 0.5));
     this.tono = 0.3;
     this.impacto(p, 1.6);
     S.petardo();
@@ -897,7 +913,7 @@ class Partida {
       );
     }
     /* primero la bola de fuego y detrás el humo, que dura algo más. Ni muchas ni negras: dentro hay gente peleando */
-    for (let i = 0; i < 18; i++)
+    const nube = (i) =>
       this.hu.pon(
         p.x + rnd(-1, 1),
         p.y + rnd(1),
@@ -907,12 +923,15 @@ class Partida {
         rnd(-5, 5),
         i % 3 ? rnd(0.7, 1.3) : rnd(0.28, 0.5),
         rnd(0.9, 1.9),
-        [[1, 0.6, 0.1], [0.3, 0.27, 0.36], G.polvo || [0.9, 0.9, 1]][i % 3],
+        [[1, 0.6, 0.1], [0.36, 0.33, 0.43], G.polvo || [0.68, 0.7, 0.84]][i % 3],
         1,
         0.4,
         0.9,
         0.1,
       );
+    this.luego(0.1, () => {
+      for (let i = 0; i < 18; i++) nube(i);
+    });
     this.w.ras.pon(p.x, p.z, r * 1.1, r * 1.1, 0, 1);
     for (let i = 0; i < 10; i++) this.tr.pon(p, v3(rnd(-7, 7), rnd(4, 11), rnd(-7, 7)), [rnd(0.2, 0.6), 0.05, 0.12], '#5a3a22');
     /* lo que revienta contra un techo se queda debajo */
@@ -1622,7 +1641,8 @@ class Partida {
     MUS.vivo = this.vivo;
     if (A.vie) A.vie.gain.setTargetAtTime(A.mudo ? 0 : 0.045, A.ctx.currentTime, 0.2);
     _b.set(j.c.p.x, j.c.p.y + 0.9, j.c.p.z).project(cam);
-    const cx = ((_b.x + 1) / 2) * innerWidth,
+    const puestos = this.flo.filter((f) => f.hy !== undefined),
+      cx = ((_b.x + 1) / 2) * innerWidth,
       cy = ((1 - _b.y) / 2) * innerHeight,
       lado = innerHeight / 1080;
     for (const f of this.flo) {
@@ -1640,7 +1660,8 @@ class Partida {
         continue;
       }
       let x = ((_b.x + 1) / 2) * innerWidth,
-        y = ((1 - _b.y) / 2) * innerHeight - (1 - f.t / f.m) * 26;
+        /* los avisos se dan con el sitio de los pies: suben hasta encima de la cabeza */
+        y = ((1 - _b.y) / 2) * innerHeight - (1 - f.t / f.m) * 26 - (f.cl === 'tx' ? 62 * lado : 0);
       /* alrededor de Cardo no se escribe: lo que caiga ahí se aparta hacia fuera, y si le sale de dentro, hacia arriba */
       if (f.ap) {
         const a = x - cx,
@@ -1652,8 +1673,19 @@ class Partida {
           else ((x = cx + (a / l) * R), (y = cy + ((b / l) * R) / 1.25));
         }
       }
-      f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
-      f.e.style.opacity = Math.min(1, f.t * 4);
+      /* la admiración va pegada a la cabeza de quien te ha visto: no se mueve de ahí */
+      if (f.hy === undefined) {
+        f.hy = f.cl.startsWith('sg') ? 0 : acomoda(f, x, y, puestos);
+        puestos.push(f);
+      }
+      y += f.hy;
+      f.px = x;
+      f.py = y;
+      /* entra de golpe y se va encogiendo. Transparente, el blanco se volvía gris y ensuciaba la viñeta */
+      const a = f.m - f.t,
+        k = Math.min(1, f.t * 9) * (a < 0.09 && !f.ono ? 1.5 - a / 0.18 : 1);
+      f.e.style.opacity = 1;
+      f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${k.toFixed(2)})`;
     }
     this.flo = this.flo.filter((f) => !f.x);
     this.consejo();
