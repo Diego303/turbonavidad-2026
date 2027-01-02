@@ -718,6 +718,7 @@ function patas(c, Q, an) {
     s = c.esc,
     sy = Math.sin(c.yaw),
     cy = Math.cos(c.yaw);
+  if (!S) return; // recién creado: aún no tiene postura
   for (const [h, r, t, k] of [
     [9, 10, 11, -1],
     [12, 13, 14, 1],

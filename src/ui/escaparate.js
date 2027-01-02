@@ -90,6 +90,7 @@ class Escaparate {
     this.giro = this.gira = 0;
     this.luz.c.set(PERSONAJES[quien].luz || PERSONAJES[quien].col);
     this.aro.material.color.set(PERSONAJES[quien].luz || PERSONAJES[quien].col).multiplyScalar(1.6);
+    this.cuerpo(0); // se dibuja antes de que le toque moverse: sin su primera postura, el chupón rompía el juego
   }
   fuera() {
     this.on = false;
