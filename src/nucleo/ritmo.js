@@ -35,6 +35,15 @@ const RITMO = {
   /** Segundos que espera antes de volver a probar algo que no salió bien, y el máximo. */
   espera: 8,
   tope: 90,
+  /**
+   * Bajar la imagen tiene que acelerar la gráfica: al menos esta parte de lo que tocaría, mirado durante `juicio` decisiones. Una integrada baja de
+   * marcha si va desahogada, y entre el 75 y el 50 % tardaba lo mismo: era perder nitidez a cambio de nada.
+   */
+  gana: 0.35,
+  juicio: 4,
+  /** Parte del compás a partir de la que una imagen que no puede bajar más deja de esperar al refresco que toca, y con la que vuelve a esperarlo. */
+  suelta: 0.88,
+  junta: 0.78,
   /** De cuánto en cuánto se mueve la escala: con pasos más finos la trama estaría siempre bailando. */
   paso: 1 / 32,
 };
@@ -53,6 +62,10 @@ class Ritmo {
     this.espT = RITMO.espera / 2;
     this.techo = RITMO.quiere;
     this.noT = 0;
+    this.suelto = false; // no llega al compás ni puede bajar la imagen: dibuja en cuanto puede
+    this.piso = this.noP = 0; // por debajo de esta escala no se gana nada, y hasta cuándo se da por bueno
+    this.espP = RITMO.espera;
+    this.olvida();
     this.limita(cal);
     this.limpia();
   }
@@ -84,6 +97,11 @@ class Ritmo {
     this.cu = [];
     this.cA = 0;
   }
+  /** Lo que tarda la gráfica a esta escala, y a la de antes de bajar. */
+  olvida() {
+    this.ant = null;
+    this.gs = this.gn = 0;
+  }
   /**
    * Apunta lo que ha pasado entre dos refrescos sin dibujar nada entre medias: es lo que tarda la pantalla. `quieto`: está en pausa.
    * Jugando, la gráfica puede seguir con el fotograma anterior y parecer que la pantalla es más lenta: eso solo se cree en pausa.
@@ -103,7 +121,7 @@ class Ritmo {
   }
   /** ¿Toca dibujar? `ms`: lo que ha pasado desde el último fotograma dibujado. */
   toca(ms) {
-    return ms >= (this.cada - 0.5) * this.T;
+    return ms >= ((this.suelto ? 1 : this.cada) - 0.5) * this.T;
   }
   /** Apunta un fotograma: lo que ha durado y lo que han tardado la gráfica y el procesador. Devuelve true si cambia la escala. */
   mira(ms, gpu = 0, cpu = 0) {
@@ -131,12 +149,36 @@ class Ritmo {
       this.conGPU(g, c, tarde, T, B);
     } else this.sinGPU(tarde);
     this.escala = Math.min(this.b, Math.max(this.a, cuantos(this.escala)));
+    if (g) this.juzga(g, e, B);
     return this.escala !== e;
   }
   /** Qué escala haría falta para que la gráfica tarde `q` si ahora tarda `g`. */
   para(q, g) {
     const f = RITMO.fijo * g;
     return this.escala * Math.sqrt(Math.max(0.1, (q - f) / (g - f)));
+  }
+  /** Mira si bajar la imagen ha servido de algo y, si no, lo deshace. `e`: la escala con que se ha medido `g`. */
+  juzga(g, e, B) {
+    const fondo = this.escala <= this.a + 1e-6;
+    if (this.cada < 2 || !fondo || g < B * RITMO.junta) this.suelto = false;
+    else if (g > B * RITMO.suelta) this.suelto = true;
+    this.gs += g;
+    this.gn++;
+    if (this.escala > e) return this.olvida();
+    if (this.escala < e) {
+      this.ant ??= { e, g: this.gs / this.gn };
+      this.gs = this.gn = 0;
+      return;
+    }
+    const q = this.ant;
+    if (!q || this.gn < RITMO.juicio) return;
+    const baja = q.g * (1 - RITMO.fijo) * (1 - (e / q.e) ** 2);
+    if (q.g - this.gs / this.gn < baja * RITMO.gana) {
+      this.escala = this.piso = q.e;
+      this.noP = this.t + this.espP;
+      this.espP = Math.min(RITMO.tope, this.espP * 2);
+    }
+    this.olvida();
   }
   /** Aprende cuánto puede ocupar la gráfica en este equipo: si se llega tarde, menos; si pasa un rato bien, un poco más. */
   aprende(g, tarde, B) {
@@ -175,8 +217,12 @@ class Ritmo {
         return;
       }
     }
-    if (g > B * (Q + RITMO.falta) || (tarde > 0.1 && g > B * Q)) this.escala = Math.max(this.escala * 0.75, this.para(B * Q, g));
-    else if (g < B * (Q - RITMO.sobra)) this.escala = Math.min(this.escala + 2 * RITMO.paso, this.para(B * Q, g));
+    if (g > B * (Q + RITMO.falta) || (tarde > 0.1 && g > B * Q)) {
+      /* si aún cabe en el compás, antes de seguir bajando se mira si lo último ha servido */
+      if (g < B && this.ant) return;
+      const s = Math.max(this.escala * 0.75, this.para(B * Q, g));
+      this.escala = g < B && this.t < this.noP ? Math.max(s, Math.min(this.escala, this.piso)) : s;
+    } else if (g < B * (Q - RITMO.sobra)) this.escala = Math.min(this.escala + 2 * RITMO.paso, this.para(B * Q, g));
   }
   /** Sin cronómetro solo se sabe si se llega o no: baja si no se llega y prueba a subir de vez en cuando. Por encima de 1, ni probarlo. */
   sinGPU(tarde) {

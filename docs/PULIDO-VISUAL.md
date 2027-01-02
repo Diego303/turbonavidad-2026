@@ -56,7 +56,9 @@ La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo 
 | 16. Mapas con vida: escenas, huellas viejas y suelo que no se repite                        | `9d4a743`                       |
 | 17. Efectos de viñeta: estallidos, golpes con cuñas, humo claro y textos que se hacen sitio | `d7a3a36`                       |
 | 18. Proyectiles con llama y línea de tinta; chispas de color plano                          | `e615953`                       |
-| 19. Objetos iguales y sombra del mapa, dibujados juntos                                     | «menos llamadas»                |
+| 19. Objetos iguales y sombra del mapa, dibujados juntos                                     | `c8951c1`                       |
+| 20. Ni lo que no se ve ni las sombras que caen fuera                                        | `491bdcc`                       |
+| 21. El regulador no regala nitidez ni espera de más                                         | «nitidez»                       |
 
 ## Cómo se mide
 
@@ -185,6 +187,22 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **La imagen es la misma.** Comparado el mismo fotograma con y sin juntar, en ocho escenarios y seis sitios de cada uno: como mucho cambian unos puntos sueltos donde dos caras coinciden (`iguales.mjs`).
 - **Dos tandas de fotos no se pueden comparar punto por punto:** la misma versión contra sí misma ya daba un 60 % de puntos distintos en cuanto la cámara se mueve.
 - **Los picos sueltos de 80 a 100 ms solo se han visto a batería.** Enchufado, el peor fotograma del caos en la RTX ha quedado entre 13 y 37 ms.
+
+**Con los bloques 20 y 21,** contra la versión de la que parte la segunda vuelta, enchufado y cambiando cuál va primero. Pueblo y ciudad con 28 vivos y 24 caídos, tandas de 5 o 6 s:
+
+| Gráfica y calidad     | Escena | Por segundo                   | Percentil 99, ms  | Imagen            |
+| --------------------- | ------ | ----------------------------- | ----------------- | ----------------- |
+| Intel UHD, al 100 %   | Pueblo | 60,8 y 59,6 → 60,9 y 59,1     | 29 y 32 → 28 y 30 | 100 %             |
+| Intel UHD, al 100 %   | Ciudad | 59,6 y 58,3 → 58,3 y 56,9     | 25 y 42 → 33 y 32 | 100 %             |
+| Intel UHD, automática | Pueblo | 58,8 → 62,9 y 64,6            | 32 → 28 y 26      | 100 % → 72 a 78 % |
+| Intel UHD, automática | Ciudad | 57 → 64,1 y 67,4              | 42 → 30 y 25      | 100 % → 72 a 78 % |
+| RTX 3060, automática  | Pueblo | 108,7 y 121,9 → 123 y 122,3   | 15 y 13 → 13 y 13 | 100 % → 150 %     |
+| RTX 3060, automática  | Ciudad | 132,9 y 126,4 → 130,6 y 132,1 | 12 y 12 → 13 y 12 | 100 % → 150 %     |
+
+- **Con la imagen clavada al 100 %, la Intel iba peor que al empezar** (de 60 a 56) y las medidas en automático no lo enseñaban, porque bajaban la escala. Había dos causas: unas décimas de gráfica de los mapas vividos y, sobre todo, esperar al refresco que tocaba cuando ya se había perdido.
+- **Lo que se descarta se mide por su sombra, no a ojo.** Antes, cualquier cosa contaba con dos veces y media su tamaño; ahora, con la caja que va de ella a donde cae su sombra. Las llamadas bajan de unas 180 a unas 160 en pleno combate y de 265 a 132 en calma, contando desde la partida. Comparado el mismo fotograma con todo dibujado, en 14 escenarios y seis sitios de cada uno, no cambia ni un punto (`todo.mjs`).
+- **Bajar del 75 al 50 % no aceleraba la Intel:** 66,8 contra 67,2 por segundo. Ahora el juego lo comprueba y se queda donde estaba.
+- **En la ciudad al 100 % queda un 2 % por debajo de la partida,** dentro de lo que varía una tanda de otra.
 
 ## Lista del encargo
 
@@ -315,7 +333,7 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 | --------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `main.js`                                                       | Bucle y paso entre pantallas                     | Nada que mirar; faltaba dónde elegir calidad             | Aplica la calidad elegida y quita la sombra de contacto antes que la resolución               |
 | `nucleo/render.js`                                              | Destinos, oclusión, resplandor, pase y suavizado | La tinta se calculaba después de suavizar: salía dentada | Tinta primero y suavizado al final. Lo blanco no resplandece. Tinta proporcionada en vertical |
-| `nucleo/ritmo.js`                                               | Baja la resolución si el equipo no llega         | Solo sabía emborronar                                    | Tres calidades y un escalón previo sin sombra de contacto                                     |
+| `nucleo/ritmo.js`                                               | Baja la resolución si el equipo no llega         | Solo sabía emborronar                                    | Tres calidades, un compás fijo, y solo baja la imagen si así se gana algo                     |
 | `nucleo/util.js`                                                | Mates y guardado                                 | —                                                        | Recibe los dos huesos de brazos y piernas (`ik`), que usan reglas y dibujo                    |
 | `nucleo/entrada.js`                                             | Teclas, mando y botones táctiles                 | —                                                        | No se toca: no dibuja. Los botones están en el CSS                                            |
 | `nucleo/audio.js`                                               | Efectos de sonido                                | —                                                        | No se toca: no dibuja                                                                         |
@@ -338,7 +356,7 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 | `mundo/mundo.js`                                   | Monta la escena                                                | Suelo entero aunque se viera una esquina; sombra corta          | Suelo en baldosas, luces por casillas y sombra hasta el borde de la pantalla                             |
 | `mundo/acabado.js`                                 | Lo que remata                                                  | No existía: las cosas apoyadas sin más                          | Nuevo. Nieve arrimada, tejados con tejuelas, matojos y pulso                                             |
 | `mundo/menudo.js`                                  | Lo que hay por el suelo                                        | No existía: explanadas vacías                                   | Nuevo. Escenas que cuentan algo, cosas de cada sitio y huellas viejas. No choca ni se coge               |
-| `mundo/juntos.js`                                  | Nada: cómo se dibujan los objetos iguales y la sombra del mapa | Cada cajón y cada material, dos llamadas                        | Nuevo. Un tercio de llamadas menos con la misma imagen                                                   |
+| `mundo/juntos.js`                                  | Nada: cómo se dibujan los objetos iguales y la sombra del mapa | Cada cajón y cada material, dos llamadas                        | Nuevo. La mitad de llamadas con la misma imagen                                                          |
 | `mundo/geo.js`                                     | Formas básicas                                                 | Cajas de canto vivo, rocas de bola, pinos de cono               | Cantos comidos, rocas talladas por planos y pinos con ramas y nieve                                      |
 | `mundo/piezas.js`                                  | Casas, farolas, cajas, árbol, torre                            | Cubos lisos y repetidos; piezas que se atravesaban              | Rehecho casi todo el pueblo: vigas, contraventanas, carámbanos, barriles, cajas de leche                 |
 | `mundo/piezas-riesgo.js`                           | Cofres, puestos, altares, trineo, tótem                        | Primitivas pintadas                                             | Rehecho entero, tabla a tabla                                                                            |

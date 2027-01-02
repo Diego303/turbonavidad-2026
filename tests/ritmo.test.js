@@ -5,9 +5,9 @@ import { clasifica, pasos } from '../src/nucleo/grafica.js';
 
 /**
  * Juega `s` segundos en un equipo cuya gráfica tarda `fijo + pixel × escala²` y cuyo procesador tarda `cpu`, en una pantalla de `hz`.
- * `ve`: el navegador deja cronometrar la gráfica. `otros`: lo que se lleva de ella el escritorio, que no sale en el cronómetro. Devuelve cuántas veces ha cambiado la escala y cuántos fotogramas han llegado tarde al final.
+ * `ve`: el navegador deja cronometrar la gráfica. `vaga`: lo que tarda como poco, porque baja de marcha si va desahogada. `otros`: lo que se lleva de ella el escritorio, que no sale en el cronómetro. Devuelve cuántas veces ha cambiado la escala y cuántos fotogramas han llegado tarde al final.
  */
-const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros = 0, pico = 0 } = {}) => {
+const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros = 0, pico = 0, vaga = 0 } = {}) => {
   const T = 1000 / hz;
   let cambios = 0,
     tarde = 0,
@@ -15,7 +15,7 @@ const juega = (r, s, { fijo = 2, pixel = 8, cpu = 3, hz = 60, ve = true, otros =
   let i = 0;
   for (; i < 24; i++) r.refresco(T);
   for (let t = 0; t < s * 1000;) {
-    const g = fijo + pixel * r.escala ** 2;
+    const g = Math.max(vaga, fijo + pixel * r.escala ** 2);
     let ms = 0;
     /* `pico`: uno de cada tantos fotogramas le cuesta el doble al procesador */
     const cp = pico && i++ % pico === 0 ? cpu * 2 : cpu;
@@ -48,6 +48,27 @@ test('si el escritorio se lleva parte de la gráfica, aprende a dejarle sitio y 
   const fin = juega(r, 120, q);
   assert.ok(fin.tarde < 0.03, `tarde el ${(fin.tarde * 100).toFixed(1)} %`);
   assert.ok(r.techo < RITMO.quiere && r.escala > 0.6, `techo ${r.techo}, escala ${r.escala}`);
+});
+
+test('si bajar la imagen no acelera la gráfica, no se pierde nitidez a cambio de nada', () => {
+  /* una integrada en una pantalla de 144: por debajo de 11 ms no baja, y de vez en cuando se escapa un fotograma a cualquier escala */
+  const r = new Ritmo();
+  juega(r, 20, { fijo: 3, pixel: 11.5, hz: 144, cpu: 7.4, pico: 7, vaga: 11 });
+  let s = 0;
+  for (let i = 0; i < 20; i++) {
+    juega(r, 3, { fijo: 3, pixel: 11.5, hz: 144, cpu: 7.4, pico: 7, vaga: 11 });
+    s += r.escala / 20;
+  }
+  assert.ok(s > 0.7, `se queda en ${s.toFixed(2)}`);
+});
+
+test('en la máxima, si no se llega al compás, se dibuja en cuanto se puede', () => {
+  const r = new Ritmo(1, 'alta');
+  juega(r, 6, { fijo: 3, pixel: 11, hz: 144 });
+  assert.ok(r.suelto && r.escala === 1);
+  assert.ok(r.toca(1000 / 144), 'no espera al siguiente');
+  juega(r, 6, { fijo: 2, pixel: 7, hz: 144 });
+  assert.ok(!r.suelto && !r.toca(1000 / 144), 'y si afloja, vuelve a su paso');
 });
 
 test('si sobra equipo, la imagen vuelve a estar entera', () => {

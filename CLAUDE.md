@@ -78,7 +78,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **La rejilla de rutas va a metros** y da por cerrados huecos donde cabe Cardo. Sin ruta hasta él no llegan refuerzos: por eso `campo` sale de `Mundo.salida`, que también vale subido a un coche o a un tejado. Lo que busque camino desde Cardo usa `campo`, no `mapa` a pelo. Lo que no se sube andando (`PASO`, en `fisica.js`) cuenta como pared: con otra medida, los enemigos se quedaban empujando un murete.
 - **Lo que solo es dibujo de un cuerpo va en `poses.js` y `peso.js`,** no en `posa`: las reglas leen `c.j` (a la cabeza, al ahorcar, al colgarse). Lo que se ve no es `c.j`: la última postura dibujada de quien se juega está en `c.visto`. Quien cambia `c.posa` trae su propia postura y no pasa por el andar de persona, salvo con `c.gente` (la Befana al bajar de la escoba) o `medio` en su ficha de `trajes-heroes.js` (solo las piernas). Lo que lleva suelto un cuerpo se cuelga de `c.jd`, las articulaciones que se están dibujando. Hay una prueba.
 - **Un halo que no cambia se pide con `w.corona`:** van todos en una malla. `w.halo` es para el que se enciende, se apaga o se mueve.
-- **Lo que no se mueve no calcula su matriz** (`quieta`, en `mundo.js`), y lo que no se ve no echa sombra (`Mundo.sombrea`). Quien cambie `castShadow` a mano se pelea con eso.
+- **Lo que no se mueve no calcula su matriz** (`quieta`, en `mundo.js`), y solo echa sombra lo que la tiene a la vista (`Mundo.sombrea`). Quien cambie `castShadow` a mano se pelea con eso, y quien mueva algo marcado como quieto tiene que borrarlo de `w.cajas`. En una tanda van delante los que se ven y detrás los que solo echan sombra (`copias`, en `juntos.js`): `count` cuenta los primeros.
 - **Geometría compartida.** Lo que reutilizan varios niveles lleva `mesh.userData.comun = true`; si no, `Mundo.fin()` lo destruye.
 - **Romper algo** = `w.saca(col)`; ponerlo a media partida, `w.rehaz(col)`. Los dos ponen al día solo sus casillas del mapa de rutas: rehacerlo entero (`w.cg = null`) da un tirón.
 - **`CAJA`, `CIL` y `ESF` devuelven siempre la misma pieza** para las mismas medidas. Antes de girarla, moverla o pintarla, `.clone()`: hay una prueba.
@@ -116,6 +116,7 @@ Aspecto en `docs/ESTILO-TEBEO.md`, diseño completo en `docs/DISENO-TECNICO.md`,
 - **Quien pueda llegar a media etapa tiene que estar en `def.vienen`:** si no, su cuerpo se hace en ese momento. Hay una prueba.
 - **Una ventana nueva se hace con `hoja`** (`ui.js`), nunca con HTML suelto en `capa`: es lo que evita que se corte en pantallas bajas. Con `data-esc` en el botón que sale. Hay una prueba.
 - **En el marcador se escribe con `pon`,** que no toca la página si el valor es el mismo.
+- **Una gráfica integrada baja de marcha si va desahogada:** con menos puntos puede tardar lo mismo. Por eso `Ritmo.juzga` deshace lo que no ha servido, y por eso sus milisegundos sueltos no valen para comparar.
 - **El rendimiento se mide con la gráfica real y en ventana,** no solo con el cálculo. La primera carga, con un perfil de navegador nuevo: el de siempre ya lo tiene todo compilado.
 
 ## Cómo se afina
