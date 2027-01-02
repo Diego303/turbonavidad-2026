@@ -191,7 +191,7 @@ Un golpe dobla a quien lo recibe hacia donde va, lo deja en blanco tres fotogram
 
 **A quien se juega se le ve entero.** Lo que lo tapa se abre a su alrededor (`GLSL_CORTA`) y lo que tiene pegado delante, a su medida: metido en las ramas de un pino solo se le veía el gorro. Lo fino, como una farola, no se abre: iba por ahí un palo sin cabeza (`MAT.poste`).
 
-**Ningún aviso va difuminado.** El foco de la torre, la marca del mortero y el marco de «fuera de la cúpula» son trama y borde de tinta. Un degradado suave encima del dibujo parece aerógrafo.
+**Ningún aviso va difuminado.** El foco de la torre, la marca del mortero y el marco de «fuera de la cúpula» son trama y borde de tinta. Hasta dónde se ve en los niveles de oscuridad y de ventisca también acaba en puntos. Un degradado suave encima del dibujo parece aerógrafo.
 
 ### Objetos que se usan
 

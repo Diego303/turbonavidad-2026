@@ -56,7 +56,9 @@ const E_COMIC = {
       float pt=n.b,o=1.-ao(p);if(sol)pt*=.8;if(sol&&o>.16){c*=mix(vec3(1.),id<.3?vec3(.66,.74,.94):vec3(.58,.54,.74),smoothstep(.42,.50,o));pt=max(pt,smoothstep(.16,.42,o)*.9*(1.-smoothstep(.42,.5,o)));}
       /* trama a 45 grados */if(sol&&pt>.02){vec2 q=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(4.6*g);float d=length(fract(q)-.5),t=pt*.62*(.35+.65*cer);c=mix(c,c*(id<.3?sue[6]:vec3(.56,.52,.72)),smoothstep(t+.10,t-.10,d)*.8);}
       /* un filo claro separa a quien se juega de lo que tenga detrás: hierba, sangre o un aviso rojo */
-      if(foco.z>12.&&!(id>.7&&id<.9)){vec2 h=(p-foco.xy)*vec2(re.x/re.y,1.)*foco.z;if(dot(h,h)<7.){vec2 w=3.3*g/re,y=w*.7071;float k=0.;for(int i=0;i<4;i++){float s=i<2?1.:-1.,t=i%2==0?1.:-1.;k+=step(abs(I(p+y*vec2(s,t))-.8),.05)+step(abs(I(p+w*(i<2?vec2(t,0.):vec2(0.,t)))-.8),.05);}c=mix(c,vec3(1.,.985,.93),min(k,1.)*.92);}}
+      if(foco.z>12.&&!(id>.7&&id<.9)){vec2 h=(p-foco.xy)*vec2(re.x/re.y,1.)*foco.z;if(dot(h,h)<7.){vec2 w=3.3*g/re,y=w*.7071;vec2 a=vec2(w.x,0.),b=vec2(0.,w.y),d=vec2(y.x,-y.y);
+        /* los ocho de alrededor, sin bucle: con él costaba el doble */
+        vec4 k=step(abs(vec4(I(p+a),I(p-a),I(p+b),I(p-b))-.8),vec4(.05))+step(abs(vec4(I(p+y),I(p-y),I(p+d),I(p-d))-.8),vec4(.05));c=mix(c,vec3(1.,.985,.93),min(dot(k,vec4(1.)),1.)*.92);}}
       /* tinta: la línea engorda y afina sola, como la de un pincel. Fuera, negra; dentro, del color de lo que pisa */
       vec4 r4=textureLod(rui,gl_FragCoord.xy/(8704.*g),0.);vec2 b=borde(p+(r4.ra-.5)*1.1*g/re,n,(fig?1.25+.35*(1.-cer):1.15)*g*(.62+.76*r4.g));
       c=mix(c,c*c*vec3(.34,.26,.42)+vec3(.02,.012,.04),b.y*(1.-b.x)*(fig?.28+.57*cer:.72));c=mix(c,vec3(.040,.028,.075),b.x*(fig?1.:.95));

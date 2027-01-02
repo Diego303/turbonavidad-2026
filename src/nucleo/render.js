@@ -127,9 +127,9 @@ vec2 borde(vec2 p,vec4 n,float w){vec2 e=w/re,x=vec2(e.x,0.),y=vec2(0.,e.y);vec4
   return vec2(min(1.,li+smoothstep(.016,.034,lz)),smoothstep(.22,.42,m.x+m.y));}
 /* onda del tiempo lento: anillo que nace en el jugador. Con unas cervezas, además, todo se mece */
 vec2 ondaT(vec2 p){if(borr>.001)p=(p-.5)*(1.-.05*borr)+.5+borr*vec2(sin(p.y*7.+ti*2.1)*.016+sin(ti*1.3)*.012,cos(p.x*6.+ti*1.7)*.016+sin(ti*.9)*.012);vec2 d=(p-foco.xy)*vec2(re.x/re.y,1.);float r=length(d),k=exp(-pow((r-onda)*14.,2.))*(1.-smoothstep(.0,1.8,onda));return p-normalize(d+1e-5)/vec2(re.x/re.y,1.)*k*.035;}
-/* lo que queda fuera de la luz se pierde; los ojos y las llamas se siguen viendo */
+/* lo que queda fuera de la luz se pierde, en trama; los ojos y las llamas se siguen viendo */
 uniform vec4 velo,lu[16];uniform float noche;
-vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(velo.z*.6,velo.z,length(q-velo.xy));for(int i=0;i<16;i++)if(lu[i].w>0.)v=max(v,(1.-smoothstep(lu[i].z*.45,lu[i].z,length(q-lu[i].xy)))*lu[i].w);if(I(u)>.9)v=max(v,noche*.8+.1);vec3 f=mix(mix(vec3(.86,.91,.98),c,.05),c*vec3(.13,.14,.27)+vec3(.012,.012,.035),noche);return mix(c,mix(f,c,v),velo.w);}
+vec3 velar(vec3 c){if(velo.w<.01)return c;vec2 q=W(u).xz;float v=1.-smoothstep(velo.z*.6,velo.z,length(q-velo.xy));for(int i=0;i<16;i++)if(lu[i].w>0.)v=max(v,(1.-smoothstep(lu[i].z*.45,lu[i].z,length(q-lu[i].xy)))*lu[i].w);v=smoothstep(-.1,.1,v*.95-.1-length(fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(7.*max(1.,esc)))-.5));if(I(u)>.9)v=max(v,noche*.8+.1);vec3 f=mix(mix(vec3(.86,.91,.98),c,.05),c*vec3(.13,.14,.27)+vec3(.012,.012,.035),noche);return mix(c,mix(f,c,v),velo.w);}
 vec3 fin(vec3 c,vec3 sangre){c=velar(c);float r=length((u-.5)*vec2(re.x/re.y,1.));c=mix(c,sangre*(.35+lum(c)),dano*smoothstep(.2,.9,r));return c*(1.-neg);}
 `;
 
