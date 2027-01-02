@@ -46,7 +46,7 @@ const E_COMIC = {
 #else
       vec2 p=u;
 #endif
-      float g=max(1.,esc);vec4 n=texture(tN,p);float id=n.a;bool fig=id>.5&&id<.9,sol=id>.1&&id<.9;
+      float g=max(1.,esc);vec4 n=lee(tN,p,kC);float id=n.a;bool fig=id>.5&&id<.9,sol=id>.1&&id<.9;
       /* cuánto detalle cabe en un cuerpo: de cerca, todo; a la distancia de juego, planos limpios y un contorno bien gordo */
       float cer=fig?smoothstep(20.,8.,Z(p)):1.;vec3 c=plano(p,id);
 #ifdef EFECTOS
@@ -62,7 +62,7 @@ const E_COMIC = {
       /* tinta: la línea engorda y afina sola, como la de un pincel. Fuera, negra; dentro, del color de lo que pisa */
       vec4 r4=textureLod(rui,gl_FragCoord.xy/(8704.*g),0.);vec2 b=borde(p+(r4.ra-.5)*1.1*g/re,n,(fig?1.25+.35*(1.-cer):1.15)*g*(.62+.76*r4.g));
       c=mix(c,c*c*vec3(.34,.26,.42)+vec3(.02,.012,.04),b.y*(1.-b.x)*(fig?.28+.57*cer:.72));c=mix(c,vec3(.040,.028,.075),b.x*(fig?1.:.95));
-      vec3 bl=texture(tB,p).rgb;c+=bl*.12*vec3(1.,.8,.5);
+      vec3 bl=lee(tB,p,kB).rgb;c+=bl*.12*vec3(1.,.8,.5);
 #ifdef EFECTOS
       /* líneas de velocidad durante el tiempo lento */if(lento>.01){vec2 r=(u-foco.xy)*vec2(re.x/re.y,1.);float a=atan(r.y,r.x),n=vn(vec2(a*34.,floor(ti*9.)*7.)),k=step(.62,n)*smoothstep(.56+.2*n,1.02,length(r));c=mix(c,vec3(lum(c))*vec3(1.,.93,.72),lento*.45);c=mix(c,vec3(.06,.04,.12),k*lento);}
       /* fuera de la cúpula: gris por todas partes, menos lo rojo, que son avisos, y un marco rojo de tinta que late */if(fuera>.01){float r=length((u-.5)*vec2(1.,.92)),k=smoothstep(.40,.64,r+.014*sin(ti*5.))*fuera;k=smoothstep(-.1,.1,k*.86-length(fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(9.*g))-.5));c=mix(c,vec3(lum(c))*vec3(1.,.93,.95),.72*fuera*(1.-smoothstep(.18,.42,c.r-max(c.g,c.b))));c=mix(c,vec3(.80,.06,.09)*(.5+.5*lum(c)),k*.86);}
