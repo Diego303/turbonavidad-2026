@@ -1,8 +1,9 @@
 /**
- * Lo que un cuerpo hace de más al dibujarse: respira, carga el peso, encaja los golpes y se echa hacia donde pega. Las articulaciones de verdad
- * (`c.j`) no se tocan, que las reglas las leen: esto es solo dibujo.
+ * El cuerpo tal como se dibuja: la postura (`poses.js`) y, encima, la patada y los golpes que encaja. Las articulaciones de verdad (`c.j`) no se
+ * tocan, que las reglas las leen: esto es solo dibujo.
  */
 import { OP, TI, clamp, ik, lerp, rnd, suave, v3 } from '../nucleo/util.js';
+import { coloca } from './poses.js';
 
 const Q = Array.from({ length: 15 }, () => v3()),
   /** Cuánto acompaña cada articulación al tronco: los pies, nada; la cabeza, más que nadie. */
@@ -70,9 +71,8 @@ const BRA = [
 function pesa(c) {
   const j = c.j,
     s = c.esc,
-    q = (c.peso ??= { x: 0, z: 0, vx: 0, vz: 0, t: TI.value, f: rnd(6.28), b: -1, n: 0 }),
+    q = (c.peso ??= { x: 0, z: 0, vx: 0, vz: 0, t: TI.value, f: rnd(6.28), b: -1, n: 0, an: null }),
     dt = Math.min(0.033, TI.value - q.t),
-    T = TI.value + q.f,
     e = c.enca;
   q.t = TI.value;
   if (e && e.k) {
@@ -93,38 +93,17 @@ function pesa(c) {
   c.blanco = TI.value < q.b;
   const sy = Math.sin(c.yaw),
     cy = Math.cos(c.yaw),
-    suyo = !c.f.posa; // los que no andan como una persona solo encajan
-  let lado = 0,
-    eco = 0, // hacia delante
-    baja = 0;
-  if (suyo) {
-    const sp = Math.hypot(c.vel.x, c.vel.z),
-      mv = clamp(sp / 2.5, 0, 1) * (1 - c.aire),
-      qui = (1 - mv) * (1 - c.aire) * (1 - c.kS);
-    lado = Math.sin(c.fase) * 0.035 * mv + Math.sin(T * 0.62) * 0.032 * qui;
-    if (c.at > 0) eco += 0.13 * Math.sin(clamp((1 - c.at) * 1.5, 0, 1) * Math.PI);
-    if (c.golpeA > 0) {
-      const k = 1 - c.golpeA;
-      eco += (suave(0.45, 0.72, k) * 0.38 - 0.15) * Math.min(1, k * 6, (1 - k) * 5);
-    }
-    q.al = Math.sin(c.fase) * 0.034 * mv; // hombros y cadera, al contrario
-    q.re = Math.sin(T * 2.1) * 0.012 * qui;
-  } else q.al = q.re = 0;
-  const X = q.x + (sy * eco + cy * lado) * s,
-    Z = q.z + (cy * eco - sy * lado) * s;
+    suyo = !Object.hasOwn(c, 'posa'); // los que no andan como una persona traen su postura: solo encajan
+  /* va con el reloj del cuerpo: con el tiempo lento, también se posa despacio */
+  if (suyo) coloca(c, Q, q, Math.min(0.05, c.pasa));
+  c.pasa = 0;
   for (let i = 0; i < 15; i++) {
     const k = VA[i],
-      p = Q[i].copy(j[i]);
-    p.x += X * k;
-    p.z += Z * k;
-    p.y -= baja * k * s;
+      p = suyo ? Q[i] : Q[i].copy(j[i]);
+    p.x += q.x * s * k;
+    p.z += q.z * s * k;
   }
   if (suyo) {
-    for (const [i, k] of HOM) Q[i].y += (q.al * k + q.re * Math.abs(k)) * s;
-    Q[1].y += q.re * 0.7 * s;
-    Q[2].y += q.re * 0.9 * s;
-    Q[9].y -= q.al * 0.8 * s;
-    Q[12].y += q.al * 0.8 * s;
     c.bota = 0;
     if (c.pata > 0 && !c.kS) patea(c, sy, cy);
     /* al encajar, la cabeza da el latigazo, las rodillas ceden y los brazos se quedan atrás */
@@ -147,20 +126,12 @@ function pesa(c) {
           pierna(c, i, sy, cy, k);
     }
     /* lo que llevan en las manos no se mueve de sitio */
-    if (c.kM > 0.01) for (const i of [5, 8]) Q[i].copy(j[i]);
+    if (c.kM > 0.5) for (const i of [5, 8]) Q[i].copy(j[i]);
   }
+  /* el rastro de la finta repite lo que se ha visto */
+  if (c.jug) (c.visto ??= Q.map(() => v3())).forEach((p, i) => p.copy(Q[i]));
   return Q;
 }
 /** Lo que baja al ceder las rodillas: todo menos piernas y manos. */
 const TRONCO = [0, 1, 2, 3, 6, 9, 12];
-/** Hombro, codo y mano de cada lado, y cuánto suben al respirar o al correr. */
-const HOM = [
-  [3, 1],
-  [4, 0.7],
-  [5, 0.4],
-  [6, -1],
-  [7, -0.7],
-  [8, -0.4],
-];
-
 export { GOLPE, PATADA, pesa };

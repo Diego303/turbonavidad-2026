@@ -274,6 +274,7 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 | Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']`                 |
 | Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`, `trajes-especiales.js` y `trajes-riesgo.js` |
 | Brazos, piernas, manos y botas                          | `src/actores/miembros.js`                                            |
+| Cómo anda, para, lleva el arma y pega cada uno          | `ANDAR` y `PORTE`, en `src/actores/poses.js`                         |
 | Cómo se cosen las piezas y cómo se doblan y cuelgan     | `src/actores/piel.js`                                                |
 | Cómo se modela: secciones, tubos, correas, pelo         | `src/actores/modelo.js`                                              |
 | Qué suena en cada golpe                                 | `Partida.baja`, en `src/juego/partida.js`                            |

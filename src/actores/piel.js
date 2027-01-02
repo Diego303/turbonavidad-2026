@@ -222,7 +222,7 @@ function cose(p, F, cuelga) {
     o[CAB],
     CAB,
     (x, y, z, r) => r.push([CAB, 1]),
-    (x, y, z) => (cuelga ? suave(0.2, 0.42, Math.hypot(x, y - 0.04, z)) : 0),
+    (x, y, z) => (cuelga ? 0.72 * suave(0.2, 0.42, Math.hypot(x, y - 0.04, z)) : 0),
   );
   const pares = [];
   for (const [i, k] of [0, 1].map((q) => [q, q ? 1 : -1])) {
@@ -565,7 +565,12 @@ class Piel {
     }
     _xp.subVectors(j[12], j[9]).normalize();
     /* las caderas están tan juntas que un palmo de una a otra las gira media vuelta: la pelvis acompaña solo a medias */
-    if (!rag && !c.rueda) ((_xp.x += 0.8 * Math.cos(c.yaw)), (_xp.z -= 0.8 * Math.sin(c.yaw)));
+    const an = !rag && !q.plano && c.peso?.an;
+    if (!rag && !c.rueda) {
+      const a = c.yaw + (an ? an.gp : 0);
+      _xp.x += 0.8 * Math.cos(a);
+      _xp.z -= 0.8 * Math.sin(a);
+    }
     escuadra(_xp, _yp);
     escuadra(_xc.subVectors(j[6], j[3]), _yc);
     _zp.crossVectors(_xp, _yp);
@@ -576,8 +581,6 @@ class Piel {
     const [cx, cy, cz, kc] = q.cab;
     this.hueso(CAB, cx, kc.x / cab, cy, kc.y / cab, cz, kc.z / cab, j[2], o[CAB], 1, tin);
     /* ── brazos y piernas ── */
-    let an = 0,
-      at = 0;
     for (let k = 0; k < 4; k++) {
       const pierna = k > 1,
         i = pierna ? MUS[k - 2] : BRA[k],
@@ -612,8 +615,8 @@ class Piel {
       /* en el suelo la suela va plana y la punta algo hacia fuera; en el aire, el pie sigue a la espinilla */
       const la = k > 2 ? 1 : -1,
         sb = s * es.pie * (la > 0 && c.bota ? 1 + 0.32 * c.bota : 1),
-        dp = !rag && c.dp?.[k - 2],
-        pisa = rag || dp ? 0 : 0.8 * (1 - clamp((j[i + 2].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
+        dp = !rag && (c.dp?.[k - 2] || (an?.pies && !(la > 0 && c.bota > 0.02) && an.pie[k - 2])),
+        pisa = rag || (dp && !an) ? 0 : 0.8 * (1 - clamp((j[i + 2].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
       if (dp) _Y.copy(dp);
       else _Y.copy(_d2).negate().lerp(ARRIBA, pisa).normalize();
       _a.set(-_xp.z, 0, _xp.x)

@@ -425,7 +425,7 @@ class Tropa {
     if (c.mallas || ((c.oculto || !this.seVe(c)) && !plano)) return;
     if (!this.mi[c.tipo]) this.trae(c.tipo);
     /* caído manda el muñeco de trapo; y quien lleva piezas propias las cuelga de sus articulaciones tal cual */
-    const j = c.rag ? c.jv || c.j : EXTRA[c.tipo] ? c.j : pesa(c),
+    const j = c.rag ? c.jv || c.j : plano || EXTRA[c.tipo] ? c.j : pesa(c),
       J = c.jug,
       t = this.t,
       s = c.esc,
@@ -503,6 +503,12 @@ class Tropa {
           p = c.arma === 'baculo' || c.arma === 'cencerro' ? 0 : c.pitch + (c.pA || 0);
         _z.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
         _x.set(Math.cos(a), 0, -Math.sin(a));
+        /* en reposo y al pegar, el arma va como la llevan las manos */
+        const an = c.peso?.an;
+        if (an?.wk > 0) {
+          _z.lerp(an.wd, an.wk).normalize();
+          _x.addScaledVector(_z, -_x.dot(_z)).normalize();
+        }
         _y.crossVectors(_z, _x);
         _m.makeBasis(_x.multiplyScalar(s), _y.multiplyScalar(s), _z.multiplyScalar(s)).setPosition(A.x, A.y + 0.05, A.z);
         t[c.arma].put(_m, '#fff');

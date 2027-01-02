@@ -47,6 +47,8 @@ class Cuerpo {
     this.rag = null;
     this.jv = null;
     this.golpeA = 0;
+    this.pasa = 0; // segundos que lleva sin dibujarse
+    this.mu = null; // el mundo que pisa
     this.ult = v3();
     this.res = v3();
     this.tinte = null; // color que tiñe el traje entero
@@ -67,6 +69,10 @@ class Cuerpo {
     e.k = k;
     e.luz ||= luz;
   }
+  /** Ha disparado: el arma le empuja hacia atrás. Solo se ve. */
+  culatazo(k = 1) {
+    if (this.peso?.an) this.peso.an.cu = k;
+  }
   /** De hielo de pies a cabeza, o como estaba. */
   hiela(si) {
     if (si === !!this.antes) return;
@@ -80,6 +86,8 @@ class Cuerpo {
     }
   }
   posa(dt, w) {
+    this.pasa += dt;
+    this.mu = w || this.mu;
     const s = this.esc,
       F = this.f,
       sp = hyp(this.vel.x, this.vel.z),

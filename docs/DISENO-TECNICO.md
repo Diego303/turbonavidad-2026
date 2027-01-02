@@ -497,6 +497,8 @@ Los modelos, texturas y pinos se generan por código al cargar. Al abrir solo se
 
 **Cada personaje es una sola malla que se dobla sobre sus huesos** (`piel.js`). Sus piezas se modelan sueltas y se cosen una vez, de pie y con los brazos colgando: cada vértice dice a qué huesos sigue y cuánto, hasta cuatro. El codo va a medias entre brazo y antebrazo; los faldones llevan cuatro huesos propios que la pierna empuja y que vuelven con un muelle. Los huesos de todos viajan en una textura, una fila por cuerpo, y todos los de un tipo son **una** llamada de dibujo, más la de su sombra y la de su silueta tras las paredes. Antes eran ocho. La misma malla lleva otras dos más sencillas: la de jugar cuando la imagen va reducida y una basta para la sombra y la silueta (`DETALLE`). Quedan por piezas Lord Chupón, el Tragaperras y el de las ocas, que no tienen forma de persona.
 
+**Cómo se mueven** (`poses.js`). La postura que se ve no es la que leen las reglas (`c.j`): se calcula aparte a partir de posturas clave. El pie que pisa no patina, entre zancadas hay un momento en el aire, las caderas miran hacia donde se corre aunque el pecho apunte a otro lado, y al parar los pies se recolocan de uno en uno. Cada tipo tiene su manera de andar. Los golpes de dos manos cargan, caen y recogen, y llegan abajo cuando la regla hace daño. Lo que hace quien se juega sale en el primer fotograma: sin anticipación, que se notaría en los controles.
+
 A quien queda fuera de la vista, contando su sombra, no se le dibuja.
 
 ## 17. Rendimiento
