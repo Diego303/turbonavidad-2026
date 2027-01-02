@@ -918,7 +918,10 @@ const _m = new T.Matrix4(),
   _n = new T.Matrix4(),
   _s = new T.Vector3(),
   _E = new T.Euler(),
-  NT = 8,
+  _qui = new T.Matrix4(),
+  NT = 9,
+  /** Tramos de lengua que van tumbados en la quijada, antes de asomar. */
+  ND = 3,
   _l = Array.from({ length: NT + 1 }, () => v3());
 /** Sitio, giro y tamaño desde la cabeza. */
 const en = (cab, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => {
@@ -933,7 +936,7 @@ function pon(t, c, tor, cab, rx, entre) {
     s = c.esc,
     P = (k, m) => t['skup-' + k].put(m, col),
     bu = S.bu || 0;
-  P('quijada', en(cab, 0, -0.048, -0.075, 0, 0.06 + S.ab * 0.62));
+  P('quijada', _qui.copy(en(cab, 0, -0.048, -0.075, 0, 0.06 + S.ab * 0.62)));
   P(
     'buche',
     en(
@@ -960,19 +963,24 @@ function pon(t, c, tor, cab, rx, entre) {
     P('parpado', en(cab, k * OJO[0], OJO[1], OJO[2], k * 0.4, lerp(-0.62, 1.05, S.pa[i]), 0, gr));
     P(i ? 'cejaD' : 'cejaI', en(cab, k * 0.158, 0.186 + 0.075 * Math.max(-0.3, S.ce[i]), 0.172, k * 0.3, 0, -k * S.ce[i] * 0.95));
   }
-  /* lengua: sale recta, cae por su peso, la mueve la carrera y se riza al final */
+  /* lengua: tumbada en la quijada, que es la que se abre, pasa por encima de los dientes, cae por su peso y se riza al final */
   if (S.le > 0.04) {
-    const l = (0.56 * S.le * s * c.f.cab * (1 - S.cerca * 0.3)) / NT,
+    const k = s * c.f.cab,
+      l = (Math.max(0.03, 0.56 * S.le - 0.13) * k * (1 - S.cerca * 0.3)) / (NT - ND),
+      fu = suave(0, 0.45, S.le),
       ti = TI.value;
-    _l[0].set(0.03, -0.066 - 0.02 * S.ab, 0.2).applyMatrix4(cab);
-    _d.setFromMatrixColumn(cab, 2).normalize();
+    for (let i = 0; i <= ND; i++) {
+      const u = i / ND;
+      _l[i].set(0.03 + 0.03 * S.lado * u, lerp(0.012, 0.064, u), lerp(0.16, lerp(0.24, 0.41, fu), u)).applyMatrix4(_qui);
+    }
+    _d.setFromMatrixColumn(_qui, 2).normalize();
     _e.setFromMatrixColumn(cab, 1).normalize().negate();
     _f.setFromMatrixColumn(cab, 0).normalize();
-    _p.copy(_d).addScaledVector(_e, 0.25 + S.ab * 0.35);
-    for (let i = 0; i < NT; i++) {
-      const u = i / NT;
-      _p.addScaledVector(_e, u < 0.6 ? 0.36 : -0.85)
-        .addScaledVector(_d, u < 0.6 ? -0.05 : 0.5)
+    _p.copy(_d).addScaledVector(_e, 0.5);
+    for (let i = ND; i < NT; i++) {
+      const u = (i - ND) / (NT - ND);
+      _p.addScaledVector(_e, u < 0.6 ? 1 : -0.6)
+        .addScaledVector(_d, u < 0.6 ? 0 : 0.5)
         .addScaledVector(_f, S.lado * 0.3 + Math.sin(ti * 5 - i * 0.8) * 0.09)
         .addScaledVector(c.inc, -0.55 * u)
         .normalize();
