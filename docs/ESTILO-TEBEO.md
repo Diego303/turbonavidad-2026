@@ -219,6 +219,14 @@ Una roca es una bola cortada por quince planos de tamaños distintos (`ROCA`): p
 
 Nubes con borde de bultos, dos tonos y tinta alrededor. Al irse no se vuelven transparentes: encogen hasta nada. Vaciarlas por un lado dejaba medias lunas que parecían cuernos. El humo es gris violeta, nunca negro, y el que caería entre Cardo y la cámara se encoge. La sombra del humo es azulada y la del fuego, naranja: en azul salía caqui. Las nubes grandes llevan dentro un rizo de tinta a medio cerrar. Las chispas son destellos de cuatro puntas, sin halo. Nada borroso. `Motas` en `particulas.js`. Si ya hay mucho en pantalla, el que se añade es menor y dura menos: un golpe manda y los demás acompañan.
 
+### Proyectiles
+
+Una brasa es una bola de fuego dibujada (`ascua`, en `rig.js`): núcleo amarillo, llama naranja plana que se va hacia atrás, dos gotas que se quedan por el camino y **línea de tinta alrededor**. Así se ve de dónde viene y a dónde va. Naranja, la de un enemigo; azul, la que has devuelto; rosa, la del muñeco de nieve. Quieta, arde hacia arriba. Un disparo de arma recogida es la misma, casi todo cola.
+
+La llama y la tinta son cáscaras vueltas del revés, todo en una malla: no cuesta ni una llamada más. Detrás deja nubecillas de su color.
+
+**Nada se suma a lo que hay debajo.** Las chispas van encima, de un color plano: sumadas a la nieve se quemaban en blanco y no se veían.
+
 ### Explosiones
 
 Tres tiempos, como en una viñeta (`Golpes.bum`): **una estrella** de tinta, naranja, amarillo y crema que se llena de golpe; a la décima **se rompe en picos sueltos**, y entonces salen el fuego y el humo. Hueca por dentro parecía un relámpago. La onomatopeya va encima, nunca delante, y las líneas de impacto no pasan de un tercio de la pantalla. Con menos movimiento pedido al sistema, la estrella es un tercio más pequeña.

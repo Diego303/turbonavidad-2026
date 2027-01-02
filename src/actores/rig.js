@@ -124,7 +124,7 @@ function piezas() {
       .translate(0, 0, 0.595),
     () => '#fff',
   );
-  PZ.brasa = pinta(new T.IcosahedronGeometry(0.11, 1), () => '#fff');
+  PZ.brasa = ascua();
   PZ.bola = pinta(new T.IcosahedronGeometry(0.1, 1), () => '#fff');
 }
 /** La misma forma en blanco, para teñirla entera de un color. */
@@ -159,6 +159,54 @@ const entera = (tipo) => {
 /** Colores ya leídos: descifrar un '#fff' por pieza y fotograma sale caro. */
 const TINTES = {};
 /** Un tipo de pieza repetido. En cada fotograma: `z` para vaciar, `put` por cada una y `f` para acabar. */
+/**
+ * Bola de fuego de tebeo: núcleo claro, llama que se va hacia `y` y línea de tinta. La llama y la tinta son cáscaras vueltas del revés: solo se
+ * les ve el fondo, así que siempre quedan detrás del núcleo. Todo en una malla, y el color lo pone cada copia.
+ */
+const ascua = () => {
+  const p = [],
+    c = [];
+  const mete = (g, k, vuelta) => {
+    const a = g.index ? g.toNonIndexed() : g,
+      v = a.attributes.position.array;
+    for (let i = 0; i < v.length; i += 9)
+      for (const j of vuelta ? [0, 2, 1] : [0, 1, 2]) {
+        p.push(v[i + j * 3], v[i + j * 3 + 1], v[i + j * 3 + 2]);
+        c.push(...k);
+      }
+  };
+  /* redonda por delante y en tres lenguas por detrás; `o`: lo que sobresale la tinta */
+  const llama = (r, o) => {
+    const g = new T.SphereGeometry(r + o, 12, 7),
+      a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      const t = a.getY(i) / (r + o);
+      if (t <= 0) continue;
+      const q = Math.atan2(a.getZ(i), a.getX(i)),
+        L = 0.3 + 0.13 * Math.cos(q * 3 + 0.6);
+      a.setXYZ(i, a.getX(i) * (1 - 0.25 * t), a.getY(i) + t * t * (L + o * 1.5), a.getZ(i) * (1 - 0.25 * t));
+    }
+    return g;
+  };
+  const TINTA = [0.002, 0.004, 0.02],
+    FUEGO = [0.3, 0.3, 0.5];
+  mete(llama(0.155, 0.04), TINTA, true);
+  mete(llama(0.155, 0), FUEGO, true);
+  mete(new T.IcosahedronGeometry(0.11, 1), [1, 1, 1]);
+  /* dos gotas que se quedan atrás */
+  for (const [x, y, r] of [
+    [0.05, 0.66, 0.05],
+    [-0.04, 0.86, 0.03],
+  ]) {
+    mete(new T.OctahedronGeometry(r + 0.03).translate(x, y, 0), TINTA, true);
+    mete(new T.OctahedronGeometry(r).translate(x, y, 0), FUEGO);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+};
 class Tanda {
   constructor(w, g, m, n, som = true) {
     const l = Array.from({ length: TURNOS }, () => ({

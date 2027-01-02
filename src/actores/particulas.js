@@ -31,7 +31,8 @@ class Motas {
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: luz ? T.AdditiveBlending : T.NormalBlending,
+      /* ni las chispas se suman: sobre la nieve se quemaban en blanco. Van encima, de un color plano */
+      blending: T.NormalBlending,
       uniforms: this.u,
       vertexShader:
         'attribute vec4 co;attribute float s;uniform float px;varying vec4 k;varying float g;void main(){vec4 e=modelViewMatrix*vec4(position,1.);g=gl_PointSize=min(px*s/max(-e.z,.15),260.);k=co;gl_Position=projectionMatrix*e;}',

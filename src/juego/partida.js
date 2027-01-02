@@ -26,7 +26,8 @@ import { IA } from '../actores/enemigo.js';
 import { crea } from '../actores/especiales.js';
 import { LETRA, acomoda, mide } from '../ui/rotulos.js';
 
-const H = 1 / 120;
+const H = 1 / 120,
+  _e = v3();
 
 /** Reglas de combate. Cambia aquí el tacto, no en medio del código. */
 const COMBATE = { baston: 46, bola: 52, alcancePata: 2.6, ventanaPata: 0.09, recoge: 2.1, vuelve: 9, alVuelo: 2.5, cono: 0.13 };
@@ -1411,20 +1412,22 @@ class Partida {
           b.n = 0;
           if (b.estela) b.estela();
           else if (b.k === 'baston') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.07, [0.9, 0.9, 1.2], 0.5);
-          else if (b.k === 'bola') this.lz.pon(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.16, 0.12, [5, 2, 0.6], 0.7);
-          else
-            this.lz.pon(
-              b.p.x,
-              b.p.y,
-              b.p.z,
-              rnd(-0.4, 0.4),
-              rnd(0, 0.7),
-              rnd(-0.4, 0.4),
-              rnd(0.2, 0.5),
-              rnd(0.1, 0.24),
-              [5, 1.1, 0.2],
-              0.8,
+          else if (b.k !== 'bola' && (b.hu = (b.hu || 0) + 1) % 4 === 0) {
+            /* nubecillas con su tinta, de donde acaba la llama. Las chispas de antes se quemaban en blanco sobre la nieve */
+            const k = (b.k === 'bomba' || b.carbon || b.nieve ? 1.5 : 1) / Math.max(1, b.v.length());
+            this.hu.pon(
+              b.p.x - b.v.x * k,
+              b.p.y - b.v.y * k,
+              b.p.z - b.v.z * k,
+              rnd(-0.3, 0.3),
+              rnd(0.2, 0.8),
+              rnd(-0.3, 0.3),
+              rnd(0.22, 0.4),
+              rnd(0.13, 0.22),
+              b.d === this ? [0.35, 0.75, 1] : b.nieve ? [1, 0.62, 0.85] : [1, 0.5, 0.08],
+              1,
             );
+          }
         }
       }
     }
@@ -1758,7 +1761,7 @@ class Partida {
         t.t.baston.put(_m, '#fff');
       } else {
         const e = b.k === 'bomba' || b.carbon || b.gordo ? 1.9 : b.nieve ? 1.75 : 1.15;
-        _m.makeScale(e, e, e).setPosition(this.entrePasos(b.p, b.v, _a));
+        this.ejeFuego(this.entrePasos(b.p, b.v, _a), b.v, e, b.k === 'bola' ? 2.6 : 1 + 0.16 * Math.sin(b.t * 47));
         t.t.brasa.put(
           _m,
           b.d === this
@@ -1857,6 +1860,14 @@ class Partida {
     _x.normalize();
     _z.crossVectors(_x, _y);
     _m.makeBasis(_x, _y, _z).setPosition(p);
+  }
+  /** Una brasa en `p`: la llama se va hacia atrás; quieta, arde hacia arriba. `l`: cuánto se estira. Un disparo es casi todo cola. */
+  ejeFuego(p, v, s, l) {
+    const va = v.length();
+    if (va > 1) _y.copy(v).multiplyScalar(-1 / va);
+    else _y.set(0, 1, 0);
+    this.ejeY(p);
+    _m.scale(_e.set(s, s * l, s));
   }
   pintaConos() {
     const { K, p, c, tu } = this.cn,
@@ -2141,9 +2152,8 @@ class Partida {
         this.ejeY(p);
         t.t.baston.put(_m, '#fff');
       } else {
-        _m.makeScale(1.1, 1.1, 1.1).setPosition(p);
+        this.ejeFuego(p, v, 1.1, 1);
         t.t.brasa.put(_m, mio ? _k.setRGB(3, 6, 9) : _k.setRGB(11, 2.6, 0.4));
-        this.lz.pon(p.x, p.y, p.z, 0, 0.3, 0, 0.3, 0.14, [5, 1.1, 0.2], 0.8);
       }
     }
     t.f();

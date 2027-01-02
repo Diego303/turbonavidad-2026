@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { _m } from '../src/actores/rig.js';
 import { rng, v3 } from '../src/nucleo/util.js';
 import { LETRA, acomoda, mide } from '../src/ui/rotulos.js';
 import { anda, calma, patea, saco } from './ayuda.js';
@@ -58,4 +59,41 @@ test('de estallidos a la vez, un tope; y cada uno se acaba solo', () => {
   j.explota({ p: j.jug.b.p.clone().setX(j.jug.b.p.x + 9) });
   assert.equal(j.go.bu.filter((q) => q.l > 0).length, 1);
   anda(j, 0.2, () => {});
+});
+
+test('una brasa lleva su línea de tinta y la llama se va hacia atrás', () => {
+  const J = calma(),
+    { position: p, color: c } = J.tropa.t.brasa.m.geometry.attributes,
+    hay = { tinta: 0, nucleo: 0 };
+  let cola = 0,
+    cara = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (c.getX(i) < 0.01) hay.tinta++;
+    if (c.getX(i) === 1) hay.nucleo++;
+    cola = Math.max(cola, p.getY(i));
+    cara = Math.min(cara, p.getY(i));
+  }
+  assert.ok(hay.tinta && hay.nucleo);
+  assert.ok(cola > 0.5 && cara > -0.25, 'la parte que llega primero no se alarga');
+  /* va hacia x: lo de atrás queda en -x. Quieta, arde hacia arriba */
+  J.ejeFuego(v3(5, 1, 5), v3(20, 0, 0), 1, 1);
+  assert.ok(v3(0, 1, 0).applyMatrix4(_m).x < 4.01);
+  for (const v of [v3(), v3(0, -12, 0), v3(0, 12, 0)]) {
+    J.ejeFuego(v3(5, 1, 5), v, 1.9, 1);
+    assert.ok(_m.elements.every(Number.isFinite), 'sin rumbo no puede perderse');
+  }
+  J.ejeFuego(v3(5, 1, 5), v3(), 1, 1);
+  assert.ok(v3(0, 1, 0).applyMatrix4(_m).y > 1.99);
+});
+
+test('las brasas que vuelan no se paran ni se salen por llevar rastro', () => {
+  const J = calma(),
+    j = J.jug.b.p,
+    b = J.bala('brasa', v3(j.x, j.y + 9, j.z), v3(11, 0, 0), { ojo: () => v3() });
+  anda(J, 0.25);
+  assert.ok(Math.abs(b.p.x - j.x - 11 * 0.25) < 0.1);
+  assert.ok(
+    J.hu.d.some((q) => q.l > 0 && q.y > j.y + 8),
+    'deja nubecillas',
+  );
 });

@@ -54,7 +54,8 @@ La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo 
 | 14. El regulador no abandona los 144 por el procesador                                      | `d01d997`                       |
 | 15. Ropa con aberturas, nadie se atraviesa, caídos apagados y jugador a la vista            | `ecb1410`                       |
 | 16. Mapas con vida: escenas, huellas viejas y suelo que no se repite                        | `9d4a743`                       |
-| 17. Efectos de viñeta: estallidos, golpes con cuñas, humo claro y textos que se hacen sitio | «efectos de viñeta»             |
+| 17. Efectos de viñeta: estallidos, golpes con cuñas, humo claro y textos que se hacen sitio | `d7a3a36`                       |
+| 18. Proyectiles con llama y línea de tinta; chispas de color plano                          | «proyectiles con tinta»         |
 
 ## Cómo se mide
 
@@ -162,18 +163,27 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **Sombras al doble de detalle para gráficas dedicadas: probado y descartado.** Solo se notaba en las vallas y los cuernos, y la RTX pasaba de unos 6 a unos 7 ms a escala 1,5: el regulador lo pagaba bajando la nitidez de toda la imagen.
 - **Queda un pico suelto de 80 a 100 ms** de vez en cuando, en las dos versiones.
 
+**Con el bloque 18,** contra el 17, enchufado, dos tandas de 4 s de cada y cambiando cuál va primero:
+
+| Escena                       | Gráfica   | Por segundo   | Percentil 95, ms | Gráfica, ms |
+| ---------------------------- | --------- | ------------- | ---------------- | ----------- |
+| Pueblo, 28 vivos y 24 caídos | Intel UHD | 65,6 → 66     | 22,4 → 22,3      | 10,4 → 10,7 |
+| Playa, 28 vivos y 24 caídos  | Intel UHD | 66,8 → 66,8   | 21,8 → 21,8      | 10,1 → 10,4 |
+| Pueblo, 28 vivos y 24 caídos | RTX 3060  | 127,9 → 124   | 10,8 → 11,1      | 2,2 → 2,2   |
+| Ciudad, 28 vivos y 24 caídos | RTX 3060  | 130,3 → 130,8 | 10,8 → 10,7      | 2,2 → 2,2   |
+
 ## Lista del encargo
 
-| Qué había que revisar                           | Cómo queda                                                                                                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Personajes: jugables, enemigos, élites, jefes   | Vistos todos, de cerca y a distancia de juego. Cabeza, manos y pies mandan en la silueta; cada prenda conserva su color; ropa y pelo llegan tarde                                          |
-| Animación                                       | Segunda vuelta: andar, correr, frenar, lanzar, patear y pegar, rehechos con posturas clave y una manera propia para cada tipo. Las habilidades de cada uno siguen siendo las de antes      |
-| Tinta, tonos y trama                            | Línea que engorda y afina, suavizada. Tonos en el material. La trama vive en la escena y marca dónde acaba una luz o una sombra                                                            |
-| Suelo, edificios, vegetación, objetos y límites | Suelo con relieve, trazo y nieve arrimada. Casas, pinos, rocas, cajas, farolas y todo lo que se usa, rehecho                                                                               |
-| Luz, sombras, niebla y color de cada ambiente   | Nueve horas del día. El sol entra de lado y lo que se ve está a la luz                                                                                                                     |
-| Efectos                                         | Estallidos en tres tiempos, golpes con estrella y cuñas, humo claro con rizo de tinta, esquirlas, textos que no se pisan; ningún aviso difuminado. Falta la tinta de proyectiles y estelas |
-| Cámara, encuadre, sacudidas y transiciones      | Revisado y sin tocar: el encuadre es parte de cómo se juega. Solo cambian la portada y la elección de personaje                                                                            |
-| Interfaz                                        | Aviso grande a un lado, nombres sin repetir, tildes enteras, pausa y finales revisados                                                                                                     |
+| Qué había que revisar                           | Cómo queda                                                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personajes: jugables, enemigos, élites, jefes   | Vistos todos, de cerca y a distancia de juego. Cabeza, manos y pies mandan en la silueta; cada prenda conserva su color; ropa y pelo llegan tarde                                     |
+| Animación                                       | Segunda vuelta: andar, correr, frenar, lanzar, patear y pegar, rehechos con posturas clave y una manera propia para cada tipo. Las habilidades de cada uno siguen siendo las de antes |
+| Tinta, tonos y trama                            | Línea que engorda y afina, suavizada. Tonos en el material. La trama vive en la escena y marca dónde acaba una luz o una sombra                                                       |
+| Suelo, edificios, vegetación, objetos y límites | Suelo con relieve, trazo y nieve arrimada. Casas, pinos, rocas, cajas, farolas y todo lo que se usa, rehecho                                                                          |
+| Luz, sombras, niebla y color de cada ambiente   | Nueve horas del día. El sol entra de lado y lo que se ve está a la luz                                                                                                                |
+| Efectos                                         | Estallidos en tres tiempos, golpes con estrella y cuñas, humo claro con rizo de tinta, esquirlas, textos que no se pisan, proyectiles con llama y tinta; ningún aviso difuminado      |
+| Cámara, encuadre, sacudidas y transiciones      | Revisado y sin tocar: el encuadre es parte de cómo se juega. Solo cambian la portada y la elección de personaje                                                                       |
+| Interfaz                                        | Aviso grande a un lado, nombres sin repetir, tildes enteras, pausa y finales revisados                                                                                                |
 
 ## Lo que dijo el crítico
 
@@ -271,15 +281,16 @@ Un crítico nuevo y a ciegas, ocho parejas: combates, un jefe y dos tiras de och
 
 Arreglado después de la nota, y sin volver a puntuar: las líneas de impacto son más cortas y sin dientes, la estrella se rompe en picos sueltos en vez de ahuecarse, el humo blanco lleva gris para que no se pierda en la nieve, y los avisos salen encima de la cabeza y no delante.
 
-Señalado y **sin hacer:** proyectiles y estelas que se queman en blanco sobre la nieve, sin línea de tinta; un bruto pegado delante de Cardo aún tapa medio cuerpo.
+Los proyectiles y las estelas, que se quemaban en blanco sobre la nieve, se rehicieron en el bloque 18.
+
+Señalado y **sin hacer:** un bruto pegado delante de Cardo aún tapa medio cuerpo.
 
 ## Por dónde seguir
 
 Lo que falta de la segunda vuelta, en este orden:
 
-1. **Proyectiles y estelas** con línea de tinta y relleno plano: en la nieve se queman en blanco.
-2. **Procesador en el caos:** unos 6 ms por fotograma enchufado y 9 a batería; es lo que limita a la RTX, y lo que a ratos la deja a la mitad de fotogramas.
-3. Pasada final por todas las escenas, tablas al día e informe.
+1. **Procesador en el caos:** unos 6 ms por fotograma enchufado y 9 a batería; es lo que limita a la RTX, y lo que a ratos la deja a la mitad de fotogramas.
+2. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 
