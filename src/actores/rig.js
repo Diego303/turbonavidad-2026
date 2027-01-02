@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import { TURNOS, Turnos, gemela, sube } from './turnos.js';
-import { OP, G, TAU, TI, clamp, v3 } from '../nucleo/util.js';
+import { OP, G, TAU, TI, clamp, suave, v3 } from '../nucleo/util.js';
 import { CIL, M4 } from '../mundo/geo.js';
 import { JUEGO, JUEGOS, PARTES } from './miembros.js';
 import { ARMAS, CABEZAS, FORMAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
@@ -14,7 +14,7 @@ import { Piel, cose } from './piel.js';
 import './trajes-riesgo.js';
 import './trajes-jefes.js';
 import { EXTRA, HEROES } from './trajes-heroes.js';
-import { MAT, brilla, siluM } from '../mundo/materiales.js';
+import { DELANTE, MAT, brilla, siluM, siluMiaM } from '../mundo/materiales.js';
 import { cam } from '../nucleo/render.js';
 
 /* ───────────────── personajes: 15 articulaciones ─────────────────
@@ -306,23 +306,25 @@ class Tropa {
       pon = (k, g, n, m, tapado) => {
         if (this.t[k]) return;
         const o = (this.t[k] = new Tanda(this.w, g, m, n)).m;
+        if (J) o.renderOrder = DELANTE;
         if (!tapado) return;
-        const s = new T.InstancedMesh(o.geometry, siluM, o.count);
+        const s = new T.InstancedMesh(o.geometry, J ? siluMiaM : siluM, o.count);
         s.instanceMatrix = o.instanceMatrix;
         s.frustumCulled = s.matrixAutoUpdate = false;
         s.visible = false;
         s.renderOrder = 8;
         s.userData.comun = true;
         this.w.esc.add(s);
-        this.silu.push([s, o, this.t[k]]);
+        /* el de quien se juega es siempre el primero de su tanda: detrás van sus rastros */
+        this.silu.push([s, o, this.t[k], 0, J]);
       };
     this.mi[tipo] = PARTES.map((p) => {
       const j = PZ.mi[JUEGO[tipo]]?.[p] ? JUEGO[tipo] : 'guardia';
       pon(p + '-' + j, PZ.mi[j][p], (J ? this.nj : this.n) * 2, J ? MAT.jug : MAT.malo, !J && p !== 'mano' && p !== 'bota');
       return this.t[p + '-' + j];
     });
-    pon('torso-' + tr, PZ.torso[tr], J ? this.nj : this.n, J ? MAT.jug : MAT.malo, !J);
-    pon('cab-' + tr, PZ.cab[tr], J ? this.nj : this.n, J ? MAT.jugL : MAT.maloL, !J);
+    pon('torso-' + tr, PZ.torso[tr], J ? this.nj : this.n, J ? MAT.jug : MAT.malo, true);
+    pon('cab-' + tr, PZ.cab[tr], J ? this.nj : this.n, J ? MAT.jugL : MAT.maloL, true);
     this.suelto(tipo);
   }
   /** Lo que lleva aparte del cuerpo: ojos, párpados, lengua. */
@@ -354,7 +356,8 @@ class Tropa {
   f() {
     for (const k in this.t) this.t[k].f();
     this.piel.f();
-    for (const [s, o, , n] of this.silu) {
+    for (const [s, o, t, m, mio] of this.silu) {
+      const n = mio ? Math.min(1, t.n) : m;
       s.geometry = o.geometry;
       s.instanceMatrix = o.instanceMatrix;
       s.count = Math.min(n ?? 0, o.count);
@@ -426,6 +429,7 @@ class Tropa {
     /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
     if (c.mallas || ((c.oculto || !this.seVe(c)) && !plano)) return;
     if (!this.mi[c.tipo]) this.trae(c.tipo);
+    c.per ??= this.piel.b[c.tipo]?.g.userData.per;
     /* caído manda el muñeco de trapo. `jd`: con qué articulaciones se está dibujando, para lo que lleva suelto */
     const j = (c.jd = c.rag ? c.jv || c.j : plano ? c.j : pesa(c)),
       J = c.jug,
@@ -470,6 +474,7 @@ class Tropa {
       PI.la = la;
       PI.rag = !!c.rag;
       PI.plano = !!plano;
+      PI.apaga = c.rag && !J ? suave(0.5, 1.5, c.rag.t || 0) : 0;
       PI.tin = plano || color(tin);
       for (let i = 0; i < 6; i++) PI.col[i] = color(U[i]);
       PI.estilo = G.estilo || PI.estilo;
@@ -512,7 +517,9 @@ class Tropa {
           _x.addScaledVector(_z, -_x.dot(_z)).normalize();
         }
         _y.crossVectors(_z, _x);
-        _m.makeBasis(_x.multiplyScalar(s), _y.multiplyScalar(s), _z.multiplyScalar(s)).setPosition(A.x, A.y + 0.05, A.z);
+        /* el fusil, de caricatura: a su tamaño no se le veía desde arriba */
+        const e = c.arma === 'lanza' ? s * 1.18 : s;
+        _m.makeBasis(_x.multiplyScalar(e), _y.multiplyScalar(e), _z.multiplyScalar(e)).setPosition(A.x, A.y + 0.05, A.z);
         t[c.arma].put(_m, '#fff');
         if (c.arma === 'lanza') t.boca.put(_m, c.boca || '#401004');
         else if (c.arma === 'tubo') t.boca.put(_m.scale(_x.set(2.2, 2.2, 1.01)), c.boca || '#401004');

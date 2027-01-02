@@ -4,7 +4,7 @@ import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.j
 import { arrimo, matas, pulso, suerte } from './acabado.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
-import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM, siluPiel } from './materiales.js';
+import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM, siluMia, siluMiaM, siluPiel } from './materiales.js';
 import { SIN_N, cam, render } from '../nucleo/render.js';
 import { laminaSuelo } from '../estilos/trazos.js';
 
@@ -838,7 +838,7 @@ class Mundo {
     this.ras.fin();
     for (const q of this.sueltan || []) q.fin();
     this.pla?.dispose();
-    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluPiel]);
+    const c = new Set([...Object.values(MAT), lucM, farolM, siluM, siluMia, siluMiaM, siluPiel]);
     this.esc.traverse((o) => {
       if (o.userData.turnos) o.userData.turnos.fin();
       else if (o.geometry && !o.userData.comun) o.geometry.dispose();

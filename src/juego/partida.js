@@ -18,7 +18,7 @@ import { A, MUS, S, ahoga, rui } from '../nucleo/audio.js';
 import { JUG } from '../actores/jugador.js';
 import { mueve, rayo, seVen } from '../mundo/fisica.js';
 import { Cuerpo } from '../actores/cuerpo.js';
-import { UM, siluM, siluPiel } from '../mundo/materiales.js';
+import { UM, siluM, siluMia, siluMiaM, siluPiel } from '../mundo/materiales.js';
 import { junto } from './mejoras.js';
 import { TONO, VOCES, lecciones } from './guion.js';
 import { cartel } from '../mundo/piezas.js';
@@ -1758,7 +1758,7 @@ class Partida {
       this.objs.dibuja();
     }
     t.f();
-    siluM.visible = siluPiel.visible = this.vivo;
+    siluM.visible = siluMia.visible = siluMiaM.visible = siluPiel.visible = this.vivo;
     this.pintaConos();
     const v = this.vivo && !this.fin;
     for (const f of this.focos) {

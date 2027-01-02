@@ -131,6 +131,7 @@ uniform vec4 pa;uniform float ti,alb,satu,viento;varying vec3 vW,vN,vC;varying v
 ${GLSL_TELA}
 #ifdef PIEL
 ${GLSL_PIEL}
+varying float vZ;
 #endif
 void main(){vec3 l=vec3(0.),q=position,a=abs(normal),c=vec3(1.);
 vT=(a.y>.6?q.xz:a.x>a.z?q.zy:q.xy)*pa.x;
@@ -146,6 +147,7 @@ c*=instanceColor;
 /* el color pasa aquí, y no en cada píxel, a como se ve en pantalla */
 c=sqrt(max(c,vec3(0.)));c=(c*.85+sqrt(c)*.15)*alb;c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,satu);vC=clamp(c*(1.3-.3*c),vec3(0.),vec3(1.));
 #ifdef PIEL
+/* quien ha caído se apaga: gris, sin negros ni blancos */vZ=texelFetch(huT,ivec2(19,int(fil+.5)),0).a;{float L=dot(vC,vec3(.3,.55,.15));vC=mix(vC,mix(vec3(.24+.4*L),vC*.8+.08,.34)*vec3(.95,.97,1.08),vZ);}
 vW=enPiel();vN=vec3(dot(hA.xyz,normal),dot(hB.xyz,normal),dot(hC.xyz,normal));gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
 #else
 mat4 m=modelMatrix;
@@ -166,6 +168,9 @@ varying vec3 vW,vN,vC;varying vec2 vT;uniform vec4 pa,rayo;uniform float me,nieK
 ${GLSL_FOCOS}${GLSL_SOL}
 #ifdef MANTO
 ${GLSL_PUNTO}
+#endif
+#ifdef PIEL
+varying float vZ;
 #endif
 void main(){
 #ifndef FIGURA
@@ -204,15 +209,18 @@ c=mix(c,d*mix(vec3(1.),q,.12),smoothstep(.35,.42,L)*(1.-lit)*.7);
 #endif
 #endif
 }}
-vec2 v=(viewMatrix*vec4(n,0.)).xy;
+vec2 v=(viewMatrix*vec4(n,0.)).xy;float id=uId;
+#ifdef PIEL
+/* en el suelo ya es escenario: sin filo de luz y con la línea de las cosas */if(vZ>.5)id=${ID.objeto.toFixed(2)};
+#endif
 #ifdef FIGURA
-if(uId>.5){float r=smoothstep(.60,.70,length(v)),e=dot(v,solV);
+if(id>.5){float r=smoothstep(.60,.70,length(v)),e=dot(v,solV);
 c=mix(c,min(d*1.25+.16,vec3(1.)),r*smoothstep(.15,.35,e)*(.35+.65*so));c=mix(c,d*vec3(.62,.74,1.1)+vec3(.05,.08,.17),r*smoothstep(-.1,-.35,e)*.85);}
 #endif
 #ifdef OBRA
 c=mix(c,c*vec3(.50,.42,.55),tz*(.62+.38*(1.-lit)));
 #endif
-gl_FragColor=vec4(lejos(c),1.);gN=vec4(v*.5+.5,trama,uId);
+gl_FragColor=vec4(lejos(c),1.);gN=vec4(v*.5+.5,trama,id);
 #ifdef MANTO
 gN.a-=.08+.08*q; /* la misma identidad que el suelo del que está hecho: entre montón y suelo no hay tinta */
 #endif
@@ -289,31 +297,40 @@ const deLuz = (rayo) => {
 };
 const lucM = deLuz(UM.rayo),
   farolM = deLuz({ value: new T.Vector4(0, 0, 1, -1) });
-/** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 2 m por delante; más en un jefe grande, que si no se tapa a sí mismo. */
-const siluM = new T.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  depthFunc: T.GreaterDepth,
-  uniforms: { c: { value: new T.Color('#ff5a3c') }, k: { value: 0.75 } },
-  vertexShader:
-    GLSL_TELA +
-    'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));gl_Position=projectionMatrix*v;v.z+=max(2.,5.*length(m[0].xyz)-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
-  /* figura entera, a rayas de dos tonos y marcada como luz para que el pase la perfile: se ve que es alguien, no una mancha */
-  fragmentShader:
-    SIN_N +
-    'uniform vec3 c;uniform float k;void main(){vec2 p=gl_FragCoord.xy;vec3 t=mix(vec3(.3,.07,.15),c*.8,step(.52,fract((p.x+p.y)/9.)));gl_FragColor=vec4(pow(t,vec3(1.25))*2.38,1.);gN=vec4(.5,.5,0.,1.);}',
-});
-/** Lo mismo para los cuerpos de una sola malla, y con qué se dibuja su sombra. */
-const siluPiel = new T.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  depthFunc: T.GreaterDepth,
-  uniforms: { ...siluM.uniforms, huT: HUESOS_T },
-  fragmentShader: siluM.fragmentShader,
-  vertexShader:
-    GLSL_PIEL +
-    'void main(){vec4 v=viewMatrix*vec4(enPiel(),1.);gl_Position=projectionMatrix*v;v.z+=max(2.,5.*length(vec3(hA.x,hB.x,hC.x))-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
-});
+/**
+ * Silueta de quien queda tapado: se pinta solo donde hay algo al menos 2 m por delante; más en un jefe grande, que si no se tapa a sí mismo.
+ * `mio`: la de quien se juega. A él lo tapan también los enemigos, que están más cerca, y va a rayas claras por encima de ellos, sin borrarlos.
+ * Se pinta cuando ya están todos menos él (`DELANTE`): así ni su propio brazo ni su gorro lo tapan.
+ */
+const silueta = (mio, piel) =>
+    new T.ShaderMaterial({
+      /* la suya no va con lo transparente, que sale al final, pero se mezcla igual */
+      transparent: !mio,
+      ...(mio ? { blending: T.CustomBlending, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor } : {}),
+      depthWrite: false,
+      depthFunc: T.GreaterDepth,
+      uniforms: { ...TAPADO, mio: { value: mio }, ...(piel ? { huT: HUESOS_T } : {}) },
+      vertexShader:
+        'uniform float mio;' +
+        (piel
+          ? GLSL_PIEL + 'void main(){vec4 v=viewMatrix*vec4(enPiel(),1.);float g=length(vec3(hA.x,hB.x,hC.x));'
+          : GLSL_TELA +
+            'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));float g=length(m[0].xyz);') +
+        'gl_Position=projectionMatrix*v;v.z+=mio>.5?.6:max(2.,5.*g-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
+      /* figura entera, a rayas de dos tonos y marcada como luz para que el pase la perfile: se ve que es alguien, no una mancha */
+      fragmentShader:
+        SIN_N +
+        'uniform vec3 c;uniform float k,mio;void main(){vec2 p=gl_FragCoord.xy;float r=step(.52,fract((p.x+p.y)/9.));if(mio>.5){gl_FragColor=vec4(1.,.97,.86,.82*r);gN=vec4(0.);return;}vec3 t=mix(vec3(.3,.07,.15),c*.8,r);gl_FragColor=vec4(pow(t,vec3(1.25))*2.38,1.);gN=vec4(.5,.5,0.,1.);}',
+    }),
+  /** En qué orden se dibuja quien se juega: después de su silueta, que va en el 8. */
+  DELANTE = 9,
+  TAPADO = { c: { value: new T.Color('#ff5a3c') }, k: { value: 0.75 } },
+  /* de los cuerpos por piezas y de los de una sola malla */
+  siluM = silueta(0),
+  siluMiaM = silueta(1),
+  siluPiel = silueta(0, true),
+  siluMia = silueta(1, true);
+/** Con qué se dibuja la sombra de los cuerpos de una sola malla. */
 const SOMBRA_PIEL = new T.ShaderMaterial({
   colorWrite: false,
   uniforms: { huT: HUESOS_T },
@@ -537,6 +554,7 @@ const HALO = () => {
 };
 
 export {
+  DELANTE,
   HALO,
   HUESOS_T,
   LUCES,
@@ -553,5 +571,7 @@ export {
   planta,
   reparte,
   siluM,
+  siluMia,
+  siluMiaM,
   siluPiel,
 };

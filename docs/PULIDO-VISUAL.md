@@ -36,22 +36,23 @@ Con eso cada prenda conserva su color y además cuesta menos: se quitó el mater
 
 La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo de lo que se puede por código: fluidez, cuerpos, animación, mapas y efectos.
 
-| Bloque                                                                              | Commit                                 |
-| ----------------------------------------------------------------------------------- | -------------------------------------- |
-| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                              |
-| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                              |
-| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                              |
-| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                              |
-| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                              |
-| 6. Tres niveles de calidad                                                          | `8e0a289`                              |
-| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                              |
-| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8`        |
-| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                              |
-| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                              |
-| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                              |
-| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                              |
-| 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | `a9bf72e`                              |
-| 14. El regulador no abandona los 144 por el procesador                              | «no quedarse a la mitad de fotogramas» |
+| Bloque                                                                              | Commit                          |
+| ----------------------------------------------------------------------------------- | ------------------------------- |
+| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                       |
+| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                       |
+| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                       |
+| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                       |
+| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                       |
+| 6. Tres niveles de calidad                                                          | `8e0a289`                       |
+| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                       |
+| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8` |
+| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                       |
+| 10. La imagen se ajusta sola y sin tirones; la gráfica, en Ajustes                  | `1015826`                       |
+| 11. Cada personaje, una sola malla con huesos                                       | `5477ebb`                       |
+| 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                       |
+| 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | `a9bf72e`                       |
+| 14. El regulador no abandona los 144 por el procesador                              | `d01d997`                       |
+| 15. Ropa con aberturas, nadie se atraviesa, caídos apagados y jugador a la vista    | «nadie se atraviesa»            |
 
 ## Cómo se mide
 
@@ -124,6 +125,18 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **Enchufado o a batería no es lo mismo.** A batería la Intel bajaba la imagen al 50 % para llegar.
 - **El procesador justo no es motivo para ir a la mitad.** El regulador miraba la media: con 6,6 ms de 6,9 abandonaba los 144 y no volvía hasta bajar de 4,9, que en un combate lleno no pasa. Así la RTX se quedaba en 71 por segundo a ratos. Ahora manda cuántos fotogramas llegan tarde de verdad (`RITMO.pierde`).
 
+**Con el bloque 15,** por turnos, una tanda de 6 o 7 s de cada. Aquí se mira además de cada cuántos refrescos sale cada fotograma, que es donde se ven los trompicones:
+
+| Escena                       | Gráfica   | A compás     | Por segundo   | Percentil 95, ms | Procesador, media |
+| ---------------------------- | --------- | ------------ | ------------- | ---------------- | ----------------- |
+| Pueblo, 28 vivos y 24 caídos | Intel UHD | 80 % → 100 % | 69,6 → 64,3   | 18,3 → 18,3      | 7,4 → 6,3         |
+| Ciudad, 28 vivos y 24 caídos | Intel UHD | 82 % → 99 %  | 65,6 → 63,7   | 19,7 → 18,4      | 7,4 → 6,2         |
+| Pueblo, 28 vivos y 24 caídos | RTX 3060  | 98 % → 99 %  | 126,1 → 127,2 | 10,1 → 9,9       | 4,8 → 5,4         |
+
+- **La media y los percentiles engañan en una pantalla rápida.** Paseando sin enemigos, la Intel daba antes 100 por segundo y ahora 64: antes mezclaba fotogramas de un refresco y de dos, y ahora van todos de dos. Se ve con `compas.mjs`.
+- **Bajar la nitidez al 74 % para llegar a los 144 con la Intel no sirve:** en combate tampoco llega, y fuera de él cambiaría de ritmo cada vez que empieza una pelea.
+- **Este Chrome, abierto por el banco, recibe un refresco cada 7,7 ms** aunque la pantalla vaya a 144 Hz. Por eso el tope sale en unos 130 por segundo, y la mitad, en 64.
+
 ## Lista del encargo
 
 | Qué había que revisar                           | Cómo queda                                                                                                                                                                            |
@@ -170,22 +183,42 @@ Un crítico nuevo y a ciegas, sin acceso al repo ni a los commits, comparó el b
 | Luz                     | 7     | 7                |
 | Coherencia              | 5     | 6                |
 
-Arreglado después de la nota, en el bloque 13, y **sin volver a pasar por un crítico**: el de la pala corría tumbado y con la hoja en la cara, los talonazos subían hasta el cinturón, la frenada no derrapaba, el lanzamiento se congelaba, los brazos de Cardo eran tubos, el pulgar era un huevo, y la suela sobresalía y era lisa.
+Arreglado después de la nota, en el bloque 13: el de la pala corría tumbado y con la hoja en la cara, los talonazos subían hasta el cinturón, la frenada no derrapaba, el lanzamiento se congelaba, los brazos de Cardo eran tubos, el pulgar era un huevo, y la suela sobresalía y era lisa.
 
-Señalado y **sin hacer**: el abrigo de los soldados es una campana rígida; la maza del bruto se pierde tras la hombrera y su faldón sale como una tabla al patear; en el combate lleno Cardo queda oscuro y tapado, los caídos brillan demasiado y los números se pierden en el humo.
+Y en el 15: el abrigo de campana de los soldados, el faldón del bruto, los caídos que brillaban, Cardo tapado en el combate lleno y las cifras pequeñas.
+
+### Segunda vuelta, ronda 5
+
+Otro crítico nuevo y a ciegas, con ocho parejas: los bloques 12 a 15 contra la versión anterior a ellos. Eligió la nueva en las ocho, con entre un 62 y un 90 % de seguridad.
+
+| Aspecto             | Antes | Con los bloques 12 a 15 |
+| ------------------- | ----- | ----------------------- |
+| Silueta             | 5,5   | 7,5                     |
+| Construcción        | 5     | 7                       |
+| Ropa                | 4     | 7,5                     |
+| Animación           | 4,5   | 6,5                     |
+| Tinta               | 6,5   | 7                       |
+| Luz                 | 7     | 7                       |
+| Lectura del combate | 5,5   | 6                       |
+| Coherencia          | 6     | 7                       |
+
+Arreglado después de la nota: el rayado de quien queda tapado se pintaba también encima de él, la patada se quedaba diez fotogramas quieta, el fusil no se veía y el abrigo no tenía pliegues.
+
+Señalado y **sin hacer**:
+
+- **Los caídos quedan tiesos.** Doblarlos al caer es cambiar el muñeco de trapo, y de él leen las reglas quién derriba a quién.
+- **Cabeza grande y manos de bloque.** Lo primero es a propósito (`ESTILO-TEBEO.md`). Lo segundo pide más malla en cada mano.
+- **Golpes, cifras y rótulos a la vez** en el mismo sitio. Va con el punto de los efectos.
 
 ## Por dónde seguir
 
 Lo que falta de la segunda vuelta, en este orden:
 
-1. **Ronda 5 del crítico** sobre los bloques 12 y 13, y lo que quedó sin hacer de la 4.
-2. **Lo que se atraviesa:** repasar cuerpo por cuerpo y dejar una prueba que lo mida, como la de la lengua de Skup.
-3. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
-4. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
-5. **Espalda de Cardo:** el chaleco es liso, y es lo que más se ve jugando.
-6. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
-7. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
-8. Pasada final por todas las escenas, tablas al día e informe.
+1. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
+2. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
+3. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
+4. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
+5. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 

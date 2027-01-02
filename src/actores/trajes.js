@@ -58,6 +58,12 @@ const falda =
   (n, k = 0.09, y0 = 0.05) =>
   (a, y) =>
     1 + k * Math.cos(a * n) * Math.min(1, Math.max(0, y0 - y));
+/** Torso con aberturas en la ropa: cada paño sigue a su pierna. */
+const partida = (l) => {
+  const g = junta(l);
+  g.userData = { ...g.userData, raja: 0.03 };
+  return g;
+};
 /** Cuello que une hombros y cabeza. */
 const nuca = (col, r = 0.1, z = 0.01) => [
   masa(
@@ -285,6 +291,56 @@ const TORSOS = {
         0.014,
       ),
       ...jirones(8, 0.262, -0.16, 0.62, C.negro, PI * 0.42, PI * 1.58, 0.78),
+      /* la espalda es lo que más se le ve jugando: canesú, costura, trabilla y el parche del gremio, dos bastones cruzados */
+      [
+        cinta(
+          [-1.15, -0.8, -0.4, 0, 0.4, 0.8, 1.15].map((a) => sobre(chaqueta, 0.9 + 0.05 * Math.cos(a * 1.4), PI + a, 1.035)),
+          0.03,
+          0.02,
+        ),
+        M4(),
+        C.negroC,
+      ],
+      [
+        cinta(
+          [-0.16, 0.05, 0.25].map((y) => sobre(chaqueta, y, PI, 1.03)),
+          0.022,
+          0.02,
+        ),
+        M4(),
+        C.negroC,
+      ],
+      [
+        cinta(
+          [-0.85, -0.45, 0, 0.45, 0.85].map((a) => sobre(chaqueta, 0.16, PI + a, 1.05)),
+          0.075,
+          0.024,
+        ),
+        M4(),
+        C.cuero,
+      ],
+      [CAJA(0.085, 0.13, 0.03, 0.01), M4(0.05, 0.16, -0.222), C.oro],
+      [CIL(0.152, 0.152, 0.034, 20), M4(0, 0.56, -0.2, 0, PI / 2 + 0.02, 0, 1, 1, 2), C.negroC],
+      [CIL(0.134, 0.134, 0.05, 20), M4(0, 0.56, -0.203, 0, PI / 2 + 0.02, 0, 1, 1, 2), C.camisa],
+      ...par((s) => [
+        [
+          tubo(
+            [
+              [s * 0.082, 0.36, -0.236],
+              [s * 0.02, 0.53, -0.244],
+              [-s * 0.045, 0.7, -0.24],
+              [-s * 0.088, 0.75, -0.236],
+              [-s * 0.108, 0.66, -0.234],
+            ],
+            0.017,
+            0.015,
+            8,
+            6,
+          ),
+          M4(),
+          C.fajin,
+        ],
+      ]),
       /* la cuerda del gancho, enrollada en la cadera */
       ...[0.115, 0.095, 0.105].map((r, i) => [
         new T.TorusGeometry(r, 0.022, 6, 16),
@@ -309,6 +365,12 @@ const TORSOS = {
     ]);
   },
   tira() {
+    const FALDON = [
+      [-1.0, 0.362, 0.316, 0, 0.065],
+      [-0.62, 0.312, 0.274, 0, 0.055],
+      [-0.2, 0.246, 0.204, 0, 0.018],
+      [0.1, 0.216, 0.166],
+    ];
     const s = [
       [-0.94, 0.06, 0.05],
       [-1.0, 0.355, 0.31, 0, 0.065],
@@ -321,8 +383,31 @@ const TORSOS = {
       [1.0, 0.236, 0.165],
       [1.09, 0.13, 0.12],
     ];
-    return junta([
-      [masa(s, { n: 18, f: falda(6), col: C.azul })],
+    return partida([
+      /* hasta la cintura, cerrado; de ahí abajo, dos paños con abertura delante y detrás: la pierna los abre al andar */
+      [masa(s.slice(3), { n: 18, col: C.azul })],
+      ...par((k) => [
+        [
+          masa(FALDON, {
+            n: 16,
+            gr: 0.06,
+            arco: (y) => {
+              const t = Math.max(0, 0.05 - y);
+              return k > 0 ? [0.02 + 0.13 * t, PI - 0.02 - 0.1 * t] : [PI + 0.02 + 0.1 * t, TAU - 0.02 - 0.13 * t];
+            },
+            f: (a, y) => 1 + Math.max(0, 0.02 - y) * (0.07 + 0.08 * Math.cos(a * 7) + 0.05 * Math.cos(a * 3 + k)),
+            /* canto cosido y tres tablas que salen del cinturón */
+            col: (a, y) => (y < -0.9 || (y < -0.16 && Math.cos(a * 7) < -0.8) ? C.azulO : C.azul),
+            forro: C.azulO,
+          }),
+        ],
+      ]),
+      /* manta enrollada */
+      [CIL(0.088, 0.088, 0.5, 12), M4(0, 0.93, -0.262, 0, 0, PI / 2, 1, 1, 1.15), C.venda],
+      ...par((k) => [
+        [CIL(0.097, 0.097, 0.045, 12), M4(k * 0.13, 0.93, -0.262, 0, 0, PI / 2, 1, 1, 1.15), C.cuero],
+        [CIL(0.05, 0.05, 0.512, 10), M4(0, 0.93, -0.262, 0, 0, PI / 2, 1, 1, 1.15), C.cueroO],
+      ]).slice(0, 3),
       nuca(C.mascara, 0.09),
       /* abrigo cruzado: canto y dos filas de botones */
       [
@@ -375,7 +460,16 @@ const TORSOS = {
       ...cinturon(0.216, 0.166, 0.08, C.cuero, C.acero),
       ...bolsa(2.3, 0.22, 0.17, 0.04, C.cuero, C.cueroO),
       ...bolsa(-2.3, 0.22, 0.17, 0.04, C.cuero, C.cueroO),
-      [CAJA(0.09, 0.62, 0.03, 0.01), M4(0, -0.42, -0.232, 0, 0.16), C.azulO],
+      /* trabilla de la espalda */
+      [CAJA(0.2, 0.06, 0.03, 0.01), M4(0, -0.06, -0.19), C.azulO],
+      ...remaches(
+        [
+          [-0.07, -0.06, -0.208],
+          [0.07, -0.06, -0.208],
+        ],
+        C.oro,
+        0.015,
+      ),
     ]);
   },
   pala() {
@@ -521,21 +615,46 @@ const TORSOS = {
       [1.03, 0.25, 0.178],
       [1.12, 0.14, 0.13],
     ];
-    return junta([
-      [masa(s, { n: 18, f: falda(5, 0.1), col: C.granate })],
+    return partida([
+      [masa(s.slice(3), { n: 18, col: C.granate })],
+      [
+        masa(
+          [
+            [-0.5, 0.27, 0.215, 0, 0.02],
+            [-0.05, 0.245, 0.184],
+          ],
+          { n: 16, sub: 2, f: falda(8, 0.12), col: C.granateO },
+        ),
+      ],
+      /* tiras de cuero con chapa en la punta: cada una va por su lado */
+      ...Array.from({ length: 11 }, (_, i) => {
+        const a = ((i + 0.5) / 11) * TAU,
+          l = i % 2 ? -0.7 : -0.76;
+        return [
+          [
+            cinta(
+              [0.0, -0.2, -0.45, l].map((y) => sobre(s, y, a, 1.04)),
+              [0.12, 0.145, 0.165, 0.13],
+              0.03,
+            ),
+            M4(),
+            i % 2 ? C.granateO : C.granate,
+          ],
+          [
+            cinta(
+              [l + 0.14, l - 0.03].map((y) => sobre(s, y, a, 1.09)),
+              [0.15, 0.1],
+              0.03,
+            ),
+            M4(),
+            C.acero,
+          ],
+        ];
+      }).flat(),
       nuca(C.oxidoO, 0.11),
       ...cinturon(0.256, 0.192, 0.06, C.cuero, C.acero, 0.1),
       ...bolsa(0.8, 0.262, 0.2, 0.0, C.cuero, C.cueroO, 1.15),
       ...bolsa(-0.8, 0.262, 0.2, 0.0, C.cuero, C.cueroO, 1.15),
-      [
-        cinta(
-          [-0.72, -0.4, -0.05].map((y) => sobre(s, y, 0.04, 1.03)),
-          0.032,
-          0.02,
-        ),
-        M4(),
-        C.granateO,
-      ],
       /* pechera cruzada */
       ...par((k) => [
         [
@@ -555,6 +674,26 @@ const TORSOS = {
         ],
       ]),
       [CAJA(0.1, 0.18, 0.04, 0.012), M4(...sobre(s, 0.53, 0, 1.13), 0, 0, 0.6), C.acero],
+      /* y se cruza también en la espalda, con una chapa remachada en medio */
+      ...par((k) => [
+        [
+          cinta(
+            [
+              [0.14, PI + k * 0.7],
+              [0.4, PI + k * 0.28],
+              [0.66, PI - k * 0.2],
+              [0.88, PI - k * 0.62],
+              [1.02, PI - k * 1.0],
+            ].map(([y, a]) => sobre(s, y, a, k > 0 ? 1.05 : 1.08)),
+            0.068,
+            0.026,
+          ),
+          M4(),
+          C.cuero,
+        ],
+      ]),
+      [CIL(0.095, 0.105, 0.04, 8), M4(0, 0.54, -0.236, 0, PI / 2, 0, 1, 1, 1.6), C.acero],
+      [CIL(0.03, 0.045, 0.05, 8), M4(0, 0.54, -0.262, 0, -PI / 2, 0, 1, 1, 1.6), C.aceroC],
       ...remaches(
         [0.3, 0.75].flatMap((y) => [sobre(s, y, 0.75, 1.03), sobre(s, y, -0.75, 1.03)]),
         C.aceroC,

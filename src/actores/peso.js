@@ -4,6 +4,7 @@
  */
 import { OP, TI, clamp, ik, lerp, rnd, suave, v3 } from '../nucleo/util.js';
 import { coloca } from './poses.js';
+import { roza } from './roce.js';
 
 const Q = Array.from({ length: 15 }, () => v3()),
   /** Cuánto acompaña cada articulación al tronco: los pies, nada; la cabeza, más que nadie. */
@@ -15,7 +16,7 @@ const Q = Array.from({ length: 15 }, () => v3()),
  * La patada, en partes de lo que dura: encoge, suelta, aguanta y recoge. El golpe de las reglas entra en el primer paso, así que la bota sale
  * ya: con anticipación, el fogonazo llegaba antes que el pie. Lo que se ve es el latigazo de después.
  */
-const PATADA = { carga: 0.001, suelta: 0.045, aguanta: 0.5, recoge: 0.8 };
+const PATADA = { carga: 0.001, suelta: 0.045, aguanta: 0.24, recoge: 0.78 };
 const _p = v3(),
   _t = v3();
 
@@ -34,7 +35,7 @@ function patea(c, sy, cy) {
     ex = suave(P.carga, P.suelta, t) * (1 - suave(P.aguanta, P.recoge, t)),
     W = Math.min(1, t * 24, (1 - t) * 5),
     /* da un poco de más y vuelve: es lo que hace que pegue */
-    de = 1 + 0.16 * Math.exp(-(((t - 0.1) * 10) ** 2)),
+    de = 1 + 0.18 * Math.exp(-(((t - 0.08) * 9) ** 2)) - 0.1 * suave(0.16, 0.45, t),
     en = (x, y, z, o) => o.set(c.p.x + (x * cy + z * sy) * s, c.p.y + y * s, c.p.z + (z * cy - x * sy) * s),
     /* mueve a un lado, arriba y adelante */
     va = (i, x, y, z) => ((Q[i].x += (x * cy + z * sy) * s), (Q[i].y += y * s), (Q[i].z += (z * cy - x * sy) * s));
@@ -177,6 +178,7 @@ function pesa(c) {
     }
     /* lo que llevan en las manos no se mueve de sitio */
     if (c.kM > 0.5) for (const i of [5, 8]) Q[i].copy(j[i]);
+    roza(c, Q, q.an);
   }
   /* el rastro de la finta repite lo que se ha visto */
   if (c.jug) (c.visto ??= Q.map(() => v3())).forEach((p, i) => p.copy(Q[i]));

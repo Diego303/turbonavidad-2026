@@ -320,7 +320,9 @@ Son 24 y algunas se acumulan.
 - **Proporciones:** cabeza, manos y pies de caricatura, para que las siluetas se lean desde lejos.
 - **Personajes:** según las láminas de [`personajes.jpg`](personajes.jpg). Cardo, piel verde, chaqueta negra y gorro rojo; los guardias, azul pizarra; los morteros, ocre; los brutos, granate. Cada tipo tiene cuerpo y arma propios.
 - **Tiempo lento:** líneas de velocidad desde los bordes y color de papel viejo.
-- **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta.
+- **Quien queda tapado** por una casa se ve como silueta roja; lo que tapa a Cardo se recorta. Si lo tapa un enemigo, se le ve a rayas claras por encima.
+- **Quien ha caído** se apaga en un segundo y medio: gris, sin filo de luz y con la línea de las cosas.
+- **Nadie se atraviesa:** manos, codos y armas se apartan del propio cuerpo al dibujarse (`roce.js`). Las reglas no se enteran.
 - **Letra:** Bangers para títulos y golpes, Barlow Condensed para leer.
 
 ## 10. Sonido

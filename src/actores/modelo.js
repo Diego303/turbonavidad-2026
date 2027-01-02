@@ -37,9 +37,10 @@ const pot = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), 2 / e);
 /**
  * Cuerpo por secciones de abajo arriba: [altura, medio ancho, medio fondo, x, z]. Entre una y otra la curva es suave.
  * `n` lados · `sub` anillos entre secciones · `e` 2 es redondo; más, cuadrado · `abre(y)` ángulo sin tela a cada lado del frente
- * `gr` grosor de la tela donde está abierta · `f(a, y)` abulta: pliegues, mechones · `col`: color o (a, y) => color
+ * `arco(y)` [desde, hasta]: solo un paño · `forro`: color de la tela por dentro · `gr` grosor de la tela donde está abierta · `f(a, y)` abulta: pliegues, mechones · `col`: color o (a, y) => color
  */
-function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {}) {
+function masa(s, { n = 12, sub = 2, e = 2, abre, arco, forro, gr = 0, f, col = '#fff' } = {}) {
+  arco ??= abre && ((y) => [abre(y), TAU - abre(y)]);
   const F = [],
     m = s.length - 1,
     q = (i, k) => s[Math.max(0, Math.min(m, i))][k] || 0;
@@ -47,7 +48,7 @@ function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {})
     for (let t = 0; t < sub; t++) F.push([0, 1, 2, 3, 4].map((k) => suave4(q(i - 1, k), q(i, k), q(i + 1, k), q(i + 2, k), t / sub)));
   F.push([0, 1, 2, 3, 4].map((k) => q(m, k)));
   /* las puntas estrechas se cierran; las anchas son bajos y mangas, y van abiertas */
-  if (!abre && !gr)
+  if (!arco && !gr)
     for (const [i, add] of [
       [F.length - 1, 'push'],
       [0, 'unshift'],
@@ -55,12 +56,12 @@ function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {})
       const [y, rx, , x, z] = F[i];
       if (rx > 0.001 && rx < 0.075) F[add]([y, 0, 0, x, z]);
     }
-  const N = abre ? n + 1 : n,
+  const N = arco ? n + 1 : n,
     P = [],
     ang = (i, y) => {
-      if (!abre) return (i / n) * TAU;
-      const a = abre(y);
-      return a + (i / n) * (TAU - 2 * a);
+      if (!arco) return (i / n) * TAU;
+      const [a, b] = arco(y);
+      return a + (i / n) * (b - a);
     },
     pon = (k) => {
       for (const [y, rx, rz, x, z] of F)
@@ -86,6 +87,7 @@ function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {})
         b = j * N + ((i + 1) % N),
         k = typeof col === 'function' ? col((ang(i, y) + ang(i + 1, y)) / 2, y) : col;
       cara(a, b, a + N, b + N, k);
+      if (forro) cara(M + b, M + a, M + b + N, M + a + N, forro);
       if (gr && !i) cara(M + a, a, M + a + N, a + N, k);
       if (gr && i === n - 1) cara(b, M + b, b + N, M + b + N, k);
     }

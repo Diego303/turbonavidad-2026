@@ -59,7 +59,7 @@ const ANDAR = {
  * izquierda. `c`: lo mismo cuando corre a por alguien. Con `pega`, es de las de dos manos que caen desde arriba.
  */
 const PORTE = {
-  lanza: { d: [0.21, 0.96, 0.15], v: [-0.58, 0.14, 0.8], a: 0.42 },
+  lanza: { d: [0.25, 0.93, 0.17], v: [-0.5, 0.4, 0.77], a: 0.44 },
   tubo: { d: [0.24, 0.98, 0.08], v: [-0.5, 0.3, 0.81], a: 0.44 },
   pala: { d: [0.25, 1.06, 0.2], v: [-0.02, 0.72, -0.69], a: 0, c: { d: [0.3, 1.06, 0.22], v: [0.4, 0.72, -0.56], a: -0.26 }, pega: 1 },
   tenedor: { d: [0.25, 1.06, 0.2], v: [-0.02, 0.72, -0.69], a: 0, c: { d: [0.24, 0.98, 0.2], v: [-0.2, 0.5, 0.84], a: 0.3 }, pega: 1 },
@@ -384,7 +384,7 @@ function coloca(c, Q, q, dt) {
     iy0 = Q[1].y - j[1].y,
     iz0 = Q[1].z - j[1].z,
     an = Math.cos(uL * TAU - 0.3);
-  n.wk = 0;
+  n.wk = n.dos = 0;
   for (let i = 0; i < 2; i++) {
     const [h, k] = BRA[i],
       w = 0.5 + 0.5 * an * k,
@@ -476,7 +476,7 @@ function coloca(c, Q, q, dt) {
     if (ag2) {
       _a.copy(_h[1]).addScaledVector(W, ag2 * s);
       _h[0].lerp(_a, su * Math.min(1, Math.abs(ag2) * 5));
-      n.m0 = 1;
+      n.m0 = n.dos = 1;
     }
     n.m1 = 1;
   }

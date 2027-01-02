@@ -1461,23 +1461,23 @@ body:not(.riesgo) #hX,
 }
 /* daño: blanco el normal, dorado el crítico, rojo el que recibes */
 .fl.nu {
-  font: var(--peso) 25px/1 var(--f);
+  font: var(--peso) 28px/1 var(--f);
   color: #fffdf4;
-  -webkit-text-stroke: 0.2em #14101f;
+  -webkit-text-stroke: 0.24em #14101f;
   paint-order: stroke fill;
   text-shadow: none;
 }
 .fl.nu.cr {
   color: #ffd21f;
-  font-size: 36px;
+  font-size: 40px;
 }
 .fl.nu.gu {
   color: #c9a6ff;
-  font-size: 28px;
+  font-size: 31px;
 }
 .fl.nu.ma {
   color: #ff5a4a;
-  font-size: 30px;
+  font-size: 33px;
 }
 .fl.ono {
   display: none;

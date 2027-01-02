@@ -10,9 +10,10 @@
  */
 import * as T from 'three';
 import { TURNOS, Turnos } from './turnos.js';
+import { perfil } from './roce.js';
 import { TI, clamp, lerp, suave, v3 } from '../nucleo/util.js';
 import { FX, cam } from '../nucleo/render.js';
-import { HUESOS_T, MAT, SOMBRA_PIEL, siluPiel } from '../mundo/materiales.js';
+import { DELANTE, HUESOS_T, MAT, SOMBRA_PIEL, siluMia, siluPiel } from '../mundo/materiales.js';
 
 /** Número de cada hueso. Los cuatro de los faldones: delante y detrás, izquierda y derecha. */
 const PEL = 0,
@@ -191,6 +192,7 @@ function holgura(geo, gordo, cad) {
 function cose(p, F, cuelga) {
   const { o, tor, bra, mus } = reposo(F),
     g = F.g,
+    raja = p.torso.userData.raja || 0.1,
     l = [],
     /* cada pieza: geometría, ancho, largo, hacia dónde cuelga, dónde va, de qué hueso toma el color y quién la mueve */
     pon = (geo, kx, ky, baja, en, col, de, tela) => l.push({ geo, kx, ky, baja, en, col, de, tela });
@@ -207,7 +209,8 @@ function cose(p, F, cuelga) {
         /* la hombrera sube con el brazo */
         h = suave(0.15, 0.32, Math.abs(x)) * suave(0.55, 0.85, y / tor) * 0.4,
         de = suave(-0.09, 0.09, z),
-        dr = suave(-0.1, 0.1, x);
+        /* con aberturas, cada paño va con su pierna */
+        dr = suave(-raja, raja, x);
       r.push([PEL, (1 - t) * (1 - k)], [PEC, t * (1 - k) * (1 - h)], [BRA[x > 0 ? 1 : 0], t * (1 - k) * h]);
       for (let i = 0; i < 4; i++) r.push([FAL[i], k * (i < 2 ? de : 1 - de) * (i & 1 ? dr : 1 - dr)]);
     },
@@ -346,6 +349,7 @@ function cose(p, F, cuelga) {
     cab: ca,
     g,
     hol: holgura(p.torso, g[2], F.cad),
+    per: perfil(p.torso, tor),
     tramo: [
       [0, ni],
       [ni, me.I.length],
@@ -421,9 +425,10 @@ class Banda {
     this.m.onAfterShadow = (r, o, c, sc, q) => (q.drawRange = r0);
     this.tu = new Turnos(this.m, l);
     w.esc.add(this.m);
-    if (!silu) return;
-    /* quien queda tapado por una pared, a rayas */
-    this.s = new T.Mesh(l[0].g, siluPiel);
+    this.mia = silu === siluMia;
+    if (this.mia) this.m.renderOrder = DELANTE;
+    /* quien queda tapado, a rayas: por una pared o, si es quien se juega, también por quien tenga delante */
+    this.s = new T.Mesh(l[0].g, silu);
     this.s.frustumCulled = this.s.matrixAutoUpdate = this.s.visible = false;
     this.s.renderOrder = 8;
     this.s.userData.comun = true;
@@ -463,7 +468,7 @@ class Banda {
       a.addUpdateRange(0, this.n);
       a.needsUpdate = true;
     }
-    if (!this.s) return;
+    if (this.mia) this.vivos = 1;
     const k = (this.s.geometry = this.sg[this.tu.i]);
     k.instanceCount = Math.min(this.vivos ?? 0, this.n);
     this.s.visible = k.instanceCount > 0;
@@ -489,7 +494,7 @@ class Piel {
   }
   /** Trae la malla de un tipo, ya cosida. */
   trae(tipo, g, jug, n) {
-    this.b[tipo] ??= new Banda(this.w, g, jug ? MAT.pielJ : MAT.piel, n, !jug);
+    this.b[tipo] ??= new Banda(this.w, g, jug ? MAT.pielJ : MAT.piel, n, jug ? siluMia : siluPiel);
   }
   z() {
     this.i = (this.i + 1) % TURNOS;
@@ -671,6 +676,7 @@ class Piel {
     d[e + 16] = q.la.y * s * 0.5;
     d[e + 32] = q.la.z * s;
     d[e + 48] = q.plano ? 1 : 0;
+    d[e + 64] = q.apaga || 0;
   }
 }
 const _T = [0, 0, 0],

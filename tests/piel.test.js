@@ -122,6 +122,28 @@ test('cada cuerpo tiene su fila de huesos, y en el rastro va liso', () => {
   assert.deepEqual([liso(1), liso(3)], [0, 1]);
 });
 
+test('quien ha caído se apaga, y a quien se juega se le marca aunque lo tapen', () => {
+  const a = cuerpo('tira'),
+    b = cuerpo('tira'),
+    c = cuerpo('cardo');
+  b.rag = { t: 3 };
+  c.rag = { t: 3 };
+  t.z();
+  t.dibuja(a);
+  t.corta();
+  for (const q of [b, c]) t.dibuja(q);
+  t.estela(c);
+  t.f();
+  const d = HUESOS_T.value.image.data;
+  assert.deepEqual(
+    [0, 1, 2].map((f) => d[f * NH * 16 + 15 + 64]),
+    [0, 1, 0],
+  );
+  const s = t.piel.b.cardo.s;
+  assert.ok(s.visible && s.geometry.instanceCount === 1, 'solo él, sin su rastro');
+  assert.equal(t.piel.b.tira.s.geometry.instanceCount, 1, 'de los guardias, solo los que siguen en pie');
+});
+
 test('hay sitio para todos los que pueden salir a la vez, y el que sobra no rompe nada', () => {
   const c = cuerpo('tira');
   t.z();

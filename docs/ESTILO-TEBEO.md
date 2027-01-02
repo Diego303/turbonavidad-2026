@@ -78,6 +78,8 @@ Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el 
 | Mortero            | Ocre `#b9782a`                       | Bajo y ancho, casco crema sin cuernos, bombas a la espalda   |
 | Bruto              | Granate `#7c2433`                    | El más grande: hombreras con pinchos, cuernos enormes y maza |
 | Quien queda tapado | Silueta `#ff5a3c`                    | Mancha roja sobre la pared                                   |
+| Tú, tapado         | Rayas claras                         | Encima de quien te tapa, sin borrarlo                        |
+| Quien ha caído     | Gris, sin filo de luz                | Pasa a ser escenario: no compite con los que siguen en pie   |
 
 Los visores de los guardias brillan: ámbar de ronda, rojo vivo cuando te persiguen.
 

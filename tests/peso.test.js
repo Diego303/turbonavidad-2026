@@ -50,7 +50,7 @@ test('la patada es de cuerpo entero, y las reglas no se enteran', () => {
   c.posa(1 / 60, null);
   pesa(c);
   const quieto = pesa(c).map((p) => p.clone());
-  c.pata = 0.65;
+  c.pata = 0.8;
   c.posa(1 / 60, null);
   const antes = c.j.map((p) => p.clone()),
     q = pesa(c);
@@ -66,6 +66,10 @@ test('la patada es de cuerpo entero, y las reglas no se enteran', () => {
     [10, 11],
   ])
     assert.ok(q[a].distanceTo(q[b]) < 0.45 * c.f.alto * 1.2, 'ninguna pierna se descoyunta');
+  const lejos = q[14].z;
+  c.pata = 0.5;
+  c.posa(1 / 60, null);
+  assert.ok(pesa(c)[14].z < lejos - 0.15, 'a la mitad ya recoge: no se queda en una foto');
   c.pata = 0;
   assert.ok(pasa(c, 0.5)[14].distanceTo(quieto[14]) < 0.05, 'y vuelve');
 });
