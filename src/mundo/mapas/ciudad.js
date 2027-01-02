@@ -30,6 +30,7 @@ const COCHE = { dura: 4, oye: 18, cada: 0.42 };
 function acera(w, x, z, col) {
   const o = new Obra(w, Math.round(x / CELDA) * CELDA, Math.round(z / CELDA) * CELDA),
     L = 10;
+  (w.aceras ??= []).push([o.x, o.z, L / 2]);
   o.p('piedra', CAJA(L, 0.12, L, 0), 0, -0.01, 0, col || CEMENTO);
   if (!col)
     for (let i = 0; i < 4; i++)

@@ -52,7 +52,8 @@ La primera vuelta, los bloques 1 a 9, está hecha. La segunda va a por el techo 
 | 12. Andar, parar y pegar con posturas clave, cada uno a su manera                   | `05d30b0`                       |
 | 13. Zancada de los protagonistas, frenada, lanzamiento, brazos y botas              | `a9bf72e`                       |
 | 14. El regulador no abandona los 144 por el procesador                              | `d01d997`                       |
-| 15. Ropa con aberturas, nadie se atraviesa, caídos apagados y jugador a la vista    | «nadie se atraviesa»            |
+| 15. Ropa con aberturas, nadie se atraviesa, caídos apagados y jugador a la vista    | `ecb1410`                       |
+| 16. Mapas con vida: escenas, huellas viejas y suelo que no se repite                | «mapas vividos»                 |
 
 ## Cómo se mide
 
@@ -137,6 +138,16 @@ En ventana, jugando de verdad a 1920×913 en una pantalla de 144 Hz, con la cali
 - **Bajar la nitidez al 74 % para llegar a los 144 con la Intel no sirve:** en combate tampoco llega, y fuera de él cambiaría de ritmo cada vez que empieza una pelea.
 - **Este Chrome, abierto por el banco, recibe un refresco cada 7,7 ms** aunque la pantalla vaya a 144 Hz. Por eso el tope sale en unos 130 por segundo, y la mitad, en 64.
 
+**Con el bloque 16,** contra el commit anterior, por turnos y con el portátil enchufado: dos tandas de 4 s de cada en la Intel.
+
+| Escena                         | A compás       | Por segundo | Gráfica, ms | Procesador, ms |
+| ------------------------------ | -------------- | ----------- | ----------- | -------------- |
+| Pueblo, 28 vivos y 24 caídos   | 100 % → 100 %  | 64,3 → 64,3 | 11,9 → 11,8 | 5,8 → 6        |
+| Vaquería, 28 vivos y 24 caídos | 100 % → 99,5 % | 64,1 → 64   | 12 → 12,2   | 6,6 → 6,6      |
+| Ciudad, 28 vivos y 24 caídos   | 99 % → 100 %   | 64 → 64,1   | 12,6 → 12,3 | 5,9 → 6        |
+
+- **Lo menudo no cuesta una llamada más:** va en los mismos lotes que el resto del mapa. Son entre 10.000 y 30.000 triángulos de unos 850.000, y 3 ms al cargar.
+
 ## Lista del encargo
 
 | Qué había que revisar                           | Cómo queda                                                                                                                                                                            |
@@ -161,7 +172,7 @@ Tres rondas, cada una con un crítico nuevo que veía parejas sin saber cuál er
 | Tinta      | 7       | 7       | 7       | Sale de la pantalla. Una línea con intención pide líneas dibujadas en cada modelo                                           |
 | Luz        | 5,5     | 6       | 7       | Pide focos que dirijan la mirada, y cada luz encarece toda la pantalla                                                      |
 | Escenario  | 6,5     | 6,5     | 7       | Faltan sitios únicos. El reparto lo manda la semilla y no se podía tocar                                                    |
-| Suelo      | 6,5     | 5,5     | 6       | La lámina se repite y hay explanadas: son sitio para pelear                                                                 |
+| Suelo      | 6,5     | 5,5     | 6       | La lámina se repite y hay explanadas: son sitio para pelear. Mejorado en el bloque 16                                       |
 | Efectos    | 4,5     | 6       | 6       | Muchos golpes a la vez compiten. Después de la nota se ha bajado el humo que se acumula                                     |
 | Animación  | —       | 4       | 5       | No hay anticipación en los golpes: tienen que responder al instante. Después de la nota, la bota sale a la vez que el golpe |
 | Interfaz   | 7       | 7       | 7       | En el móvil ocupa mucho                                                                                                     |
@@ -210,15 +221,35 @@ Señalado y **sin hacer**:
 - **Cabeza grande y manos de bloque.** Lo primero es a propósito (`ESTILO-TEBEO.md`). Lo segundo pide más malla en cada mano.
 - **Golpes, cifras y rótulos a la vez** en el mismo sitio. Va con el punto de los efectos.
 
+### Segunda vuelta, rondas 6 y 7: los mapas
+
+Dos críticos nuevos y a ciegas, ocho parejas cada uno, con el bloque 16 contra la versión anterior.
+
+La **ronda 6 quedó en empate, 4 a 4,** y cambió el bloque: ganaba el detalle propio del sitio (el muñeco derretido, el cráter, las conchas) y perdía el genérico (tablas, montones, ramas), que además parecía que se podía coger. Se quitó lo genérico y se hicieron más escenas.
+
+En la **ronda 7 eligió la nueva en siete de ocho,** con entre un 65 y un 85 %. La otra, casi idéntica, al 55 %.
+
+| Aspecto       | Antes | Con el bloque 16 |
+| ------------- | ----- | ---------------- |
+| Suelo         | 5,5   | 7                |
+| Escenario     | 5,5   | 7                |
+| Composición   | 6     | 6                |
+| Lectura       | 7     | 6,5              |
+| Tinta y trama | 7     | 7,5              |
+| Coherencia    | 6     | 6,5              |
+
+Arreglado después de la nota: la bufanda del muñeco era un tablón, el agujero de pescar parecía un plato, las rodadas se cortaban en seco, en la playa había dos hogueras juntas, y las bolas de nieve sueltas parecían munición. También los montones de nieve junto a una farola, que salían marrones en todo el juego.
+
+Señalado y **sin hacer:** tríos de cajas y barriles iguales, y campamentos repetidos en la playa. Los reparte la semilla.
+
 ## Por dónde seguir
 
 Lo que falta de la segunda vuelta, en este orden:
 
-1. **Mapas.** Suelo que no se repita: la lámina de trazos va cada 10 m (`.1` en `matNieve`), y hay explanadas vacías. Sitios únicos y detalles que cuenten algo, con `suerte(x, z)` para no gastar azar del nivel. La huella de los 78 mapas tiene que salir igual.
-2. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
-3. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
-4. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
-5. Pasada final por todas las escenas, tablas al día e informe.
+1. **Efectos** en combates llenos: qué manda y qué se apaga cuando hay muchos golpes a la vez.
+2. **Extras para gráficas dedicadas:** sombras más finas y mejor oclusión. Con la RTX sobra margen.
+3. **Procesador en el caos:** unos 6 ms por fotograma; es lo que limita a la RTX.
+4. Pasada final por todas las escenas, tablas al día e informe.
 
 ## Archivo por archivo
 
@@ -252,6 +283,7 @@ Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en mar
 | `mundo/materiales.js`                              | Todos los materiales                    | El de Three hacía cuentas que el tebeo tira; sombras azul plano | Material propio en tres programas: tres tonos, trazo, nieve posada y luz que acaba en puntos             |
 | `mundo/mundo.js`                                   | Monta la escena                         | Suelo entero aunque se viera una esquina; sombra corta          | Suelo en baldosas, luces por casillas y sombra hasta el borde de la pantalla                             |
 | `mundo/acabado.js`                                 | Lo que remata                           | No existía: las cosas apoyadas sin más                          | Nuevo. Nieve arrimada, tejados con tejuelas, matojos y pulso                                             |
+| `mundo/menudo.js`                                  | Lo que hay por el suelo                 | No existía: explanadas vacías                                   | Nuevo. Escenas que cuentan algo, cosas de cada sitio y huellas viejas. No choca ni se coge               |
 | `mundo/geo.js`                                     | Formas básicas                          | Cajas de canto vivo, rocas de bola, pinos de cono               | Cantos comidos, rocas talladas por planos y pinos con ramas y nieve                                      |
 | `mundo/piezas.js`                                  | Casas, farolas, cajas, árbol, torre     | Cubos lisos y repetidos; piezas que se atravesaban              | Rehecho casi todo el pueblo: vigas, contraventanas, carámbanos, barriles, cajas de leche                 |
 | `mundo/piezas-riesgo.js`                           | Cofres, puestos, altares, trineo, tótem | Primitivas pintadas                                             | Rehecho entero, tabla a tabla                                                                            |

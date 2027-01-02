@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { G, TAU, TI, clamp, hayDOM, hyp, rng, ruido, v3 } from '../nucleo/util.js';
 import { arrimo, matas, pulso, suerte } from './acabado.js';
+import { menudo } from './menudo.js';
 import { PASO, base, tapa } from './fisica.js';
 import { Lote, M4, PINO, ROCA } from './geo.js';
 import { HALO, LUCES, MAT, Rastro, UM, farolM, lucM, matNieve, planta, reparte, siluM, siluMia, siluMiaM, siluPiel } from './materiales.js';
@@ -534,7 +535,7 @@ class Mundo {
       I.instanceMatrix.needsUpdate = I.instanceColor.needsUpdate = true;
     }
   }
-  /** Convierte los lotes en mallas. Después ya no se puede añadir nada estático. */
+  /** Planta los árboles y arrima el suelo a lo que tiene encima. Lo llama cada mapa al acabar. */
   cierra() {
     const g = this.flora?.(this.o.sem) || [
         PINO(this.o.sem + 1, 8.6, 2.3, 11, 1.1),
@@ -559,6 +560,15 @@ class Mundo {
       this.pinar(I, 11);
     });
     this.arrima();
+    this.coronas();
+    this.nieva(2200);
+  }
+  /**
+   * Reparte lo menudo y convierte los lotes en mallas: después ya no se puede añadir nada estático. Va aparte de `cierra` porque los cofres, los
+   * altares y lo demás de la etapa se colocan con el mapa ya cerrado, y nada puede caerles debajo.
+   */
+  funde() {
+    this.menudo = menudo(this);
     const mano = pulso(this.hs || this.h, this.tam * 0.66);
     for (const q in this.lo) {
       const l = this.lo[q];
@@ -573,8 +583,6 @@ class Mundo {
       (GUARDA[q] ??= []).push(l); // sus tablas ya tienen la medida: el siguiente nivel no las hace crecer otra vez
       this.lo[q] = null;
     }
-    this.coronas();
-    this.nieva(2200);
     /* los adornos que se mueven: los tiene todos la escena antes de compilar */
     for (const q of this.vivo) q(TI.value);
   }
@@ -655,6 +663,8 @@ class Mundo {
     this.ras.act(render.R);
     if (this.sue && !this.pla) {
       this.pla = planta(render.R, this.sue, this.tam * 1.3, this.mar);
+      /* las huellas viejas, todas antes de empezar: a 48 por fotograma se las veía aparecer */
+      while (this.ras.ms && this.ras.cola.length) this.ras.act(render.R);
       this.sue[0].material.uniforms.pla.value = this.pla.texture;
     }
   }

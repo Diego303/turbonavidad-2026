@@ -145,6 +145,7 @@ class Partida {
     this.rul = this.mis.sola ? null : new Ruleta(this);
     this.mis.empieza?.(this);
     this.carteles();
+    w.funde();
     const a = o[0] || { x: 0, z: 0 },
       j = this.jug.b.p;
     this.vistas = [

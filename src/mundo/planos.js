@@ -784,6 +784,7 @@ const PLANOS = {
         sem: d.sem,
         alto: (x, z) => n.fbm(x * 0.03, z * 0.03, 3) * 0.8 + suave(B + 1, B + 24, Math.max(Math.abs(x), Math.abs(z))) * 6,
         rs: 31,
+        menudo: 0,
       }));
     w.margen = 24;
     w.humos = [];

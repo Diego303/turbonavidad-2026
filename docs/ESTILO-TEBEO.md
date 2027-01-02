@@ -66,6 +66,18 @@ Un suelo liso parece una maqueta. Cada uno lleva tres cosas, todas flojas:
 - **Trazos** de tinta propios de su material (`amb.dibujo`): rizos en la nieve y la arena, briznas en la hierba, grietas en el asfalto, cráteres en la Luna, losas en el castillo. En la nieve, solo en las lomas en sombra.
 - **Lo que se arrima** al pie de las cosas (`amb.arrimo`): nieve, arena o tierra. Nada sale del suelo en ángulo recto.
 
+La lámina de trazos se lee de dos trozos distintos, a manchas: con uno solo se veía que se repite cada diez metros.
+
+### Lo que hay por el suelo
+
+Por cada sitio ha pasado alguien (`menudo.js`): huellas viejas que se van borrando y, cada veinte metros o más, **una escena que se entiende de un vistazo**: un muñeco derretido, un agujero de pescar con su caña, un plan de ataque con tanques de juguete, una tumba abierta. Reglas:
+
+- **Propio del sitio o nada.** Tablas, montones y ramas sueltas valen para cualquier mapa, no cuentan nada y parecen cosas que se cogen. Se probaron y perdían contra el suelo vacío.
+- **Bajo, apagado y quieto.** Nada pasa de la cintura ni brilla. Rojo, dorado y cian son de lo que se usa.
+- **Más grande que en la realidad:** a su tamaño, desde la cámara solo se ve su tinta.
+- **Lo pintado en el suelo no lleva tinta:** va con el material del suelo (`manto`, color `#fff`). Con línea, una rayuela parecía una reja.
+- **No choca ni gasta azar del nivel,** y nada de la etapa le cae encima.
+
 ### Un color por bando
 
 Los diseños salen de las láminas de [`personajes.jpg`](personajes.jpg). Si el código y la lámina no se parecen, manda la lámina.
@@ -272,6 +284,7 @@ Frases cortas, sin entusiasmo fingido. «Has caído», no «¡Oh, no!». «Bolsi
 | Los tres tonos, la nieve posada, el filo de luz         | `FS_COSA` y `matNieve`, en `src/mundo/materiales.js`                 |
 | Trazos de la madera, la piedra y cada suelo             | `src/estilos/trazos.js`                                              |
 | Nieve arrimada, tejados, mantas de nieve, pulso         | `src/mundo/acabado.js`                                               |
+| Lo que hay por el suelo: escenas, conchas, huellas      | `src/mundo/menudo.js`                                                |
 | Proporciones de los personajes                          | `gordo`, `cabeza`, `mano` y `pie`, en `comic.js`                     |
 | Colores y formas de la interfaz                         | `src/ui/estilos.css`, bloque `[data-estilo='comic']`                 |
 | Trajes, armas, colores y proporciones de los personajes | `src/actores/trajes.js`, `trajes-especiales.js` y `trajes-riesgo.js` |

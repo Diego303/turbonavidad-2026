@@ -42,8 +42,11 @@ const UM = {
   pto: { value: 4.6 },
   lzC: { value: new Float32Array(LUCES * 4) },
 };
-/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. Lo que tiene pegado delante, solo a su medida. */
-const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
+/**
+ * Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. Lo que tiene pegado delante, solo a su medida. Lo que no le llega
+ * al tobillo no le tapa: se queda.
+ */
+const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&vW.y>jugP.y-.4&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
 /**
  * Qué luces llegan a cada casilla de 3 m del mapa, hasta cuatro: recorrerlas todas en cada píxel costaba milisegundo y medio. El tablero da la
  * vuelta al llegar al borde, y así vale para un mapa de cualquier tamaño: dos casillas que caen en el mismo sitio nunca salen juntas en pantalla.
@@ -164,7 +167,7 @@ vec4 w=m*vec4(q,1.)+vec4(l,0.);vW=w.xyz;vN=mat3(m)*normal;gl_Position=projection
  */
 const FS_COSA = `
 ${SALE}
-varying vec3 vW,vN,vC;varying vec2 vT;uniform vec4 pa,rayo;uniform float me,nieK;uniform vec3 nie,camP,medio;uniform sampler2D tra;uniform vec3 sue[7];
+varying vec3 vW,vN,vC;varying vec2 vT;uniform vec4 pa,rayo;uniform float me,nieK;uniform vec3 nie,camP,jugP,medio;uniform sampler2D tra;uniform vec3 sue[7];
 ${GLSL_FOCOS}${GLSL_SOL}
 #ifdef MANTO
 ${GLSL_PUNTO}
@@ -199,7 +202,8 @@ c=mix(c,d*.55+.5,smoothstep(.955,.965,dot(n,medio))*so*me);
 #endif
 if(lzN>0){vec3 lo=focos(vW,n);float L=max(lo.r,max(lo.g,lo.b));if(L>.1){vec3 q=lo/L;
 #ifdef MANTO
-c=mix(c,mix(c,d,.7)*vec3(1.05,.95,.80)*mix(vec3(1.),q,.16),punto(smoothstep(.14,.36,L)));
+/* lo mismo que hace el suelo: se aclara y se templa. Con otra cuenta, un montón junto a una farola parecía de barro */
+vec3 k=mix(vec3(1.),q,.1);float de=mix(1.,.3,lit);c=mix(c,mix(c,A,.55)*k*vec3(1.03,1.,.93),punto(smoothstep(.16,.66,L))*de);c=mix(c,min(A*k*1.03,vec3(1.)),smoothstep(1.04,1.06,L)*de);
 #else
 #ifdef FIGURA
 /* en un cuerpo la farola solo saca de la sombra: de color, ni gota, que a parches no se sabía de qué color es nada */
@@ -282,13 +286,13 @@ const MAT = {
 const deLuz = (rayo) => {
   const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   m.onBeforeCompile = (s) => {
-    for (const k of ['camP', 'bomb']) s.uniforms[k] = UM[k];
+    for (const k of ['camP', 'jugP', 'bomb']) s.uniforms[k] = UM[k];
     s.uniforms.rayo = rayo;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 camP;uniform vec4 rayo;uniform float bomb;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 camP,jugP;uniform vec4 rayo;uniform float bomb;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
   };
@@ -429,7 +433,10 @@ varying vec2 vV;varying vec3 vW,vF;uniform sampler2D ras,lam,pla;uniform vec2 ma
 ${GLSL_SOL}${GLSL_PUNTO}
 float hu(vec2 p){return textureLod(ras,vec2(p.x/tam+.5,.5-p.y/tam),0.).r;}
 void main(){vec2 p=vW.xz;float so=sombra(vW+vec3(0.,.05,0.)),ma=0.,su=1.-loma;
-vec4 r=textureLod(pla,vec2(p.x/tal+.5,.5-p.y/tal),0.),z=texture(lam,(p+mar)*.1);vec3 S=sue[0],M=sue[1],A=sue[2];
+vec4 r=textureLod(pla,vec2(p.x/tal+.5,.5-p.y/tal),0.),z;vec2 e=(p+mar)*.1;
+/* dos trozos distintos de la lámina, a manchas: con uno se veía que se repite cada diez metros. Donde se juntan el trazo se afina y se acaba,
+así basta con leer uno */
+z=texture(lam,r.w>.5?e:e*.83+vec2(.37,.61))*smoothstep(0.,.05,abs(r.w-.5));vec3 S=sue[0],M=sue[1],A=sue[2];
 if(r.z>.4){ma=smoothstep(.47,.53,r.z);S=mix(S,sue[3],ma);M=mix(M,sue[4],ma);A=mix(A,sue[5],ma);z.xy=mix(z.xy,z.zw,ma);}
 z.xy=clamp(z.xy*3.4-1.,0.,1.);vec2 w=1./(fwidth(r.xy)*1.4+2e-4),q=clamp((r.xy-.5)*w+.5,0.,1.);
 float ro=clamp(r.w*3.8-1.3,0.,1.),h0=hu(p)*surco,he=(hu(p+normalize(solW.xz)*.1)*surco-h0)*1.4,pi=smoothstep(.34,.46,h0),

@@ -40,6 +40,7 @@ function mapaTienda(J, d) {
         return k && k * (5 + n.fbm(x * 0.05, z * 0.05, 3) * 7);
       },
       rs: 24,
+      menudo: 0,
     }));
   w.margen = 98 / 2 - LADO - 1;
   w.lim = LADO - 1;
