@@ -1,0 +1,219 @@
+# Pulido visual
+
+Documento de trabajo para subir el acabado sin perder el tebeo ni la fluidez. Sirve para retomarlo: qué se vio, qué se hace y por dónde va.
+
+## Qué se vio al empezar
+
+| Sospecha                                 | ¿Es así?                                                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cuerpos de piezas sueltas, manos de bola | A medias. Ya se modelan por secciones y las manos tienen dedos. Lo que falla es que el pase de tebeo volvía a repartir la luz y se perdía el color y el volumen de cada prenda                |
+| Cara y silueta pobres                    | La silueta está bien. De lejos no se lee: cabeza y manos pequeñas                                                                                                                             |
+| Tinta uniforme y dentada                 | Sí. Salía de la pantalla, del mismo grueso en todas partes y sin suavizar                                                                                                                     |
+| Sombras donde tocan, no donde se dibujan | Sí, y peor: el sol venía de detrás y todo lo que se ve estaba a la sombra. Por eso el azul era igual en todas partes                                                                          |
+| Suelo vacío                              | Sí. Es lo que más ocupa y no tenía ni relieve ni trazo, ni nada que lo uniera a lo que se apoya en él                                                                                         |
+| Escenario de cajas lisas                 | Sí. Tejados de una losa blanca, paredes sin veta y todo a escuadra                                                                                                                            |
+| Animación que sale solo de la velocidad  | Sí. Nada blando: ni faldones, ni barba, ni gorro llegaban tarde                                                                                                                               |
+| Humo y polvo                             | No estaba en la lista: eran manchas borrosas, lo menos tebeo de la pantalla                                                                                                                   |
+| ¿Iba sobrado?                            | No. A 1920×1080 y resolución al 100 %, entre 19 y 23 ms de gráfica por fotograma en todas las escenas, con el percentil 95 entre 21 y 27 (Intel UHD). El objetivo de 16,6 no se cumplía antes |
+
+## Cómo se resuelve
+
+**El tono, en el material; la tinta, en el pase; el suavizado, al final.** Cada material calcula ya sus tres tonos con corte limpio, su trazo y su nieve posada. El pase solo pone lo que es de la página: tinta, trama, sombra de contacto y efectos. Un último pase suaviza los bordes, y solo donde hay tinta.
+
+Con eso cada prenda conserva su color y además cuesta menos: se quitó el material de Three, que hacía cuentas que el tebeo tira.
+
+## Qué se ha aprendido midiendo
+
+- **El tamaño del sombreador manda.** Con un solo material para todo, cada pared cargaba con las cuentas de las caras aunque no las ejecutase, y la gráfica iba a medio gas. Con tres programas a medida, la ciudad bajó 2,5 ms.
+- **Lo que no cambia no se calcula dos veces.** El relieve del suelo se dibuja una vez por mapa, visto desde arriba (`planta`), y cada fotograma solo lo lee: 1,2 ms.
+- **Las luces, por casillas.** Cada trozo de 3 m sabe qué farolas le llegan (`reparte`), en vez de recorrer las 16 en cada píxel.
+- **Vértices compartidos y suelo en baldosas.** Los pinos movían 475.000 vértices por fotograma, y del suelo se procesaba todo para ver una esquina.
+- **De cerca a lejos.** Lo opaco se ordena por tramos de 8 m: lo tapado no se calcula.
+- **Compilar no es estrenar.** La gráfica acaba cada programa al dibujarlo por primera vez. Partir la tinta en dos pases metió un tirón de más de 200 ms en el primer golpe, y ni las medias ni el recuento de programas lo enseñaban.
+- **Ojo con el medidor.** Comparar variantes dividiendo por otro pase dio conclusiones del revés durante un rato: los tiempos se miran en crudo y por turnos.
+
+## Estado
+
+Todo hecho. Lo que queda abierto está en «Propuestas».
+
+| Bloque                                                                              | Commit                          |
+| ----------------------------------------------------------------------------------- | ------------------------------- |
+| 1. Luz, tonos, tinta, suavizado, suelos y tejados                                   | `ab96196`                       |
+| 2. Combate legible: humo, chispas y avisos                                          | `95a063f`                       |
+| 3. Cuerpos que pesan y respiran; Cardo en la portada                                | `c83bf2b`                       |
+| 4. Lo que se usa: cofres, puestos, altares, trineo                                  | `5512275`                       |
+| 5. Una hora del día para cada nivel y cada mapa de nieve                            | `ccf6eeb`                       |
+| 6. Tres niveles de calidad                                                          | `8e0a289`                       |
+| 7. Patada de cuerpo entero, mallas cerradas, rótulos, castillo, rocas y cajas       | `4b78deb`                       |
+| 8. Pasada final: jefes, avisos en trama, golpes a tiempo, Cardo a la vista, tejados | `febb399`, `0364a11`, `0a999e8` |
+| 9. Sin tirones: cada programa se estrena durante la carga                           | `3a9c7a3`                       |
+
+## Cómo se mide
+
+Las fotos y los datos están en `TMP/pulido/`, que git ignora: `antes/` es la referencia y no se borra. Semilla, cámara y reloj fijos; 1920×1080 con la gráfica de verdad, sin ventana, y la resolución clavada al 100 %. Los mapas se comparan con una huella de 78 mapas (colisionadores, enemigos, objetivos y alturas): tiene que salir la misma.
+
+## Rendimiento, antes y ahora
+
+Intel UHD (i7-11800H), Chrome sin ventana a 1920×1080, resolución fija al 100 %. Milisegundos por fotograma: la mediana de tres vueltas, alternando la versión de antes y la de ahora. Triángulos, en miles.
+
+| Escena                | Gráfica, media | Gráfica, p95 | Procesador, media | Procesador, p95 | Llamadas  | Triángulos | Geometrías | Texturas |
+| --------------------- | -------------- | ------------ | ----------------- | --------------- | --------- | ---------- | ---------- | -------- |
+| Menú                  | 21,0 → 14,0    | 28,0 → 16,9  | 5,3 → 4,2         | 10,0 → 6,4      | 176 → 142 | 559 → 604  | 124 → 205  | 21 → 27  |
+| Elegir personaje      | 23,9 → 14,8    | 31,0 → 16,9  | 5,0 → 4,3         | 8,1 → 6,6       | 155 → 135 | 508 → 575  | 156 → 207  | 21 → 27  |
+| El pueblo             | 17,2 → 13,1    | 20,3 → 14,9  | 4,7 → 6,3         | 7,8 → 12,4      | 249 → 235 | 390 → 570  | 248 → 312  | 20 → 27  |
+| El bosque             | 18,5 → 14,5    | 21,1 → 17,4  | 5,4 → 6,4         | 9,1 → 10,0      | 266 → 259 | 425 → 498  | 249 → 323  | 20 → 27  |
+| El muelle             | 15,8 → 14,8    | 18,2 → 16,3  | 5,2 → 7,3         | 8,2 → 10,9      | 335 → 323 | 348 → 415  | 277 → 351  | 20 → 27  |
+| La feria              | 21,0 → 13,2    | 25,9 → 16,1  | 5,8 → 6,0         | 9,7 → 9,9       | 298 → 323 | 321 → 459  | 245 → 335  | 20 → 27  |
+| El cuartel            | 18,4 → 14,4    | 20,2 → 17,1  | 6,2 → 6,1         | 9,4 → 9,5       | 288 → 265 | 323 → 392  | 258 → 341  | 23 → 30  |
+| El campo de tanques   | 19,7 → 14,4    | 21,1 → 16,3  | 5,6 → 5,0         | 9,0 → 9,3       | 256 → 242 | 422 → 534  | 250 → 315  | 25 → 33  |
+| El castillo           | 19,2 → 13,8    | 21,5 → 15,0  | 6,4 → 5,7         | 11,4 → 9,2      | 258 → 243 | 410 → 504  | 246 → 319  | 25 → 34  |
+| La Luna               | 18,4 → 13,5    | 21,2 → 15,8  | 6,4 → 5,4         | 9,8 → 9,3       | 305 → 273 | 354 → 432  | 236 → 312  | 25 → 35  |
+| La ciudad             | 23,8 → 16,0    | 27,3 → 17,1  | 5,5 → 4,5         | 10,4 → 7,4      | 231 → 212 | 422 → 512  | 253 → 328  | 25 → 36  |
+| La vaquería           | 19,5 → 13,3    | 21,1 → 15,0  | 6,0 → 4,9         | 9,1 → 8,3       | 289 → 253 | 418 → 488  | 223 → 285  | 25 → 37  |
+| La playa              | 15,9 → 12,4    | 17,3 → 13,6  | 5,1 → 4,6         | 8,0 → 7,6       | 258 → 228 | 388 → 450  | 204 → 269  | 20 → 28  |
+| Combate en el pueblo  | 20,6 → 16,7    | 23,7 → 19,9  | 7,9 → 7,3         | 11,8 → 11,6     | 335 → 325 | 738 → 946  | 323 → 392  | 20 → 28  |
+| Combate en la ciudad  | 22,6 → 19,9    | 26,5 → 21,4  | 7,8 → 7,3         | 12,1 → 15,7     | 317 → 301 | 800 → 910  | 298 → 365  | 20 → 29  |
+| Jefe en el castillo   | 17,8 → 14,1    | 20,1 → 16,3  | 4,7 → 4,2         | 8,2 → 5,7       | 197 → 197 | 393 → 406  | 282 → 368  | 23 → 33  |
+| Jefe en la Luna       | 18,5 → 15,3    | 21,6 → 16,6  | 6,0 → 5,0         | 9,1 → 8,4       | 286 → 253 | 400 → 461  | 238 → 316  | 23 → 34  |
+| Nivel 5, tiempo lento | 18,3 → 13,9    | 20,8 → 14,7  | 3,7 → 4,3         | 6,9 → 7,1       | 102 → 106 | 298 → 289  | 166 → 232  | 23 → 34  |
+| Nivel 12, ventisca    | 21,8 → 18,1    | 24,5 → 19,1  | 4,3 → 4,9         | 7,3 → 8,1       | 126 → 115 | 418 → 503  | 177 → 234  | 23 → 34  |
+
+- **La gráfica va mejor en las 19 escenas:** una cuarta parte menos de media.
+- **El objetivo, p95 por debajo de 16,6 ms, se cumple en 10 de 19.** Antes, en ninguna. Faltan el menú, elegir personaje, el bosque, el cuartel, la ciudad, los dos combates, el jefe de la Luna (por una décima) y el nivel 12. Ahí actúa la calidad automática: quita la sombra de contacto y luego baja la resolución.
+- **El procesador no mejora en todas.** Sube en el pueblo, el bosque, el muelle y los niveles 5 y 12, y el percentil 95, en el combate de la ciudad. Visto función por función en ese combate, el código propio gasta 0,5 ms más; el resto es esperar a la gráfica.
+- **La carga del menú sube una décima,** de 2,67 a 2,78 s (ocho cargas de cada, navegador nuevo). Casi todo es compilar en segundo plano, con el menú ya en pantalla.
+- **En ventana, que es como se juega, todo va más lento, antes y ahora:** la gráfica también pinta el escritorio. Dos vueltas de tres escenas, percentil 95: menú, de 32 a 21 ms; castillo, de 27-31 a 18-29; combate en el pueblo, de 38 a 23-33. La mejora se mantiene, pero ahí el objetivo de 16,6 no se cumple en ninguna de las tres al 100 %.
+- **Tirones.** En nueve segundos de combate el peor fotograma era de 92 a 102 ms y ahora es de 60 a 75. Los de más de 30 ms no bajan con claridad: cambian mucho de una vuelta a otra, de 32 a 94 ahora y de 40 a 50 antes.
+- **Entrar a la primera partida tarda unas tres décimas más,** de 1,05 a 1,35 s, con la cartela delante: ahí se estrenan los programas. Repetir baja de 0,53 a 0,39 s.
+- **La memoria no crece** al pasar de mapa: 378 mallas, 30 texturas, 53 programas y 120 MB en las tres vueltas por cuatro mapas y dos niveles.
+- **Calidad.** En el combate del pueblo, sobre 15 ms: Ligera sin bajar la resolución ahorra 1,2; al 75 %, 6,2, y al 50 %, 9,4.
+- **Se probó y no sirvió:** ordenar los pinos de cerca a lejos.
+
+## Lista del encargo
+
+| Qué había que revisar                           | Cómo queda                                                                                                                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personajes: jugables, enemigos, élites, jefes   | Vistos todos, de cerca y a distancia de juego. Cabeza, manos y pies mandan en la silueta; cada prenda conserva su color; ropa y pelo llegan tarde                |
+| Animación                                       | Respiran, cargan el peso, encajan golpes y patean con todo el cuerpo. Andar, correr y las habilidades de cada uno siguen siendo las de antes, con la ropa suelta |
+| Tinta, tonos y trama                            | Línea que engorda y afina, suavizada. Tonos en el material. La trama vive en la escena y marca dónde acaba una luz o una sombra                                  |
+| Suelo, edificios, vegetación, objetos y límites | Suelo con relieve, trazo y nieve arrimada. Casas, pinos, rocas, cajas, farolas y todo lo que se usa, rehecho                                                     |
+| Luz, sombras, niebla y color de cada ambiente   | Nueve horas del día. El sol entra de lado y lo que se ve está a la luz                                                                                           |
+| Efectos                                         | Humo y chispas dibujados; ningún aviso difuminado, ni el límite de la oscuridad; fuera de la cúpula, marco de trama                                              |
+| Cámara, encuadre, sacudidas y transiciones      | Revisado y sin tocar: el encuadre es parte de cómo se juega. Solo cambian la portada y la elección de personaje                                                  |
+| Interfaz                                        | Aviso grande a un lado, nombres sin repetir, tildes enteras, pausa y finales revisados                                                                           |
+
+## Lo que dijo el crítico
+
+Tres rondas, cada una con un crítico nuevo que veía parejas sin saber cuál era la nueva. No fue del todo a ciegas: los títulos de los commits le llegaban en el contexto, y las dos versiones se distinguen por estilo.
+
+| Aspecto    | Ronda 1 | Ronda 2 | Ronda 3 | Por qué no llega a 8                                                                                                               |
+| ---------- | ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Silueta    | 6       | 6,5     | 7       | Cuando se amontonan seis, los cuerpos se funden. Separarlos de verdad es cambiar cómo atacan                                       |
+| Personajes | 6       | 6,5     | 7       | Siguen siendo piezas sobre 15 articulaciones: cuellos y hombros se notan de cerca. Lo siguiente es una malla por cuerpo con huesos |
+| Tinta      | 7       | 7       | 7       | Sale de la pantalla. Una línea con intención pide líneas dibujadas en cada modelo                                                  |
+| Luz        | 5,5     | 6       | 7       | Pide focos que dirijan la mirada, y cada luz encarece toda la pantalla                                                             |
+| Escenario  | 6,5     | 6,5     | 7       | Faltan sitios únicos. El reparto lo manda la semilla y no se podía tocar                                                           |
+| Suelo      | 6,5     | 5,5     | 6       | La lámina se repite y hay explanadas: son sitio para pelear                                                                        |
+| Efectos    | 4,5     | 6       | 6       | Muchos golpes a la vez compiten. Después de la nota se ha bajado el humo que se acumula                                            |
+| Animación  | —       | 4       | 5       | No hay anticipación en los golpes: tienen que responder al instante. Después de la nota, la bota sale a la vez que el golpe        |
+| Interfaz   | 7       | 7       | 7       | En el móvil ocupa mucho                                                                                                            |
+| Coherencia | 6       | 6,5     | 8       |                                                                                                                                    |
+
+Entre la nueva y la de antes, eligió la nueva en 11 de 12 parejas, 16 de 16 y 15 de 15. La que perdió, Skup al elegirlo, se rehízo. Los errores que señaló en la tercera están arreglados después de esa nota: Cardo tapado por el árbol, farola cortada, golpe antes que la bota, sombra que se acababa, tejados con parches, alas de tabla y nieve de papel en el árbol.
+
+## Archivo por archivo
+
+Todos los de `src/`. «No se toca» quiere decir que se ha leído o visto en marcha y que no hacía falta, no que se haya saltado.
+
+### Arranque y núcleo
+
+| Archivo                                                         | Qué pinta                                        | Qué le fallaba                                           | Qué se ha hecho                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `main.js`                                                       | Bucle y paso entre pantallas                     | Nada que mirar; faltaba dónde elegir calidad             | Aplica la calidad elegida y quita la sombra de contacto antes que la resolución               |
+| `nucleo/render.js`                                              | Destinos, oclusión, resplandor, pase y suavizado | La tinta se calculaba después de suavizar: salía dentada | Tinta primero y suavizado al final. Lo blanco no resplandece. Tinta proporcionada en vertical |
+| `nucleo/ritmo.js`                                               | Baja la resolución si el equipo no llega         | Solo sabía emborronar                                    | Tres calidades y un escalón previo sin sombra de contacto                                     |
+| `nucleo/util.js`                                                | Mates y guardado                                 | —                                                        | Recibe los dos huesos de brazos y piernas (`ik`), que usan reglas y dibujo                    |
+| `nucleo/entrada.js`                                             | Teclas, mando y botones táctiles                 | —                                                        | No se toca: no dibuja. Los botones están en el CSS                                            |
+| `nucleo/audio.js`                                               | Efectos de sonido                                | —                                                        | No se toca: no dibuja                                                                         |
+| `musica/` (`cabina`, `canciones`, `estudio`, `musica`, `sinte`) | Banda sonora                                     | —                                                        | No se toca: no dibuja, va en su hilo                                                          |
+
+### Aspecto
+
+| Archivo             | Qué pinta                | Qué le fallaba                                            | Qué se ha hecho                                                         |
+| ------------------- | ------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `estilos/comic.js`  | Luz base y pase de tebeo | Repartía otra vez la luz y se comía el color y el volumen | Solo pone tinta, trama, filo claro y efectos. Línea que engorda y afina |
+| `estilos/horas.js`  | La luz de cada nivel     | No existía: el mismo azul en todas partes                 | Nuevo. Nueve horas del día repartidas por niveles y mapas de nieve      |
+| `estilos/trazos.js` | Láminas de tinta         | No existía: paredes lisas                                 | Nuevo. Vetas, sillares, chapa, nieve y piedra dibujadas, por código     |
+| `estilos/pon.js`    | Aplica el estilo         | —                                                         | Reparte también la hora y los tonos del suelo                           |
+
+### Mundo
+
+| Archivo                                            | Qué pinta                               | Qué le fallaba                                                  | Qué se ha hecho                                                                                          |
+| -------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mundo/materiales.js`                              | Todos los materiales                    | El de Three hacía cuentas que el tebeo tira; sombras azul plano | Material propio en tres programas: tres tonos, trazo, nieve posada y luz que acaba en puntos             |
+| `mundo/mundo.js`                                   | Monta la escena                         | Suelo entero aunque se viera una esquina; sombra corta          | Suelo en baldosas, luces por casillas y sombra hasta el borde de la pantalla                             |
+| `mundo/acabado.js`                                 | Lo que remata                           | No existía: las cosas apoyadas sin más                          | Nuevo. Nieve arrimada, tejados con tejuelas, matojos y pulso                                             |
+| `mundo/geo.js`                                     | Formas básicas                          | Cajas de canto vivo, rocas de bola, pinos de cono               | Cantos comidos, rocas talladas por planos y pinos con ramas y nieve                                      |
+| `mundo/piezas.js`                                  | Casas, farolas, cajas, árbol, torre     | Cubos lisos y repetidos; piezas que se atravesaban              | Rehecho casi todo el pueblo: vigas, contraventanas, carámbanos, barriles, cajas de leche                 |
+| `mundo/piezas-riesgo.js`                           | Cofres, puestos, altares, trineo, tótem | Primitivas pintadas                                             | Rehecho entero, tabla a tabla                                                                            |
+| `mundo/mapas/castillo`                             | El castillo                             | Cubos grises y suelo plano                                      | Losas, sillares, hierba y estandartes que siguen la pared                                                |
+| `mundo/mapas/ciudad`                               | La ciudad                               | Fachadas lisas                                                  | Ladrillo visto, grietas, aceras y nieve arrimada                                                         |
+| `mundo/mapas/luna`, `playa`, `tanques`, `vaqueria` | Esos cuatro mapas                       | Suelo de un color                                               | Suelo con relieve y trazo propios; luz repasada. Las formas ya eran buenas                               |
+| `mundo/mapas/flora.js`                             | Árboles que comparten                   | Copas de bola                                                   | Copas recortadas, con hojas al borde                                                                     |
+| `mundo/mapas/vaca.js`                              | La vaca                                 | Cuerpo de cápsulas y manchas de cartón                          | Modelada por secciones; manchas pegadas a la piel                                                        |
+| `mundo/mapas/obra.js`                              | Ayudantes para construir                | —                                                               | No se toca: solo coloca piezas                                                                           |
+| `mundo/senales.js`                                 | Avisos del suelo, cúpula, barras        | Ya eran lo más claro del juego                                  | Solo el rojo de relleno, algo más claro para que se vea quién está dentro                                |
+| `mundo/cromos.js`                                  | Iconos en 3D                            | —                                                               | No se toca: se ven bien y son tres líneas                                                                |
+| `mundo/generador.js`, `mapaRiesgo.js`, `planos.js` | Qué va en cada sitio                    | —                                                               | Solo la hora, el suelo y el alcance de la sombra. Ni una tirada de azar de más: los mapas son los mismos |
+| `mundo/mapaTienda.js`                              | La tienda                               | —                                                               | No se toca: cambia sola con los puestos nuevos                                                           |
+| `mundo/celdas.js`, `fisica.js`                     | Huecos y choques                        | —                                                               | No se tocan: son reglas                                                                                  |
+
+### Cuerpos
+
+| Archivo                                                                                                                   | Qué pinta                   | Qué le fallaba                                             | Qué se ha hecho                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `actores/peso.js`                                                                                                         | Lo que se mueve de más      | No existía: todo salía de la velocidad                     | Nuevo. Respirar, cargar el peso, encajar golpes y patada de cuerpo entero            |
+| `actores/rig.js`                                                                                                          | Junta las piezas del cuerpo | Cortes en las articulaciones                               | Las piezas se solapan, la tela llega tarde y la bota crece al golpear                |
+| `actores/cuerpo.js`                                                                                                       | Postura y muñeco de trapo   | —                                                          | Dice cuándo encaja y cuándo patea. Las articulaciones que leen las reglas no cambian |
+| `actores/modelo.js`                                                                                                       | Cómo se modela              | Extremos sin cerrar: se veía por dentro de botas y hocicos | Cierre arreglado y manchas suaves                                                    |
+| `actores/miembros.js`                                                                                                     | Brazos, manos y botas       | Las manos ya tenían dedos                                  | No se toca: bastó con agrandarlas al dibujar                                         |
+| `actores/trajes.js`                                                                                                       | Guardias y Cardo            | Caras poco expresivas de cerca                             | Cejas, ojos y barba de Cardo a trazos; ropa con pliegues                             |
+| `actores/trajes-riesgo.js`, `trajes-jefes.js`                                                                             | Enemigos de Riesgo y jefes  | Algún hueco y piezas finas                                 | Retoques de forma                                                                    |
+| `actores/trajes-especiales.js`, `trajes-heroes.js`                                                                        | Escudo, cencerro, perro…    | —                                                          | No se tocan: la silueta ya era distinta; mejoran con el material                     |
+| `actores/skup.js`, `ocas.js`                                                                                              | Skup; el de las ocas        | Skup, oscuro al elegirlo; las alas eran tablas             | Color repartido y plumas de verdad                                                   |
+| `actores/chupon.js`, `tragaperras.js`                                                                                     | Esos dos                    | —                                                          | No se tocan: son los mejor modelados. Ganan con el material                          |
+| `actores/turnos.js`                                                                                                       | Copias para la gráfica      | —                                                          | No se toca: rendimiento                                                              |
+| `actores/gestos.js`                                                                                                       | El gesto al elegir          | —                                                          | No se toca                                                                           |
+| `actores/particulas.js`                                                                                                   | Humo, chispas y trozos      | Manchas borrosas, lo menos tebeo de la pantalla            | Nubes con tinta que encogen y destellos de cuatro puntas                             |
+| `actores/enemigo.js`                                                                                                      | Guardias                    | —                                                          | Solo el culatazo al disparar                                                         |
+| `actores/especiales.js`, `krampus.js`, `jefes.js`, `jefazos.js`, `bultos.js`, `revoltosos.js`, `aliados.js`, `jugador.js` | Reglas de cada uno          | —                                                          | No se tocan: lo que pintan va por `ono`, `polvo` y `avisa`, que ya están al día      |
+
+### Juego
+
+| Archivo                                                                                                                                                                                               | Qué pinta                                | Qué le fallaba                                       | Qué se ha hecho                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `juego/partida.js`                                                                                                                                                                                    | Foco de la torre, marcas, textos, cámara | Foco difuminado; textos iguales unos encima de otros | Foco y marca en trama; un aviso repetido se renueva en vez de apilarse |
+| `juego/riesgo.js`                                                                                                                                                                                     | Avisos de Riesgo                         | El nombre del jefe salía dos veces y el nivel, tres  | Una sola vez cada uno                                                  |
+| `juego/locuras.js`, `laboratorio.js`, `objetos.js`                                                                                                                                                    | Habilidades y objetos                    | Materiales que ya no existían                        | Pasados al material nuevo                                              |
+| `juego/gancho.js`, `cosas.js`, `efectos.js`                                                                                                                                                           | Cuerda, cofres, chispas                  | —                                                    | No se tocan: cambian solos con piezas y partículas                     |
+| `juego/heroes/` (`heroe`, `indice`, `cardo`, `chapucero`, `chupon`, `ocas`, `skup`, `tragaperras`, `veneno`, `pinceles`)                                                                              | Aros, charcos, agujas, monedas, ocas     | —                                                    | No se tocan: charcos y aros ya van opacos y con borde de tinta         |
+| `juego/cine.js`                                                                                                                                                                                       | Diálogos                                 | —                                                    | No se toca: encuadre y viñeta funcionan                                |
+| `botin`, `cuaderno`, `cuenta`, `despensa`, `epocas`, `guardado`, `guion`, `historias`, `marcas`, `mejoras`, `misiones`, `niveles`, `pactos`, `personajes`, `remates`, `ruleta`, `rutas`, `travesuras` | Textos y números                         | —                                                    | No se tocan: no dibujan nada                                           |
+
+### Interfaz
+
+| Archivo                                       | Qué pinta                | Qué le fallaba                                       | Qué se ha hecho                                                                 |
+| --------------------------------------------- | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `ui/estilos.css`                              | Menús y marcador         | El aviso grande tapaba la pelea; tildes cortadas     | Aviso en cartela a la izquierda; jefe que entra de golpe; sitio para las tildes |
+| `ui/escaparate.js`                            | El personaje al elegirlo | Plano lejano y portada sin protagonista              | Cardo en la portada, plano más cerca y luz que separa                           |
+| `ui/ui.js`                                    | HTML de las pantallas    | —                                                    | Botones de calidad en Ajustes                                                   |
+| `ui/marcador.js`, `fichas.js`                 | Marcador y cuaderno      | —                                                    | No se tocan: dibujos de línea, ya del mismo idioma                              |
+| `ui/retratos.js`, `retratos/*`, `fuentes.css` | Retratos y letra         | En la fila del selector se ven grises al lado del 3D | No se tocan: son imágenes. Va en propuestas                                     |
+
+## Propuestas, sin hacer
+
+- **Retratos del selector en tinta y color.** Los que no están elegidos salen en gris y al lado del 3D parecen de otro juego. Son imágenes: o se redibujan o se sacan del modelo.
+- **Una malla por personaje con huesos.** Es lo que quitaría del todo los cortes de cuello y hombros. Se puede generar por código, pero es rehacer `rig.js` y los trajes.
+- **Animación con poses clave** para andar, correr y cada habilidad. Hoy salen de fórmulas.
+- **Más resolución en móviles buenos.** Se dibuja a 1,5 píxeles por punto y las pantallas tienen 3. Hace falta un móvil de verdad para saber cuánto cuesta.
+- **WebGPU** para tener más luces y más figuras por el mismo precio. Es cambiar de motor de dibujo.

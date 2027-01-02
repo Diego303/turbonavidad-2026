@@ -1,129 +1,282 @@
 /** Materiales con grano procedural y nieve posada. Los números comunes a todos viven en UM. */
 import * as T from 'three';
-import { TI, hayDOM, v3 } from '../nucleo/util.js';
-import { GLSL_RUIDO, ID, RUIDO, SIN_N, SOMBRA, conId, render } from '../nucleo/render.js';
+import { TI, clamp, hayDOM, hyp, v3 } from '../nucleo/util.js';
+import { FX, GLSL_RUIDO, GLSL_TELA, ID, RUIDO, SIN_N, SOMBRA, conId, render } from '../nucleo/render.js';
+import { TRAZOS } from '../estilos/trazos.js';
 
 /** Luces puntuales que caben a la vez. Las que no se ven no gastan sitio: `Mundo.alumbra` elige. */
 const LUCES = 16;
 const UM = {
-  nie: { value: new T.Color(0.8, 0.87, 0.98) },
+  /** Color de la nieve posada, tal como se ve en pantalla, y cuánta hay. */
+  nie: { value: v3(0.95, 0.97, 1) },
   nieK: { value: 1 },
+  /** Cuánto se aclaran y se avivan los colores. */
   alb: { value: 1 },
   satu: { value: 1 },
   surco: { value: 1 },
+  /** Cuánto relieve dibuja el viento en el suelo. Sin él, los trazos van por todas partes. */
+  loma: { value: 1 },
+  /** La sombra, la luz y el rebote del suelo, que multiplican o suman al color; y de dónde viene el sol. Los pone `Mundo.luz`. */
+  somT: { value: v3(0.42, 0.5, 0.8) },
+  luzT: { value: v3(1.1, 1.06, 1) },
+  rebT: { value: v3(0.03, 0.03, 0.08) },
+  solW: { value: v3(0, 1, 0) },
+  /** El sol visto desde la cámara: hacia qué lado de la pantalla queda. */
+  solV: { value: new T.Vector2() },
   jugP: { value: v3() },
   camP: { value: v3() },
   corta: { value: 1 },
+  /** De la cámara a quien se juega: rumbo y hasta dónde se recorta (menos de 0, nada). Y hacia dónde mira lo que brilla. */
+  rayo: { value: new T.Vector4(0, 0, 1, -1) },
+  medio: { value: v3(0, 1, 0) },
   bomb: { value: 1 },
+  /** El mapa de sombra y cómo se pasa de un punto del mundo a él; la niebla: color y densidad. */
   somb: { value: null },
+  somM: { value: new T.Matrix4() },
+  nieb: { value: new T.Vector4(0, 0, 0, 0) },
   /** Tabla de luces: cuántas hay, sitio y alcance, color y caída. */
   lzN: { value: 0 },
-  lzP: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
-  lzC: { value: Array.from({ length: LUCES }, () => new T.Vector4()) },
+  /* seguidas en una lista: con vectores, Three las copiaba de uno en uno en cada cambio de material */
+  lzP: { value: new Float32Array(LUCES * 4) },
+  /** Lo que mide la casilla de la trama, en píxeles: la misma que usa el pase. */
+  pto: { value: 4.6 },
+  lzC: { value: new Float32Array(LUCES * 4) },
 };
-const GLSL_R =
-  GLSL_RUIDO +
-  `uniform vec3 nie,jugP,camP;uniform float nieK,alb,satu,surco,corta;uniform int lzN;uniform vec4 lzP[${LUCES}],lzC[${LUCES}];`;
-/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. */
-const GLSL_CORTA = `{vec3 ab=jugP-camP;float L=length(ab);ab/=L;float t=dot(vW-camP,ab);if(corta>.5&&t<L-1.1&&t>0.&&length(vW-camP-ab*t)<2.15)discard;}`;
+/** Lo que tapa al jugador desaparece a su alrededor: nunca se le pierde de vista. Lo que tiene pegado delante, solo a su medida. */
+const GLSL_CORTA = `{vec3 v=vW-camP;float t=dot(v,rayo.xyz),r=dot(v,v)-t*t;if(t>0.&&(t<rayo.w&&r<4.6||t<rayo.w+.75&&r<.55))discard;}`;
 /**
- * Las luces puntuales van en un bucle propio. Three copia el cálculo entero una vez por luz: con catorce farolas el shader
- * pasaba de 100 000 letras, tardaba dos segundos en compilarse y había que rehacerlo en cada nivel, porque el número cambia.
+ * Qué luces llegan a cada casilla de 3 m del mapa, hasta cuatro: recorrerlas todas en cada píxel costaba milisegundo y medio. El tablero da la
+ * vuelta al llegar al borde, y así vale para un mapa de cualquier tamaño: dos casillas que caen en el mismo sitio nunca salen juntas en pantalla.
+ * Son tres, y se escribe cada vez en otro: la gráfica puede estar leyendo el anterior.
  */
-const GLSL_LUCES = `#include <lights_fragment_begin>
-for(int i=0;i<lzN;i++){vec3 lv=lzP[i].xyz-vW;float ld=dot(lv,lv),lr=lzP[i].w;if(ld>=lr*lr)continue;ld=sqrt(ld);vec3 lw=(viewMatrix*vec4(lv/ld,0.)).xyz;float nl=dot(geometryNormal,lw);if(nl<=0.)continue;reflectedLight.directDiffuse+=nl*getDistanceAttenuation(ld,lr,lzC[i].w)*lzC[i].rgb*BRDF_Lambert(material.diffuseColor);}`;
-/** El sol en los cantos del metal. Lo demás es mate: el tebeo corta la luz en tonos planos y un brillo suave ni se vería. */
-const GLSL_METAL = `
-if(pc.y<1.){float nl=max(dot(geometryNormal,directLight.direction),0.),nh=dot(geometryNormal,normalize(directLight.direction+geometryViewDir)),q=1.-.9375*nh*nh;reflectedLight.directDiffuse+=directLight.color*nl*(1.-pc.y)*(diffuseColor.rgb+.05)*.012/(q*q);}`;
-const mete = (s) => {
-  for (const k in UM) s.uniforms[k] = UM[k];
-  s.uniforms.rui = RUIDO;
+const CASI = 64;
+const tableros = Array.from({ length: 3 }, () => new T.DataTexture(new Uint8Array(CASI * CASI * 4), CASI, CASI));
+UM.lzT = { value: tableros[0] };
+let _tb = 0;
+/** Lo que llega a `d` metros de una luz de fuerza 1 y alcance `r`, y a partir de dónde ya no cambia ningún tono. Igual que en `focos`. */
+const llega = (d, r) => 0.255 * Math.max(0, 1 - (d / r) ** 4) ** 2 * d ** -1.5;
+const hasta = (q) => {
+  let a = 0,
+    b = q.d;
+  const k = q.i * 1.15 * Math.max(q.c.r, q.c.g, q.c.b);
+  for (let i = 0; i < 7; i++) {
+    const m = (a + b) / 2;
+    if (llega(m, q.d) * k > 0.09) a = m;
+    else b = m;
+  }
+  return b;
 };
+/** `l`: las luces encendidas, en el orden de `lzP`. */
+const reparte = (l) => {
+  const t = tableros[(_tb = (_tb + 1) % 3)],
+    a = t.image.data;
+  a.fill(0);
+  l.forEach((q, i) => {
+    const p = q.p,
+      d = hasta(q);
+    for (let z = Math.floor((p.z - d) / 3); z * 3 < p.z + d; z++)
+      for (let x = Math.floor((p.x - d) / 3); x * 3 < p.x + d; x++) {
+        if (hyp(p.x - clamp(p.x, x * 3, x * 3 + 3), p.z - clamp(p.z, z * 3, z * 3 + 3)) >= d) continue;
+        let k = ((z & (CASI - 1)) * CASI + (x & (CASI - 1))) * 4;
+        const lejos = (j) => hyp(l[j].p.x - x * 3 - 1.5, l[j].p.z - z * 3 - 1.5) / l[j].d;
+        const fin = k + 4;
+        while (k < fin && a[k]) k++;
+        /* llena: se queda fuera la que menos llega */
+        if (k === fin) {
+          k -= 4;
+          for (let j = k + 1; j < fin; j++) if (lejos(a[j] - 1) > lejos(a[k] - 1)) k = j;
+          if (lejos(a[k] - 1) < lejos(i)) continue;
+        }
+        a[k] = i + 1;
+      }
+  });
+  t.needsUpdate = true;
+  UM.lzT.value = t;
+};
+/** Lo que llega de las farolas, los fuegos y los fogonazos a `p`, que mira hacia `n`. */
+const GLSL_FOCOS = `
+uniform int lzN;uniform vec4 lzP[${LUCES}],lzC[${LUCES}];uniform sampler2D lzT;
+vec3 focos(vec3 p,vec3 n){vec3 s=vec3(0.);vec4 q=texelFetch(lzT,ivec2(floor(p.xz/3.))&${CASI - 1},0);for(int j=0;j<4;j++){if(q.x<=0.)break;int i=int(q.x*255.+.5)-1;q=q.yzwx;
+vec3 v=lzP[i].xyz-p;float d=dot(v,v),f=d*lzP[i].w,k=dot(n,v);if(f>=1.||k<=0.)continue;d=inversesqrt(d);f=1.-f*f;s+=k*d*f*f*d*sqrt(d)*lzC[i].rgb;}return s*.255;}`;
+/** Sombra del sol: el filtro de 3 × 3 con cuatro lecturas, porque la gráfica compara y mezcla sola y los pesos van en la posición. */
+const GLSL_SOL = `
+uniform highp sampler2DShadow somb;uniform mat4 somM;uniform vec3 somT,luzT,rebT,solW;uniform vec4 nieb;uniform vec2 solV;
+float sombra(vec3 p){vec3 q=(somM*vec4(p,1.)).xyz;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;
+vec2 sq=q.xy*2048.+.5,f=fract(sq),c=sq-f-.5,wa=2.-f,wb=1.+f,a=(c-1.+1./wa)/2048.,b=(c+1.+f/wb)/2048.;float z=q.z-.0006;
+return smoothstep(.3,.7,(wa.x*wa.y*texture(somb,vec3(a,z))+wb.x*wa.y*texture(somb,vec3(b.x,a.y,z))+wa.x*wb.y*texture(somb,vec3(a.x,b.y,z))+wb.x*wb.y*texture(somb,vec3(b,z)))/9.);}
+/* la niebla, que con esta cámara solo llega al fondo */
+vec3 lejos(vec3 c){float z=nieb.w/gl_FragCoord.w;return mix(c,nieb.rgb,min(1.,z*z));}`;
+const SALE = 'layout(location=1) out highp vec4 gN;uniform float uId;';
+/** Un borde que se deshace en puntos de imprenta, no en degradado: `t` va de 0, nada, a 1, lleno. */
+const GLSL_PUNTO =
+  'uniform float pto;float punto(float t){return smoothstep(-.08,.08,t*.82-length(fract(mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/pto)-.5));}';
 
+/** Qué trazos lleva cada material: canal de `TRAZOS`. */
+const LISO = -1,
+  VETA = 0,
+  SILLAR = 1,
+  CHAPA = 2;
+const VS_COSA = `
+uniform vec4 pa;uniform float ti,alb,satu,viento;varying vec3 vW,vN,vC;varying vec2 vT;
+${GLSL_TELA}
+void main(){vec3 l=vec3(0.),q=position,a=abs(normal),c=vec3(1.);
+vT=(a.y>.6?q.xz:a.x>a.z?q.zy:q.xy)*pa.x;
+#ifdef USE_COLOR
+c*=color;
+#endif
+#ifdef USE_INSTANCING_COLOR
+c*=instanceColor;
+#endif
+/* el color pasa aquí, y no en cada píxel, a como se ve en pantalla */
+c=sqrt(max(c,vec3(0.)));c=(c*.85+sqrt(c)*.15)*alb;c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,satu);vC=clamp(c*(1.3-.3*c),vec3(0.),vec3(1.));
+mat4 m=modelMatrix;
+#ifdef USE_INSTANCING
+m=m*suya(q,l);
+#endif
+if(viento>.5){float k=max(0.,q.y-1.)*.012;q.x+=sin(ti*1.3+m[3].x*.35+q.y*.4)*k;q.z+=cos(ti*1.1+m[3].z*.31+q.y*.5)*k*.7;}
+vec4 w=m*vec4(q,1.)+vec4(l,0.);vW=w.xyz;vN=mat3(m)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 /**
- * Material del escenario y de los cuerpos: veta, nieve posada en lo que mira hacia arriba y recorte delante de Cardo.
- * Lo que distingue a uno de otro son números, no código: así todos comparten el mismo programa.
+ * La luz de tebeo: cada color tiene su sombra (azulada), su tono y su luz, con corte limpio. `d` es el color tal como se ve en pantalla.
+ * Las figuras llevan además un filo de luz que las despega del fondo. `trama`: cuántos puntos de imprenta pondrá el pase.
+ */
+const FS_COSA = `
+${SALE}
+varying vec3 vW,vN,vC;varying vec2 vT;uniform vec4 pa,rayo;uniform float me,nieK;uniform vec3 nie,camP,medio;uniform sampler2D tra;uniform vec3 sue[7];
+${GLSL_FOCOS}${GLSL_SOL}
+#ifdef MANTO
+${GLSL_PUNTO}
+#endif
+void main(){
+#ifndef FIGURA
+${GLSL_CORTA}
+#endif
+vec3 n=normalize(gl_FrontFacing?vN:-vN),d=vC;float tz=0.;
+#ifdef OBRA
+if(pa.y>-.5){vec4 z=texture(tra,vT);/* las juntas de sillar, solo en las paredes: un suelo o un tejado llano lleva cuatro rayas sueltas */tz=smoothstep(.3,.62,pa.y<.5?z.r:pa.y>1.5?z.b:n.y>.8?z.b*smoothstep(.44,.56,z.a):z.g)*pa.z;d*=.93+.14*z.a;
+if(pa.w>0.){float k=smoothstep(.56,.60,n.y+(z.a-.5)*.7)*pa.w*nieK;d=mix(d,nie,k);tz*=1.-k;}}
+#endif
+float nl=dot(n,solW),so=nl>-.02?sombra(vW+n*.05):0.,lit=smoothstep(-.01,.05,nl)*so,trama=smoothstep(.36,.02,nl)*lit*(1.-tz);
+#ifdef MANTO
+float q=step(.5,d.r),b=smoothstep(.50,.47,nl);vec3 S=mix(sue[0],sue[3],q),M=mix(sue[1],sue[4],q),A=mix(sue[2],sue[5],q),c=mix(S,mix(mix(M,A,smoothstep(.77,.80,nl)),S,.38*b),lit);d=M;
+trama=max(trama*.6,.5*smoothstep(.66,.48,nl)*(1.-b)*lit);
+#else
+#ifdef FIGURA
+/* cada color oscurece dentro de su familia: la piel sigue siendo piel. De azul solo se tiñe lo blanco y lo gris, y lo negro apenas rebota */
+float va=max(d.r,max(d.g,d.b)),fa=smoothstep(.12,.5,(va-min(d.r,min(d.g,d.b)))/(va+.001));
+vec3 os=d*mix(somT,vec3(dot(somT,vec3(.34,.5,.16)))*vec3(1.1,.98,1.02),.85*fa);os=mix(vec3(dot(os,vec3(.3,.55,.15))),os,1.+.22*fa);
+vec3 c=mix(os+rebT*(.6-.4*n.y)*(.2+.8*va)*(1.-.75*fa),d,lit);
+#else
+vec3 c=mix(d*somT+rebT*(.6-.4*n.y),d,lit);
+#endif
+c=mix(c,min(d*luzT+.03,vec3(1.)),smoothstep(.70,.74,nl)*so);
+c=mix(c,d*.55+.5,smoothstep(.955,.965,dot(n,medio))*so*me);
+#endif
+if(lzN>0){vec3 lo=focos(vW,n);float L=max(lo.r,max(lo.g,lo.b));if(L>.1){vec3 q=lo/L;
+#ifdef MANTO
+c=mix(c,mix(c,d,.7)*vec3(1.05,.95,.80)*mix(vec3(1.),q,.16),punto(smoothstep(.14,.36,L)));
+#else
+#ifdef FIGURA
+/* en un cuerpo la farola solo saca de la sombra: de color, ni gota, que a parches no se sabía de qué color es nada */
+c=mix(c,d*mix(vec3(1.),q,.12),smoothstep(.35,.42,L)*(1.-lit)*.7);
+#else
+/* lo blanco sigue blanco: con la farola entera, la nieve salía beis */q=mix(q,vec3(1.),.7*smoothstep(.45,.75,min(d.r,min(d.g,d.b))));c=mix(c,d*mix(vec3(.9),q,.35)*1.06+q*.04,smoothstep(.10,.15,L)*(1.-.75*lit));c=mix(c,min(d*mix(vec3(1.),q,.45)*1.2+q*.035,vec3(1.)),smoothstep(.5,.56,L)*.75);
+#endif
+#endif
+}}
+vec2 v=(viewMatrix*vec4(n,0.)).xy;
+#ifdef FIGURA
+if(uId>.5){float r=smoothstep(.60,.70,length(v)),e=dot(v,solV);
+c=mix(c,min(d*1.25+.16,vec3(1.)),r*smoothstep(.15,.35,e)*(.35+.65*so));c=mix(c,d*vec3(.62,.74,1.1)+vec3(.05,.08,.17),r*smoothstep(-.1,-.35,e)*.85);}
+#endif
+#ifdef OBRA
+c=mix(c,c*vec3(.50,.42,.55),tz*(.62+.38*(1.-lit)));
+#endif
+gl_FragColor=vec4(lejos(c),1.);gN=vec4(v*.5+.5,trama,uId);
+#ifdef MANTO
+gN.a-=.08+.08*q; /* la misma identidad que el suelo del que está hecho: entre montón y suelo no hay tinta */
+#endif
+}`;
+/**
+ * Material del escenario y de los cuerpos: trazos de dibujo, nieve posada en lo que mira hacia arriba y recorte delante de Cardo.
+ * Es propio y mínimo: el de Three hacía en cada vértice y en cada píxel cuentas que el tebeo tira, y era un tercio del fotograma.
+ * Solo hay tres programas: lo que se recorta delante de Cardo (`OBRA`), lo que no (`FIGURA`) y los montones del suelo (`MANTO`). Con uno para
+ * todo, la gráfica iba a medio gas: cada pared cargaba con las cuentas de las caras. Lo demás que distingue a un material son números.
+ * `tz` qué trazos · `m` metros que mide la lámina · `k` cuánto se marcan · `nieve` · `me` brillo de metal
  */
 function matG(o = {}) {
-  const m = new T.MeshLambertMaterial({ vertexColors: true, side: o.dos ? T.DoubleSide : T.FrontSide });
-  const pa = { value: new T.Vector4(o.fx || 7, (o.fx || 7) * (o.fy || 1), o.gr ?? 1, o.nieve ?? 1) },
-    pc = { value: new T.Vector2(o.corta === false ? 0 : 1, 1 - (o.me || 0)) };
-  m.onBeforeCompile = (s) => {
-    mete(s);
-    s.uniforms.pa = pa;
-    s.uniforms.pc = pc;
-    s.uniforms.ti = TI;
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vNW;uniform float ti;')
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>\n${o.viento ? `{vec3 o0=vec3(0.);\n#ifdef USE_INSTANCING\no0=instanceMatrix[3].xyz;\n#endif\nfloat a=max(0.,transformed.y-1.)*.012;transformed.x+=sin(ti*1.3+o0.x*.35+transformed.y*.4)*a;transformed.z+=cos(ti*1.1+o0.z*.31+transformed.y*.5)*a*.7;}` : ''}`,
-      )
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>\n{vec4 w=vec4(transformed,1.);vec3 n0=objectNormal;\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;n0=mat3(instanceMatrix)*n0;\n#endif\nvW=(modelMatrix*w).xyz;vNW=normalize(mat3(modelMatrix)*n0);}`,
-      );
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying vec3 vW;varying vec3 vNW;uniform vec4 pa;uniform vec2 pc;' +
-          GLSL_R +
-          `vec2 gQ(){vec3 a=abs(vNW);return a.y>.6?vW.xz:(a.x>a.z?vW.zy:vW.xy);}`,
-      )
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(pc.x>.5)' + GLSL_CORTA)
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-      {vec2 q=gQ()*pa.xy;float g=vn(q)*.55+vn(q*3.7)*.3+vn(q*11.)*.15;diffuseColor.rgb*=mix(1.,.5+g,pa.z);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,satu)*alb;
-       if(pa.w>0.){float n=smoothstep(.42,.72,normalize(vNW).y+(vn(vW.xz*2.3)-.5)*.5)*pa.w*nieK;diffuseColor.rgb=mix(diffuseColor.rgb,nie*(.88+.12*vn(vW.xz*9.)),n);}diffuseColor.rgb=diffuseColor.rgb*pc.y+.01;}`,
-      )
-      .replace('#include <lights_fragment_begin>', GLSL_LUCES + GLSL_METAL);
-  };
-  m.customProgramCacheKey = () => (o.viento ? 'viento' : 'cosa');
-  return conId(m, o.id ?? ID.objeto);
+  return new T.ShaderMaterial({
+    vertexColors: true,
+    defines: { [o.me < 0 ? 'MANTO' : o.corta === false ? 'FIGURA' : 'OBRA']: 1 },
+    side: o.dos ? T.DoubleSide : T.FrontSide,
+    uniforms: {
+      ...UM,
+      rui: RUIDO,
+      tra: TRAZOS,
+      sue: { value: FX.suelo },
+      ti: TI,
+      uId: { value: o.id ?? ID.objeto },
+      viento: { value: o.viento || 0 },
+      pa: { value: new T.Vector4(1 / (o.m || 4), o.tz ?? LISO, o.k ?? 1, o.nieve || 0) },
+      me: { value: (o.me || 0) * 2 },
+    },
+    vertexShader: VS_COSA,
+    fragmentShader: FS_COSA,
+  });
 }
 const MAT = {
-  madera: matG({ fx: 3, fy: 9 }),
-  piedra: matG({ fx: 4 }),
-  metal: matG({ me: 0.35, fx: 5, nieve: 0.8, gr: 0.6 }),
+  madera: matG({ tz: VETA, k: 0.8, nieve: 1 }),
+  piedra: matG({ tz: SILLAR, k: 0.75, nieve: 1 }),
+  metal: matG({ tz: CHAPA, k: 0.6, me: 0.35, nieve: 0.8 }),
+  /* lo fino, que no tapa a nadie: recortado se quedaba en un palo sin cabeza */
+  poste: matG({ tz: CHAPA, k: 0.6, me: 0.35, nieve: 0.8, corta: false }),
   /* armas: con la identidad de quien las lleva no se distinguirían del cuerpo */
-  arma: matG({ me: 0.2, fx: 5, nieve: 0, gr: 0.3, corta: false }),
-  tela: matG({ fx: 18, gr: 0.4, nieve: 0 }),
-  liso: matG({ nieve: 0, gr: 0.15 }),
-  pino: matG({ nieve: 0, gr: 0.6, viento: 1, dos: 1, fx: 5 }),
+  arma: matG({ me: 0.35, corta: false }),
+  tela: matG(),
+  liso: matG(),
+  pino: matG({ viento: 1, dos: 1 }),
   /* objetos sueltos: propio, porque compartir material entre mallas instanciadas y normales mezcla sus programas */
-  objeto: matG({ nieve: 0, gr: 0.15, corta: false }),
-  nieve: matG({ nieve: 0, gr: 0.3, corta: false, id: ID.nieve }),
-  cuerda: matG({ nieve: 0, gr: 0.25, corta: false }),
-  /* cuerpos: casi sin veta. Va pegada al mundo, y al andar resbalaba por encima del personaje como una mancha */
-  malo: matG({ fx: 18, gr: 0.1, nieve: 0, id: ID.malo, corta: false }),
-  maloL: matG({ nieve: 0, gr: 0.15, id: ID.malo, corta: false }),
-  jug: matG({ fx: 18, gr: 0.1, nieve: 0, id: ID.jugador, corta: false }),
-  jugL: matG({ nieve: 0, gr: 0.15, id: ID.jugador, corta: false }),
+  objeto: matG({ corta: false }),
+  nieve: matG({ corta: false, id: ID.nieve }),
+  /* lo que se amontona: con los mismos tonos que el suelo del mapa. El color del vértice dice de cuál de los dos suelos es */
+  manto: matG({ id: ID.nieve, me: -1 }),
+  cuerda: matG({ corta: false }),
+  malo: matG({ id: ID.malo, corta: false }),
+  maloL: matG({ id: ID.malo, corta: false }),
+  jug: matG({ id: ID.jugador, corta: false }),
+  jugL: matG({ id: ID.jugador, corta: false }),
 };
-/** Material de los lotes de luz: brilla y también se recorta delante del jugador. */
-const lucM = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-lucM.onBeforeCompile = (s) => {
-  for (const k of ['jugP', 'camP', 'corta', 'bomb']) s.uniforms[k] = UM[k];
-  s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 jugP,camP;uniform float corta,bomb;')
-    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
-    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
+/** Material de los lotes de luz: brilla y también se recorta delante del jugador, menos la de las farolas (`farol`). */
+const deLuz = (rayo) => {
+  const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  m.onBeforeCompile = (s) => {
+    for (const k of ['camP', 'bomb']) s.uniforms[k] = UM[k];
+    s.uniforms.rayo = rayo;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 camP;uniform vec4 rayo;uniform float bomb;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + GLSL_CORTA)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=bomb;');
+  };
+  m.customProgramCacheKey = () => 'luces';
+  return conId(m, ID.luz);
 };
-lucM.customProgramCacheKey = () => 'luces';
-conId(lucM, ID.luz);
-/** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 1,5 m por delante. */
+const lucM = deLuz(UM.rayo),
+  farolM = deLuz({ value: new T.Vector4(0, 0, 1, -1) });
+/** Silueta de quien queda tapado: se pinta solo donde hay algo al menos 2 m por delante; más en un jefe grande, que si no se tapa a sí mismo. */
 const siluM = new T.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   depthFunc: T.GreaterDepth,
   uniforms: { c: { value: new T.Color('#ff5a3c') }, k: { value: 0.75 } },
   vertexShader:
-    'void main(){vec4 v=modelViewMatrix*instanceMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;v.z+=1.5;vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
-  fragmentShader: 'layout(location=1) out highp vec4 gN;uniform vec3 c;uniform float k;void main(){gl_FragColor=vec4(c,k);gN=vec4(0.);}',
+    GLSL_TELA +
+    'void main(){vec3 l;mat4 m=suya(position,l);vec4 v=viewMatrix*(m*vec4(position,1.)+vec4(l,0.));gl_Position=projectionMatrix*v;v.z+=max(2.,5.*length(m[0].xyz)-3.);vec4 q=projectionMatrix*v;gl_Position.z=q.z/q.w*gl_Position.w;}',
+  /* figura entera, a rayas de dos tonos y marcada como luz para que el pase la perfile: se ve que es alguien, no una mancha */
+  fragmentShader:
+    SIN_N +
+    'uniform vec3 c;uniform float k;void main(){vec2 p=gl_FragCoord.xy;vec3 t=mix(vec3(.3,.07,.15),c*.8,step(.52,fract((p.x+p.y)/9.)));gl_FragColor=vec4(pow(t,vec3(1.25))*2.38,1.);gN=vec4(.5,.5,0.,1.);}',
 });
 /** Material básico que brilla (ojos, brasas, bombillas). */
 const brilla = (c, e = {}) => conId(new T.MeshBasicMaterial({ color: c, toneMapped: false, ...e }), ID.luz);
@@ -147,54 +300,90 @@ const muestras = () => {
   g.setAttribute('color', new T.BufferAttribute(new Float32Array(12).fill(1), 3));
   for (const m of [MAT.nieve, matDibujo(null)]) _mu.add(new T.Mesh(g, m));
   _mu.children.forEach((m) => (m.receiveShadow = true));
-  _mu.add(new T.Mesh(g, SOMBRA.una));
+  _mu.add(new T.Mesh(g, SOMBRA.una), new T.Mesh(g, PLANTA));
   for (const c of [null, new T.InstancedBufferAttribute(new Float32Array(3), 3)]) {
     const i = new T.InstancedMesh(g, c ? SOMBRA.tinta : SOMBRA.varias, 1);
     i.instanceColor = c;
     _mu.add(i);
   }
+  /* las de sombra y la planta no escriben `gN`: se compilan, pero no se estrenan en la escena */
+  for (const o of _mu.children.slice(2)) o.userData.otro = true;
   return _mu;
 };
 /**
- * Suelo: relieve fino y las huellas que le estampa Rastro. El color no va aquí: lo pone el pase de tebeo (`FX.suelo`) según la luz que recibe.
- * `man`, de 0 a 1 en cada vértice, dice dónde hay segundo suelo; el borde lo rompe el ruido. Viaja en la identidad del píxel.
+ * Lo del suelo que no cambia, visto desde arriba: se dibuja una vez por mapa y cada fotograma solo lo lee. Calcularlo en cada píxel era más de
+ * la mitad del fotograma. Canales: loma al sol, loma en sombra, segundo suelo y calvas; los tres primeros, estirados alrededor de su corte para
+ * que el borde salga limpio aunque la lámina tenga diez centímetros por punto.
+ * Las lomas las peina el viento: salen de la pendiente, no de la altura, y por eso se leen como relieve y no como manchas.
  */
-function matNieve(ras) {
-  const m = new T.MeshLambertMaterial({ vertexColors: true });
-  m.onBeforeCompile = (s) => {
-    mete(s);
-    s.uniforms.ras = { value: ras.rt.texture };
-    s.uniforms.tam = { value: ras.tam };
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float man;varying float vM;varying vec3 vW;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvM=man;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying float vM;varying vec3 vW;uniform sampler2D ras;uniform float tam;float hu0;' +
-          GLSL_R +
-          'float hu(vec2 p){return textureLod(ras,vec2(p.x/tam+.5,.5-p.y/tam),0.).r;}',
-      )
-      .replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\nhu0=hu(vW.xz)*surco;{float g=vn(vW.xz*.7)*.6+vn(vW.xz*3.1)*.4;diffuseColor.rgb=diffuseColor.rgb*vec3(.922,.965,1.)*.93*(1.-hu0*.36)*(.92+.08*g)+.018;}',
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-      {float e=tam/2048.*1.1;vec2 p=vW.xz,q=p*1.6;float a=hu(p+vec2(e,0.))-hu(p-vec2(e,0.)),b=hu(p+vec2(0.,e))-hu(p-vec2(0.,e));vec3 g=vnd(q)*.0816;
-       normal=normalize(normal+(viewMatrix*vec4(a*1.9*surco-g.y,0.,b*1.9*surco-g.z,0.)).xyz);}`,
-      )
-      .replace('#include <lights_fragment_begin>', GLSL_LUCES)
-      .replace(
-        '#include <opaque_fragment>',
-        '#include <opaque_fragment>\ngN.a-=.08*smoothstep(.46,.54,vM+(vn(vW.xz*.55)-.5)*.5+(vn(vW.xz*2.3)-.5)*.18);',
-      );
-  };
-  m.customProgramCacheKey = () => 'suelo';
-  return conId(m, ID.suelo);
-}
-
+const PLANTA = new T.ShaderMaterial({
+  depthTest: false,
+  depthWrite: false,
+  uniforms: { rui: RUIDO, loma: UM.loma, tal: { value: 1 }, mar: { value: new T.Vector2() } },
+  vertexShader:
+    'attribute float man;varying float vM;varying vec2 p;uniform float tal;uniform vec2 mar;void main(){vM=man;p=position.xz;gl_Position=vec4(p.x/tal*2.,-p.y/tal*2.,0.,1.);p+=mar;}',
+  fragmentShader: `varying float vM;varying vec2 p;uniform float loma;${GLSL_RUIDO}
+void main(){float ma=vM>.02?vM+(vn(p*.55)-.5)*.5+(vn(p*2.3)-.5)*.18:0.;
+vec3 g2=vnd(p*.43+7.);vec2 pe=vec2((p.x*.25+p.y*.97)*.40,(p.x*.97-p.y*.25)*.12)+g2.yz*vec2(.10,.05);
+float g=(-vnd(pe).y+(vn(p*1.7)-.5)*.16)*mix(loma,1.,smoothstep(.46,.50,ma)*step(.01,loma));
+gl_FragColor=vec4((g-.40)*1.25+.5,(-g-.52)*1.25+.5,(ma-.48)*1.5+.5,vn(p*.21+3.));}`,
+});
+/** Dibuja esa lámina para las baldosas del suelo `l`, que juntas miden `t` metros de lado. Quien la pide la suelta. */
+const planta = (R, l, t, mar) => {
+  const rt = new T.WebGLRenderTarget(1536, 1536, { depthBuffer: false }),
+    e = new T.Scene(),
+    p = R.getRenderTarget(),
+    ss = R.shadowMap.autoUpdate;
+  for (const { geometry } of l) e.add(Object.assign(new T.Mesh(geometry, PLANTA), { frustumCulled: false }));
+  PLANTA.uniforms.tal.value = t;
+  PLANTA.uniforms.mar.value = mar;
+  R.shadowMap.autoUpdate = false;
+  R.setRenderTarget(rt);
+  R.render(e, NADIE);
+  R.setRenderTarget(p);
+  R.shadowMap.autoUpdate = ss;
+  return rt;
+};
+const NADIE = new T.Camera();
+/**
+ * Suelo: tres tonos (`FX.suelo`), las lomas de `planta`, trazos de tinta (`lam`, de `laminaSuelo`) y las huellas que le estampa Rastro.
+ * `u` es el tono: 0 sombra, 1 medio, 2 luz. Todo se mezcla con ese número y el color se saca al final: con colores eran el triple de cuentas.
+ * Las luces se suman en cada vértice, que hay uno por metro.
+ */
+const matNieve = (ras, lam, tal, mar) =>
+  new T.ShaderMaterial({
+    uniforms: {
+      ...UM,
+      uId: { value: ID.suelo },
+      ras: { value: ras.rt.texture },
+      tam: { value: ras.tam },
+      pla: { value: null },
+      tal: { value: tal },
+      lam: { value: lam },
+      mar: { value: mar },
+      sue: { value: FX.suelo },
+    },
+    vertexShader: `varying vec2 vV;varying vec3 vW,vF;${GLSL_FOCOS}
+void main(){vW=(modelMatrix*vec4(position,1.)).xyz;vV=(viewMatrix*vec4(normal,0.)).xy*.5+.5;vF=focos(vW,normal);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+    fragmentShader: `${SALE}
+varying vec2 vV;varying vec3 vW,vF;uniform sampler2D ras,lam,pla;uniform vec2 mar;uniform float tam,tal,surco,loma;uniform vec3 sue[7];
+${GLSL_SOL}${GLSL_PUNTO}
+float hu(vec2 p){return textureLod(ras,vec2(p.x/tam+.5,.5-p.y/tam),0.).r;}
+void main(){vec2 p=vW.xz;float so=sombra(vW+vec3(0.,.05,0.)),ma=0.,su=1.-loma;
+vec4 r=textureLod(pla,vec2(p.x/tal+.5,.5-p.y/tal),0.),z=texture(lam,(p+mar)*.1);vec3 S=sue[0],M=sue[1],A=sue[2];
+if(r.z>.4){ma=smoothstep(.47,.53,r.z);S=mix(S,sue[3],ma);M=mix(M,sue[4],ma);A=mix(A,sue[5],ma);z.xy=mix(z.xy,z.zw,ma);}
+z.xy=clamp(z.xy*3.4-1.,0.,1.);vec2 w=1./(fwidth(r.xy)*1.4+2e-4),q=clamp((r.xy-.5)*w+.5,0.,1.);
+float ro=clamp(r.w*3.8-1.3,0.,1.),h0=hu(p)*surco,he=(hu(p+normalize(solW.xz)*.1)*surco-h0)*1.4,pi=smoothstep(.34,.46,h0),
+tz=z.x*mix(clamp(r.y*4.4,0.,1.),ro,su),cl=z.y*mix(clamp(r.x*4.,0.,1.),.35+.65*ro,su),hs=smoothstep(.10,.18,he),
+u=mix(1.+max(q.x*(1.-.5*su),cl*.8),.8,q.y);u=mix(mix(mix(u,.45,pi),2.,smoothstep(.10,.18,-he)*.9),.1,hs);
+u=mix(.10*q.x+.07*cl,u,so);vec3 c=(mix(S,M,min(u,1.))+(A-M)*max(u-1.,0.))*mix(1.-.13*pi-.16*hs,1.,so);
+c=mix(c,S*(.62+.22*so),tz*(1.-pi)*.7);
+float L=max(vF.r,max(vF.g,vF.b)),trama=(.16+.36*q.y)*smoothstep(.05,.5,r.y)*so;
+if(L>.09){vec3 q=vF/L;L+=(r.w-.5)*.07+(r.x-.5)*.03;float lw=fwidth(L)+.002,f1=punto(smoothstep(.16,.66,L)),f2=smoothstep(1.05-lw,1.05+lw,L);
+/* la luz de una farola aclara y templa; no pinta el suelo de naranja, ni borra la sombra de quien pasa. Se acaba en puntos, no en un corte */
+vec3 k=mix(vec3(1.),q,.1);float de=mix(1.,.3,so);c=mix(c,mix(c,A,.55)*k*vec3(1.03,1.,.93),f1*de);c=mix(c,min(A*k*1.03,vec3(1.)),f2*de);trama*=1.-f1;}
+gl_FragColor=vec4(lejos(c),1.);gN=vec4(vV,trama,uId-.08*ma);}`,
+  });
 /** Huellas: cada pisada se estampa en una textura que lee el suelo. */
 class Rastro {
   constructor(tam) {
@@ -305,4 +494,4 @@ const HALO = () => {
   return _h;
 };
 
-export { HALO, LUCES, MAT, Rastro, UM, brilla, lucM, matDibujo, matNieve, muestras, siluM };
+export { HALO, LUCES, MAT, Rastro, UM, brilla, farolM, lucM, matDibujo, matNieve, muestras, planta, reparte, siluM };

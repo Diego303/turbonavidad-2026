@@ -53,7 +53,7 @@ import { UM, muestras } from './mundo/materiales.js';
 import { JUG } from './actores/jugador.js';
 
 const lien = $('c'),
-  ritmo = new Ritmo(mem.get('res', 0));
+  ritmo = new Ritmo(mem.get('res', 0), OP.cal);
 let RUN = null,
   cargando = false,
   ta = performance.now(),
@@ -62,7 +62,7 @@ let RUN = null,
 /** Enciende la gráfica y moldea las piezas. Una sola vez, y nunca antes de que se haya pintado el menú. */
 function enciende() {
   if (render.R) return;
-  render.monta(lien, ritmo.escala);
+  render.monta(lien, ritmo.escala, ritmo.ligera);
   piezas();
 }
 /** Hace `f` después del siguiente pintado: lo que haya en pantalla se ve antes de ponerse a trabajar. */
@@ -74,8 +74,15 @@ const trasPintar = (f) => {
 };
 /** Dibuja a la resolución que aguanta el equipo. La próxima vez se empieza con esta. */
 function escala() {
-  render.escalaA(ritmo.escala);
+  render.escalaA(ritmo.escala, ritmo.ligera);
   mem.set('res', ritmo.i);
+}
+/** Lo que se elija en Ajustes se ve en el acto, detrás de la ventana. */
+function calidad() {
+  if (!ritmo.limita(OP.cal)) return;
+  escala();
+  ritmo.limpia();
+  if (G.J) render.pinta(G.J.w.esc);
 }
 /** Hace `f` cuando sobre tiempo entre fotogramas. */
 const ocio = (f) => (window.requestIdleCallback ? requestIdleCallback(f) : setTimeout(f, 80));
@@ -134,13 +141,18 @@ function arranca(intro) {
     G.J = j;
     j.monta();
     if (j.rie) j.rie.marc = new Marcador(j.rie);
-    ponEstilo(j.w);
+    ponEstilo(j.w, def.mision);
     if (ritmo.sube()) escala();
-    render.calienta(j.w.esc, muestras(), () => {
-      /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
-      cuadro(1e-4);
-      intro ? trasPintar(() => empieza(j)) : empieza(j);
-    });
+    render.calienta(
+      j.w.esc,
+      muestras(),
+      () => {
+        /* el primer dibujo manda las mallas a la gráfica y da un tirón: que sea con la cartela delante */
+        cuadro(1e-4);
+        intro ? trasPintar(() => empieza(j)) : empieza(j);
+      },
+      true,
+    );
   };
   const empieza = (j) => {
     quita();
@@ -200,14 +212,13 @@ function riesgo(dif = 'media', sem, intro = true, mas = {}) {
   RUN.marca = eligeDif(RUN.dif, RUN.per);
   arranca(intro);
 }
-/** Quién sale en grande en la plaza: `[personaje, vista]`, o null. La plaza puede estar aún montándose. */
-let luce = null;
+/** Quién sale en grande en la plaza: `[personaje, vista]`. Sin nadie, Cardo en el menú. La plaza puede estar aún montándose. */
+let luce;
 function escaparate(...q) {
-  luce = q[0] ? q : null;
+  luce = q[0] ? q : ['cardo', 'menu'];
   const j = G.J;
   if (!j?.titulo || j.prep) return;
-  if (luce) (j.esca ??= new Escaparate(j)).pon(...luce);
-  else j.esca?.fuera();
+  (j.esca ??= new Escaparate(j)).pon(...luce);
 }
 /** Primero con quién y luego la dificultad. */
 function abreRiesgo(quien = marcas().per) {
@@ -309,7 +320,7 @@ function plaza() {
     if (G.J !== j) return;
     j.prep = false;
     FX.neg = 1;
-    if (luce) escaparate(...luce);
+    escaparate(...luce);
     cuadro(1e-4);
     lista();
   });
@@ -362,7 +373,7 @@ function pausar() {
   const abre = () =>
     pausa(
       {
-        ajustes: () => pintaAjustes(abre, !!j.rie),
+        ajustes: () => pintaAjustes(abre, !!j.rie, calidad),
         sigue: () => sigue(j),
         repite() {
           arranca(false);
@@ -601,7 +612,7 @@ montaMenu({
   reto,
   baul: () => abreBaul(),
   otraLab: () => otraLab(),
-  ajustes: () => pintaAjustes(titulo),
+  ajustes: () => pintaAjustes(titulo, false, calidad),
 });
 titulo();
 requestAnimationFrame(bucle);

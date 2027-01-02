@@ -192,9 +192,9 @@ Si algo sale mal en producción: `git revert -m 1 <fusión>` en `main` y push. V
 
 ## Riesgos
 
-| Riesgo                           | Qué hacer                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| Va lento en gráficas integradas  | Ya baja la resolución solo. Si no basta: sombras a 1024 y quitar la oclusión         |
-| Demasiados verbos para empezar   | Presentarlos de uno en uno: nivel 1 patada y gancho, 2 tiempo lento, 3 objetos       |
-| El gancho lo resuelve todo       | Subir la recarga antes que bajar el alcance. El escudo y el bruto lo limitan         |
-| Los pueblos se sienten repetidos | La tanda E da tres escenarios a mano; después, celdas nuevas antes que reglas nuevas |
+| Riesgo                           | Qué hacer                                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Va lento en gráficas integradas  | Ya quita la oclusión y baja la resolución solo, y hay una calidad Ligera en Ajustes. Si no basta: sombras a 1024 |
+| Demasiados verbos para empezar   | Presentarlos de uno en uno: nivel 1 patada y gancho, 2 tiempo lento, 3 objetos                                   |
+| El gancho lo resuelve todo       | Subir la recarga antes que bajar el alcance. El escudo y el bruto lo limitan                                     |
+| Los pueblos se sienten repetidos | La tanda E da tres escenarios a mano; después, celdas nuevas antes que reglas nuevas                             |

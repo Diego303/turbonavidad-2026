@@ -14,6 +14,7 @@
  * Lo que se mueve no se dibuja en `paso`: guarda dónde estaba (`a`) y se pinta entre los dos puntos.
  */
 import * as T from 'three';
+import { FORMA } from '../mundo/piezas-riesgo.js';
 import { MAT, matDibujo } from '../mundo/materiales.js';
 import { TAU, TI, amor, ang, clamp, hayDOM, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { base, mueve, rayo, tapa } from '../mundo/fisica.js';
@@ -1082,17 +1083,8 @@ const PROPIAS = {
   },
 };
 const TODAS = { ...LOCURAS, ...PROPIAS };
-function formaTrineo() {
-  const L = new Lote();
-  L.add(CAJA(0.95, 0.12, 1.9, 0.04), M4(0, 0.42, 0), '#c5202c');
-  L.add(CAJA(0.95, 0.5, 0.1, 0.04), M4(0, 0.7, -0.9, 0, -0.2), '#c5202c');
-  for (const s of [-1, 1]) {
-    L.add(CAJA(0.09, 0.09, 2.3, 0.02), M4(s * 0.42, 0.08, 0.05), '#ffcf3a');
-    L.add(CAJA(0.09, 0.09, 0.6, 0.02), M4(s * 0.42, 0.28, 1.25, 0, -0.75), '#ffcf3a');
-    for (const q of [-0.6, 0.5]) L.add(CAJA(0.08, 0.36, 0.08, 0.02), M4(s * 0.42, 0.24, q), '#ffcf3a');
-  }
-  return L;
-}
+/** El mismo trineo de la huida, a escala de uno y sin saco. */
+const formaTrineo = () => new Lote().add(FORMA.trineo(false).geo(), M4(0, 0, 0, 0, 0, 0, 0.53));
 
 /* ── ponerlas, quitarlas y usarlas ── */
 /** Pone la habilidad `id` en J.loc. Si había otra, la retira antes. `de`: de qué lista sale (el laboratorio tiene más). */

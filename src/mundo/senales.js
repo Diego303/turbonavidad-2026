@@ -13,7 +13,7 @@ const VS = 'varying vec2 u;varying vec3 q;void main(){u=uv;q=position;gl_Positio
 /* rojo que se llena: el borde dice hasta dónde llega y el relleno, cuánto falta.
    Borde y relleno van opacos y marcados como luz: mezclados con la nieve, el pase los deja en rosa o los toma por sombra */
 const LUZ = 'gN=s>.5?vec4(.5,.5,1.,1.):vec4(0.);}',
-  ROJO = 'gl_FragColor=b>.5?vec4(2.1,.13,.13,1.):f>.5?vec4(1.75,.3,.26,1.):vec4(1.05,.1,.06,.3);float s=max(b,f);' + LUZ,
+  ROJO = 'gl_FragColor=b>.5?vec4(2.1,.13,.13,1.):f>.5?vec4(1.95,.5,.42,1.):vec4(1.05,.1,.06,.3);float s=max(b,f);' + LUZ,
   DISCO = 'varying vec2 u;uniform float k,g;void main(){float d=length(u-.5)*2.;float b=step(1.-g,d),f=step(d,k);' + ROJO,
   FRANJA = 'varying vec2 u;uniform float k;void main(){float b=step(.46,abs(u.x-.5)),f=step(1.-u.y,k);' + ROJO,
   /* azul mientras carga, verde llena, rojo si Cardo se ha salido */

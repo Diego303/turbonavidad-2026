@@ -1,4 +1,4 @@
-/** El personaje que se está eligiendo, en grande, en la plaza que hay detrás del menú. Solo es dibujo: aquí no se juega. */
+/** El personaje que se está eligiendo, y Cardo en el menú: en grande y en la plaza. Solo es dibujo: aquí no se juega. */
 import * as T from 'three';
 import { S, rui } from '../nucleo/audio.js';
 import { amor, ang, clamp, rnd, suave, v3 } from '../nucleo/util.js';
@@ -11,28 +11,32 @@ import { GESTOS } from '../actores/gestos.js';
 
 /** Dónde gusta la peana, desde qué ángulo se mira y cuánto levanta. */
 const SITIO = { x: -2.6, z: 8, a: 0.7, alto: 0.3 },
+  /* en el menú, sobre la nieve y con el abeto detrás */
+  MENU = { x: 11.4, z: 7.6, a: 0.95, alto: 0 },
+  DE3 = 0.42, // a tres cuartos y de cara al sol: de frente parecían muñecos en su caja
   CAE = 0.34; // lo que tarda en caer del cielo
 let _peana, _aro;
-/** El hueco más cercano a `SITIO` sin nada encima ni entre él y la cámara. Cada plaza tiene sus trastos en un sitio. */
-function hueco(J) {
+/** El hueco más cercano a `Q` sin nada encima ni entre él y la cámara. Cada plaza tiene sus trastos en un sitio. */
+function hueco(J, Q) {
   const w = J.w,
-    s = Math.sin(SITIO.a),
-    c = Math.cos(SITIO.a),
+    s = Math.sin(Q.a),
+    c = Math.cos(Q.a),
     limpio = (x, z, r) => w.libre(x, z, r) && J.sueltos.every((q) => Math.abs(q.p.x - x) > r + q.r || Math.abs(q.p.z - z) > r + q.r);
   for (let r = 0; r < 12; r += 0.8)
     for (let i = 0; i < 12; i++) {
-      const x = SITIO.x + Math.sin(i * 0.524) * r,
-        z = SITIO.z + Math.cos(i * 0.524) * r;
+      const x = Q.x + Math.sin(i * 0.524) * r,
+        z = Q.z + Math.cos(i * 0.524) * r;
       if (limpio(x, z, 1.8) && [1, 2, 3, 4, 5, 6].every((d) => limpio(x + s * d, z + c * d, 1))) return [x, z];
     }
-  return [SITIO.x, SITIO.z];
+  return [Q.x, Q.z];
 }
 class Escaparate {
   constructor(J) {
-    const w = J.w,
-      [x, z] = hueco(J);
+    const w = J.w;
     this.J = J;
-    this.p = v3(x, w.h(x, z) + SITIO.alto, z);
+    this.p = v3();
+    this.pc = null; // desde dónde se mira: va detrás del sitio, para que al cambiar la cámara viaje
+    this.qc = new T.Quaternion();
     _peana ??= new Lote()
       .add(CIL(1.32, 1.46, 0.5, 28), M4(0, -0.27, 0), '#3a3547')
       .add(CIL(1.2, 1.24, 0.06, 28), M4(0, -0.01, 0), '#5b556d')
@@ -44,28 +48,42 @@ class Escaparate {
     m.castShadow = m.receiveShadow = true;
     m.userData.comun = this.aro.userData.comun = true;
     this.g.add(m, this.aro);
-    this.g.position.copy(this.p);
     this.g.visible = false;
     w.esc.add(this.g);
     /* un foco de su color por detrás y otro cálido de frente */
-    this.luz = { p: v3(x - 2.6, this.p.y + 2.8, z - 1.2), c: new T.Color('#fff'), i: 0, d: 9, cae: 1.7, fija: true };
-    this.cara = { p: v3(x + 2.6, this.p.y + 2.6, z + 3), c: new T.Color('#ffd9a8'), i: 0, d: 9, cae: 1.7, fija: true };
+    this.luz = { p: v3(), c: new T.Color('#fff'), i: 0, d: 9, fija: true };
+    this.cara = { p: v3(), c: new T.Color('#ffd9a8'), i: 0, d: 9, fija: true };
     w.luces.push(this.luz, this.cara);
     this.k = 0; // 0, la plaza; 1, el personaje
     this.on = false;
     this.fx = this.fy = 0.5; // en qué parte de la pantalla queda
     this.giro = this.gira = 0;
   }
-  /** Enseña a `quien`. `vista`: `elige`, con la ficha al lado, o `riesgo`, con la ventana de la dificultad. */
+  /** Se coloca en la peana o, en el menú, en la nieve. */
+  coloca(Q) {
+    const w = this.J.w,
+      [x, z] = (Q.en ??= new WeakMap()).get(w) || Q.en.set(w, hueco(this.J, Q)).get(w);
+    this.Q = Q;
+    this.p.set(x, w.h(x, z) + Q.alto, z);
+    this.g.position.copy(this.p);
+    this.luz.p.set(x - 2.6, this.p.y + 2.8, z - 1.2);
+    this.cara.p.set(x + 2.6, this.p.y + 2.6, z + 3);
+    this.quien = null; // cae otra vez
+  }
+  /** Enseña a `quien`. `vista`: `menu`, `elige`, con la ficha al lado, o `riesgo`, con la ventana de la dificultad. */
   pon(quien, vista = 'elige') {
-    const J = this.J;
+    const J = this.J,
+      Q = vista === 'menu' ? MENU : SITIO;
     this.vista = vista;
-    this.on = this.g.visible = true;
+    this.on = true;
+    if (this.Q !== Q) this.coloca(Q);
+    this.g.visible = Q !== MENU;
+    if (Q === MENU && !this.pc) this.k = 1; // al abrir el juego ya está ahí
     if (this.quien === quien) return;
     this.quien = quien;
     J.tropa.trae(quien);
     this.c = new Cuerpo({ jug: 1, tipo: quien, esc: 1 });
-    this.c.yaw = SITIO.a;
+    this.c.yaw = Q.a - DE3;
     this.c.p.copy(this.p);
     J.extras = [this.c];
     this.t = 0;
@@ -85,7 +103,7 @@ class Escaparate {
   frame(dt) {
     this.k = amor(this.k, this.on ? 1 : 0, 5.5, dt);
     if (!this.on && this.k < 0.004) {
-      if (!this.g.visible) return;
+      if (!this.quien) return;
       this.g.visible = false;
       this.quien = null;
       this.J.extras = null;
@@ -105,7 +123,7 @@ class Escaparate {
     if (Math.abs(this.gira) < 0.05) this.giro = amor(ang(0, this.giro), 0, 0.6, dt);
     const q = clamp(this.t / CAE, 0, 1);
     c.p.set(p.x, p.y + 6 * (1 - q * q), p.z);
-    c.yaw = SITIO.a + this.giro;
+    c.yaw = this.Q.a - DE3 + this.giro;
     c.vel.set(0, q < 1 ? -18 : 0, 0);
     c.aire = q < 1 ? 1 : amor(c.aire, 0, 16, dt);
     c.agacha = q < 1 ? 0.2 : Math.max(0, 0.9 - (this.t - CAE) * 3.2);
@@ -145,11 +163,18 @@ class Escaparate {
       alta = asp < 0.8, // el móvil de pie
       /* de pie hace falta ver más alto: se abre el plano en vez de alejarse, que detrás hay casas */
       fov = alta ? 48 : 30,
-      [fx, fy, alto] = alta
-        ? [0.5, 0.3, 5.4]
-        : this.vista === 'riesgo'
-          ? [asp > 1.5 ? 0.85 : 0.88, 0.5, 3.3]
-          : [asp > 1.5 ? 0.3 : 0.26, 0.5, 3];
+      [fx, fy, alto] =
+        this.vista === 'menu'
+          ? alta
+            ? [0.8, 0.23, 5.6]
+            : [asp > 1.5 ? 0.62 : 0.72, 0.56, 3.3]
+          : alta
+            ? [0.5, 0.3, 5.4]
+            : this.vista === 'riesgo'
+              ? [asp > 1.5 ? 0.85 : 0.88, 0.5, 3.3]
+              : [asp > 1.5 ? 0.3 : 0.26, 0.5, 3],
+      menu = this.Q === MENU,
+      a = this.Q.a + (menu ? 0.05 * Math.sin(this.t * 0.16) : 0);
     this.fx = amor(this.fx, fx, 7, dt);
     this.fy = amor(this.fy, fy, 7, dt);
     this.al = amor(this.al ?? alto, alto, 7, dt);
@@ -157,8 +182,8 @@ class Escaparate {
       d = this.al / 2 / th,
       e = suave(0, 1, this.k),
       s = this.bote * this.bote * 0.06;
-    _d.set(Math.sin(SITIO.a) * 0.985, 0.17, Math.cos(SITIO.a) * 0.985).normalize();
-    _r.set(Math.cos(SITIO.a), 0, -Math.sin(SITIO.a));
+    _d.set(Math.sin(a) * 0.985, menu ? 0.1 : 0.17, Math.cos(a) * 0.985).normalize();
+    _r.set(Math.cos(a), 0, -Math.sin(a));
     /* se mueve la cámara de lado, no se gira: así se le ve siempre de frente */
     _p.copy(this.p)
       .addScaledVector(_r, (0.5 - this.fx) * this.al * asp)
@@ -166,8 +191,12 @@ class Escaparate {
     _m.lookAt(_d, _o, ARRIBA);
     _q.setFromRotationMatrix(_m);
     _p.addScaledVector(_d, d);
-    cam.position.lerp(_p, e);
-    cam.quaternion.slerp(_q, e);
+    /* de un sitio a otro, la cámara va volando */
+    const v = this.pc ? 1 - Math.exp(-5.5 * dt) : 1;
+    (this.pc ??= _p.clone()).lerp(_p, v);
+    this.qc.slerp(_q, v);
+    cam.position.lerp(this.pc, e);
+    cam.quaternion.slerp(this.qc, e);
     cam.fov += (fov - cam.fov) * e;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();

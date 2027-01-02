@@ -4,6 +4,7 @@ import { CAJA, CIL, ESF, Lote, M4 } from '../geo.js';
 import { cajones } from '../piezas.js';
 import { lucM } from '../materiales.js';
 import { TAU, clamp, pick2, rng } from '../../nucleo/util.js';
+import { lamina } from '../acabado.js';
 import { SECO } from './flora.js';
 import { Obra, alLargo, cable } from './obra.js';
 
@@ -208,7 +209,7 @@ function mausoleo(w, x, z, yaw, r) {
   o.p('luz', CAJA(1.2, 2.1, 0.06, 0.01), 0, 1.3, 1.62, luz(ESPIRITU, 1.3));
   for (let i = 0; i < 4; i++) o.palo('metal', [-0.45 + i * 0.3, 0.3, 1.7], [-0.45 + i * 0.3, 2.35, 1.7], 0.03, HIERRO);
   o.p('luz', ESF(0.24, 9, 7), 0, 3.75, 2.88, luz(ESPIRITU, 2), 0, 0, 0, [1, 1, 0.3]);
-  w.halo(...(([a, b]) => [a, o.y + 1.6, b])(o.en(0, 2)), ESPIRITU, 3, 0.4);
+  w.corona(...(([a, b]) => [a, o.y + 1.6, b])(o.en(0, 2)), ESPIRITU, 3, 0.4);
   o.caja(0, -0.5, 2.15, 2.15, -1, 4);
   for (const a of [-1.75, -0.75, 0.75, 1.75]) o.cil(a, 2.25, 0.26, -1, 3);
   vela(o, -1.25, 2.5, r);
@@ -231,7 +232,7 @@ function candelabro(w, x, z, col, i, alto = 2.7) {
     o.p('luz', CIL(0.015, 0.075, 0.26, 6), a, alto + h + 0.4, 0, luz(c, 6));
   }
   if (i) w.luzP(x, o.y + alto + 0.4, z, c, i, 15);
-  w.halo(x, o.y + alto + 0.35, z, c, 2.8, 0.45);
+  w.corona(x, o.y + alto + 0.35, z, c, 2.8, 0.45);
   w.cil(x, z, 0.14, o.y - 1, o.y + alto);
 }
 let _fa;
@@ -252,23 +253,31 @@ const fantasma = () => {
   _fa = L.geo();
   return _fa;
 };
+/**
+ * Paño colgado, con sus pliegues y el bajo en pico. `pico`: lo que baja de más el centro; negativo, sube. `z`, `y`, `x`: dónde va cosido sobre
+ * otro paño, para que siga los mismos pliegues.
+ */
+const pendon = (an, al, pico, z = 0, y = 0, x = 0) =>
+  lamina(10, 7, (u, v) => {
+    const X = x + (u - 0.5) * an,
+      Y = y + v * al + (1 - Math.abs(u * 2 - 1)) * pico * (pico < 0 ? 1 - v : v);
+    return [X, -Y, z + Math.sin(X * 11 + 0.6) * 0.045 * Math.min(1, 0.25 + Y * 0.4) + 0.05 * Math.sin(Y * 1.1)];
+  });
 /** El torreón del homenaje: lo más alto que queda en pie, con el trono al pie y nadie sentado. */
 function homenaje(w, r) {
   const o = torreon(w, 0, 0, 0, r, 3.9, 7.4);
   for (const g of [0.79, 0.45, 1.13]) {
-    o.p('tela', CAJA(1, 3.1, 0.05, 0.01), Math.sin(g) * 4.28, 4.1, Math.cos(g) * 4.28, g === 0.79 ? '#b0407c' : '#7d6aa8', g);
-    o.p(
-      'tela',
-      new T.ConeGeometry(0.7, 0.7, 4),
-      Math.sin(g) * 4.28,
-      2.25,
-      Math.cos(g) * 4.28,
-      g === 0.79 ? '#b0407c' : '#7d6aa8',
-      g + PI / 4,
-      PI,
-      0,
-      [1, 1, 0.05],
-    );
+    const centro = g === 0.79,
+      en = (r) => [Math.sin(g) * r, 5.7, Math.cos(g) * r],
+      [a, h, b] = en(4.45);
+    o.p('tela', pendon(1.05, 3.1, 0.75), a, h, b, centro ? '#b0407c' : '#7d6aa8', g);
+    o.p('tela', pendon(0.66, 0.16, 0, 0.03, 2.5), a, h, b, '#d9b45a', g);
+    o.p('tela', pendon(0.66, 0.1, 0, 0.03, 0.4), a, h, b, '#d9b45a', g);
+    /* la cara de la casa: dos cuernos y un pico */
+    o.p('tela', pendon(0.5, 0.05, 0.5, 0.035, 1.2), a, h, b, '#2a1f33', g);
+    for (const s of [-1, 1]) o.p('tela', pendon(0.13, 0.02, -0.42, 0.035, 1.2, s * 0.22), a, h, b, '#2a1f33', g);
+    const [c, d, e] = en(4.5);
+    o.p('madera', CIL(0.05, 0.05, 1.35, 7), c, d + 0.02, e, '#3b2a22', g, 0, PI / 2);
   }
   const t = new Obra(w, 4.1, 4.1, PI / 4);
   t.p('piedra', CAJA(3, 0.24, 2.4, 0.05), 0, 0.12, 0, OSCURA);
@@ -315,7 +324,7 @@ const CASTILLO = {
       hi: 1.1,
       sol: '#e8f2ff',
       si: 4.1,
-      dir: [-0.55, 0.62, 0.42],
+      dir: [-0.4, 0.62, 0.58],
       estr: 1,
       puntos: 1.5,
       halos: 0.9,
@@ -324,7 +333,9 @@ const CASTILLO = {
       copoG: 1.5,
     },
     /* musgo en vez de nieve encima de las cosas */
-    um: { nie: '#93b878', nieK: 0.42, surco: 1.1, bomb: 0.7 },
+    um: { nie: '#93b878', nieK: 0.42, loma: 0, surco: 1.1, bomb: 0.7 },
+    arrimo: [0.2, 0.55],
+    dibujo: 'losas',
     suelo: ['#5a5698', '#9db3a6', '#cfe0bd', '#5f5796', '#bfb4cf', '#e6def0'],
     polvo: [0.5, 0.48, 0.66],
     humo: [0.4, 0.36, 0.6],

@@ -656,25 +656,49 @@ const cuello = () =>
   ]);
 /** Ala abierta hacia +x, con el borde de ataque en +z. Plana: la izquierda es la misma, dada la vuelta. */
 const ala = () => {
-  const plumas = 8;
+  /* una pluma tumbada hacia -z, con la punta redonda */
+  const pluma = (l, w, col) =>
+      masa(
+        [
+          [0, w * 0.34, 0.01],
+          [l * 0.35, w * 0.52, 0.013],
+          [l * 0.78, w * 0.5, 0.01],
+          [l * 0.95, w * 0.3, 0.007],
+          [l, w * 0.06, 0.003],
+        ],
+        { n: 6, sub: 1, col },
+      ).rotateX(-PI / 2),
+    /* arqueada: sube en el codo y cae en la punta */
+    arco = (x) => 0.05 * Math.sin(Math.min(1, x / 0.45) * PI * 0.5) - 0.34 * Math.max(0, x - 0.3) ** 1.6;
   return junta([
-    [CAJA(0.5, 0.034, 0.12, 0.014), M4(0.24, 0, -0.01, 0.03), K.blanco],
-    [CAJA(0.26, 0.03, 0.09, 0.012), M4(0.56, 0, 0.0, -0.16), K.blanco],
-    ...reparte(plumas, (t, i) => {
-      const l = lerp(0.2, 0.36, suave(0.2, 1, t)),
-        a = lerp(0.12, 1.32, t ** 1.5),
-        x = lerp(0.05, 0.62, t);
-      return [
-        CAJA(0.088, 0.016, l, 0.007),
-        M4(x + Math.sin(a) * l * 0.46, i % 2 ? 0.004 : -0.004, -0.03 - Math.cos(a) * l * 0.46, -a),
-        i % 2 ? K.sombra : K.blanco,
-      ];
+    [
+      tubo(
+        [
+          [-0.02, 0, 0.02],
+          [0.2, arco(0.2), 0.05],
+          [0.42, arco(0.42), 0.02],
+          [0.66, arco(0.66), -0.07],
+        ],
+        0.05,
+        0.02,
+        10,
+        7,
+      ),
+      M4(),
+      K.blanco,
+    ],
+    /* largas, abiertas como los dedos de una mano */
+    ...reparte(9, (t, i) => {
+      const x = lerp(0.03, 0.64, t),
+        l = lerp(0.24, 0.42, suave(0.1, 0.9, t)),
+        a = lerp(-0.1, 1.2, t ** 1.7);
+      return [pluma(l, 0.1, i % 2 ? K.sombra : K.blanco), M4(x, arco(x) - 0.012 - 0.003 * i, -0.02, -a, 0.1)];
     }),
-    ...reparte(5, (t, i) => [
-      CAJA(0.1, 0.022, 0.13, 0.008),
-      M4(lerp(0.07, 0.52, t), 0, -0.09, -0.1 - 0.3 * t),
-      i % 2 ? K.blanco : K.sombra,
-    ]),
+    /* y las cortas, encima */
+    ...reparte(6, (t, i) => {
+      const x = lerp(0.05, 0.56, t);
+      return [pluma(0.17, 0.11, i % 2 ? K.blanco : K.sombra), M4(x, arco(x) + 0.016, 0, -0.5 * t ** 1.5, 0.12)];
+    }),
   ]);
 };
 const pata = () =>

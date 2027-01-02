@@ -55,16 +55,74 @@ function COPA(sem, { alto = 5, R = 1.6, col = ['#8fc45a', '#7ab04c'], tronco = '
       d = R * (0.5 + r() * 0.16);
     B.push([Math.cos(a) * d, y - R * 0.12 + r() * R * 0.4, Math.sin(a) * d, R * (0.5 + r() * 0.14)]);
   }
-  B.forEach(([x, h, z, q], i) => {
-    L.add(bola, M4(x, h, z, r() * 3, r(), 0, q, q * 0.88, q), col[i % 2]);
-    if (encima) L.add(bola, M4(x, h + q * 0.36, z, r() * 3, 0, 0, q * 0.8, q * 0.6, q * 0.8), encima);
-    if (fruta && i)
+  L.add(follaje(B, y, R, r, col, encima), M4(), '#fff');
+  if (fruta)
+    B.slice(1).forEach(([x, h, z, q]) => {
       for (let k = 0; k < 3; k++) {
         const a = Math.atan2(z, x) + (k - 1) * 0.8;
         L.add(ESF(R * 0.09, 7, 5), M4(x + Math.cos(a) * q * 0.94, h - q * 0.1 + k * 0.1, z + Math.sin(a) * q * 0.94), fruta);
       }
-  });
+    });
   return L.geo();
+}
+/**
+ * La copa es una sola masa que envuelve las bolas, no siete bolas: por fuera acaba en hojas, y por dentro la parten las hendiduras entre ramas.
+ * Las normales van casi todas hacia fuera, así que la sombra la cruza de una vez. Lo de arriba lleva lo que se haya posado, con el borde a picos.
+ */
+function follaje(B, y, R, r, col, encima) {
+  const g = new T.IcosahedronGeometry(1, 7),
+    P = g.attributes.position,
+    N = g.attributes.normal,
+    C = new Float32Array(P.count * 3),
+    d = v3(),
+    n = v3(),
+    tin = [...col, encima || col[0]].map((c) => new T.Color(c)),
+    hondo = tin[1].clone().multiplyScalar(0.62),
+    f = [r() * TAU, r() * TAU, r() * TAU],
+    suma = [0, 0, 0],
+    nm = [],
+    pos = [];
+  for (let i = 0; i < P.count; i++) {
+    d.fromBufferAttribute(P, i).normalize();
+    let t = 0,
+      q = B[0];
+    for (const b of B) {
+      const h = b[1] - y,
+        m = d.x * b[0] + d.y * h + d.z * b[2],
+        e = m * m - (b[0] * b[0] + h * h + b[2] * b[2] - b[3] * b[3]),
+        k = e > 0 ? m + Math.sqrt(e) : 0;
+      if (k > t) ((t = k), (q = b));
+    }
+    /* hojas: dientes cortos, iguales en los dos vértices que comparten sitio */
+    const hoja = Math.sin(d.x * 23 + f[0]) * Math.sin(d.y * 21 + f[1]) * Math.sin(d.z * 23 + f[2]);
+    t *= 1 + 0.16 * hoja;
+    n.set(d.x * t - q[0], d.y * t + y - q[1], d.z * t - q[2])
+      .normalize()
+      .lerp(d, 0.45)
+      .normalize();
+    pos.push([d.x * t, d.y * t * 0.94 + y, d.z * t, hoja]);
+    nm.push([n.x, n.y, n.z]);
+  }
+  for (let i = 0; i < P.count; i += 3) {
+    suma.fill(0);
+    for (let k = 0; k < 3; k++) {
+      suma[0] += nm[i + k][1] / 3;
+      suma[1] += (pos[i + k][1] - y) / R / 3;
+      suma[2] += pos[i + k][3] / 3;
+    }
+    const nieve = encima && suma[0] + suma[2] * 0.5 > 0.52,
+      c = nieve ? tin[2] : suma[1] < -0.34 + suma[2] * 0.4 ? hondo : suma[2] > 0.16 ? tin[0] : tin[1];
+    for (let k = 0; k < 3; k++) {
+      const [X, Y, Z] = pos[i + k],
+        m = nm[i + k],
+        s = nieve ? R * 0.05 : 0;
+      P.setXYZ(i + k, X + m[0] * s, Y + m[1] * s, Z + m[2] * s);
+      N.setXYZ(i + k, ...m);
+      C.set([c.r, c.g, c.b], (i + k) * 3);
+    }
+  }
+  g.setAttribute('color', new T.BufferAttribute(C, 3));
+  return g;
 }
 
 export { COPA, SECO };

@@ -409,7 +409,7 @@ function antorcha(w, x, z, col, i, alto = 2.5) {
   o.p('luz', new T.ConeGeometry(0.17, 0.52, 7), 0, alto + 0.52, 0, LLAMA);
   o.p('luz', new T.ConeGeometry(0.09, 0.3, 6), 0.06, alto + 0.44, 0.05, luz('#fff0a0', 7));
   if (i) w.luzP(x, o.y + alto + 0.5, z, '#ffa552', i, 14);
-  w.halo(x, o.y + alto + 0.45, z, '#ff9a3c', 2.2, 0.4);
+  w.corona(x, o.y + alto + 0.45, z, '#ff9a3c', 2.2, 0.4);
   w.cil(x, z, 0.13, o.y - 1, o.y + alto);
   return col;
 }
@@ -432,7 +432,7 @@ function hoguera(w, x, z, viva = true) {
   }
   o.p('luz', new T.ConeGeometry(0.32, 1, 8), 0, 0.6, 0, LLAMA);
   if (viva) w.luzP(x, o.y + 1, z, '#ff9a4a', 9, 11);
-  w.halo(x, o.y + 0.7, z, '#ff8a3c', 2.6, 0.4);
+  w.corona(x, o.y + 0.7, z, '#ff8a3c', 2.6, 0.4);
   w.fuegos.push([x, o.y + 0.5, z]);
   w.cil(x, z, 0.55, o.y - 1, o.y + 0.7);
 }
@@ -664,12 +664,14 @@ const PLAYA = {
       hi: 1.2,
       sol: '#fff1c8',
       si: 4.6,
-      dir: [-0.6, 0.66, 0.36],
+      dir: [-0.3, 0.8, 0.48],
       puntos: 0.6,
       halos: 0.3,
       copos: 0,
     },
-    um: { nieK: 0, surco: 1.5, bomb: 0.5 },
+    um: { nieK: 0, loma: 0.6, surco: 1.5, bomb: 0.5 },
+    arrimo: [0.3, 0.95],
+    dibujo: 'arena',
     suelo: ['#b58c86', '#f0d3a2', '#fdebc6', '#3a9cb4', '#62d2d4', '#a8f2e8'],
     polvo: [0.92, 0.8, 0.56],
     humo: [0.5, 0.46, 0.46],

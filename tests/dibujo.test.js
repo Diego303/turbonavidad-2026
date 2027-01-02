@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { monta, montaRiesgo } from './ayuda.js';
 import { ponEstilo } from '../src/estilos/pon.js';
+import { DE, HORAS } from '../src/estilos/horas.js';
+import { NIVELES } from '../src/juego/niveles.js';
 import { NEVADOS, OTROS } from '../src/mundo/mapaRiesgo.js';
 import { G } from '../src/nucleo/util.js';
 import { LUCES, MAT, UM } from '../src/mundo/materiales.js';
 import { FX, cam } from '../src/nucleo/render.js';
 import { Tanda } from '../src/actores/rig.js';
+import { masa } from '../src/actores/modelo.js';
+import { ROCA } from '../src/mundo/geo.js';
 
 /** Pone la cámara a mirar a un punto, a la distancia de juego. */
 const mira = (x, y, z, d = 26) => {
@@ -16,8 +20,8 @@ const mira = (x, y, z, d = 26) => {
   cam.updateMatrixWorld();
 };
 
-test('todos los materiales caben en dos programas: compilar es lo que hacía esperar medio minuto', () => {
-  assert.equal(new Set(Object.values(MAT).map((m) => m.customProgramCacheKey())).size, 2);
+test('todos los materiales salen de tres programas: compilar es lo que hacía esperar medio minuto', () => {
+  assert.equal(new Set(Object.values(MAT).map((m) => m.vertexShader + m.fragmentShader + JSON.stringify(m.defines ?? 0))).size, 3);
   const w = monta(1).w;
   w.esc.traverse((o) => assert.ok(!o.isPointLight, 'las luces puntuales van en la tabla: una de Three obliga a compilar todo otra vez'));
 });
@@ -29,16 +33,36 @@ test('a la gráfica solo van las luces que se ven, y caben siempre', () => {
   mira(0, 0, 0);
   w.luzP(0, 2, 0, '#fff', 10, 8);
   w.luzP(300, 2, 300, '#fff', 10, 8);
-  w.luces.push({ p, c: new T.Color('#f00'), i: 0, d: 26, cae: 1.6, fija: true });
+  w.luces.push({ p, c: new T.Color('#f00'), i: 0, d: 26, fija: true });
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, 1, 'ni la que no se ve ni la apagada');
   w.luces.at(-1).i = 60;
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, 2);
-  assert.equal(UM.lzC.value[1].x, 60);
+  assert.equal(UM.lzC.value[4], 60);
   for (let i = 0; i < 40; i++) w.luzP(i * 0.1, 1, 0, '#fff', 5, 6);
   w.alumbra(cam, p);
   assert.equal(UM.lzN.value, LUCES);
+});
+
+test('cada casilla del tablero sabe qué luces le llegan', () => {
+  const w = monta(1).w;
+  w.luces.length = 0;
+  mira(0, 0, 0);
+  for (const [x, z] of [
+    [-7, 2],
+    [5, 4],
+    [0, -9],
+  ])
+    w.luzP(x, 2, z, '#fff', 10, 8);
+  w.alumbra(cam, new T.Vector3());
+  const a = UM.lzT.value.image.data;
+  for (let x = -20; x < 20; x += 0.7)
+    for (let z = -20; z < 20; z += 0.7) {
+      const k = ((Math.floor(z / 3) & 63) * 64 + (Math.floor(x / 3) & 63)) * 4,
+        hay = new Set(a.slice(k, k + 4));
+      w.ve.forEach((q, i) => Math.hypot(q.p.x - x, q.p.z - z) < 4 && assert.ok(hay.has(i + 1), `falta la luz ${i} en ${x}, ${z}`));
+    }
 });
 
 test('los pinos que se ven se dibujan; los que no, no', () => {
@@ -91,7 +115,7 @@ test('lo que trae un mapa, suelo, luz y partículas, no pasa al siguiente', () =
   const foto = (w) => {
       ponEstilo(w);
       return JSON.stringify([
-        Object.entries(UM).map(([k, u]) => (/^(lz|jugP|camP|somb)/.test(k) ? 0 : u.value)),
+        Object.entries(UM).map(([k, u]) => (/^(lz|jugP|camP|somb|rayo|medio)/.test(k) ? 0 : u.value)),
         FX.suelo,
         FX.tono,
         [G.polvo, G.humo, G.pisa],
@@ -104,5 +128,75 @@ test('lo que trae un mapa, suelo, luz y partículas, no pasa al siguiente', () =
   for (const { n } of OTROS) {
     assert.notEqual(foto(montaRiesgo(1, 12, 'media', { mapa: n }).w), casa, n);
     assert.equal(foto(montaRiesgo(1, 12, 'media', { mapa: NEVADOS[0].n }).w), casa, `después de ${n}`);
+  }
+});
+
+test('a cualquier hora la nieve es clara, se lee de sombra a luz y no es del color de los conos', () => {
+  for (const { mision, nom } of NIVELES) assert.ok(HORAS[DE[mision]], `«${nom}» no tiene hora`);
+  for (const { n, hora } of NEVADOS) assert.ok(HORAS[hora], `«${n}» no tiene hora`);
+  for (const [k, { suelo }] of Object.entries(HORAS)) {
+    if (!suelo) continue;
+    const [so, me, lu] = suelo.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)),
+      cl = ([r, g, b]) => 0.3 * r + 0.55 * g + 0.15 * b;
+    assert.ok(cl(me) > 0.62 && cl(me) - cl(so) > 0.2 && cl(lu) - cl(me) > 0.04, `${k}: los tres tonos no se separan`);
+    assert.ok(me[0] - me[2] < 0.13, `${k}: la nieve tira a naranja y se come los conos`);
+  }
+});
+
+/** Cuántas aristas de una malla no comparten dos caras: por ahí se ve a través. */
+const abiertas = (g) => {
+  const p = g.attributes.position,
+    id = (i) => [0, 1, 2].map((k) => Math.round(p.array[(g.index ? g.index.array[i] : i) * 3 + k] * 1e4)).join(),
+    n = g.index ? g.index.count : p.count,
+    l = new Map();
+  for (let i = 0; i < n; i += 3) {
+    const t = [id(i), id(i + 1), id(i + 2)];
+    if (new Set(t).size < 3) continue;
+    for (const [a, b] of [
+      [t[0], t[1]],
+      [t[1], t[2]],
+      [t[2], t[0]],
+    ]) {
+      const k = a < b ? a + '|' + b : b + '|' + a;
+      l.set(k, (l.get(k) || 0) + 1);
+    }
+  }
+  return [...l.values()].filter((v) => v % 2).length;
+};
+
+test('lo que acaba en punta por los dos lados queda cerrado: una bota no tiene agujeros', () => {
+  const bota = [
+    [-0.13, 0.05, 0.03],
+    [0, 0.08, 0.06],
+    [0.2, 0.09, 0.05],
+    [0.27, 0.03, 0.02],
+  ];
+  assert.equal(abiertas(masa(bota, { n: 12, sub: 1 })), 0);
+  /* una manga, en cambio, va abierta por abajo */
+  assert.equal(
+    abiertas(
+      masa(
+        [
+          [0, 0.2, 0.2],
+          [0.3, 0.1, 0.1],
+          [0.35, 0.03, 0.03],
+        ],
+        { n: 12, sub: 1 },
+      ),
+    ),
+    12,
+  );
+});
+
+test('las rocas están enteras, miran hacia fuera y no se salen de donde chocan', () => {
+  for (const sem of [1, 77, 4096, 913377]) {
+    const g = ROCA(1, sem),
+      p = g.attributes.position,
+      n = g.attributes.normal;
+    assert.equal(abiertas(g), 0, `semilla ${sem}`);
+    for (let i = 0; i < p.count; i++) {
+      assert.ok(Math.hypot(p.getX(i), p.getZ(i)) < 1.5, 'no se sale');
+      assert.ok(p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) + p.getZ(i) * n.getZ(i) > 0, 'hacia fuera');
+    }
   }
 });

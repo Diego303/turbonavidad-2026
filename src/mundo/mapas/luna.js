@@ -211,7 +211,7 @@ function cristal(o, a, b, k, r, c) {
     );
   }
   const [x, z] = o.en(a, b);
-  o.w.halo(x, o.y + 0.9 * k, z, c, 2.6 * k, 0.32);
+  o.w.corona(x, o.y + 0.9 * k, z, c, 2.6 * k, 0.32);
   o.cil(a, b, 0.55 * k, -1, 1.5 * k);
 }
 /** Dos depósitos de leche unidos por tuberías. */
@@ -407,7 +407,7 @@ function baliza(w, x, z, col, i, alto = 2.9) {
   o.p('luz', CIL(0.15, 0.15, 0.36, 10), 0, alto + 0.15, 0, luz(c, 3));
   for (const h of [-0.06, 0.36]) o.p('metal', CIL(0.23, 0.23, 0.08, 10), 0, alto + h, 0, HIERRO);
   if (i) w.luzP(x, o.y + alto + 0.1, z, c, i, 15);
-  w.halo(x, o.y + alto + 0.15, z, c, 2.4, 0.4);
+  w.corona(x, o.y + alto + 0.15, z, c, 2.4, 0.4);
   w.cil(x, z, 0.16, o.y - 1, o.y + alto);
 }
 /** Pila de la base: lo que aquí hace de hoguera. */
@@ -425,7 +425,7 @@ function pila(w, x, z, viva = true) {
       GRIS,
     );
   if (viva) w.luzP(x, o.y + 1.3, z, '#8dffb8', 9, 11);
-  w.halo(x, o.y + 0.7, z, '#8dffb8', 2.4, 0.4);
+  w.corona(x, o.y + 0.7, z, '#8dffb8', 2.4, 0.4);
   w.cil(x, z, 0.44, o.y - 1, o.y + 1);
 }
 /** La Lechera: el cohete en el que llegaron. Es una botella de leche con aletas. */
@@ -618,7 +618,7 @@ const LUNA = {
       hi: 0.95,
       sol: '#fff8ea',
       si: 4.6,
-      dir: [-0.66, 0.58, 0.34],
+      dir: [-0.62, 0.44, 0.5],
       estr: 1,
       puntos: 0.7,
       halos: 0.55,
@@ -626,7 +626,9 @@ const LUNA = {
       copos: 0,
     },
     /* polvo fino encima de todo */
-    um: { nie: '#c9cbd6', nieK: 0.3, surco: 1.7, bomb: 0.8 },
+    um: { nie: '#c9cbd6', nieK: 0.3, loma: 0.25, surco: 1.7, bomb: 0.8 },
+    arrimo: [0.3, 0.9],
+    dibujo: 'luna',
     suelo: ['#5b5d84', '#b9bbc9', '#eceae6', '#54567c', '#8f92aa', '#b6b8c8'],
     polvo: [0.8, 0.8, 0.84],
     humo: [0.6, 0.6, 0.68],

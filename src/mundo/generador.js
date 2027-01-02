@@ -76,7 +76,7 @@ const PLAZAS = {
       hc: '#8f7fd0',
       hs: '#5a3560',
       sol: '#ffb070',
-      dir: [-0.8, 0.4, 0.3],
+      dir: [-0.62, 0.46, 0.5],
       halos: 0.7,
       puntos: 1.1,
     },
@@ -94,7 +94,7 @@ function pueblo(J, d, M) {
       if (b) y += b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1);
       return y;
     };
-  const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
+  const w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 31 }));
   w.margen = 4;
   w.humos = [];
   w.apagado = !!M.apagado;

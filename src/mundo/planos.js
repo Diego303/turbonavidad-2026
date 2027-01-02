@@ -47,7 +47,7 @@ function solar(J, d, { alto = () => 0, apagado, faroles = true, cerrado = true, 
       const b = suave(B + 1, B + 26, Math.max(Math.abs(x), Math.abs(z)));
       return alto(x, z, n) + (b && b * (4 + n.fbm(x * 0.05, z * 0.05, 3) * 9) * (Math.abs(x) < 6 && z > 0 ? 0.15 : 1));
     },
-    w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 27 }));
+    w = (J.w = new Mundo({ tam: 98, sem: d.sem, alto: h, rs: 31 }));
   w.margen = 4;
   w.humos = [];
   w.apagado = !!apagado;
@@ -783,7 +783,7 @@ const PLANOS = {
         tam: 98,
         sem: d.sem,
         alto: (x, z) => n.fbm(x * 0.03, z * 0.03, 3) * 0.8 + suave(B + 1, B + 24, Math.max(Math.abs(x), Math.abs(z))) * 6,
-        rs: 27,
+        rs: 31,
       }));
     w.margen = 24;
     w.humos = [];

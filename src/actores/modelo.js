@@ -3,7 +3,7 @@
  * Ángulo 0 es el frente (+z) y +x, la derecha del personaje.
  */
 import * as T from 'three';
-import { CAJA, ESF, Lote, M4 } from '../mundo/geo.js';
+import { CAJA, ESF, Lote, M4, suelda } from '../mundo/geo.js';
 import { TAU, v3 } from '../nucleo/util.js';
 
 /** Da color a cada vértice según su posición. Sin esto la geometría sale negra. */
@@ -19,47 +19,6 @@ const pinta = (g, f) => {
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   return g;
 };
-/**
- * Une los vértices iguales: la gráfica calcula cada uno una vez en vez de seis. Con una tabla de números y no de textos,
- * que son sesenta mil vértices al abrir el juego.
- */
-function suelda(g) {
-  const A = [g.attributes.position.array, g.attributes.normal.array, g.attributes.color.array],
-    n = A[0].length / 3,
-    N = 2 ** Math.ceil(Math.log2(n * 2)),
-    tabla = new Int32Array(N).fill(-1),
-    red = new Int32Array(n * 9), // cada vértice, redondeado
-    o = A.map(() => new Float32Array(n * 3)),
-    ix = new Uint16Array(n);
-  let m = 0;
-  for (let i = 0; i < n; i++) {
-    let h = 17;
-    const r = m * 9;
-    for (let q = 0; q < 3; q++)
-      for (let d = 0; d < 3; d++) h = Math.imul(h ^ (red[r + q * 3 + d] = Math.round(A[q][i * 3 + d] * (q ? 60 : 5000))), 16777619);
-    h = (h ^ (h >>> 15)) & (N - 1);
-    for (; ; h = (h + 1) & (N - 1)) {
-      const v = tabla[h];
-      if (v < 0) {
-        tabla[h] = ix[i] = m;
-        for (let q = 0; q < 3; q++) for (let d = 0; d < 3; d++) o[q][m * 3 + d] = A[q][i * 3 + d];
-        m++;
-        break;
-      }
-      let k = 0;
-      while (k < 9 && red[v * 9 + k] === red[r + k]) k++;
-      if (k === 9) {
-        ix[i] = v;
-        break;
-      }
-    }
-  }
-  if (m > 65535) return g;
-  const s = new T.BufferGeometry();
-  ['position', 'normal', 'color'].forEach((k, q) => s.setAttribute(k, new T.BufferAttribute(o[q].slice(0, m * 3), 3)));
-  s.setIndex(new T.BufferAttribute(ix, 1));
-  return s;
-}
 /** Una malla con todas las piezas: [geometría, sitio, color]. */
 const junta = (l) => {
   const L = new Lote();
@@ -90,8 +49,8 @@ function masa(s, { n = 12, sub = 2, e = 2, abre, gr = 0, f, col = '#fff' } = {})
   /* las puntas estrechas se cierran; las anchas son bajos y mangas, y van abiertas */
   if (!abre && !gr)
     for (const [i, add] of [
-      [0, 'unshift'],
       [F.length - 1, 'push'],
+      [0, 'unshift'],
     ]) {
       const [y, rx, , x, z] = F[i];
       if (rx > 0.001 && rx < 0.075) F[add]([y, 0, 0, x, z]);
@@ -268,6 +227,35 @@ const sobre = (s, y, a, k = 1.04) => {
     q = (n) => (s[i][n] || 0) + ((s[i + 1][n] || 0) - (s[i][n] || 0)) * t;
   return [q(3) + Math.sin(a) * q(1) * k, y, q(4) + Math.cos(a) * q(2) * k];
 };
+/** Mancha de pelaje pegada a un cuerpo por secciones, con el borde a mano alzada. `a`, `y`: dónde; `R`: cuánto mide; `r`: su azar. */
+function mancha(s, a, y, R, r, k = 1.055) {
+  const n = 16,
+    p = [sobre(s, y, a, k)],
+    N = [[Math.sin(a), 0, Math.cos(a)]],
+    ix = [],
+    o = sobre(s, y, a, 1),
+    ancho = Math.max(0.05, Math.sqrt((o[0] - (s[0][3] || 0)) ** 2 + (o[2] - (s[0][4] || 0)) ** 2)),
+    /* tres lóbulos y poco temblor: redondeada, como pintada de una pincelada */
+    o1 = r() * TAU,
+    b = Array.from({ length: n }, (_, i) => 0.9 + 0.16 * Math.sin((i / n) * TAU * 3 + o1) + r() * 0.07);
+  for (const q of [0.34, 0.67, 1])
+    for (let i = 0; i < n; i++) {
+      const g = (i / n) * TAU,
+        A = a + (Math.cos(g) * R * b[i] * q) / ancho;
+      p.push(sobre(s, y + Math.sin(g) * R * b[i] * q * 1.15, A, k));
+      N.push([Math.sin(A), 0, Math.cos(A)]);
+    }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    ix.push(0, 1 + i, 1 + j);
+    for (const m of [1, 1 + n]) ix.push(m + i, m + n + i, m + n + j, m + i, m + n + j, m + j);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p.flat(), 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(N.flat(), 3));
+  g.setIndex(ix);
+  return g;
+}
 /** Cuerno: oscuro en la raíz y claro en la punta. `anillos`: cuántos lleva, como los de carnero. */
 const cuerno = (pts, r, n = 10, base = '#8d7648', punta = '#efe3bd', anillos = 0) => {
   const g = tubo(pts, anillos ? (t) => curva(r, t) * (1 + (t < 0.8 ? 0.09 * Math.cos(t * anillos * TAU) : 0)) : r, 0, n, 8),
@@ -285,4 +273,4 @@ const cuerno = (pts, r, n = 10, base = '#8d7648', punta = '#efe3bd', anillos = 0
   return [g];
 };
 
-export { bolsa, cinta, cinturon, cuerno, jirones, junta, masa, par, pelo, pinta, remaches, rosco, sobre, suelda, tubo };
+export { bolsa, cinta, cinturon, cuerno, jirones, junta, mancha, masa, par, pelo, pinta, remaches, rosco, sobre, suelda, tubo };

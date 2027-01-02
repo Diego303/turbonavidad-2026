@@ -2,7 +2,7 @@
  * Laboratorio: una plaza cerrada para probar habilidades. Nadie cae, los guardias reaparecen y no se toca la partida guardada.
  * Aquí están las cinco mecánicas que no reparte la ruleta. Mismo contrato que `locuras.js`.
  */
-import { CAJA, CIL, Lote, M4 } from '../mundo/geo.js';
+import { CAJA } from '../mundo/geo.js';
 import { LOCURAS, arrolla, cercaDe, coge, libera, lleva, muro, quitaM, sobre, suelto, tumba } from './locuras.js';
 import { FX } from '../nucleo/render.js';
 import { MAT } from '../mundo/materiales.js';
@@ -12,6 +12,7 @@ import { Cuerpo } from '../actores/cuerpo.js';
 import { E } from '../nucleo/entrada.js';
 import { Tanda, _m, pinta } from '../actores/rig.js';
 import { cajon, petardos } from '../mundo/piezas.js';
+import { tiro } from '../mundo/piezas-riesgo.js';
 import { crea } from '../actores/especiales.js';
 import { nivel } from './niveles.js';
 
@@ -104,7 +105,7 @@ const EXTRA = {
               rnd(-1, 1),
               rnd(0.5, 1.1),
               rnd(0.3, 0.7),
-              [0.06, 0.055, 0.07],
+              [0.26, 0.23, 0.32],
               0.8,
               0.5,
               1.4,
@@ -129,7 +130,7 @@ const EXTRA = {
           }
           if (l.length > 1) quitaM(J, l.shift().m);
           const y = J.w.h(x, z),
-            m = suelto(J, formaChimenea, MAT.objeto, 'chimenea'),
+            m = suelto(J, tiro, MAT.objeto, 'chimenea'),
             c = v3(x, y, z);
           m.position.copy(c);
           l.push({ x, y, z, m });
@@ -446,7 +447,7 @@ const EXTRA = {
             -2,
           );
           if (Math.random() < dt * 18)
-            J.hu.pon(p.x, p.y + 0.6, p.z, rnd(-0.4, 0.4), 2, rnd(-0.4, 0.4), rnd(0.5, 1), 0.5, [0.1, 0.09, 0.11], 0.6, 0, 1.5);
+            J.hu.pon(p.x, p.y + 0.6, p.z, rnd(-0.4, 0.4), 2, rnd(-0.4, 0.4), rnd(0.5, 1), 0.5, [0.26, 0.23, 0.32], 0.6, 0, 1.5);
           cercaDe(J, m.b.p, 1.15, (o) => o !== m && prende(o));
           for (const s of J.sueltos) if (!s.no && s.tipo === 'petardo' && hyp(s.p.x - m.b.p.x, s.p.z - m.b.p.z) < 1) J.explota(s);
           if ((q.t -= dt) > 0 || m.ko) return;
@@ -463,27 +464,6 @@ const EXTRA = {
     },
   },
 };
-function formaChimenea() {
-  const L = new Lote();
-  L.add(CAJA(1.5, 1.7, 1.5, 0.05), M4(0, 0.7, 0), '#9a3b2c');
-  for (let i = 0; i < 4; i++)
-    for (let k = 0; k < 4; k++) {
-      const a = (i * Math.PI) / 2,
-        s = (k % 2) * 0.6 - 0.3;
-      L.add(
-        CAJA(0.5, 0.2, 0.06, 0.01),
-        M4(Math.sin(a) * 0.76 + Math.cos(a) * s, 0.25 + k * 0.36, Math.cos(a) * 0.76 - Math.sin(a) * s, a),
-        '#c25a44',
-      );
-    }
-  L.add(CAJA(1.75, 0.22, 1.75, 0.05), M4(0, 1.62, 0), '#7a2d22');
-  L.add(CIL(0.55, 0.55, 0.06, 12), M4(0, 1.75, 0), '#0a0810');
-  for (const k of [-1, 1]) {
-    L.add(CAJA(1.75, 0.14, 0.3, 0.05), M4(0, 1.78, k * 0.72), '#f4f8ff');
-    L.add(CAJA(0.3, 0.14, 1.75, 0.05), M4(k * 0.72, 1.78, 0), '#f4f8ff');
-  }
-  return L;
-}
 /** Las trece: primero las de la ruleta. */
 const LAB = { ...LOCURAS, ...EXTRA };
 

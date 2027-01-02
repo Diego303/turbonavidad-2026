@@ -576,12 +576,17 @@ class Riesgo {
     const k = (this.hay('prisa') ? REG.prisa.oro : 1) * (this.noche(6) ? REG.noche.oro : 1);
     this.oro += Math.round(oro * k * Math.pow(this.coef, RIE.paga));
     R.xp += xp;
+    const antes = R.nivel;
     for (let q; R.xp >= (q = pideXp(R.nivel));) {
       R.xp -= q;
       R.nivel++;
       this.stats(true);
-      J.ono(`Nivel ${R.nivel}`, J.jug.b.p, 'g');
       S.meta();
+    }
+    if (R.nivel > antes) {
+      /* por encima de la cabeza: encima de él no se le veía */
+      const { x, y, z } = J.jug.b.p;
+      J.texto(`Nivel ${R.nivel}`, v3(x, y + 2.5, z));
     }
   }
   /** `de`: quién cura. Con el Corazón de carbón, solo él. */
@@ -663,7 +668,6 @@ class Riesgo {
     for (const k of this.turno) ve('j.' + k);
     S.boom();
     J.sacude(0.8);
-    J.grande(juntos(this.turno.map((k) => JEFES[k].n)), 1.8);
     /* apunta quién ha venido: hasta que no estén todos no repite */
     const R = this.R;
     for (const k of this.turno) {
@@ -838,6 +842,13 @@ class Riesgo {
     if (c) d *= 2;
     if (cad && m.vida > m.vidaM * 0.9) d *= 1 + 0.5 * this.n('peladilla');
     m.barra = 3;
+    {
+      const p = this.J.jug.b.p,
+        x = m.b.p.x - p.x,
+        z = m.b.p.z - p.z,
+        l = hyp(x, z) || 1;
+      m.c.encaja(x / l, z / l, (c || cab ? 1.5 : 0.9) * (m.jefe ? 0.5 : 1));
+    }
     const espera = cad && this.ef.calla && this.n('medianoche');
     if (espera) this.ef.aparta(m, d, de);
     else {
@@ -873,7 +884,7 @@ class Riesgo {
       return;
     }
     const p = v3(m.b.p.x + rnd(-0.5, 0.5), m.b.p.y + 1.9 * m.c.esc + rnd(0.5), m.b.p.z);
-    if ((l[cl] = this.J.flota(cifra(d), () => p, 0.55, 'nu ' + cl))) l[cl].d = d;
+    if ((l[cl] = this.J.flota(cifra(d), () => p, 0.55, 'nu ' + cl))) Object.assign(l[cl], { d, ap: 84 });
   }
   baja(m) {
     const J = this.J,

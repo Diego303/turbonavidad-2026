@@ -37,8 +37,10 @@ test('las piezas compartidas salen intactas de montar los mapas', () => {
 test('un lote junta las piezas donde toca y no arrastra hueco sin usar', () => {
   const L = new Lote();
   for (let i = 0; i < 40; i++) L.add(CAJA(1, 1, 1, 0.5), M4(i * 10, 0, 0), '#fff');
-  const p = L.geo().attributes.position;
-  assert.equal(p.count, 40 * 36);
+  const g = L.geo(),
+    p = g.attributes.position;
+  assert.equal(g.index.count, 40 * 36);
+  assert.equal(p.count, 40 * 24); // los vértices iguales se comparten
   let a = 1e9,
     b = -1e9;
   for (let i = 0; i < p.count; i++) {
@@ -47,9 +49,16 @@ test('un lote junta las piezas donde toca y no arrastra hueco sin usar', () => {
   }
   assert.deepEqual([a, b], [-0.5, 390.5]);
   const t = L.trozos(100);
-  assert.equal(t.length, 10); // cinco tramos de 100 m, a los dos lados del cero en z
+  assert.equal(t.length, 4); // cada pieza va entera a la baldosa donde está su centro
+  const suma = (f) => t.reduce((s, g) => s + f(g), 0);
   assert.equal(
-    t.reduce((s, g) => s + g.attributes.position.count, 0),
+    suma((g) => g.attributes.position.count),
     p.count,
   );
+  assert.equal(
+    suma((g) => g.index.count),
+    g.index.count,
+  );
+  /* ningún índice se sale de su trozo */
+  for (const g of t) assert.ok(Math.max(...g.index.array) < g.attributes.position.count);
 });

@@ -1,7 +1,8 @@
 /** Catálogo de construcciones. Las estáticas van a los lotes del mundo; las que se rompen o se mueven llevan su propia malla. */
 import * as T from 'three';
+import { lamina, manta, suerte, tejado } from './acabado.js';
 import { CAJA, CAPS, CIL, ESF, Lote, M4 } from './geo.js';
-import { TAU, TI, ang, hayDOM, hyp, lerp, pick2, rnd, v3 } from '../nucleo/util.js';
+import { TAU, TI, ang, clamp, hayDOM, hyp, lerp, pick2, rnd, rng, v3 } from '../nucleo/util.js';
 import { MAT, brilla } from './materiales.js';
 import { S, ton } from '../nucleo/audio.js';
 import { _a } from '../actores/rig.js';
@@ -24,19 +25,28 @@ const encendida = (w, c) => (w.apagado ? new T.Color(0.05, 0.07, 0.12) : c);
 
 function farola(w, x, z, c = '#ffa552', i = 24, alto = 3.3, d = 15) {
   const y = w.h(x, z);
-  pieza(w, 'metal', CIL(0.05, 0.08, alto, 8), x, y + alto / 2, z, 0, '#1b1c21');
-  pieza(w, 'metal', CIL(0.16, 0.2, 0.3, 8), x, y + 0.15, z, 0, '#1b1c21');
-  pieza(w, 'metal', CAJA(0.38, 0.06, 0.38), x, y + alto + 0.36, z, 0.5, '#1b1c21');
-  pieza(w, 'piedra', CAJA(0.4, 0.09, 0.4, 0.03), x, y + alto + 0.43, z, 0.5, NIEVE);
-  pieza(w, 'luz', CAJA(0.2, 0.28, 0.2), x, y + alto + 0.16, z, 0.5, encendida(w, new T.Color(c).multiplyScalar(6)));
+  /* poste con su basa, sus anillas y un farol de cuatro caras con sombrerete */
+  const F = '#2b2c35',
+    t = alto + 0.16;
+  pieza(w, 'poste', CIL(0.045, 0.085, alto, 8), x, y + alto / 2, z, 0, F);
+  pieza(w, 'poste', CIL(0.12, 0.23, 0.42, 8), x, y + 0.2, z, 0, F);
+  for (const h of [0.46, alto * 0.5, alto - 0.18]) pieza(w, 'poste', CIL(0.1, 0.1, 0.07, 8), x, y + h, z, 0, F);
+  pieza(w, 'poste', CIL(0.15, 0.05, 0.14, 4), x, y + alto - 0.05, z, 0.5 + Math.PI / 4, F);
+  pieza(w, 'poste', CIL(0.05, 0.35, 0.24, 4), x, y + t + 0.3, z, 0.5 + Math.PI / 4, F);
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      const [c, d] = L2(x, z, 0.5, a * 0.14, b * 0.14);
+      pieza(w, 'poste', CAJA(0.035, 0.36, 0.035), c, y + t, d, 0.5, F);
+    }
+  w.lo.poste.add(ESF(0.25, 12, 7), M4(x, y + t + 0.34, z, 0, 0, 0, 1, 0.62, 1), '#eef4ff');
+  pieza(w, 'farol', CIL(0.17, 0.12, 0.32, 4), x, y + t, z, 0.5 + Math.PI / 4, encendida(w, new T.Color(c).multiplyScalar(6)));
   if (!w.sobria) {
-    pieza(w, 'tela', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
-    pieza(w, 'tela', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
+    pieza(w, 'poste', new T.TorusGeometry(0.17, 0.05, 6, 12), x, y + alto * 0.72, z + 0.09, 0, '#1f4a2c');
+    pieza(w, 'poste', CAJA(0.16, 0.1, 0.06, 0.02), x, y + alto * 0.72 - 0.15, z + 0.13, 0, '#b3121f');
   }
   if (!w.apagado) {
     if (i) w.luzP(x, y + alto + 0.1, z, c, i, d);
-    w.halo(x, y + alto + 0.16, z, c, 2.6, 0.4);
-    w.cono(x, y + alto + 0.1, z, c, 2.7);
+    w.corona(x, y + alto + 0.16, z, c, 2.6, 0.4);
   }
   w.cil(x, z, 0.12, y - 1, y + alto);
 }
@@ -47,7 +57,7 @@ function bidon(w, x, z, luz = true) {
   pieza(w, 'luz', CIL(0.27, 0.27, 0.04, 12), x, y + 0.86, z, 0, new T.Color(5, 1.5, 0.25));
   w.cil(x, z, 0.34, y - 1, y + 0.92);
   if (luz) w.luzP(x, y + 1.5, z, '#ff8a3e', 10, 12);
-  w.halo(x, y + 1.1, z, '#ff7a2e', 2.8, 0.45);
+  w.corona(x, y + 1.1, z, '#ff7a2e', 2.8, 0.45);
   w.fuegos.push([x, y + 0.9, z]);
 }
 /** Surcos de carro a lo largo de una polilínea. */
@@ -144,7 +154,7 @@ function tienda(w, x, z, yaw, col = '#3a3f34') {
     const [a, b] = L2(x, z, yaw, 0, k * 1.05),
       [c, d] = L2(x, z, yaw, 0, k * 0.62);
     w.lo.tela.add(CAJA(4.6, 0.07, 2.9, 0.02), M4(a, y + 1.15, b, yaw, k * 0.86), col);
-    w.lo.piedra.add(CAJA(4.6, 0.14, 1.7, 0.05), M4(c, y + 1.72, d, yaw, k * 0.86), NIEVE);
+    w.lo.manto.add(manta(4.5, 1.9, 0.2, x * 7 + k), M4(c, y + 1.66, d, yaw, k * 0.86), '#000');
   }
   for (const k of [-1, 1]) {
     const [a, b] = L2(x, z, yaw, k * 2.25, 0);
@@ -194,7 +204,7 @@ function torre(w, x, z, alto) {
         );
     }
   pieza(w, 'madera', CAJA(a * 2.3, 0.22, a * 2.3), x, y + alto, z, 0, '#5d4029');
-  pieza(w, 'piedra', CAJA(a * 2.3, 0.1, a * 0.7, 0.04), x, y + alto + 0.14, z - a * 0.78, 0, NIEVE);
+  w.lo.manto.add(manta(a * 2.2, a * 0.8, 0.14, x), M4(x, y + alto + 0.11, z - a * 0.74), '#000');
   w.caja(x, z, a * 1.15, a * 1.15, 0, y + alto - 0.2, y + alto + 0.12, { torre: 1 });
   for (const [p, q, r] of [
     [0, -1, 0],
@@ -225,7 +235,7 @@ function casa(w, x, z, yaw, r) {
     B = 2.7,
     H = 3,
     pi = 0.6,
-    col = pick2(r, ['#5a2a22', '#33413f', '#5c4326', '#3d3550', '#6a4a30']),
+    col = pick2(r, ['#8a4436', '#5d7f78', '#8f6a3c', '#6d5f96', '#a07048']),
     P = (a, b) => L2(x, z, yaw, a, b),
     vig = '#2c1d14';
   pieza(w, 'piedra', CAJA(A * 2 + 0.3, 0.7, B * 2 + 0.3, 0.06), x, y + 0.2, z, yaw, '#5a6070');
@@ -237,42 +247,104 @@ function casa(w, x, z, yaw, r) {
     [A, B],
   ]) {
     const [p, q] = P(a, b);
-    pieza(w, 'madera', CAJA(0.24, H, 0.24), p, y + H / 2, q, yaw, vig);
+    pieza(w, 'madera', CAJA(0.24, H - 0.2, 0.24), p, y + H / 2 - 0.1, q, yaw, vig);
   }
   for (const k of [-1, 1]) {
     const [p, q] = P(0, k * (B + 0.03));
-    pieza(w, 'madera', CAJA(A * 2, 0.18, 0.12), p, y + H - 0.1, q, yaw, vig);
+    pieza(w, 'madera', CAJA(A * 2, 0.18, 0.12), p, y + H - 0.36, q, yaw, vig);
   }
   /* hastiales y tejado con nieve gruesa que asoma por el alero */
   const hi = B * Math.tan(pi);
   {
     const s = new T.Shape();
-    s.moveTo(-B, 0);
-    s.lineTo(B, 0);
-    s.lineTo(0, hi);
+    /* por debajo del tejado aunque la cumbrera ceda: al ras, asomaba entre las tejas con su propia nieve */
+    s.moveTo(-B, -0.3);
+    s.lineTo(B, -0.3);
+    s.lineTo(0, hi - 0.3);
     s.closePath();
     const g = new T.ExtrudeGeometry(s, { depth: A * 2 - 0.1, bevelEnabled: false });
     g.translate(0, 0, -A + 0.05);
     g.rotateY(Math.PI / 2);
     w.lo.madera.add(g, M4(x, y + H, z, yaw), col);
   }
-  const l = (B + 0.75) / Math.cos(pi);
+  const vu = B + 0.78, // hasta dónde vuela el alero
+    al = y + H + hi - vu * Math.tan(pi) + 0.14, // a qué altura queda: algo por encima de los muros, que la cumbrera cede
+    q0 = suerte(x, z),
+    M = M4(x, al, z, yaw),
+    { sale } = tejado(w, M, { A: A + 0.6, B: vu, hi: vu * Math.tan(pi), sem: (q0() * 1e6) | 0, falta: 0.25 + q0() * 0.9 });
   for (const k of [-1, 1]) {
-    const [p, q] = P(0, (k * (B + 0.75)) / 2),
-      yy = y + H + hi - ((B + 0.75) * Math.tan(pi)) / 2;
-    w.lo.madera.add(CAJA(A * 2 + 1.1, 0.14, l), M4(p, yy + 0.08, q, yaw, k * pi), '#2b1c16');
-    w.lo.piedra.add(CAJA(A * 2 + 1.2, 0.46, l + 0.1, 0.16), M4(p, yy + 0.36, q, yaw, k * pi), NIEVE);
+    /* cabos de viga bajo el alero */
+    for (let i = 0; i < 6; i++) {
+      const [c, d] = P(-A + 0.25 + (i / 5) * (A * 2 - 0.5), k * (B + 0.3));
+      w.lo.madera.add(CAJA(0.15, 0.17, 0.95, 0.02), M4(c, y + H - 0.6, d, yaw, k * pi), vig);
+    }
+    /* carámbanos por corrillos: solo donde la nieve llega al borde */
     for (let i = 0; i < 15; i++) {
-      const [c, d] = P(-A - 0.4 + (i / 14) * (A * 2 + 0.8), k * (B + 0.78)),
-        h = 0.14 + r() * 0.3;
-      pieza(w, 'liso', new T.ConeGeometry(0.035, h, 5), c, y + H + hi - (B + 0.75) * Math.tan(pi) - h / 2, d, 0, '#bfe0f5', Math.PI);
+      const h = (0.14 + r() * 0.3) * (1 + 0.7 * Math.sin(i * 1.9 + x)),
+        u = -A - 0.4 + (i / 14) * (A * 2 + 0.8) + Math.sin(i * 5) * 0.12;
+      if (sale(u, k) < vu / Math.cos(pi) - 0.25 || h < 0.12) continue;
+      const [c, d] = P(u, k * (vu + 0.1));
+      pieza(w, 'liso', new T.ConeGeometry(0.055, h * 1.35, 5), c, al - h * 0.6 + 0.06, d, 0, '#bfe0f5', Math.PI);
+    }
+    /* tablas que rematan el hastial, y una viga al centro */
+    for (const s of [-1, 1]) {
+      const [c, d] = P(s * (A + 0.52), (k * vu) / 2);
+      w.lo.madera.add(CAJA(0.13, 0.3, vu / Math.cos(pi) + 0.1, 0.02), M4(c, (al + y + H + hi) / 2 - 0.23, d, yaw, k * pi), '#4b2f20');
     }
   }
+  for (const s of [-1, 1]) {
+    const [c, d] = P(s * (A + 0.3), 0),
+      [e, f] = P(s * (A + 0.02), 0);
+    pieza(w, 'madera', CAJA(0.7, 0.22, 0.2, 0.03), c, y + H + hi - 0.28, d, yaw, vig);
+    pieza(w, 'madera', CAJA(0.1, hi - 0.3, 0.16, 0.02), e, y + H + hi / 2 - 0.1, f, yaw, vig);
+    pieza(w, 'madera', CAJA(0.12, 0.2, B * 2 - 0.5, 0.02), e, y + H - 0.08, f, yaw, vig);
+    /* ojo de buey en el desván */
+    w.lo.luz.add(
+      CIL(0.3, 0.3, 0.1, 12),
+      M4(e, y + H + 0.68, f, yaw, 0, Math.PI / 2),
+      encendida(w, q0() < 0.5 ? new T.Color(3.2, 1.65, 0.55) : new T.Color(0.08, 0.1, 0.17)),
+    );
+    w.lo.madera.add(new T.TorusGeometry(0.33, 0.065, 6, 14), M4(e, y + H + 0.68, f, yaw + Math.PI / 2), '#7a5638');
+  }
   {
-    const [p, q] = P(-A * 0.5, -B * 0.45);
-    pieza(w, 'piedra', CAJA(0.85, 2.6, 0.85, 0.06), p, y + H + hi * 0.75, q, yaw, '#6a5a55');
-    pieza(w, 'piedra', CAJA(1, 0.22, 1, 0.05), p, y + H + hi * 0.75 + 1.35, q, yaw, NIEVE);
+    /* chimenea de piedra, con piezas que sobresalen y su gorro de nieve */
+    const [p, q] = P(-A * 0.5, -B * 0.45),
+      yc = y + H + hi * 0.75;
+    pieza(w, 'piedra', CAJA(0.85, 2.6, 0.85, 0.06), p, yc, q, yaw, '#8a7368');
+    for (let i = 0; i < 9; i++) {
+      const g = yaw + ((i % 4) * Math.PI) / 2,
+        [c, d] = L2(p, q, g, (q0() - 0.5) * 0.5, 0.42);
+      pieza(w, 'liso', CAJA(0.3 + q0() * 0.16, 0.17, 0.09, 0.025), c, yc - 0.1 + i * 0.135, d, g, q0() < 0.5 ? '#9c8273' : '#74605a');
+    }
+    pieza(w, 'piedra', CAJA(1.06, 0.18, 1.06, 0.04), p, yc + 1.34, q, yaw, '#6a5a55');
+    w.lo.manto.add(ESF(0.62, 14, 8), M4(p, yc + 1.42, q, yaw, 0, 0, 0.98, 0.34, 0.98), '#000');
+    pieza(w, 'liso', CIL(0.2, 0.22, 0.34, 10), p, yc + 1.66, q, yaw, '#3a3436');
     w.humos.push([p, y + H + hi * 0.75 + 1.5, q]);
+  }
+  /* tablones que ya no encajan del todo */
+  for (let i = 0; i < 12; i++) {
+    const g = i % 2 ? 0 : Math.PI,
+      [c, d] = P((q0() - 0.5) * A * 1.7, (i % 2 ? 1 : -1) * (B + 0.01));
+    w.lo.madera.add(
+      CAJA(0.7 + q0() * 0.9, 0.3, 0.07, 0.015),
+      M4(c, y + 0.7 + q0() * 1.9, d, yaw + g, 0, (q0() - 0.5) * 0.05),
+      i % 3 ? col : '#8a6242',
+    );
+  }
+  /* leña contra la pared */
+  if (q0() < 0.7) {
+    const s = q0() < 0.5 ? -1 : 1;
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 6 - j; i++) {
+        const [c, d] = P(s * (A + 0.34), -B + 0.5 + i * 0.25 + j * 0.125 + 0.1);
+        w.lo.madera.add(
+          CIL(0.125, 0.125, 0.6, 7),
+          M4(c, y + 0.2 + j * 0.215, d, yaw, 0, Math.PI / 2 + (q0() - 0.5) * 0.1),
+          (i + j) % 3 ? '#8a6242' : '#b98a5c',
+        );
+      }
+    const [c, d] = P(s * (A + 0.32), -B + 1.22);
+    w.lo.manto.add(ESF(0.5, 12, 6), M4(c, y + 1.02, d, yaw, 0, 0, 0.72, 0.28, 0.95), '#000');
   }
   /* ventanas: marco, cruz, alféizar con nieve */
   const vent = (a, b, g, on) => {
@@ -293,7 +365,7 @@ function casa(w, x, z, yaw, r) {
     }
     put('madera', CAJA(1.2, 0.12, 0.12, 0.02), 0, 0.64, 0.05, vig);
     put('madera', CAJA(1.3, 0.1, 0.24, 0.02), 0, -0.64, 0.1, vig);
-    put('piedra', CAJA(1.25, 0.12, 0.22, 0.05), 0, -0.55, 0.12, NIEVE);
+    w.lo.manto.add(ESF(0.5, 10, 6), M4(...O(0, -0.56, 0.12), G2, 0, 0, 1.28, 0.24, 0.34), '#000');
     put('madera', CAJA(0.05, 1.15, 0.07, 0.01), 0, 0, 0.05, vig);
     put('madera', CAJA(0.95, 0.05, 0.07, 0.01), 0, 0.05, 0.05, vig);
   };
@@ -315,7 +387,7 @@ function casa(w, x, z, yaw, r) {
     pieza(w, 'piedra', CAJA(1.9, 0.3, 1.2, 0.05), e, y + 0.12, f, yaw, '#6a7080');
     const [g, h] = P(1, B + 0.3);
     pieza(w, 'luz', CAJA(0.15, 0.22, 0.15), g, y + 2.2, h, yaw, new T.Color(7, 3.6, 1));
-    w.halo(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
+    w.corona(g, y + 2.2, h, '#ff9a40', 1.8, 0.35);
   }
   for (let i = 0; i < 17 && !w.sobria; i++) {
     const [a, b] = P(-A - 0.3 + (i / 16) * (A * 2 + 0.6), B + 0.86);
@@ -346,7 +418,12 @@ function puesto(w, x, z, t, r) {
     const [e, f] = L2(x, z, t, -1.4 + i * 0.56, 0);
     w.lo.tela.add(CAJA(0.56, 0.07, 2, 0.02), M4(e, y + 2.52, f, t, 0.2), i % 2 ? '#d8cfc0' : c);
   }
-  w.lo.piedra.add(CAJA(3.4, 0.2, 1.5, 0.08), M4(x, y + 2.68, z, t, 0.2), NIEVE);
+  /* la nieve se ha ido ya de la parte de abajo del toldo; delante cuelgan las ondas */
+  w.lo.manto.add(manta(3.5, 1.5, 0.3, x * 3 + z), M4(...L2(x, z, t, 0, -0.26).toSpliced(1, 0, y + 2.61), t, 0.2), '#000');
+  for (let i = 0; i < 6; i++) {
+    const [e, f] = L2(x, z, t, -1.4 + i * 0.56, 1);
+    w.lo.tela.add(CIL(0.28, 0.28, 0.05, 12), M4(e, y + 2.32, f, t, Math.PI / 2, 0, 1, 1, 0.75), i % 2 ? '#d8cfc0' : c);
+  }
   for (let i = 0; i < 5; i++) {
     const [e, f] = L2(x, z, t, -1.1 + i * 0.55, 0.2);
     pieza(
@@ -389,6 +466,7 @@ function fuente(w, x, z) {
     );
   }
   pieza(w, 'liso', new T.ConeGeometry(0.4, 1.1, 7), x, y + 2.75, z, 0, '#bfe6fa');
+  w.lo.manto.add(manta(1.9, 1.9, 0.2, 3), M4(x, y + 2.24, z), '#000');
   w.cil(x, z, 2.45, y - 1, y + 0.75);
   w.cil(x, z, 0.5, y - 1, y + 3);
 }
@@ -396,7 +474,7 @@ function fuente(w, x, z) {
 function arbolon(w, x, z) {
   const y = w.h(x, z),
     alto = 12.5;
-  const V = ['#0c2a1b', '#123822', '#1a4a2c'],
+  const V = ['#14402a', '#1c5232', '#2a6b3c'],
     tr = [],
     cl = [],
     r = w.r;
@@ -416,7 +494,8 @@ function arbolon(w, x, z) {
         c = [x + Math.cos(a1) * R0 * 0.86, Y + 0.28, z + Math.sin(a1) * R0 * 0.86],
         d = [x + Math.cos(a0) * R0 * 0.86, Y + 0.28, z + Math.sin(a0) * R0 * 0.86],
         e = [x + Math.cos(am) * q, Y - 0.3 - r() * 0.2, z + Math.sin(am) * q];
-      const h = r() < 0.2 ? '#b9c6d8' : pick2(r, V),
+      const q0 = r(),
+        h = q0 < 0.2 ? V[i % 3] : pick2(r, V),
         h2 = r() < 0.5 ? h : pick2(r, V);
       for (const [t, u] of [
         [[b, a, d], V[0]],
@@ -431,11 +510,57 @@ function arbolon(w, x, z) {
       }
     }
   }
+  /* la nieve que han cargado las ramas, piso a piso: cuelga en picos, como la de los pinos */
+  const q0 = suerte(x, z),
+    gira = q0() * TAU,
+    sn = new T.Color(0.8, 0.87, 0.98),
+    canto = new T.Color('#7f9fe0'),
+    hoja = tr.length;
+  for (let i = 1; i < 16; i += 2) {
+    const f = i / 15,
+      R0 = lerp(4, 0.45, Math.pow(f, 0.85)),
+      Y = y + 1.1 + f * (alto - 1.6) + 0.07,
+      n = Math.round(lerp(46, 16, f)),
+      va = (k) => Math.sin((k / n) * TAU * 2 + gira + i * 1.9) + 0.6 * Math.sin((k / n) * TAU * 5 + i * 2.7 + gira) - 0.25,
+      /* pegada a la rama: nace debajo del piso de arriba, se dobla en el alero y cuelga. `b`: el canto, por debajo y más adentro */
+      P = (k, t, b = 0) => {
+        const a = (k / n) * TAU + i,
+          q = R0 * (t < 0.5 ? 0.62 + 0.52 * t : 0.88 + 0.4 * (t - 0.5)) + 0.1 - b * 0.07;
+        return [x + Math.cos(a) * q, Y + 0.92 - (t < 0.5 ? 1.16 * t : 0.58 + 1.5 * (t - 0.5)) - b * 0.13, z + Math.sin(a) * q];
+      };
+    for (let k = 0; k < n; k++) {
+      const u = va(k + 0.5);
+      if (u < 0) continue;
+      const l = Math.min(0.96, 0.44 + u * 0.38),
+        a = clamp(va(k) * 3, 0, 1) * l * 0.74,
+        b = clamp(va(k + 1) * 3, 0, 1) * l * 0.74;
+      const c = l + q0() * 0.1;
+      for (const [o, t] of [
+        [sn, [P(k, 0), P(k + 1, 0), P(k, a)]],
+        [sn, [P(k, a), P(k + 1, 0), P(k + 1, b)]],
+        [sn, [P(k, a), P(k + 1, b), P(k + 0.5, c)]],
+        [canto, [P(k, a), P(k + 0.5, c), P(k, a, 1)]],
+        [canto, [P(k, a, 1), P(k + 0.5, c), P(k + 0.5, c, 1)]],
+        [canto, [P(k + 0.5, c), P(k + 1, b), P(k + 1, b, 1)]],
+        [canto, [P(k + 0.5, c), P(k + 1, b, 1), P(k + 0.5, c, 1)]],
+      ]) {
+        for (const p of t) tr.push(...p);
+        for (let m = 0; m < 3; m++) cl.push(o.r, o.g, o.b);
+      }
+    }
+  }
   {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(tr, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
     g.computeVertexNormals();
+    /* la nieve mira arriba y hacia fuera, toda a una: con la normal de cada pico salía a cuadros */
+    for (let i = hoja, N = g.attributes.normal.array; i < tr.length; i += 3) {
+      const a = tr[i] - x,
+        c = tr[i + 2] - z,
+        l = hyp(a, c) * 1.3;
+      ((N[i] = a / l), (N[i + 1] = 0.64), (N[i + 2] = c / l));
+    }
     w.lo.tela.add(g, M4());
   }
   pieza(w, 'madera', CIL(0.42, 0.55, 2.4, 10), x, y + 0.9, z, 0, '#3a2618');
@@ -467,7 +592,7 @@ function arbolon(w, x, z) {
     const g = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 1 });
     w.lo.luz.add(g, M4(x, y + alto + 1.2, z, Math.PI / 4), new T.Color(8, 5.4, 1.5));
   }
-  w.halo(x, y + alto + 1.2, z, '#ffd070', 6, 0.55);
+  w.corona(x, y + alto + 1.2, z, '#ffd070', 6, 0.55);
   w.luzP(x + 4.8, y + 5.5, z + 4.8, '#ffb560', 34, 20);
   for (let i = 0; i < 12; i++) {
     const a = i * 2.4,
@@ -500,14 +625,14 @@ function reloje(w, x, z) {
           '#5f6879',
         );
   pieza(w, 'piedra', CAJA(5.3, 0.5, 5.3, 0.1), x, y + H, z, 0, '#3b4150');
-  pieza(w, 'piedra', CAJA(5.4, 0.2, 5.4, 0.08), x, y + H + 0.32, z, 0, NIEVE);
+  w.lo.manto.add(manta(5.5, 5.5, 0.34, 5), M4(x, y + H + 0.22, z), '#000');
   {
     const g = new T.ConeGeometry(3.7, 4.6, 4, 1);
     g.rotateY(Math.PI / 4);
     w.lo.piedra.add(g, M4(x, y + H + 2.7, z), '#2c313e');
     const g2 = new T.ConeGeometry(2.4, 3, 4, 1);
     g2.rotateY(Math.PI / 4);
-    w.lo.piedra.add(g2, M4(x, y + H + 3.75, z), NIEVE);
+    w.lo.manto.add(g2, M4(x, y + H + 3.75, z), '#000');
   }
   const ag = [];
   for (const [g, X, Z] of [
@@ -519,7 +644,7 @@ function reloje(w, x, z) {
     w.lo.luz.add(c, M4(x + X, y + 7.7, z + Z, g), new T.Color(1.5, 1.25, 0.8));
     w.lo.metal.add(new T.TorusGeometry(1.6, 0.1, 6, 36), M4(x + X, y + 7.7, z + Z, g), '#c9a04a');
     const G2 = new T.Group();
-    G2.position.set(x + X, y + 7.7, z + Z);
+    G2.position.set(x + X * 1.06, y + 7.7, z + Z * 1.06);
     G2.rotation.y = g;
     for (let i = 0; i < 12; i++) {
       const m = new T.Mesh(CAJA(0.09, i % 3 ? 0.2 : 0.38, 0.04, 0.005), brilla('#14161c'));
@@ -787,26 +912,88 @@ function petardos(J, x, z) {
   J.sueltos.push(b);
   return b;
 }
+/**
+ * Un cajón de un metro: tablas sueltas con rendijas sobre un hueco oscuro, cantoneras que sobresalen y una manta encima. `i` cambia el aspa,
+ * qué tabla falta y cómo cae la manta; la silueta es siempre la misma, que es donde choca.
+ */
+function formaCajon([tabla, marco, encima, aspa], i) {
+  const r = rng(31 + i * 17),
+    L = new Lote().add(CAJA(0.86, 0.9, 0.86, 0.01), M4(0, 0.49, 0), '#1d1420'),
+    tono = new T.Color(),
+    col = (c) =>
+      tono
+        .set(c)
+        .multiplyScalar(0.84 + r() * 0.34)
+        .clone();
+  for (let c = 0; c < 4; c++) {
+    const g = (c * Math.PI) / 2,
+      en = (u, h, d, o) => M4(Math.cos(g) * u + Math.sin(g) * d, h, -Math.sin(g) * u + Math.cos(g) * d, g, 0, o);
+    for (let j = 0; j < 4; j++) {
+      if (i === 1 && c === 1 && j === 2) continue;
+      L.add(CAJA(0.9 + r() * 0.05, 0.195, 0.05, 0.012), en((r() - 0.5) * 0.02, 0.17 + j * 0.218, 0.445, (r() - 0.5) * 0.03), col(tabla));
+    }
+    for (const q of [-1, 1]) L.add(CAJA(0.13, 0.98 + r() * 0.05, 0.05, 0.012), en(q * 0.42, 0.5, 0.49, (r() - 0.5) * 0.025), col(marco));
+    if (i !== 2) L.add(CAJA(1.02, 0.1, 0.04, 0.012), en(0, 0.5, 0.485, (c % 2 ? -1 : 1) * 0.74), col(aspa));
+    else L.add(CAJA(0.8, 0.13, 0.04, 0.012), en(0, 0.5, 0.487, (r() - 0.5) * 0.06), col(aspa));
+    for (const q of [-1, 1]) for (const h of [0.12, 0.88]) L.add(CAJA(0.035, 0.035, 0.02, 0.01), en(q * 0.42, h, 0.518, 0), '#2a2430');
+  }
+  for (let j = 0; j < 5; j++)
+    L.add(CAJA(0.17, 0.05, 1 + r() * 0.04, 0.012), M4(-0.4 + j * 0.2, 0.975, (r() - 0.5) * 0.03, (r() - 0.5) * 0.03), col(tabla));
+  return L.add(manta(1.06 - i * 0.05, 1.04, 0.13, 11 + i * 5), M4(0, 0.985, 0, i * 1.57), encima).geo();
+}
+/** Barril del mismo tamaño que el cajón: duelas con su tono y tres aros. */
+function formaBarril([tabla, , encima]) {
+  const r = rng(97),
+    L = new Lote().add(CIL(0.4, 0.4, 0.9, 12), M4(0, 0.48, 0), '#1d1420'),
+    tono = new T.Color(),
+    R = (y) => 0.5 - 0.3 * (y - 0.5) ** 2 * 1.5,
+    N = 13;
+  for (let i = 0; i < N; i++) {
+    const y1 = 0.97 + r() * 0.05;
+    L.add(
+      lamina(2, 5, (u, v) => {
+        const a = ((i + 0.04 + u * 0.92) / N) * TAU,
+          y = y1 * (1 - v);
+        return [Math.sin(a) * R(y), y, Math.cos(a) * R(y)];
+      }),
+      M4(),
+      tono
+        .set(tabla)
+        .multiplyScalar(0.84 + r() * 0.34)
+        .clone(),
+    );
+  }
+  for (const y of [0.14, 0.5, 0.86]) L.add(CIL(R(y) + 0.012, R(y) + 0.012, 0.075, 16), M4(0, y, 0), '#3a3646');
+  return L.add(ESF(0.45, 12, 6), M4(0, 0.95, 0, 0, 0, 0, 1, 0.3, 1), encima).geo();
+}
+/** Cajón abierto con nueve botellas de leche. */
+function formaLeche(t) {
+  const L = new Lote();
+  for (let c = 0; c < 4; c++) {
+    const g = (c * Math.PI) / 2,
+      en = (u, h, d) => M4(Math.cos(g) * u + Math.sin(g) * d, h, -Math.sin(g) * u + Math.cos(g) * d, g);
+    for (let j = 0; j < 3; j++) L.add(CAJA(0.96, 0.2, 0.05, 0.012), en(0, 0.14 + j * 0.27, 0.465), t[j === 1 ? 3 : 0]);
+    L.add(CAJA(0.12, 0.8, 0.12, 0.012), en(0.43, 0.4, 0.43), t[1]);
+  }
+  L.add(CAJA(0.88, 0.1, 0.88, 0.01), M4(0, 0.1, 0), '#1d1420');
+  for (let i = 0; i < 9; i++) {
+    const x = ((i % 3) - 1) * 0.28,
+      z = (((i / 3) | 0) - 1) * 0.28;
+    L.add(CIL(0.13, 0.13, 0.66, 9), M4(x, 0.46, z), '#f3f1ea');
+    L.add(CIL(0.06, 0.13, 0.13, 9), M4(x, 0.855, z), '#f3f1ea');
+    L.add(CIL(0.085, 0.085, 0.07, 9), M4(x, 0.95, z), i % 4 ? '#c8352c' : '#2f6fb0');
+  }
+  return L.geo();
+}
 /** Cajón de madera: se rompe en tablones; a veces lleva un bastón dentro. */
 function cajon(J, x, z, yaw, y0 = 0, s = 1.05) {
   const w = J.w,
     y = w.piso(x, z) + y0,
     t = w.amb?.cajon || CAJON;
-  if (!_gc.has(t)) {
-    const L = new Lote();
-    L.add(CAJA(0.94, 0.94, 0.94, 0.03), M4(0, 0.5, 0), t[0]);
-    for (const k of [-1, 1]) {
-      L.add(CAJA(1, 0.12, 1, 0.02), M4(0, 0.5 + k * 0.44, 0), t[1]);
-      for (const q of [-1, 1]) {
-        L.add(CAJA(0.12, 1, 0.12, 0.02), M4(k * 0.44, 0.5, q * 0.44), t[1]);
-      }
-      L.add(CAJA(1.1, 0.1, 0.03, 0.01), M4(0, 0.5, k * 0.48, 0, 0, 0.75), t[3]);
-      L.add(CAJA(0.03, 0.1, 1.1, 0.01), M4(k * 0.48, 0.5, 0, 0, 0.75), t[3]);
-    }
-    L.add(CAJA(0.86, 0.12, 0.86, 0.05), M4(0.02, 1.02, 0), t[2]);
-    _gc.set(t, L.geo());
-  }
-  const m = new T.Mesh(_gc.get(t), MAT.madera);
+  /* cuál toca lo dice el sitio, sin gastar azar del nivel: tres cajones, un barril y la leche */
+  const k = [0, 1, 2, 0, 1, 2, 0, 3, 3, 4][(suerte(x, z, 7)() * 10) | 0];
+  if (!_gc.has(t)) _gc.set(t, [...[0, 1, 2].map((i) => formaCajon(t, i)), formaBarril(t), formaLeche(t)]);
+  const m = new T.Mesh(_gc.get(t)[k], MAT.madera);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;
   m.scale.setScalar(s);
@@ -1127,7 +1314,7 @@ function hoguera(w, x, z) {
   pieza(w, 'luz', new T.ConeGeometry(0.42, 1.1, 7), x, y + 0.6, z, 0, new T.Color(6, 1.7, 0.25));
   w.cil(x, z, 0.8, y - 1, y + 0.95);
   w.luzP(x, y + 1.8, z, '#ff8a3e', 14, 13);
-  w.halo(x, y + 1.2, z, '#ff7a2e', 4, 0.5);
+  w.corona(x, y + 1.2, z, '#ff7a2e', 4, 0.5);
   w.fuegos.push([x, y + 0.9, z], [x + 0.2, y + 0.7, z - 0.1]);
 }
 /** Estandarte rojo: por ahí van a entrar. */

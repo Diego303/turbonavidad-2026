@@ -1,6 +1,7 @@
 /** Objetos de un solo uso. Salen de los regalos y se gastan con C. */
 import * as T from 'three';
 import { CAJA, ESF, Lote, M4 } from '../mundo/geo.js';
+import { paquete } from '../mundo/piezas-riesgo.js';
 import { MAT } from '../mundo/materiales.js';
 import { TAU, TI, clamp, hyp, pick, rnd, v3 } from '../nucleo/util.js';
 import { Tanda, _m, _q, _x, pinta } from '../actores/rig.js';
@@ -29,16 +30,7 @@ let _gr, _gb;
 function regalo(J, x, z, que) {
   const w = J.w,
     y = w.piso(x, z);
-  if (!_gr) {
-    const L = new Lote();
-    L.add(CAJA(0.78, 0.66, 0.78, 0.04), M4(0, 0.35, 0), '#d92632');
-    L.add(CAJA(0.86, 0.16, 0.86, 0.03), M4(0, 0.7, 0), '#b81824');
-    for (const r of [0, Math.PI / 2]) L.add(CAJA(0.26, 0.8, 0.89, 0.02), M4(0, 0.4, 0, r), '#ffcf3a');
-    /* lazo macizo: con agujeros se llena de tinta */
-    for (const s of [-1, 1]) L.add(ESF(0.2, 10, 7), M4(s * 0.24, 0.94, 0, 0, 0, s * 0.5, 1.25, 0.72, 0.85), '#ffcf3a');
-    L.add(ESF(0.13, 8, 6), M4(0, 0.88, 0), '#ffcf3a');
-    _gr = L.geo();
-  }
+  _gr ??= paquete().geo();
   const m = new T.Mesh(_gr, MAT.objeto);
   m.userData.comun = true;
   m.castShadow = m.receiveShadow = true;

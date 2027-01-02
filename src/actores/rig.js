@@ -1,11 +1,12 @@
 /** Personajes hechos de piezas instanciadas sobre 15 articulaciones. Aquí solo se dibuja; el movimiento está en cuerpo.js. */
 import * as T from 'three';
 import { TURNOS, Turnos, gemela, sube } from './turnos.js';
-import { OP, G, TAU, clamp, v3 } from '../nucleo/util.js';
+import { OP, G, TAU, TI, clamp, v3 } from '../nucleo/util.js';
 import { CIL, M4 } from '../mundo/geo.js';
 import { JUEGO, JUEGOS, PARTES } from './miembros.js';
 import { ARMAS, CABEZAS, TORSOS, TRAJE, junta, pinta } from './trajes.js';
 import { SIN_VISOR } from './trajes-especiales.js';
+import { pesa } from './peso.js';
 import './trajes-riesgo.js';
 import './trajes-jefes.js';
 import { EXTRA, HEROES } from './trajes-heroes.js';
@@ -152,6 +153,7 @@ class Tanda {
     this.n = 0;
     this.N = n;
     this.m.userData.comun = true;
+    this.m.matrixAutoUpdate = false; // se mueven las copias, no la malla
     w.esc.add(this.m);
   }
   z() {
@@ -204,6 +206,39 @@ const entre = (a, b, rx, w, d, ex = 0) => {
   _z.crossVectors(_x, _y);
   return _m.makeBasis(_x.multiplyScalar(w), _y.multiplyScalar(l + ex), _z.multiplyScalar(d)).setPosition(a);
 };
+/** Quién lleva en la cabeza algo que cuelga. Un casco no se dobla. */
+const CUELGA = new Set(['cardo', 'noel', 'befana', 'falso', 'afin', 'paje', 'krampus', 'skup']);
+/**
+ * Lo blando va con un muelle detrás del pecho: se queda atrás al arrancar y sigue un poco al parar. De paso dice cuánto se estira o se aplasta
+ * el cuerpo al saltar y al caer. Solo dibujo, y por eso va con el tiempo de pantalla.
+ */
+const MUELLE = { w: 11, z: 0.34, k: 0.055, tope: 0.34 };
+function retrasa(c, p) {
+  const q = (c.tela ??= { x: v3(), v: v3(), p: p.clone(), t: TI.value }),
+    dt = Math.min(0.033, TI.value - q.t);
+  if (dt <= 0) return q.x;
+  q.t = TI.value;
+  _a.subVectors(p, q.p);
+  q.p.copy(p);
+  /* ha saltado de sitio: no cuenta como movimiento */
+  if (_a.lengthSq() > 4) return q.x.setScalar(0);
+  _a.multiplyScalar(-MUELLE.k / dt).sub(q.x);
+  q.v.addScaledVector(_a, MUELLE.w * MUELLE.w * dt).multiplyScalar(Math.exp(-2 * MUELLE.z * MUELLE.w * dt));
+  q.x.addScaledVector(q.v, dt).clampLength(0, MUELLE.tope);
+  return q.x;
+}
+/** Guarda en la última fila de la matriz lo que se ha quedado atrás. */
+const lleva = (m, l, k, cab) => {
+  const e = m.elements;
+  e[3] = l.x * k;
+  e[7] = l.y * k * 0.5;
+  e[11] = l.z * k;
+  e[15] = cab ? 2 : 1;
+  return m;
+};
+/** El blanco de un golpe: dura dos o tres fotogramas. */
+const BLANCO = new T.Color(5, 5, 5),
+  CLARO = Array(6).fill(BLANCO);
 class Tropa {
   /**
    * `nj`: cuántos cuerpos como el de quien se juega, contando sus sombras. `tipos`: quién sale seguro; los demás se traen al aparecer.
@@ -248,7 +283,7 @@ class Tropa {
         if (!tapado) return;
         const s = new T.InstancedMesh(o.geometry, siluM, o.count);
         s.instanceMatrix = o.instanceMatrix;
-        s.frustumCulled = false;
+        s.frustumCulled = s.matrixAutoUpdate = false;
         s.visible = false;
         s.renderOrder = 8;
         s.userData.comun = true;
@@ -317,20 +352,26 @@ class Tropa {
     /* quien es de mallas se dibuja solo; el que se esconde, no se dibuja */
     if (c.mallas || c.oculto || !this.seVe(c)) return;
     if (!this.mi[c.tipo]) this.trae(c.tipo);
-    const j = c.jv || c.j,
+    /* caído manda el muñeco de trapo; y quien lleva piezas propias las cuelga de sus articulaciones tal cual */
+    const j = c.rag ? c.jv || c.j : EXTRA[c.tipo] ? c.j : pesa(c),
       J = c.jug,
       t = this.t,
       s = c.esc,
       rx = _c.subVectors(j[6], j[3]).clone(),
       gk = s * (G.estilo?.gordo || 1),
       F = c.f,
-      P = F.col,
+      bl = c.blanco && !c.rag,
+      P = bl ? CLARO : F.col,
+      tin = bl ? BLANCO : c.tinte || '#fff',
       G2 = F.g,
       mi = this.mi[c.tipo],
       tr = TRAJE[c.tipo];
     if (rx.lengthSq() < 1e-4) rx.set(1, 0, 0);
     rx.normalize();
-    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(_tor.copy(entre(j[0], j[1], rx, gk, gk)), c.tinte || '#fff');
+    const la = retrasa(c, j[1]),
+      es = clamp(1 + la.y * 0.9, 0.86, 1.16), // se estira o se aplasta
+      gt = gk / Math.sqrt(es);
+    t[c.tipo === 'cardo' ? 'torsoJ' : 'torso-' + tr].put(lleva(_m2.copy(_tor.copy(entre(j[0], j[1], rx, gt, gt))), la, s, 0), tin);
     /* cabeza orientada por la mirada */
     if (c.rag) {
       _y.subVectors(j[2], j[1]).normalize();
@@ -346,8 +387,10 @@ class Tropa {
       if (c.rueda) for (const e of [_x, _y, _z]) e.applyAxisAngle(c.eje, c.rueda);
     }
     const ce = s * F.cab * (G.estilo?.cabeza || 1);
-    _m.makeBasis(_x.multiplyScalar(ce), _y.multiplyScalar(ce), _z.multiplyScalar(ce)).setPosition(j[2]);
-    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(_cab.copy(_m), c.tinte || '#fff');
+    _m.makeBasis(_x.multiplyScalar(ce / Math.sqrt(es)), _y.multiplyScalar(ce * es), _z.multiplyScalar(ce / Math.sqrt(es))).setPosition(
+      j[2],
+    );
+    t[c.tipo === 'cardo' ? 'cabJ' : 'cab-' + tr].put(lleva(_m2.copy(_cab.copy(_m)), la, CUELGA.has(c.tipo) ? s : 0, 1), tin);
     if (!J && !c.rag && !c.ciego && !SIN_VISOR.has(c.tipo)) t.ojos.put(_m, c.ojo);
     for (const [a, b, d] of [
       [3, 4, 5],
@@ -358,7 +401,7 @@ class Tropa {
       mi[1].put(entre(j[b], j[d], rx, gk * G2[1], gk * G2[1]), P[1]);
       if (c.dm && !c.rag) _y.copy(c.dm[a > 3 ? 1 : 0]);
       else _y.subVectors(j[d], j[b]).normalize();
-      mi[4].put(base(rx, s * G2[4], j[d]), P[4]);
+      mi[4].put(base(rx, s * G2[4] * (G.estilo?.mano || 1), j[d]), P[4]);
     }
     /* las piernas siguen a la cadera, no a los hombros */
     _h.subVectors(j[12], j[9]);
@@ -371,7 +414,7 @@ class Tropa {
       mi[2].put(entre(j[a], j[b], _h, gk * G2[2], gk * G2[2]), P[2]);
       mi[3].put(entre(j[b], j[d], _h, gk * G2[3], gk * G2[3]), P[3]);
       /* en el suelo la suela va plana y la punta algo hacia fuera; en el aire, el pie sigue a la espinilla */
-      const sb = s * G2[5],
+      const sb = s * G2[5] * (G.estilo?.pie || 1) * (k > 0 && c.bota ? 1 + 0.32 * c.bota : 1),
         pisa = c.rag || c.dp ? 0 : 0.8 * (1 - clamp((j[d].y - c.p.y - 0.09 * s) / (0.34 * s), 0, 1));
       if (c.dp && !c.rag) _y.copy(c.dp[k > 0 ? 1 : 0]);
       else _y.subVectors(j[b], j[d]).normalize().lerp(ARRIBA, pisa).normalize();

@@ -18,9 +18,9 @@ import { bolsa, cinta, junta, masa, par, sobre, tubo } from './modelo.js';
 
 const PI = Math.PI,
   K = {
-    piel: '#43475f',
-    pielO: '#292b40',
-    pielC: '#63728c',
+    piel: '#454c86',
+    pielO: '#2a2a52',
+    pielC: '#6a7eb4',
     lima: '#b9e02e',
     limaC: '#e6ff8a',
     limaO: '#6f9a1c',

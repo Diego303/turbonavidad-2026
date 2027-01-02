@@ -212,19 +212,21 @@ function pausa(on, rie) {
     on[b.dataset.a]();
   };
 }
-/** Ajustes. `sale` vuelve a donde se abrieron: la pausa o el título. El golpe de más no vale en Riesgo. */
-function pintaAjustes(sale, rie) {
+/** Ajustes. `sale` vuelve a donde se abrieron: la pausa o el título. El golpe de más no vale en Riesgo. `cal`: avisa de que cambia la calidad. */
+function pintaAjustes(sale, rie, cal) {
   const mano1 = (z, n, d) =>
       `<button class="op" data-a="mano" data-z="${z}" aria-pressed="${!!OP.zurdo === !!z}"><b>${n}</b><span>${d}</span></button>`,
+    cal1 = (k, n, d) =>
+      `<button class="op" data-a="cal" data-k="${k}" aria-pressed="${OP.cal === k}"><b>${n}</b><span>${d}</span></button>`,
     c = capa(
       hoja(
         'Ajustes',
-        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${casilla('oP', 'Skup se acerca a la cámara en algún salto', OP.pirueta)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
+        `<div class="aj">${SONIDO()}${barra('oA', 'Ayuda al apuntar', OP.ayuda, 2, 0.1)}</div><div class="ops dos ma">${mano1('', 'Diestro', 'Ratón a la derecha, WASD')}${mano1(1, 'Zurdo', 'Ratón a la izquierda, IJKL')}</div><p class="sub">Calidad de la imagen</p><div class="ops tres ma">${cal1('auto', 'Automática', 'Baja sola si va lento')}${cal1('alta', 'Máxima', 'Siempre entera')}${cal1('baja', 'Ligera', 'Móviles y equipos flojos')}</div><div class="aj">${casilla('oB', 'Botones del ratón al revés: el derecho lanza y el izquierdo patea', OP.reves)}${casilla('oT', 'La cámara tiembla con los golpes', OP.tiembla)}${casilla('oC', 'Lo que ven los guardias, también con rayas', OP.trama)}${casilla('oP', 'Skup se acerca a la cámara en algún salto', OP.pirueta)}${rie ? '' : casilla('oD', 'Aguantas un golpe más, desde el próximo intento', OP.dos)}</div>`,
         '<button class="bo" data-esc data-a="sale">Volver</button><button class="bo s" data-a="teclas">Teclas</button>',
       ),
     );
   c.oninput = apunta;
-  const otra = () => pintaAjustes(sale, rie);
+  const otra = () => pintaAjustes(sale, rie, cal);
   acciones(c, {
     sale() {
       c.oninput = null;
@@ -238,6 +240,12 @@ function pintaAjustes(sale, rie) {
       mano(!!b.dataset.z);
       mem.set('op2', OP);
       repinta(otra, `[data-z='${b.dataset.z}']`);
+    },
+    cal(b) {
+      OP.cal = b.dataset.k;
+      mem.set('op2', OP);
+      cal?.();
+      repinta(otra, `[data-k='${b.dataset.k}']`);
     },
   });
 }
